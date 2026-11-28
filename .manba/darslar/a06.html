@@ -1,0 +1,556 @@
+<!--meta
+{
+  "lead": "Normallashtirilgan bazada har bir fakt o‘z jadvalida yashaydi: mijoz — bir joyda, kuryer — boshqa joyda, posilka — uchinchi joyda. Tergov uchun esa ularni qayta <b>bir stolga</b> yig‘ish kerak. Buni <b>JOIN</b> qiladi. Bugun yo‘qolgan posilkalar ishini ochib, INNER va LEFT JOIN, uch-to‘rt jadvalni ulash va «juftisiz» qatorlarni topishni o‘rganasiz.",
+  "goals": [
+    "jadvallarni nima uchun ulash kerakligini va JOIN ning relyatsion algebradagi ⋈ amali bilan bog‘liqligini tushuntira olasiz",
+    "INNER JOIN … ON bilan ikki va undan ortiq jadvalni tashqi kalit bo‘yicha ulay olasiz",
+    "jadval taxalluslari (alias) bilan noaniq ustun nomlari muammosini hal qila olasiz",
+    "LEFT JOIN yordamida juftisiz qatorlarni saqlab qola va IS NULL bilan «yetim» yozuvlarni topa olasiz",
+    "JOIN ni WHERE, GROUP BY, HAVING va ORDER BY bilan birga qo‘llay olasiz",
+    "ON va WHERE dagi shartlarning LEFT JOIN natijasiga ta’sirini farqlay olasiz"
+  ],
+  "z": "Izlarni bir stolga yig‘",
+  "pyto": "JOIN yozishdan oldin qog‘ozga ikki jadvalni chizing va <b>qaysi ustun qaysi ustunga mos kelishini</b> chiziq bilan bog‘lang. Odatda bu — bir jadvalning tashqi kaliti (<code>mijoz_id</code>) va ikkinchisining birlamchi kaliti (<code>id</code>)."
+}
+-->
+<div class="hook"><b class="q">Ish №A6: «Yo‘qolgan posilkalar»</b><p>Andijon viloyatidagi yetkazib berish xizmatida ikki qimmat posilka g‘oyib bo‘ldi, yana ikkitasi kunlab omborda «kuryersiz» yotibdi. Tizimda hamma narsa bor, lekin <b>tarqoq</b>: <code>posilkalar</code> jadvalida faqat <code>mijoz_id</code> va <code>kuryer_id</code> raqamlari, ismlar esa boshqa jadvallarda. Rahbar so‘raydi: <i>«Yo‘qolgan posilkalar kimga ketayotgan edi, qaysi tumanga va qaysi kuryer bilan? Qaysi kuryer umuman ishlamayapti?»</i> Javob uchun jadvallarni <b>ulash</b> kerak.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"JOIN (ulash)","d":"Ikki yoki undan ortiq jadval qatorlarini bog‘lovchi shart asosida bitta natija qatoriga birlashtirish. Algebrada — ⋈."},
+   {"t":"ON sharti","d":"Qaysi qatorlar juftlanishini belgilaydi: <code>ON p.mijoz_id = m.id</code>."},
+   {"t":"INNER JOIN","d":"Faqat ikkala jadvalda ham jufti topilgan qatorlarni qaytaradi. <code>JOIN</code> deb qisqa yozish mumkin."},
+   {"t":"LEFT JOIN","d":"Chap jadvalning <b>barcha</b> qatorlarini qaytaradi; jufti yo‘q bo‘lsa, o‘ng tomon ustunlari NULL bo‘ladi."},
+   {"t":"Taxallus (alias)","d":"Jadvalga qisqa nom: <code>FROM posilkalar AS p</code> yoki <code>FROM posilkalar p</code>."},
+   {"t":"Noaniq ustun","d":"Ikki jadvalda bir xil nomli ustun (<code>id</code>) bo‘lsa, uni <code>p.id</code> yoki <code>m.id</code> deb aniq ko‘rsatish shart."},
+   {"t":"Yetim yozuv (orphan)","d":"Juftisiz qolgan qator: kuryeri yo‘q posilka yoki birorta posilka olmagan kuryer."},
+   {"t":"Bog‘lovchi kalit","d":"Ulanish odatda tashqi kalit (FK) va birlamchi kalit (PK) orqali bo‘ladi: <code>posilkalar.kuryer_id → kuryerlar.id</code>."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>Ish bazasi — to‘rtta bog‘langan jadval. Strelkalar tashqi kalitlarni ko‘rsatadi.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 700 210" role="img" aria-label="Posilkalar bazasi sxemasi" class="a06-sx">
+      <style>
+        .a06-sx rect{fill:var(--surface-2);stroke:var(--line-2);stroke-width:1.4}
+        .a06-sx rect.h{fill:rgba(242,193,78,.25);stroke:#F2C14E}
+        .a06-sx text{fill:var(--text);font:500 12.5px var(--f-mono)}
+        .a06-sx text.b{font-weight:700}
+        .a06-sx path{fill:none;stroke:#E2554F;stroke-width:1.8}
+      </style>
+      <rect class="h" x="250" y="10" width="190" height="26" rx="6"/><text class="b" x="262" y="28">posilkalar</text>
+      <rect x="250" y="36" width="190" height="120" rx="0"/>
+      <text x="262" y="56">🔑 id</text><text x="262" y="78">→ mijoz_id</text><text x="262" y="100">→ kuryer_id</text><text x="262" y="122">summa</text><text x="262" y="144">holat</text>
+      <rect class="h" x="20" y="10" width="160" height="26" rx="6"/><text class="b" x="32" y="28">mijozlar</text>
+      <rect x="20" y="36" width="160" height="76"/><text x="32" y="56">🔑 id</text><text x="32" y="78">ism</text><text x="32" y="100">→ tuman_id</text>
+      <rect class="h" x="20" y="130" width="160" height="26" rx="6"/><text class="b" x="32" y="148">tumanlar</text>
+      <rect x="20" y="156" width="160" height="50"/><text x="32" y="176">🔑 id</text><text x="32" y="198">nomi</text>
+      <rect class="h" x="510" y="10" width="170" height="26" rx="6"/><text class="b" x="522" y="28">kuryerlar</text>
+      <rect x="510" y="36" width="170" height="54"/><text x="522" y="56">🔑 id</text><text x="522" y="78">ism, transport</text>
+      <path d="M250,74 C215,74 215,52 182,52"/><path d="M440,96 C475,96 475,52 508,52"/><path d="M20,96 C0,96 0,172 18,172"/>
+    </svg>
+    <figcaption><b>6.1-rasm.</b> posilkalar.mijoz_id → mijozlar.id; posilkalar.kuryer_id → kuryerlar.id; mijozlar.tuman_id → tumanlar.id</figcaption>
+  </figure>
+  <div class="grid c2">
+    <div class="table-wrap"><div class="cap">posilkalar</div><table><thead><tr><th>id</th><th>mijoz_id</th><th>kuryer_id</th><th>summa</th><th>holat</th></tr></thead><tbody>
+      <tr><td>501</td><td>1</td><td>1</td><td>120 000</td><td>yetkazildi</td></tr><tr><td>502</td><td>2</td><td>2</td><td>450 000</td><td>yetkazildi</td></tr>
+      <tr><td>503</td><td>3</td><td>1</td><td>80 000</td><td>yo‘lda</td></tr><tr><td>504</td><td>4</td><td><i>NULL</i></td><td>300 000</td><td>kutmoqda</td></tr>
+      <tr><td>505</td><td>1</td><td>2</td><td>60 000</td><td>yetkazildi</td></tr><tr><td>506</td><td>5</td><td>3</td><td>900 000</td><td>yo‘qolgan</td></tr>
+      <tr><td>507</td><td>2</td><td>3</td><td>150 000</td><td>yo‘qolgan</td></tr><tr><td>508</td><td>3</td><td>2</td><td>210 000</td><td>yetkazildi</td></tr>
+      <tr><td>509</td><td>5</td><td><i>NULL</i></td><td>95 000</td><td>kutmoqda</td></tr>
+    </tbody></table></div>
+    <div>
+      <div class="table-wrap"><div class="cap">mijozlar</div><table><thead><tr><th>id</th><th>ism</th><th>tuman_id</th></tr></thead><tbody>
+        <tr><td>1</td><td>Aziz</td><td>1</td></tr><tr><td>2</td><td>Malika</td><td>2</td></tr><tr><td>3</td><td>Sardor</td><td>1</td></tr><tr><td>4</td><td>Nodira</td><td>3</td></tr><tr><td>5</td><td>Bekzod</td><td>4</td></tr><tr><td>6</td><td>Laylo</td><td>2</td></tr></tbody></table></div>
+      <div class="table-wrap"><div class="cap">kuryerlar · tumanlar</div><table><thead><tr><th>id</th><th>kuryer</th><th>transport</th><th>id</th><th>tuman</th></tr></thead><tbody>
+        <tr><td>1</td><td>Otabek</td><td>velosiped</td><td>1</td><td>Andijon sh.</td></tr><tr><td>2</td><td>Dilshod</td><td>mashina</td><td>2</td><td>Asaka</td></tr><tr><td>3</td><td>Javlon</td><td>skuter</td><td>3</td><td>Xo‘jaobod</td></tr><tr><td>4</td><td>Feruza</td><td>mashina</td><td>4</td><td>Shahrixon</td></tr><tr><td></td><td></td><td></td><td>5</td><td>Oltinko‘l</td></tr></tbody></table></div>
+    </div>
+  </div>
+  <div class="callout info"><span class="ct">JOIN va algebra</span><p>4-ma’ruzadan: <code>R ⋈<sub>θ</sub> S = σ<sub>θ</sub>(R × S)</code>. SQL’da ham xuddi shunday: eski uslubdagi <code>FROM posilkalar p, mijozlar m WHERE p.mijoz_id = m.id</code> — bu «ko‘paytma + filtr». Zamonaviy <code>JOIN … ON</code> sintaksisi (SQL-92 standarti) bir xil natija beradi, lekin ulash shartini filtrlash shartlaridan ajratib, kodni o‘qishni osonlashtiradi.</p></div>
+</section>
+
+<section class="sec" data-toc="JOIN’lar bilan ishlash" data-sub="6-amaliy">
+  <h2>Bir nechta jadvallar birlashtirish. «Join»lar bilan ishlash</h2>
+  <p class="lead-p">Mashg‘ulot to‘rt bosqichdan iborat: (1) JOIN turlarini vizual tushunish, (2) INNER JOIN — ikki, uch, to‘rt jadval, (3) LEFT JOIN va yetim yozuvlar, (4) JOIN + guruhlash. Keyingi (7-) mashg‘ulotda o‘z-o‘zi bilan ulash, CROSS JOIN, murakkab ulash shartlari kabi chuqurroq mavzular davom etadi.</p>
+
+  <h3>1-bosqich. JOIN turlari — vizualizator</h3>
+  <p>Chapda — mijozlar, o‘ngda — posilkalar (soddalashtirilgan). Chiziqlar <code>p.mijoz_id = m.id</code> sharti bo‘yicha juftliklarni ko‘rsatadi. JOIN turini almashtiring va natijada qaysi qatorlar qolishini, qayerda NULL paydo bo‘lishini kuzating. Laylo — posilkasi yo‘q mijoz, 510-posilka esa o‘chirilgan mijozga (id = 9) tegishli «arvoh» yozuv.</p>
+  <div class="card" id="a06-jv">
+    <style>
+      #a06-jv .a06-tb{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+      #a06-jv .a06-tb button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+      #a06-jv svg{width:100%;max-width:620px;display:block;margin:0 auto}
+      #a06-jv .bx{fill:var(--surface-2);stroke:var(--line-2);stroke-width:1.3;transition:opacity .3s}
+      #a06-jv .bx.k{fill:rgba(242,193,78,.25);stroke:#F2C14E}
+      #a06-jv .bx.x{opacity:.25}
+      #a06-jv text{fill:var(--text);font:600 13px var(--f-mono)}
+      #a06-jv .hd{fill:#F2C14E;font:700 13px var(--f-body)}
+      #a06-jv line{stroke:#34D399;stroke-width:2}
+      #a06-jv .a06-sql{font:500 .86rem var(--f-mono);background:var(--code-bg);color:#E2E8F0;border-radius:10px;padding:8px 12px;white-space:pre-wrap;margin:8px 0}
+      #a06-jv td.nul{color:var(--muted);font-style:italic;background:rgba(226,85,79,.12)}
+      #a06-jv .a06-iz{font-size:.93rem;color:var(--text-2)}
+    </style>
+    <h4 style="margin-top:0">🔗 JOIN laboratoriyasi</h4>
+    <div class="a06-tb"><button type="button" class="btn sm on" data-t="inner">INNER JOIN</button><button type="button" class="btn sm" data-t="left">LEFT JOIN</button><button type="button" class="btn sm" data-t="right">RIGHT JOIN</button><button type="button" class="btn sm" data-t="full">FULL OUTER JOIN</button></div>
+    <svg viewBox="0 0 620 200" class="a06-svg" role="img" aria-label="Juftliklar sxemasi"></svg>
+    <div class="a06-sql"></div>
+    <div class="a06-res"></div>
+    <p class="a06-iz"></p>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a06-jv'); if(!w) return;
+    var L=[[1,'Aziz'],[2,'Malika'],[6,'Laylo']],R=[[501,1,120000],[502,2,450000],[505,1,60000],[510,9,75000]];
+    var t='inner';
+    var IZ={inner:'INNER: faqat juftlari bor qatorlar — 3 ta. Laylo ham, «arvoh» 510-posilka ham tushib qoldi.',left:'LEFT: chap jadvalning (mijozlar) hammasi — 4 ta. Laylo uchun posilka ustunlari NULL. Bu «posilkasi yo‘q mijozlar»ni topishning kaliti!',right:'RIGHT: o‘ng jadvalning (posilkalar) hammasi — 4 ta. 510-posilka uchun mijoz ustunlari NULL. SQLite 3.39 (2022) dan beri qo‘llab-quvvatlaydi; odatda jadvallar o‘rnini almashtirib LEFT JOIN yoziladi.',full:'FULL: ikkala tomonning hammasi — 5 ta. MySQL’da FULL OUTER JOIN yo‘q: u LEFT JOIN ∪ RIGHT JOIN ko‘rinishida yoziladi (7-mashg‘ulotda).'};
+    function draw(){
+      var s='<text class="hd" x="40" y="18">mijozlar (m)</text><text class="hd" x="400" y="18">posilkalar (p)</text>';
+      var lm={},rm={};R.forEach(function(r,j){L.forEach(function(l,i){if(r[1]===l[0]){lm[i]=1;rm[j]=1;s+='<line x1="200" y1="'+(45+i*50)+'" x2="380" y2="'+(42+j*40)+'"/>';}});});
+      L.forEach(function(l,i){var hide=(t==='inner'||t==='right')&&!lm[i];s+='<rect class="bx k'+(hide?' x':'')+'" x="40" y="'+(30+i*50)+'" width="160" height="30" rx="7"/><text x="52" y="'+(50+i*50)+'">id='+l[0]+' '+l[1]+'</text>';});
+      R.forEach(function(r,j){var hide=(t==='inner'||t==='left')&&!rm[j];s+='<rect class="bx'+(hide?' x':'')+'" x="380" y="'+(28+j*40)+'" width="210" height="28" rx="7"/><text x="390" y="'+(47+j*40)+'">#'+r[0]+' mijoz_id='+r[1]+'</text>';});
+      w.querySelector('.a06-svg').innerHTML=s;
+      var rows=[];
+      L.forEach(function(l,i){var any=false;R.forEach(function(r){if(r[1]===l[0]){any=true;rows.push([l[0],l[1],r[0],r[2]]);}});if(!any&&(t==='left'||t==='full')) rows.push([l[0],l[1],null,null]);});
+      if(t==='right'||t==='full'){R.forEach(function(r,j){if(!rm[j]) rows.push([null,null,r[0],r[2]]);});}
+      if(t==='right'){rows=rows.filter(function(x){return x[2]!==null;});}
+      var h='<div class="table-wrap"><table><thead><tr><th>m.id</th><th>m.ism</th><th>p.id</th><th>p.summa</th></tr></thead><tbody>';
+      rows.forEach(function(x){h+='<tr>'+x.map(function(v){return v===null?'<td class="nul">NULL</td>':'<td>'+v+'</td>';}).join('')+'</tr>';});
+      w.querySelector('.a06-res').innerHTML=h+'</tbody></table></div>';
+      var kw={inner:'JOIN',left:'LEFT JOIN',right:'RIGHT JOIN',full:'FULL OUTER JOIN'}[t];
+      w.querySelector('.a06-sql').textContent='SELECT m.id, m.ism, p.id, p.summa\nFROM mijozlar m\n'+kw+' posilkalar p ON p.mijoz_id = m.id;';
+      w.querySelector('.a06-iz').textContent=IZ[t]+' Natija: '+rows.length+' ta qator.';
+    }
+    [].forEach.call(w.querySelectorAll('.a06-tb button'),function(b){b.addEventListener('click',function(){[].forEach.call(w.querySelectorAll('.a06-tb button'),function(x){x.classList.remove('on');});b.classList.add('on');t=b.getAttribute('data-t');draw();});});
+    draw();
+  })();
+  </script>
+
+  <h3>2-bosqich. INNER JOIN — namunaviy topshiriq</h3>
+  <p><b>Shart:</b> yo‘qolgan posilkalarning raqami, mijoz ismi, mijoz tumani, kuryer ismi va summasini chiqaring.</p>
+  <ol class="steps">
+    <li><div class="st-title">Markaziy jadvalni tanlang</div><p>Barcha kalitlar <code>posilkalar</code> da — undan boshlaymiz: <code>FROM posilkalar p</code>.</p></li>
+    <li><div class="st-title">Birinchi ulash — mijoz</div><p><code>JOIN mijozlar m ON m.id = p.mijoz_id</code> — endi har bir posilka yonida mijoz ismi bor.</p></li>
+    <li><div class="st-title">Ikkinchi ulash — tuman</div><p>Tuman mijoz orqali bog‘langan: <code>JOIN tumanlar t ON t.id = m.tuman_id</code>. Zanjir: posilka → mijoz → tuman.</p></li>
+    <li><div class="st-title">Uchinchi ulash — kuryer</div><p><code>JOIN kuryerlar k ON k.id = p.kuryer_id</code>.</p></li>
+    <li><div class="st-title">Filtr va ustunlar</div><p><code>WHERE p.holat = 'yo‘qolgan'</code>; SELECT da har bir ustun taxallus bilan: <code>p.id, m.ism, t.nomi, k.ism, p.summa</code>. N ta jadval uchun kamida N − 1 ta ulash sharti kerak.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna: to‘rt jadvalli tergov" data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE tumanlar(id INTEGER PRIMARY KEY, nomi TEXT);
+INSERT INTO tumanlar VALUES (1,'Andijon sh.'),(2,'Asaka'),(3,'Xo‘jaobod'),(4,'Shahrixon'),(5,'Oltinko‘l');
+CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, tuman_id INTEGER REFERENCES tumanlar(id));
+INSERT INTO mijozlar VALUES (1,'Aziz',1),(2,'Malika',2),(3,'Sardor',1),(4,'Nodira',3),(5,'Bekzod',4),(6,'Laylo',2);
+CREATE TABLE kuryerlar(id INTEGER PRIMARY KEY, ism TEXT, transport TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','velosiped'),(2,'Dilshod','mashina'),(3,'Javlon','skuter'),(4,'Feruza','mashina');
+CREATE TABLE posilkalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), summa INTEGER, holat TEXT);
+INSERT INTO posilkalar VALUES (501,1,1,120000,'yetkazildi'),(502,2,2,450000,'yetkazildi'),(503,3,1,80000,'yo‘lda'),(504,4,NULL,300000,'kutmoqda'),(505,1,2,60000,'yetkazildi'),(506,5,3,900000,'yo‘qolgan'),(507,2,3,150000,'yo‘qolgan'),(508,3,2,210000,'yetkazildi'),(509,5,NULL,95000,'kutmoqda');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT p.id, m.ism AS mijoz, t.nomi AS tuman, k.ism AS kuryer, p.summa
+FROM posilkalar p
+JOIN mijozlar m  ON m.id = p.mijoz_id
+JOIN tumanlar t  ON t.id = m.tuman_id
+JOIN kuryerlar k ON k.id = p.kuryer_id
+WHERE p.holat = 'yo‘qolgan';
+  </script></div>
+  <p>Javob tayyor: ikkala yo‘qolgan posilka ham <b>Javlon</b> orqali yuborilgan. Tasodifmi? Tergov davom etadi…</p>
+
+  <h3>Sinov ishlari</h3>
+  <div class="w-trials" data-title="JOIN tuzoqlari: avval bashorat"><script type="application/json">
+  [{"t":"Noaniq ustun","task":"<pre class=\"code\">SELECT id, ism, summa\nFROM posilkalar p\nJOIN mijozlar m ON m.id = p.mijoz_id;</pre>","predict":{"q":"Nima bo‘ladi?","o":["9 ta qator","Xato: ambiguous column name: id","id NULL bo‘ladi","Faqat mijozlar id si chiqadi"],"a":1},"result":"<b>Xato</b>: ambiguous column name: id","why":"<code>id</code> ikkala jadvalda bor — MBBT qaysi birini olishni bilmaydi.","more":"Har doim taxallus bilan yozing: <code>p.id</code>, <code>m.ism</code>."},
+   {"t":"INNER JOIN va NULL kalit","task":"<pre class=\"code\">SELECT p.id, k.ism\nFROM posilkalar p\nJOIN kuryerlar k ON k.id = p.kuryer_id;</pre>","predict":{"q":"9 ta posilkadan nechtasi chiqadi?","o":["9","7","4","2"],"a":1},"result":"7 ta","why":"504 va 509 da <code>kuryer_id</code> NULL — NULL hech narsaga teng emas, INNER JOIN ularni tashlab yuboradi.","more":"Ularni ham ko‘rish uchun — LEFT JOIN."},
+   {"t":"ON siz JOIN","task":"<pre class=\"code\">SELECT COUNT(*)\nFROM posilkalar\nJOIN kuryerlar;</pre>","predict":{"q":"SQLite’da natija?","o":["Xato","9","36","4"],"a":2},"result":"36","why":"SQLite ON sharti yo‘q JOIN ni dekart ko‘paytma (×) sifatida bajaradi: 9 × 4 = 36. Bu deyarli har doim xato natija.","more":"MySQL ham shunday qiladi; PostgreSQL esa ON siz JOIN ga sintaksis xatosi beradi."},
+   {"t":"LEFT JOIN + WHERE o‘ng jadval bo‘yicha","task":"<pre class=\"code\">SELECT p.id, k.ism\nFROM posilkalar p\nLEFT JOIN kuryerlar k ON k.id = p.kuryer_id\nWHERE k.transport = 'mashina';</pre>","predict":{"q":"504 va 509 (kuryersiz) natijada bormi?","o":["Ha, NULL bilan","Yo‘q","Faqat 504","Xato"],"a":1},"result":"Yo‘q — faqat Dilshodning 3 ta posilkasi","why":"WHERE LEFT JOIN dan keyin ishlaydi: NULL transport <code>= 'mashina'</code> shartidan o‘tmaydi. LEFT JOIN amalda INNER JOIN ga aylanib qoldi.","more":"Agar maqsad «barcha posilkalar, kuryer faqat mashinali bo‘lsa ko‘rsatilsin» bo‘lsa, shartni ON ga ko‘chiring: <code>ON k.id = p.kuryer_id AND k.transport = 'mashina'</code>."}]
+  </script></div>
+
+  <h3>Mustaqil topshiriqlar: INNER JOIN</h3>
+  <p class="lead-p">Barcha topshiriqlarda bir xil baza. Ustun nomlari emas, qiymatlar tekshiriladi; saralash so‘ralgan bo‘lsa — tartib ham.</p>
+
+  <div class="w-sql" data-title="1. Posilka va mijoz" data-desc="Har bir posilkaning raqami (id), mijoz ismi va summasini chiqaring." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE tumanlar(id INTEGER PRIMARY KEY, nomi TEXT);
+INSERT INTO tumanlar VALUES (1,'Andijon sh.'),(2,'Asaka'),(3,'Xo‘jaobod'),(4,'Shahrixon'),(5,'Oltinko‘l');
+CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, tuman_id INTEGER REFERENCES tumanlar(id));
+INSERT INTO mijozlar VALUES (1,'Aziz',1),(2,'Malika',2),(3,'Sardor',1),(4,'Nodira',3),(5,'Bekzod',4),(6,'Laylo',2);
+CREATE TABLE kuryerlar(id INTEGER PRIMARY KEY, ism TEXT, transport TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','velosiped'),(2,'Dilshod','mashina'),(3,'Javlon','skuter'),(4,'Feruza','mashina');
+CREATE TABLE posilkalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), summa INTEGER, holat TEXT);
+INSERT INTO posilkalar VALUES (501,1,1,120000,'yetkazildi'),(502,2,2,450000,'yetkazildi'),(503,3,1,80000,'yo‘lda'),(504,4,NULL,300000,'kutmoqda'),(505,1,2,60000,'yetkazildi'),(506,5,3,900000,'yo‘qolgan'),(507,2,3,150000,'yo‘qolgan'),(508,3,2,210000,'yetkazildi'),(509,5,NULL,95000,'kutmoqda');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT p.id, m.ism, p.summa
+FROM posilkalar p
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT p.id, m.ism, p.summa
+FROM posilkalar p
+JOIN mijozlar m ON m.id = p.mijoz_id;
+  </script></div>
+
+  <div class="w-sql" data-title="2. Mashinali kuryerlarning ishlari" data-desc="Mashinada ishlaydigan kuryerlar yetkazayotgan/yetkazgan posilkalarning raqami, kuryer ismi va holatini chiqaring." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE tumanlar(id INTEGER PRIMARY KEY, nomi TEXT);
+INSERT INTO tumanlar VALUES (1,'Andijon sh.'),(2,'Asaka'),(3,'Xo‘jaobod'),(4,'Shahrixon'),(5,'Oltinko‘l');
+CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, tuman_id INTEGER REFERENCES tumanlar(id));
+INSERT INTO mijozlar VALUES (1,'Aziz',1),(2,'Malika',2),(3,'Sardor',1),(4,'Nodira',3),(5,'Bekzod',4),(6,'Laylo',2);
+CREATE TABLE kuryerlar(id INTEGER PRIMARY KEY, ism TEXT, transport TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','velosiped'),(2,'Dilshod','mashina'),(3,'Javlon','skuter'),(4,'Feruza','mashina');
+CREATE TABLE posilkalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), summa INTEGER, holat TEXT);
+INSERT INTO posilkalar VALUES (501,1,1,120000,'yetkazildi'),(502,2,2,450000,'yetkazildi'),(503,3,1,80000,'yo‘lda'),(504,4,NULL,300000,'kutmoqda'),(505,1,2,60000,'yetkazildi'),(506,5,3,900000,'yo‘qolgan'),(507,2,3,150000,'yo‘qolgan'),(508,3,2,210000,'yetkazildi'),(509,5,NULL,95000,'kutmoqda');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT p.id, k.ism, p.holat
+FROM posilkalar p
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT p.id, k.ism, p.holat
+FROM posilkalar p
+JOIN kuryerlar k ON k.id = p.kuryer_id
+WHERE k.transport = 'mashina';
+  </script></div>
+
+  <div class="w-sql" data-title="3. Uch jadval: kim, kimga, qancha" data-desc="Yetkazilgan (holat = 'yetkazildi') posilkalar uchun: posilka raqami, mijoz ismi, kuryer ismi va summa. Posilka raqami bo‘yicha o‘sish tartibida saralang." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE tumanlar(id INTEGER PRIMARY KEY, nomi TEXT);
+INSERT INTO tumanlar VALUES (1,'Andijon sh.'),(2,'Asaka'),(3,'Xo‘jaobod'),(4,'Shahrixon'),(5,'Oltinko‘l');
+CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, tuman_id INTEGER REFERENCES tumanlar(id));
+INSERT INTO mijozlar VALUES (1,'Aziz',1),(2,'Malika',2),(3,'Sardor',1),(4,'Nodira',3),(5,'Bekzod',4),(6,'Laylo',2);
+CREATE TABLE kuryerlar(id INTEGER PRIMARY KEY, ism TEXT, transport TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','velosiped'),(2,'Dilshod','mashina'),(3,'Javlon','skuter'),(4,'Feruza','mashina');
+CREATE TABLE posilkalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), summa INTEGER, holat TEXT);
+INSERT INTO posilkalar VALUES (501,1,1,120000,'yetkazildi'),(502,2,2,450000,'yetkazildi'),(503,3,1,80000,'yo‘lda'),(504,4,NULL,300000,'kutmoqda'),(505,1,2,60000,'yetkazildi'),(506,5,3,900000,'yo‘qolgan'),(507,2,3,150000,'yo‘qolgan'),(508,3,2,210000,'yetkazildi'),(509,5,NULL,95000,'kutmoqda');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT p.id, m.ism, k.ism, p.summa
+FROM posilkalar p
+JOIN
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT p.id, m.ism, k.ism, p.summa
+FROM posilkalar p
+JOIN mijozlar m ON m.id = p.mijoz_id
+JOIN kuryerlar k ON k.id = p.kuryer_id
+WHERE p.holat = 'yetkazildi'
+ORDER BY p.id;
+  </script></div>
+
+  <div class="w-sql" data-title="4. Andijon shahriga ketayotgan posilkalar" data-desc="Mijozi «Andijon sh.» tumanida yashaydigan barcha posilkalarning raqami, mijoz ismi va holatini chiqaring (tuman nomini shartda ishlating — raqamini emas)." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE tumanlar(id INTEGER PRIMARY KEY, nomi TEXT);
+INSERT INTO tumanlar VALUES (1,'Andijon sh.'),(2,'Asaka'),(3,'Xo‘jaobod'),(4,'Shahrixon'),(5,'Oltinko‘l');
+CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, tuman_id INTEGER REFERENCES tumanlar(id));
+INSERT INTO mijozlar VALUES (1,'Aziz',1),(2,'Malika',2),(3,'Sardor',1),(4,'Nodira',3),(5,'Bekzod',4),(6,'Laylo',2);
+CREATE TABLE kuryerlar(id INTEGER PRIMARY KEY, ism TEXT, transport TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','velosiped'),(2,'Dilshod','mashina'),(3,'Javlon','skuter'),(4,'Feruza','mashina');
+CREATE TABLE posilkalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), summa INTEGER, holat TEXT);
+INSERT INTO posilkalar VALUES (501,1,1,120000,'yetkazildi'),(502,2,2,450000,'yetkazildi'),(503,3,1,80000,'yo‘lda'),(504,4,NULL,300000,'kutmoqda'),(505,1,2,60000,'yetkazildi'),(506,5,3,900000,'yo‘qolgan'),(507,2,3,150000,'yo‘qolgan'),(508,3,2,210000,'yetkazildi'),(509,5,NULL,95000,'kutmoqda');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT p.id, m.ism, p.holat
+FROM posilkalar p
+JOIN mijozlar m ON m.id = p.mijoz_id
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT p.id, m.ism, p.holat
+FROM posilkalar p
+JOIN mijozlar m ON m.id = p.mijoz_id
+JOIN tumanlar t ON t.id = m.tuman_id
+WHERE t.nomi = 'Andijon sh.';
+  </script></div>
+
+  <h3>3-bosqich. LEFT JOIN va «yetim» yozuvlar</h3>
+  <p>Tergovning ikkinchi qismi: <b>kimda nima yo‘q?</b> Kuryeri tayinlanmagan posilkalar, posilka olmagan kuryerlar, buyurtma bermagan mijozlar. INNER JOIN bularni «yashiradi», LEFT JOIN esa ko‘rsatadi.</p>
+  <pre class="code"><span class="code-cap">«yetim» qidirish andozasi</span>SELECT a.*
+FROM a
+LEFT JOIN b ON b.a_id = a.id
+WHERE b.id IS NULL;        <span class="tc">-- jufti topilmagan a qatorlari</span></pre>
+  <div class="callout tip"><span class="ct">LEFT JOIN da COUNT</span><p>LEFT JOIN dan keyin guruhlaganda <code>COUNT(*)</code> emas, <b>o‘ng jadval ustunini</b> sanang: <code>COUNT(p.id)</code>. Jufti yo‘q qatorda ham bitta qator bor (NULL’lar bilan), shuning uchun <code>COUNT(*)</code> 0 o‘rniga 1 beradi.</p></div>
+
+  <div class="w-sql" data-title="5. Barcha posilkalar va kuryeri" data-desc="Barcha 9 ta posilkaning raqami va kuryer ismini chiqaring. Kuryeri yo‘q posilkada «tayinlanmagan» yozilsin (COALESCE). Posilka raqami bo‘yicha saralang." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE tumanlar(id INTEGER PRIMARY KEY, nomi TEXT);
+INSERT INTO tumanlar VALUES (1,'Andijon sh.'),(2,'Asaka'),(3,'Xo‘jaobod'),(4,'Shahrixon'),(5,'Oltinko‘l');
+CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, tuman_id INTEGER REFERENCES tumanlar(id));
+INSERT INTO mijozlar VALUES (1,'Aziz',1),(2,'Malika',2),(3,'Sardor',1),(4,'Nodira',3),(5,'Bekzod',4),(6,'Laylo',2);
+CREATE TABLE kuryerlar(id INTEGER PRIMARY KEY, ism TEXT, transport TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','velosiped'),(2,'Dilshod','mashina'),(3,'Javlon','skuter'),(4,'Feruza','mashina');
+CREATE TABLE posilkalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), summa INTEGER, holat TEXT);
+INSERT INTO posilkalar VALUES (501,1,1,120000,'yetkazildi'),(502,2,2,450000,'yetkazildi'),(503,3,1,80000,'yo‘lda'),(504,4,NULL,300000,'kutmoqda'),(505,1,2,60000,'yetkazildi'),(506,5,3,900000,'yo‘qolgan'),(507,2,3,150000,'yo‘qolgan'),(508,3,2,210000,'yetkazildi'),(509,5,NULL,95000,'kutmoqda');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT p.id, COALESCE(k.ism, 'tayinlanmagan') AS kuryer
+FROM posilkalar p
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT p.id, COALESCE(k.ism, 'tayinlanmagan') AS kuryer
+FROM posilkalar p
+LEFT JOIN kuryerlar k ON k.id = p.kuryer_id
+ORDER BY p.id;
+  </script></div>
+
+  <div class="w-sql" data-title="6. Ishsiz kuryer" data-desc="Bitta ham posilka tayinlanmagan kuryerlarning ismi va transportini toping (LEFT JOIN + IS NULL andozasi)." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE tumanlar(id INTEGER PRIMARY KEY, nomi TEXT);
+INSERT INTO tumanlar VALUES (1,'Andijon sh.'),(2,'Asaka'),(3,'Xo‘jaobod'),(4,'Shahrixon'),(5,'Oltinko‘l');
+CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, tuman_id INTEGER REFERENCES tumanlar(id));
+INSERT INTO mijozlar VALUES (1,'Aziz',1),(2,'Malika',2),(3,'Sardor',1),(4,'Nodira',3),(5,'Bekzod',4),(6,'Laylo',2);
+CREATE TABLE kuryerlar(id INTEGER PRIMARY KEY, ism TEXT, transport TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','velosiped'),(2,'Dilshod','mashina'),(3,'Javlon','skuter'),(4,'Feruza','mashina');
+CREATE TABLE posilkalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), summa INTEGER, holat TEXT);
+INSERT INTO posilkalar VALUES (501,1,1,120000,'yetkazildi'),(502,2,2,450000,'yetkazildi'),(503,3,1,80000,'yo‘lda'),(504,4,NULL,300000,'kutmoqda'),(505,1,2,60000,'yetkazildi'),(506,5,3,900000,'yo‘qolgan'),(507,2,3,150000,'yo‘qolgan'),(508,3,2,210000,'yetkazildi'),(509,5,NULL,95000,'kutmoqda');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT k.ism, k.transport
+FROM kuryerlar k
+LEFT JOIN posilkalar p ON
+WHERE
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT k.ism, k.transport
+FROM kuryerlar k
+LEFT JOIN posilkalar p ON p.kuryer_id = k.id
+WHERE p.id IS NULL;
+  </script></div>
+
+  <div class="w-sql" data-title="7. Buyurtmasiz mijozlar va ularning tumani" data-desc="Bitta ham posilka buyurtma qilmagan mijozlarning ismi va tumani nomini chiqaring." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE tumanlar(id INTEGER PRIMARY KEY, nomi TEXT);
+INSERT INTO tumanlar VALUES (1,'Andijon sh.'),(2,'Asaka'),(3,'Xo‘jaobod'),(4,'Shahrixon'),(5,'Oltinko‘l');
+CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, tuman_id INTEGER REFERENCES tumanlar(id));
+INSERT INTO mijozlar VALUES (1,'Aziz',1),(2,'Malika',2),(3,'Sardor',1),(4,'Nodira',3),(5,'Bekzod',4),(6,'Laylo',2);
+CREATE TABLE kuryerlar(id INTEGER PRIMARY KEY, ism TEXT, transport TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','velosiped'),(2,'Dilshod','mashina'),(3,'Javlon','skuter'),(4,'Feruza','mashina');
+CREATE TABLE posilkalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), summa INTEGER, holat TEXT);
+INSERT INTO posilkalar VALUES (501,1,1,120000,'yetkazildi'),(502,2,2,450000,'yetkazildi'),(503,3,1,80000,'yo‘lda'),(504,4,NULL,300000,'kutmoqda'),(505,1,2,60000,'yetkazildi'),(506,5,3,900000,'yo‘qolgan'),(507,2,3,150000,'yo‘qolgan'),(508,3,2,210000,'yetkazildi'),(509,5,NULL,95000,'kutmoqda');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT m.ism, t.nomi
+FROM mijozlar m
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT m.ism, t.nomi
+FROM mijozlar m
+JOIN tumanlar t ON t.id = m.tuman_id
+LEFT JOIN posilkalar p ON p.mijoz_id = m.id
+WHERE p.id IS NULL;
+  </script></div>
+
+  <h3>4-bosqich. JOIN + GROUP BY: hisobotlar</h3>
+  <div class="w-sql" data-title="8. Kuryerlar reytingi (0 lar bilan)" data-desc="Har bir kuryerning ismi va unga tayinlangan posilkalar sonini chiqaring; posilkasi yo‘q kuryer ham 0 bilan chiqsin. Kuryer id bo‘yicha saralang." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE tumanlar(id INTEGER PRIMARY KEY, nomi TEXT);
+INSERT INTO tumanlar VALUES (1,'Andijon sh.'),(2,'Asaka'),(3,'Xo‘jaobod'),(4,'Shahrixon'),(5,'Oltinko‘l');
+CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, tuman_id INTEGER REFERENCES tumanlar(id));
+INSERT INTO mijozlar VALUES (1,'Aziz',1),(2,'Malika',2),(3,'Sardor',1),(4,'Nodira',3),(5,'Bekzod',4),(6,'Laylo',2);
+CREATE TABLE kuryerlar(id INTEGER PRIMARY KEY, ism TEXT, transport TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','velosiped'),(2,'Dilshod','mashina'),(3,'Javlon','skuter'),(4,'Feruza','mashina');
+CREATE TABLE posilkalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), summa INTEGER, holat TEXT);
+INSERT INTO posilkalar VALUES (501,1,1,120000,'yetkazildi'),(502,2,2,450000,'yetkazildi'),(503,3,1,80000,'yo‘lda'),(504,4,NULL,300000,'kutmoqda'),(505,1,2,60000,'yetkazildi'),(506,5,3,900000,'yo‘qolgan'),(507,2,3,150000,'yo‘qolgan'),(508,3,2,210000,'yetkazildi'),(509,5,NULL,95000,'kutmoqda');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT k.ism, COUNT(...) AS soni
+FROM kuryerlar k
+LEFT JOIN posilkalar p ON p.kuryer_id = k.id
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT k.ism, COUNT(p.id) AS soni
+FROM kuryerlar k
+LEFT JOIN posilkalar p ON p.kuryer_id = k.id
+GROUP BY k.id, k.ism
+ORDER BY k.id;
+  </script></div>
+
+  <div class="w-sql" data-title="9. Tumanlar bo‘yicha aylanma" data-desc="Har bir tuman nomi va shu tuman mijozlarining posilkalari jami summasini chiqaring (faqat posilkasi bor tumanlar). Jami summa bo‘yicha kamayish tartibida saralang." data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE tumanlar(id INTEGER PRIMARY KEY, nomi TEXT);
+INSERT INTO tumanlar VALUES (1,'Andijon sh.'),(2,'Asaka'),(3,'Xo‘jaobod'),(4,'Shahrixon'),(5,'Oltinko‘l');
+CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, tuman_id INTEGER REFERENCES tumanlar(id));
+INSERT INTO mijozlar VALUES (1,'Aziz',1),(2,'Malika',2),(3,'Sardor',1),(4,'Nodira',3),(5,'Bekzod',4),(6,'Laylo',2);
+CREATE TABLE kuryerlar(id INTEGER PRIMARY KEY, ism TEXT, transport TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','velosiped'),(2,'Dilshod','mashina'),(3,'Javlon','skuter'),(4,'Feruza','mashina');
+CREATE TABLE posilkalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), summa INTEGER, holat TEXT);
+INSERT INTO posilkalar VALUES (501,1,1,120000,'yetkazildi'),(502,2,2,450000,'yetkazildi'),(503,3,1,80000,'yo‘lda'),(504,4,NULL,300000,'kutmoqda'),(505,1,2,60000,'yetkazildi'),(506,5,3,900000,'yo‘qolgan'),(507,2,3,150000,'yo‘qolgan'),(508,3,2,210000,'yetkazildi'),(509,5,NULL,95000,'kutmoqda');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT t.nomi, SUM(p.summa) AS jami
+FROM posilkalar p
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT t.nomi, SUM(p.summa) AS jami
+FROM posilkalar p
+JOIN mijozlar m ON m.id = p.mijoz_id
+JOIN tumanlar t ON t.id = m.tuman_id
+GROUP BY t.id, t.nomi
+ORDER BY jami DESC;
+  </script></div>
+
+  <div class="w-sql" data-title="10. Shubhali kuryer (JOIN + WHERE + GROUP BY)" data-desc="Kamida bitta posilkasi yo‘qolgan kuryerlarning ismi va yo‘qolgan posilkalari jami summasini chiqaring." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE tumanlar(id INTEGER PRIMARY KEY, nomi TEXT);
+INSERT INTO tumanlar VALUES (1,'Andijon sh.'),(2,'Asaka'),(3,'Xo‘jaobod'),(4,'Shahrixon'),(5,'Oltinko‘l');
+CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, tuman_id INTEGER REFERENCES tumanlar(id));
+INSERT INTO mijozlar VALUES (1,'Aziz',1),(2,'Malika',2),(3,'Sardor',1),(4,'Nodira',3),(5,'Bekzod',4),(6,'Laylo',2);
+CREATE TABLE kuryerlar(id INTEGER PRIMARY KEY, ism TEXT, transport TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','velosiped'),(2,'Dilshod','mashina'),(3,'Javlon','skuter'),(4,'Feruza','mashina');
+CREATE TABLE posilkalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), summa INTEGER, holat TEXT);
+INSERT INTO posilkalar VALUES (501,1,1,120000,'yetkazildi'),(502,2,2,450000,'yetkazildi'),(503,3,1,80000,'yo‘lda'),(504,4,NULL,300000,'kutmoqda'),(505,1,2,60000,'yetkazildi'),(506,5,3,900000,'yo‘qolgan'),(507,2,3,150000,'yo‘qolgan'),(508,3,2,210000,'yetkazildi'),(509,5,NULL,95000,'kutmoqda');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT k.ism, SUM(p.summa) AS yoqotish
+FROM kuryerlar k
+JOIN posilkalar p ON p.kuryer_id = k.id
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT k.ism, SUM(p.summa) AS yoqotish
+FROM kuryerlar k
+JOIN posilkalar p ON p.kuryer_id = k.id
+WHERE p.holat = 'yo‘qolgan'
+GROUP BY k.id, k.ism;
+  </script></div>
+
+  <div class="callout note"><span class="ct">Boshqa sintaksis variantlari</span><p><code>JOIN … USING (ustun)</code> — ikkala jadvalda ulash ustuni bir xil nomlangan bo‘lsa (<code>USING (mijoz_id)</code>). <code>NATURAL JOIN</code> — barcha bir xil nomli ustunlar bo‘yicha avtomatik ulaydi; qulay ko‘rinadi, lekin xavfli: jadvalga yangi bir xil nomli ustun (masalan, <code>holat</code>) qo‘shilsa, so‘rov jimgina boshqacha ishlay boshlaydi. MS Access’da JOIN so‘rov konstruktorida jadvallar orasiga chiziq tortib quriladi, ichida esa xuddi shu <code>INNER JOIN … ON</code> SQL’i hosil bo‘ladi.</p></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Belgisi</th><th>Tuzatish</th></tr></thead><tbody>
+    <tr><td>ON sharti unutilgan</td><td>Qatorlar soni keskin ko‘payib ketadi (×)</td><td>Har bir JOIN ga ON</td></tr>
+    <tr><td>Noto‘g‘ri ustunlar ulangan (<code>p.id = m.id</code>)</td><td>Ma’nosiz juftliklar, natija «chiroyli» lekin xato</td><td>FK = PK: <code>p.mijoz_id = m.id</code></td></tr>
+    <tr><td>Taxallussiz bir xil nomli ustun</td><td>ambiguous column name</td><td><code>p.id</code>, <code>m.id</code></td></tr>
+    <tr><td>Yetimlarni INNER JOIN bilan qidirish</td><td>Natija doim bo‘sh</td><td>LEFT JOIN + IS NULL</td></tr>
+    <tr><td>LEFT JOIN dan keyin o‘ng jadvalga WHERE</td><td>NULL qatorlar yo‘qoladi</td><td>Shartni ON ga ko‘chiring</td></tr>
+    <tr><td>LEFT JOIN + <code>COUNT(*)</code></td><td>0 o‘rniga 1</td><td><code>COUNT(o‘ng_jadval.id)</code></td></tr>
+    <tr><td>1:N ulashdan keyin «bir» tomonni SUM qilish</td><td>Summa ikki-uch barobar oshib ketadi</td><td>Avval guruhlab, keyin ulang yoki DISTINCT/qism so‘rov</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: «ishsiz» kuryer topilmayapti" data-desc="Stajyor posilka olmagan kuryerni qidiryapti, lekin natija bo‘sh. Xatoni toping: natijada Feruza chiqishi kerak." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE kuryerlar(id INTEGER PRIMARY KEY, ism TEXT, transport TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','velosiped'),(2,'Dilshod','mashina'),(3,'Javlon','skuter'),(4,'Feruza','mashina');
+CREATE TABLE posilkalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER, kuryer_id INTEGER REFERENCES kuryerlar(id), summa INTEGER, holat TEXT);
+INSERT INTO posilkalar VALUES (501,1,1,120000,'yetkazildi'),(502,2,2,450000,'yetkazildi'),(503,3,1,80000,'yo‘lda'),(504,4,NULL,300000,'kutmoqda'),(505,1,2,60000,'yetkazildi'),(506,5,3,900000,'yo‘qolgan'),(507,2,3,150000,'yo‘qolgan'),(508,3,2,210000,'yetkazildi'),(509,5,NULL,95000,'kutmoqda');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT k.ism
+FROM kuryerlar k
+JOIN posilkalar p ON p.kuryer_id = k.id
+WHERE p.id IS NULL;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT k.ism
+FROM kuryerlar k
+LEFT JOIN posilkalar p ON p.kuryer_id = k.id
+WHERE p.id IS NULL;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Sinov">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Ish yopiladi: tumanlar xaritasi</h3>
+    <p>Rahbar viloyat xaritasi uchun hisobot so‘radi. <b>Barcha 5 ta tuman</b> uchun: tuman nomi, shu tumandagi mijozlar soni va shu tuman mijozlarining <b>yo‘qolgan</b> posilkalari jami summasi (yo‘q bo‘lsa — 0). Mijozi yo‘q Oltinko‘l ham 0, 0 bilan chiqishi shart. Tuman id bo‘yicha saralang. Ishora: ikki LEFT JOIN, <code>COUNT(DISTINCT …)</code> va <code>SUM(CASE WHEN … THEN … ELSE 0 END)</code>. <span class="xp">+50 XP</span></p>
+    <div class="w-sql" data-title="Boss: tumanlar xaritasi" data-rows="10">
+    <script type="text/plain" class="baza">
+CREATE TABLE tumanlar(id INTEGER PRIMARY KEY, nomi TEXT);
+INSERT INTO tumanlar VALUES (1,'Andijon sh.'),(2,'Asaka'),(3,'Xo‘jaobod'),(4,'Shahrixon'),(5,'Oltinko‘l');
+CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, tuman_id INTEGER REFERENCES tumanlar(id));
+INSERT INTO mijozlar VALUES (1,'Aziz',1),(2,'Malika',2),(3,'Sardor',1),(4,'Nodira',3),(5,'Bekzod',4),(6,'Laylo',2);
+CREATE TABLE kuryerlar(id INTEGER PRIMARY KEY, ism TEXT, transport TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','velosiped'),(2,'Dilshod','mashina'),(3,'Javlon','skuter'),(4,'Feruza','mashina');
+CREATE TABLE posilkalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), summa INTEGER, holat TEXT);
+INSERT INTO posilkalar VALUES (501,1,1,120000,'yetkazildi'),(502,2,2,450000,'yetkazildi'),(503,3,1,80000,'yo‘lda'),(504,4,NULL,300000,'kutmoqda'),(505,1,2,60000,'yetkazildi'),(506,5,3,900000,'yo‘qolgan'),(507,2,3,150000,'yo‘qolgan'),(508,3,2,210000,'yetkazildi'),(509,5,NULL,95000,'kutmoqda');
+    </script>
+    <script type="text/plain" class="kod">
+SELECT t.nomi,
+       COUNT(DISTINCT m.id) AS mijozlar,
+       SUM(CASE WHEN ... THEN ... ELSE 0 END) AS yoqolgan
+FROM tumanlar t
+LEFT JOIN ...
+LEFT JOIN ...
+GROUP BY t.id, t.nomi
+ORDER BY t.id;
+    </script>
+    <script type="text/plain" class="yechim">
+SELECT t.nomi,
+       COUNT(DISTINCT m.id) AS mijozlar,
+       SUM(CASE WHEN p.holat = 'yo‘qolgan' THEN p.summa ELSE 0 END) AS yoqolgan
+FROM tumanlar t
+LEFT JOIN mijozlar m ON m.tuman_id = t.id
+LEFT JOIN posilkalar p ON p.mijoz_id = m.id
+GROUP BY t.id, t.nomi
+ORDER BY t.id;
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>JOIN = ko‘paytma + ulash sharti (⋈ = σ(×)); ON — qaysi qatorlar juftlanishini aytadi.</li>
+    <li>INNER — faqat juftlilar; LEFT — chapning hammasi, juftisizlarda o‘ng tomon NULL.</li>
+    <li>N ta jadval → kamida N − 1 ta ulash sharti; har bir ustun — taxallus bilan.</li>
+    <li>Yetim qidirish: <code>LEFT JOIN … WHERE o‘ng.id IS NULL</code>.</li>
+    <li>LEFT JOIN da o‘ng jadval sharti — ON ga; sanash — <code>COUNT(o‘ng.id)</code>.</li>
+  </ol></div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Kuryeri NULL bo‘lgan posilkalar <code>posilkalar JOIN kuryerlar</code> natijasida bo‘ladimi?","o":["Yo‘q","Ha, NULL bilan","Faqat ORDER BY bo‘lsa","Xato beradi"],"a":0,"e":"INNER JOIN NULL kalitli qatorlarni juftlay olmaydi."},
+   {"q":"«Hech qachon buyurtma bermagan mijozlar» uchun qaysi andoza to‘g‘ri?","o":["mijozlar LEFT JOIN buyurtmalar … WHERE b.id IS NULL","mijozlar JOIN buyurtmalar … WHERE b.id IS NULL","mijozlar JOIN buyurtmalar … WHERE b.id = NULL","buyurtmalar JOIN mijozlar"],"a":0,"e":"Faqat LEFT JOIN juftisiz chap qatorlarni saqlaydi."},
+   {"q":"4 ta jadvalni ulash uchun kamida nechta ulash sharti kerak?","o":["3","4","2","1"],"a":0,"e":"N − 1."},
+   {"q":"LEFT JOIN + GROUP BY da posilkasi yo‘q kuryer uchun <code>COUNT(*)</code> nechani beradi?","o":["1","0","NULL","Xato"],"a":0,"e":"Juftisiz qator ham bitta qator; to‘g‘risi — COUNT(p.id) → 0."},
+   {"q":"<code>FROM a, b WHERE a.id = b.a_id</code> nimaga ekvivalent?","o":["a JOIN b ON a.id = b.a_id","a LEFT JOIN b ON a.id = b.a_id","a CROSS JOIN b","a UNION b"],"a":0,"e":"Eski uslubdagi yozuv INNER JOIN bilan bir xil."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Nima uchun normallashtirilgan bazada JOIN zarur?</summary><p>Ma’lumotlar mazmun bo‘yicha alohida jadvallarga ajratilgan; to‘liq ma’lumot olish uchun ularni kalitlar orqali qayta birlashtirish kerak.</p></details>
+    <details class="qa"><summary>INNER JOIN va LEFT JOIN farqi nimada?</summary><p>INNER faqat juftlangan qatorlarni, LEFT chap jadvalning barcha qatorlarini qaytaradi (juftsizlarda o‘ng ustunlar NULL).</p></details>
+    <details class="qa"><summary>ON va WHERE shartlarining vazifasi qanday farqlanadi?</summary><p>ON — qatorlar qanday juftlanishini, WHERE — ulashdan keyin qaysi qatorlar qolishini belgilaydi. INNER JOIN da natija bir xil bo‘lishi mumkin, LEFT JOIN da esa farq katta.</p></details>
+    <details class="qa"><summary>Taxallus nima uchun kerak?</summary><p>So‘rovni qisqartiradi va bir xil nomli ustunlarni farqlaydi; o‘z-o‘zi bilan ulashda esa majburiy.</p></details>
+    <details class="qa"><summary>Uch va undan ortiq jadval qanday ulanadi?</summary><p>Zanjir bo‘ylab ketma-ket JOIN … ON bilan; har bir yangi jadval allaqachon ulangan jadvallardan biriga kalit orqali bog‘lanadi.</p></details>
+    <details class="qa"><summary>«Yetim» yozuvlarni qanday topasiz?</summary><p>LEFT JOIN qilib, o‘ng jadvalning kalit ustuni IS NULL bo‘lgan qatorlarni olish orqali (yoki NOT EXISTS bilan).</p></details>
+    <details class="qa"><summary>RIGHT va FULL OUTER JOIN qaysi MBBT’larda bor?</summary><p>Standart SQL, PostgreSQL, SQL Server, Oracle’da bor; SQLite 3.39 dan qo‘llab-quvvatlaydi; MySQL’da RIGHT bor, FULL yo‘q (LEFT ∪ RIGHT bilan almashtiriladi).</p></details>
+    <details class="qa"><summary>NATURAL JOIN nima uchun xavfli?</summary><p>Barcha bir xil nomli ustunlar bo‘yicha avtomatik ulaydi; sxema o‘zgarsa, so‘rov ogohlantirishsiz boshqa natija beradi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Ma’lumotlar bazasida munosabatlar bilan ishlash»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Variantingiz uchun 4 ta bog‘langan jadval loyihalang: kamida bitta 1:N zanjir (A → B → C) va bitta M:N aloqa (bog‘lovchi jadval orqali). Sxemani FK strelkalari bilan chizing.</li>
+    <li>Jadvallarni yarating va ma’lumot kiriting — har bir jadvalda «yetim» yozuvlar ham bo‘lsin (masalan, buyurtmasiz mijoz).</li>
+    <li>Variant savollariga INNER JOIN, LEFT JOIN, JOIN + GROUP BY so‘rovlarini yozing.</li>
+    <li>Bitta savolni JOIN bilan ham, qism so‘rov (4-amaliy) bilan ham yozib, natijalarni solishtiring.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Universitet: fakultet → guruh → talaba, talaba ↔ fan (baholar). Har fakultetning o‘rtacha bahosi; baholanmagan talabalar.","Kutubxona: muallif ↔ kitob, kitob → nusxa → ijara. Hech qachon ijaraga berilmagan kitoblar; eng faol kitobxon.","Poliklinika: bo‘lim → shifokor → qabul ← bemor. Har bo‘limdagi qabullar soni; qabuli yo‘q shifokorlar.","Onlayn do‘kon: toifa → mahsulot ↔ buyurtma (buyurtma_qatori) ← mijoz. Toifalar bo‘yicha savdo; sotilmagan mahsulotlar.","Taksi: shahar → haydovchi → safar ← yo‘lovchi. Shaharlar bo‘yicha safarlar; safarsiz haydovchilar.","Futbol: liga → jamoa → o‘yinchi, o‘yin ↔ jamoa. Har jamoaning gollari; o‘ynamagan o‘yinchilar.","Mehmonxona: qavat → xona → bron ← mehmon. Qavatlar bo‘yicha daromad; bron qilinmagan xonalar.","Kinoteatr: zal → seans ← film, seans → chipta. Filmlar bo‘yicha tushum; chipta sotilmagan seanslar.","Avtoservis: usta → buyurtma ← avtomobil ← mijoz. Ustalar bo‘yicha ishlar; xizmat ko‘rsatilmagan avtomobillar.","IT-kurslar: yo‘nalish → kurs → guruh ← talaba. Kurslar bo‘yicha talabalar; bo‘sh guruhlar.","Logistika: ombor → yuk → reys ← haydovchi. Omborlar bo‘yicha yuk og‘irligi; reyssiz yuklar.","Restoran: toifa → taom ↔ buyurtma ← stol. Toifalar bo‘yicha tushum; buyurtma qilinmagan taomlar."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Sxema to‘g‘ri: 1:N zanjir va M:N bog‘lovchi jadval, FK lar ko‘rsatilgan</td><td>1</td></tr>
+    <tr><td>INNER JOIN so‘rovlari (3–4 jadval) to‘g‘ri</td><td>1</td></tr>
+    <tr><td>LEFT JOIN va yetim yozuvlar so‘rovlari to‘g‘ri</td><td>1</td></tr>
+    <tr><td>JOIN + GROUP BY hisobotlari to‘g‘ri (0 qiymatlar bilan)</td><td>1</td></tr>
+    <tr><td>JOIN va qism so‘rov solishtirilgan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>JOIN</b>Tarqoq faktlarni kalitlar orqali bitta natijaga yig‘adi; algebrada ⋈.</div>
+    <div><b>ON</b>FK = PK: <code>p.mijoz_id = m.id</code>; ON siz JOIN — dekart ko‘paytma.</div>
+    <div><b>INNER JOIN</b>Faqat juftlangan qatorlar; NULL kalitlilar tushib qoladi.</div>
+    <div><b>LEFT JOIN</b>Chap jadvalning hammasi; juftsizlarda NULL.</div>
+    <div><b>Yetimlar</b>LEFT JOIN + IS NULL — ishsiz kuryer, buyurtmasiz mijoz.</div>
+    <div><b>Ko‘p jadval</b>Zanjir bo‘ylab N − 1 ta ulash; har ustun — taxallus bilan.</div>
+    <div><b>Hisobotlar</b>JOIN + GROUP BY; LEFT JOIN da COUNT(o‘ng.id).</div>
+    <div><b>Tuzoqlar</b>LEFT JOIN + WHERE o‘ng jadval bo‘yicha = yashirin INNER JOIN.</div>
+  </div>
+</section>

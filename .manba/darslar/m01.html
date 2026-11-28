@@ -1,0 +1,723 @@
+<!--meta
+{
+  "lead": "Ish №01. Universitet dekanatida talabaning telefoni bitta, kutubxonada boshqa, yotoqxonada uchinchi raqam yozilgan. Qaysi biri to‘g‘ri? Bu «jinoyat»ning aybdori — tartibsiz saqlangan fayllar. Bugun detektiv sifatida ma’lumotlar bazasi nima uchun kerakligini, fayl tizimlari qanday tuzilganini, ularni qanday nomlash va himoyalash kerakligini, bir vaqtda yuzlab foydalanuvchi ishlaganda nima bo‘lishini tergov qilasiz. Birinchi SQL so‘rovingizni ham shu sahifaning o‘zida yozasiz.",
+  "goals": [
+    "ma’lumot, axborot, ma’lumotlar bazasi (MB) va MBBT tushunchalarini farqlay olasiz",
+    "fayl tizimining kamchiliklarini (takrorlanish, ziddiyat, yaxlitlik buzilishi) misolda ko‘rsatib, MB afzalliklarini asoslay olasiz",
+    "fayllarni nomlash qoidalari va MB fayllarining kengaytmalarini bila olasiz",
+    "fayllarni himoyalash usullarini (huquqlar, parol, shifrlash, zaxira nusxa) qo‘llay olasiz",
+    "ketma-ket, indeksli va to‘g‘ridan-to‘g‘ri (xesh) fayl tashkil etishni taqqoslay olasiz",
+    "ko‘p foydalanuvchili rejimdagi «yo‘qolgan yangilanish» muammosini va qulflash g‘oyasini tushuntira olasiz",
+    "axborot tizimiga qo‘yiladigan funksional va nofunksional talablarni ajrata olasiz"
+  ],
+  "z": "Har bir dalil — jadvalda",
+  "pyto": "Xush kelibsiz, tergovchi! Men — sizning hamkoringiz 🕵️. Bu kursda har bir dars — yangi «jinoyat ishi»: dalillar jadvallarda saqlanadi, siz esa ularni SQL so‘rovlar bilan «so‘roq qilasiz». Hech narsani buzib qo‘yishdan qo‘rqmang: har bir SQL oynasidagi <b>↺ Asl so‘rov</b> tugmasi hammasini joyiga qaytaradi."
+}
+-->
+<div class="hook"><b class="q">Ish №01: «Uchta telefon raqami bor talaba»</b><p>Andijon. Kuz. Kechki soat 23:40. Dekanatga shikoyat keldi: stipendiya to‘g‘risidagi SMS talaba Aziz Karimovga emas, uning sobiq xonadoshiga borib qolibdi. Tekshiruv ko‘rsatdiki, Azizning telefon raqami dekanatning Excel faylida — bitta, kutubxona daftarida — boshqa, yotoqxona ro‘yxatida — uchinchi. Hech kim yolg‘on gapirmagan. Ayb «tizim»da: bitta haqiqat <b>uch joyda</b> saqlangan va faqat bittasi yangilangan. Bugungi tergovimiz shu savolga javob beradi: <b>ma’lumotni qanday saqlasak, u hech qachon o‘zi bilan o‘zi «janjallashmaydi»?</b></p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Har bir tergovchining lug‘ati bor. Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Ma’lumot (data)","d":"Qayd etilgan faktlar: <code>Aziz</code>, <code>+998 90 123 45 67</code>, <code>2007-03-14</code>. O‘zicha ma’nosiz bo‘lishi mumkin."},
+   {"t":"Axborot (information)","d":"Ma’lumotning qayta ishlangan, ma’noga ega ko‘rinishi: «Aziz 18 yoshda va stipendiya oladi»."},
+   {"t":"Ma’lumotlar bazasi, MB (database)","d":"O‘zaro bog‘langan, tartiblangan va birgalikda foydalaniladigan ma’lumotlar to‘plami; uning tuzilishi (sxemasi) ham shu bazada saqlanadi."},
+   {"t":"MBBT (DBMS)","d":"Ma’lumotlar bazasini boshqarish tizimi: MBni yaratish, o‘qish, o‘zgartirish va himoyalash uchun dastur. Masalan: MySQL, PostgreSQL, Oracle, SQLite, MS Access."},
+   {"t":"Maydon (field, ustun)","d":"Bitta xususiyat: <code>ism</code>, <code>telefon</code>, <code>guruh</code>. Jadvalning ustuni."},
+   {"t":"Yozuv (record, qator)","d":"Bitta obyekt haqidagi barcha maydonlar majmui — jadvalning bitta qatori."},
+   {"t":"Fayl tizimi (file system)","d":"Operatsion tizimning fayllarni diskda nomlash, joylash va himoyalash usuli: NTFS, FAT32, ext4, APFS."},
+   {"t":"Ortiqchalik (redundancy)","d":"Bitta ma’lumotning bir necha joyda takror saqlanishi. Xotira isrofi va ziddiyatlar manbai."},
+   {"t":"Yaxlitlik (integrity)","d":"Ma’lumotlarning to‘g‘ri va o‘zaro mos bo‘lishi: baho 0–100 oralig‘ida, mavjud bo‘lmagan guruhda talaba yo‘q va h.k."},
+   {"t":"SQL","d":"Structured Query Language — relyatsion MB bilan «gaplashish» tili: <code>SELECT * FROM talabalar;</code>"}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Fanga kirish" data-sub="1.1-mavzu">
+  <h2>Fanga kirish</h2>
+  <p class="lead-p">Bugun ertalabdan beri siz kamida o‘nlab ma’lumotlar bazasiga murojaat qildingiz. Telegram’ni ochdingiz — xabarlar bazadan o‘qildi. Payme orqali to‘lov qildingiz — ikki hisob raqamidagi qoldiq bazada o‘zgardi. Uzum’da mahsulot qidirdingiz — millionlab tovarlar orasidan bir necha soniyada kerakli qatorlar topildi. Bularning barchasining «yuragi» — <b>ma’lumotlar bazasi</b>.</p>
+
+  <div class="grid c3">
+    <div class="feature"><div class="ic">📱</div><h4>Ijtimoiy tarmoqlar</h4><p>Foydalanuvchilar, postlar, layklar, kuzatuvchilar — bularning har biri bazadagi jadval yoki yozuv.</p></div>
+    <div class="feature"><div class="ic">💳</div><h4>To‘lov tizimlari</h4><p>Payme, Click: har bir o‘tkazma — bazadagi <b>tranzaksiya</b>. Pul hech qachon «yo‘qolib» qolmasligi kerak.</p></div>
+    <div class="feature"><div class="ic">🎓</div><h4>Universitet</h4><p>HEMIS tizimi: talabalar, guruhlar, baholar, davomat, kontrakt to‘lovlari — barchasi MBda.</p></div>
+  </div>
+
+  <h3>Fan nimani o‘rgatadi?</h3>
+  <p>«Ma’lumotlar bazasi» fani sizni uch rolga tayyorlaydi: <b>loyihachi</b> (bazaning tuzilishini chizadi), <b>dasturchi</b> (SQL so‘rovlar va ilovalar yozadi) va <b>administrator</b> (bazani himoyalaydi, zaxiralaydi, tezlashtiradi). Kursimizning yo‘l xaritasi:</p>
+  <figure class="fig">
+    <svg viewBox="0 0 760 200" role="img" aria-label="Kurs yo‘l xaritasi">
+      <defs><marker id="m01-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#F2C14E"/></marker></defs>
+      <g font-family="Fira Code, monospace" font-size="12" text-anchor="middle">
+        <rect x="10" y="60" width="130" height="80" rx="12" fill="rgba(242,193,78,.12)" stroke="#F2C14E"/>
+        <text x="75" y="88" fill="#F2C14E" font-weight="700">1. Asoslar</text><text x="75" y="108" fill="#C9BBA0">MB, MBBT,</text><text x="75" y="124" fill="#C9BBA0">modellar</text>
+        <rect x="160" y="60" width="130" height="80" rx="12" fill="rgba(242,193,78,.12)" stroke="#F2C14E"/>
+        <text x="225" y="88" fill="#F2C14E" font-weight="700">2. Loyihalash</text><text x="225" y="108" fill="#C9BBA0">ER-diagramma,</text><text x="225" y="124" fill="#C9BBA0">normallash</text>
+        <rect x="310" y="60" width="130" height="80" rx="12" fill="rgba(226,85,79,.15)" stroke="#E2554F"/>
+        <text x="375" y="88" fill="#E2554F" font-weight="700">3. SQL</text><text x="375" y="108" fill="#C9BBA0">SELECT, JOIN,</text><text x="375" y="124" fill="#C9BBA0">GROUP BY, VIEW</text>
+        <rect x="460" y="60" width="130" height="80" rx="12" fill="rgba(226,85,79,.15)" stroke="#E2554F"/>
+        <text x="525" y="88" fill="#E2554F" font-weight="700">4. Server</text><text x="525" y="108" fill="#C9BBA0">trigger, indeks,</text><text x="525" y="124" fill="#C9BBA0">tranzaksiya</text>
+        <rect x="610" y="60" width="140" height="80" rx="12" fill="rgba(96,165,250,.15)" stroke="#60A5FA"/>
+        <text x="680" y="88" fill="#60A5FA" font-weight="700">5. Ilova</text><text x="680" y="108" fill="#C9BBA0">C++, ODBC, ADO,</text><text x="680" y="124" fill="#C9BBA0">MySQL, XML</text>
+        <line x1="140" y1="100" x2="158" y2="100" stroke="#F2C14E" stroke-width="2" marker-end="url(#m01-ar)"/>
+        <line x1="290" y1="100" x2="308" y2="100" stroke="#F2C14E" stroke-width="2" marker-end="url(#m01-ar)"/>
+        <line x1="440" y1="100" x2="458" y2="100" stroke="#F2C14E" stroke-width="2" marker-end="url(#m01-ar)"/>
+        <line x1="590" y1="100" x2="608" y2="100" stroke="#F2C14E" stroke-width="2" marker-end="url(#m01-ar)"/>
+        <text x="380" y="30" fill="#F3EAD8" font-size="14" font-family="Special Elite, serif">Tergovchining yo‘li: «dalil» → «sxema» → «so‘roq» → «qo‘riqlash» → «ilova»</text>
+      </g>
+    </svg>
+    <figcaption><b>1.1-rasm.</b> «Ma’lumotlar bazasi» fanining yo‘l xaritasi (15 ma’ruza va 21 amaliy mashg‘ulot)</figcaption>
+  </figure>
+
+  <h3>Birinchi so‘roq: SQL bilan tanishuv</h3>
+  <p>Kursning asosiy quroli — <b>SQL</b>. U ingliz tiliga juda yaqin: «tanla (SELECT) hamma ustunni (*) talabalar jadvalidan (FROM talabalar)». Quyidagi oynada SQLite — haqiqiy MBBT — to‘g‘ridan-to‘g‘ri brauzeringizda ishlaydi. <b>▶ Bajarish</b>ni bosing, keyin <code>*</code> o‘rniga <code>ism, guruh</code> deb yozib ko‘ring.</p>
+  <div class="w-sql" data-title="Dalillar xonasi: talabalar jadvali" data-desc="Birinchi marta SQL muhiti 5–15 soniyada yuklanadi, keyin tez ishlaydi. «📋 Jadvallar» tugmasi bazadagi jadvallarni ko‘rsatadi." data-rows="3">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, ism TEXT, guruh TEXT, telefon TEXT, stipendiya INTEGER);
+INSERT INTO talabalar VALUES
+ (1,'Aziz Karimov','KI-24','+998901234567',1),(2,'Malika Yusupova','KI-24','+998935551122',1),
+ (3,'Jasur Tursunov','KI-25','+998977004411',0),(4,'Dilnoza Ergasheva','MT-24','+998998887766',1),
+ (5,'Bobur Aliyev','KI-25','+998912223344',0),(6,'Sevara Qodirova','MT-24','+998946667788',1);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT * FROM talabalar;
+  </script></div>
+  <p>Endi shartli so‘roq: faqat stipendiya oluvchilarni toping. Bu — <b>mini-topshiriq</b>: so‘rovni yozib, <b>🧪 Tekshirish</b>ni bosing.</p>
+  <div class="w-sql" data-title="Mini-topshiriq: kim stipendiya oladi?" data-desc="talabalar jadvalidan stipendiya = 1 bo‘lgan talabalarning faqat ism ustunini chiqaring. Maslahat: SELECT ism FROM … WHERE …;" data-rows="3">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, ism TEXT, guruh TEXT, telefon TEXT, stipendiya INTEGER);
+INSERT INTO talabalar VALUES
+ (1,'Aziz Karimov','KI-24','+998901234567',1),(2,'Malika Yusupova','KI-24','+998935551122',1),
+ (3,'Jasur Tursunov','KI-25','+998977004411',0),(4,'Dilnoza Ergasheva','MT-24','+998998887766',1),
+ (5,'Bobur Aliyev','KI-25','+998912223344',0),(6,'Sevara Qodirova','MT-24','+998946667788',1);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism FROM talabalar
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ism FROM talabalar WHERE stipendiya = 1;
+  </script></div>
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>«Database» atamasi 1960-yillarda paydo bo‘lgan. 1970-yilda IBM xodimi <b>Edgar F. Codd</b> «A Relational Model of Data for Large Shared Data Banks» maqolasida ma’lumotlarni oddiy <b>jadvallar</b> ko‘rinishida saqlashni taklif qildi. Bugungi MySQL, PostgreSQL, Oracle va SQLite — shu g‘oyaning avlodlari.</p></div>
+</section>
+
+<section class="sec" data-toc="Asosiy tushunchalar" data-sub="1.2-mavzu">
+  <h2>Asosiy tushuncha va ta’riflar</h2>
+  <p class="lead-p">Tergovda har bir so‘zning aniq ma’nosi bor. «Dalil» va «gumon» bir narsa emas. Ma’lumotlar bazasida ham shunday: <b>ma’lumot</b>, <b>axborot</b>, <b>MB</b>, <b>MBBT</b> va <b>MB tizimi</b> — besh xil tushuncha.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Ma’lumotlar bazasi (MB)</strong> — muayyan predmet sohasiga oid, ma’lum qoidalar asosida tuzilgan, o‘zaro bog‘langan va ko‘p foydalanuvchilar tomonidan birgalikda ishlatiladigan ma’lumotlar to‘plami. <strong>MBBT</strong> (ma’lumotlar bazasini boshqarish tizimi, inglizcha DBMS, ruscha СУБД) — MBni yaratish, yuritish va unga murojaat qilishni ta’minlovchi dasturiy vositalar majmui.</p></div>
+
+  <div class="table-wrap"><div class="cap">1.1-jadval. Ma’lumot va axborot farqi</div>
+  <table><thead><tr><th>Ma’lumot (xom dalil)</th><th>Qayta ishlash</th><th>Axborot (xulosa)</th></tr></thead><tbody>
+    <tr><td><code>86, 91, 74, 95</code></td><td>o‘rtacha hisoblash</td><td>Talabaning semestr o‘rtachasi 86,5 — «a’lo»ga yaqin</td></tr>
+    <tr><td><code>2026-11-27 23:41, 1 200 000</code></td><td>odatdagi xarajat bilan solishtirish</td><td>Kechasi g‘ayrioddiy katta to‘lov — firibgarlik ehtimoli</td></tr>
+    <tr><td><code>KI-24, 25 ta talaba, 3 ta qarzdor</code></td><td>foiz hisoblash</td><td>Guruhning 12% i qarzdor — kurator ogohlantirilsin</td></tr>
+  </tbody></table></div>
+
+  <h3>Predmet soha, obyekt va atributlar</h3>
+  <p><b>Predmet soha</b> (предметная область) — baza «aks ettiradigan» real dunyo bo‘lagi: universitet, kutubxona, bank, poliklinika. Undagi <b>obyekt</b>lar (talaba, kitob, mijoz) <b>atribut</b>lar (ism, sahifalar soni, balans) bilan tavsiflanadi. Bazada obyektlar turi — <b>jadval</b>, atribut — <b>maydon (ustun)</b>, aniq bitta obyekt — <b>yozuv (qator)</b> bo‘ladi.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 720 230" role="img" aria-label="Jadval, maydon, yozuv, kalit">
+      <g font-family="Fira Code, monospace" font-size="13">
+        <rect x="120" y="40" width="480" height="150" rx="10" fill="rgba(255,255,255,.03)" stroke="#8F826C"/>
+        <rect x="120" y="40" width="480" height="32" rx="10" fill="rgba(242,193,78,.18)"/>
+        <text x="140" y="61" fill="#F2C14E" font-weight="700">id 🔑</text><text x="220" y="61" fill="#F2C14E" font-weight="700">ism</text><text x="400" y="61" fill="#F2C14E" font-weight="700">guruh</text><text x="500" y="61" fill="#F2C14E" font-weight="700">telefon</text>
+        <text x="140" y="96" fill="#F3EAD8">1</text><text x="220" y="96" fill="#F3EAD8">Aziz Karimov</text><text x="400" y="96" fill="#F3EAD8">KI-24</text><text x="500" y="96" fill="#F3EAD8">+99890…</text>
+        <rect x="124" y="108" width="472" height="28" fill="rgba(226,85,79,.18)" stroke="#E2554F" stroke-dasharray="4 3"/>
+        <text x="140" y="127" fill="#F3EAD8">2</text><text x="220" y="127" fill="#F3EAD8">Malika Yusupova</text><text x="400" y="127" fill="#F3EAD8">KI-24</text><text x="500" y="127" fill="#F3EAD8">+99893…</text>
+        <text x="140" y="160" fill="#F3EAD8">3</text><text x="220" y="160" fill="#F3EAD8">Jasur Tursunov</text><text x="400" y="160" fill="#F3EAD8">KI-25</text><text x="500" y="160" fill="#F3EAD8">+99897…</text>
+        <rect x="390" y="44" width="80" height="142" fill="none" stroke="#60A5FA" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="430" y="218" fill="#60A5FA" text-anchor="middle">maydon (ustun, atribut)</text><line x1="430" y1="188" x2="430" y2="205" stroke="#60A5FA"/>
+        <text x="20" y="127" fill="#E2554F">yozuv</text><text x="20" y="143" fill="#E2554F">(qator)</text><line x1="72" y1="124" x2="122" y2="124" stroke="#E2554F"/>
+        <text x="140" y="30" fill="#34D399">birlamchi kalit — har qatorni yagona aniqlaydi</text>
+        <text x="610" y="61" fill="#C9BBA0">← sarlavha</text><text x="610" y="77" fill="#C9BBA0">(sxema)</text>
+      </g>
+    </svg>
+    <figcaption><b>1.2-rasm.</b> «talabalar» jadvali: maydon, yozuv va birlamchi kalit</figcaption>
+  </figure>
+
+  <div class="table-wrap"><div class="cap">1.2-jadval. Asosiy atamalar va ularning muqobillari</div>
+  <table><thead><tr><th>O‘zbekcha</th><th>Inglizcha</th><th>Ruscha</th><th>Mazmuni</th></tr></thead><tbody>
+    <tr><td>Ma’lumotlar bazasi (MB)</td><td>database</td><td>база данных (БД)</td><td>Tartiblangan bog‘liq ma’lumotlar to‘plami</td></tr>
+    <tr><td>MBBT</td><td>DBMS</td><td>СУБД</td><td>MB bilan ishlovchi dastur</td></tr>
+    <tr><td>MB tizimi</td><td>database system</td><td>система баз данных</td><td>MB + MBBT + ilovalar + foydalanuvchilar</td></tr>
+    <tr><td>Sxema</td><td>schema</td><td>схема</td><td>Bazaning tuzilishi: qaysi jadvallar, qaysi ustunlar</td></tr>
+    <tr><td>Kalit</td><td>key</td><td>ключ</td><td>Yozuvni yagona aniqlovchi maydon(lar)</td></tr>
+    <tr><td>So‘rov</td><td>query</td><td>запрос</td><td>Bazadan ma’lumot olish yoki o‘zgartirish buyrug‘i</td></tr>
+    <tr><td>Ma’lumotlar lug‘ati</td><td>data dictionary (catalog)</td><td>словарь данных</td><td>«Ma’lumot haqidagi ma’lumot» — metama’lumotlar</td></tr>
+  </tbody></table></div>
+
+  <div class="callout tip"><span class="ct">Muhim farq</span><p>MB — bu <b>ma’lumotlarning o‘zi</b> (masalan, <code>universitet.db</code> fayli). MBBT — bu <b>ular bilan ishlovchi dastur</b> (SQLite, MySQL). Kutubxona misolida: MB — javondagi kitoblar, MBBT — kutubxonachi va uning katalogi. Kutubxonachisiz ham kitoblar bor, lekin minglab kitob orasidan keraklisini topish qiyin.</p></div>
+
+  <div class="w-match" data-title="Atama va misol"><script type="application/json">
+  [["Ma’lumot","<code>95</code>"],["Axborot","«Aziz guruhdagi eng yuqori ball oldi»"],["MBBT","PostgreSQL"],["Yozuv","Bitta talaba haqidagi qator"],["Maydon","<code>telefon</code> ustuni"],["Sxema","Jadvallar va ustunlar ro‘yxati"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="MB va fayl tizimlari" data-sub="1.3-mavzu">
+  <h2>Ma’lumotlar bazalari va fayl tizimlari</h2>
+  <p class="lead-p">MBgacha bo‘lgan davrda (1950–60-yillar) har bir dastur o‘z fayllarini o‘zi yuritardi. Bugun ham ko‘p tashkilotlarda «har bo‘limda o‘z Excel fayli» uslubi uchraydi. Ishimizdagi «uchta telefon» aynan shundan kelib chiqdi.</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 760 250" role="img" aria-label="Fayl yondashuvi va MB yondashuvi">
+      <g font-family="Fira Code, monospace" font-size="12" text-anchor="middle">
+        <text x="190" y="22" fill="#E2554F" font-size="14" font-weight="700">Fayl yondashuvi</text>
+        <rect x="20" y="40" width="100" height="40" rx="8" fill="rgba(255,255,255,.05)" stroke="#8F826C"/><text x="70" y="65" fill="#F3EAD8">Dekanat</text>
+        <rect x="140" y="40" width="100" height="40" rx="8" fill="rgba(255,255,255,.05)" stroke="#8F826C"/><text x="190" y="65" fill="#F3EAD8">Kutubxona</text>
+        <rect x="260" y="40" width="100" height="40" rx="8" fill="rgba(255,255,255,.05)" stroke="#8F826C"/><text x="310" y="65" fill="#F3EAD8">Yotoqxona</text>
+        <rect x="20" y="130" width="100" height="56" rx="6" fill="rgba(226,85,79,.12)" stroke="#E2554F"/><text x="70" y="153" fill="#E2554F">dekanat.xlsx</text><text x="70" y="172" fill="#C9BBA0">tel: …4567</text>
+        <rect x="140" y="130" width="100" height="56" rx="6" fill="rgba(226,85,79,.12)" stroke="#E2554F"/><text x="190" y="153" fill="#E2554F">kitob.txt</text><text x="190" y="172" fill="#C9BBA0">tel: …0011</text>
+        <rect x="260" y="130" width="100" height="56" rx="6" fill="rgba(226,85,79,.12)" stroke="#E2554F"/><text x="310" y="153" fill="#E2554F">yotoq.doc</text><text x="310" y="172" fill="#C9BBA0">tel: …9900</text>
+        <line x1="70" y1="80" x2="70" y2="128" stroke="#8F826C" stroke-width="2"/><line x1="190" y1="80" x2="190" y2="128" stroke="#8F826C" stroke-width="2"/><line x1="310" y1="80" x2="310" y2="128" stroke="#8F826C" stroke-width="2"/>
+        <text x="190" y="220" fill="#E2554F">3 nusxa → 3 xil «haqiqat»</text>
+        <line x1="385" y1="20" x2="385" y2="235" stroke="#8F826C" stroke-dasharray="4 4"/>
+        <text x="575" y="22" fill="#34D399" font-size="14" font-weight="700">MB yondashuvi</text>
+        <rect x="420" y="40" width="100" height="40" rx="8" fill="rgba(255,255,255,.05)" stroke="#8F826C"/><text x="470" y="65" fill="#F3EAD8">Dekanat</text>
+        <rect x="530" y="40" width="100" height="40" rx="8" fill="rgba(255,255,255,.05)" stroke="#8F826C"/><text x="580" y="65" fill="#F3EAD8">Kutubxona</text>
+        <rect x="640" y="40" width="100" height="40" rx="8" fill="rgba(255,255,255,.05)" stroke="#8F826C"/><text x="690" y="65" fill="#F3EAD8">Yotoqxona</text>
+        <rect x="520" y="110" width="120" height="34" rx="8" fill="rgba(242,193,78,.18)" stroke="#F2C14E"/><text x="580" y="132" fill="#F2C14E" font-weight="700">MBBT</text>
+        <ellipse cx="580" cy="178" rx="70" ry="12" fill="rgba(52,211,153,.15)" stroke="#34D399"/><rect x="510" y="178" width="140" height="34" fill="rgba(52,211,153,.15)"/><line x1="510" y1="178" x2="510" y2="212" stroke="#34D399"/><line x1="650" y1="178" x2="650" y2="212" stroke="#34D399"/><ellipse cx="580" cy="212" rx="70" ry="12" fill="rgba(52,211,153,.15)" stroke="#34D399"/>
+        <text x="580" y="200" fill="#34D399">tel: …4567</text>
+        <line x1="470" y1="80" x2="560" y2="108" stroke="#F2C14E"/><line x1="580" y1="80" x2="580" y2="108" stroke="#F2C14E"/><line x1="690" y1="80" x2="600" y2="108" stroke="#F2C14E"/>
+        <text x="580" y="244" fill="#34D399">1 nusxa → 1 haqiqat</text>
+      </g>
+    </svg>
+    <figcaption><b>1.3-rasm.</b> Fayl yondashuvida har bo‘lim o‘z nusxasini saqlaydi; MB yondashuvida hamma bitta bazaga MBBT orqali murojaat qiladi</figcaption>
+  </figure>
+
+  <h3>Fayl tizimining «jinoyatlari»</h3>
+  <div class="table-wrap"><div class="cap">1.3-jadval. Fayl yondashuvi kamchiliklari va MB yechimi</div>
+  <table><thead><tr><th>Muammo</th><th>Fayllarda qanday ko‘rinadi</th><th>MB qanday hal qiladi</th></tr></thead><tbody>
+    <tr><td><b>Ortiqchalik</b> (takrorlanish)</td><td>Talabaning ismi va telefoni 3–5 faylda takror</td><td>Har fakt bir marta saqlanadi, boshqalar unga havola qiladi</td></tr>
+    <tr><td><b>Ziddiyat</b> (nomuvofiqlik)</td><td>Bir faylda yangilandi, boshqasida — yo‘q</td><td>Bitta nusxa → bitta yangilash</td></tr>
+    <tr><td><b>Dastur–ma’lumot bog‘liqligi</b></td><td>Faylga yangi ustun qo‘shilsa, uni o‘qiydigan barcha dasturlar qayta yoziladi</td><td>Ma’lumotlarning mustaqilligi: sxema o‘zgarsa ham eski so‘rovlar ishlayveradi</td></tr>
+    <tr><td><b>Yaxlitlik</b></td><td>Baho ustuniga «yuz» yoki 150 yozib qo‘yish mumkin</td><td>Cheklovlar: <code>CHECK (baho BETWEEN 0 AND 100)</code></td></tr>
+    <tr><td><b>Bir vaqtda murojaat</b></td><td>Ikki kishi bir faylni ochsa — oxirgi saqlagan g‘olib, birinchisining ishi yo‘qoladi</td><td>Tranzaksiya va qulflash mexanizmlari</td></tr>
+    <tr><td><b>Xavfsizlik</b></td><td>Faylni ochgan odam hamma narsani ko‘radi</td><td>Foydalanuvchi va rollar: kim nimani ko‘ra/o‘zgartira oladi</td></tr>
+    <tr><td><b>Murakkab qidiruv</b></td><td>«KI-24 guruhidagi stipendiyasiz talabalar» uchun yangi dastur yozish kerak</td><td>Bitta SQL so‘rov</td></tr>
+  </tbody></table></div>
+
+  <p>Quyidagi simulyatorda bu muammoni o‘z ko‘zingiz bilan ko‘ring. Azizning yangi raqamini dekanatga kiriting va ikki rejimni solishtiring.</p>
+  <div class="card" id="m01-fs">
+    <style>
+      #m01-fs .m01f-mode{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+      #m01-fs .m01f-mode button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+      #m01-fs .m01f-g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+      @media (max-width:640px){#m01-fs .m01f-g{grid-template-columns:1fr}}
+      #m01-fs .m01f-c{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);font-family:var(--f-mono);font-size:.85rem;transition:border-color .3s,background .3s}
+      #m01-fs .m01f-c b{display:block;color:var(--accent);margin-bottom:4px}
+      #m01-fs .m01f-c.bad{border-color:var(--bad);background:rgba(251,113,133,.1)}
+      #m01-fs .m01f-c.ok{border-color:var(--ok);background:rgba(52,211,153,.08)}
+      #m01-fs .m01f-db{margin:6px 0 0;padding:10px 12px;border:1px dashed var(--ok);border-radius:12px;font-family:var(--f-mono);font-size:.85rem}
+      #m01-fs input{font:inherit;padding:6px 10px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);width:190px}
+      #m01-fs .m01f-log{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:.92rem;min-height:2.6em}
+    </style>
+    <h4 style="margin-top:0">🔎 Dalil taqqoslagich: fayllar va MB</h4>
+    <div class="m01f-mode"><button class="btn sm on" type="button" data-m="fayl">🗂 Fayl rejimi</button><button class="btn sm" type="button" data-m="mb">🗄 MB rejimi</button></div>
+    <div class="row"><label>Azizning yangi raqami: <input class="m01f-in" value="+998 99 700 11 22" aria-label="yangi raqam"></label> <button class="btn sm primary m01f-go" type="button">Dekanatda yangilash</button> <button class="btn sm m01f-rs" type="button">↺ Boshidan</button></div>
+    <div class="m01f-g"></div>
+    <div class="m01f-db" hidden></div>
+    <div class="m01f-log">Rejimni tanlang va raqamni yangilang.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m01-fs'); if(!w) return;
+    var mode='fayl', g=w.querySelector('.m01f-g'), db=w.querySelector('.m01f-db'), log=w.querySelector('.m01f-log');
+    var nom=['Dekanat (dekanat.xlsx)','Kutubxona (kitob.txt)','Yotoqxona (yotoq.doc)'];
+    var asl=['+998 90 123 45 67','+998 90 123 45 67','+998 90 123 45 67'], f, bir;
+    function reset(){ f=asl.slice(); bir=asl[0]; draw(''); log.textContent='Rejimni tanlang va raqamni yangilang.'; }
+    function draw(cls){
+      g.innerHTML='';
+      for(var i=0;i<3;i++){
+        var v=mode==='fayl'?f[i]:bir, c=document.createElement('div');
+        c.className='m01f-c '+(cls||'');
+        if(mode==='fayl' && cls==='chk') c.className='m01f-c '+(f[i]===f[0]?'ok':'bad');
+        c.innerHTML='<b>'+nom[i].split(' (')[0]+'</b>'+(mode==='fayl'?'<small>'+nom[i].split(' (')[1].replace(')','')+'</small><br>':'<small>SELECT telefon …</small><br>')+'tel: '+v;
+        g.appendChild(c);
+      }
+      db.hidden=mode!=='mb';
+      db.innerHTML='🗄 <b>talabalar</b> jadvali (yagona nusxa): id=1 | Aziz Karimov | <b>'+bir+'</b>';
+    }
+    w.querySelectorAll('.m01f-mode button').forEach(function(b){ b.addEventListener('click',function(){
+      w.querySelectorAll('.m01f-mode button').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); mode=b.dataset.m; reset();
+    });});
+    w.querySelector('.m01f-go').addEventListener('click',function(){
+      var v=w.querySelector('.m01f-in').value.trim()||'?';
+      if(mode==='fayl'){
+        f[0]=v; draw('chk');
+        var n=f.filter(function(x){return x!==f[0];}).length;
+        log.innerHTML='❌ <b>Ziddiyat!</b> Dekanat fayli yangilandi, lekin '+n+' ta boshqa fayl eski raqamni saqlab qoldi. Endi «qaysi raqam to‘g‘ri?» degan savolga hech kim aniq javob bera olmaydi. Har bir faylni qo‘lda topib tuzatish kerak — biri albatta esdan chiqadi.';
+      } else {
+        bir=v; draw('ok');
+        log.innerHTML='✅ <b>Bitta UPDATE — hamma joyda yangi.</b> <code>UPDATE talabalar SET telefon = \''+v.replace(/</g,'&lt;')+'\' WHERE id = 1;</code> Uch bo‘lim ham ma’lumotni bitta jadvaldan o‘qiydi, shuning uchun ziddiyat bo‘lishi mumkin emas.';
+      }
+    });
+    w.querySelector('.m01f-rs').addEventListener('click',reset);
+    reset();
+  })();
+  </script>
+
+  <h3>Ma’lumotlarning mustaqilligi</h3>
+  <p>MBning eng kuchli g‘oyalaridan biri — <b>ma’lumotlarning mustaqilligi</b> (data independence). Dastur ma’lumot diskda qanday joylashganini bilmaydi: u faqat «menga KI-24 guruh talabalarini ber» deydi. Administrator jadvalni boshqa diskka ko‘chirsa, indeks qo‘shsa yoki yangi ustun qo‘shsa ham, eski dasturlar o‘zgarmasdan ishlayveradi. Fayl yondashuvida esa dasturchi fayldagi har bir baytning o‘rnini bilishi shart edi.</p>
+  <div class="w-tf" data-title="Tez tekshiruv: 1.3-mavzu"><script type="application/json">
+  [{"s":"Fayl yondashuvida bitta ma’lumotning bir necha nusxasi bo‘lishi ziddiyatga olib kelishi mumkin.","a":true,"e":"Nusxalardan biri yangilanib, boshqasi eski qolsa — nomuvofiqlik (inconsistency) yuzaga keladi."},
+   {"s":"MB ishlatilsa, ma’lumotlar diskda saqlanmaydi.","a":false,"e":"MB ham diskdagi fayllarda saqlanadi. Farqi — ular bilan to‘g‘ridan-to‘g‘ri dastur emas, MBBT ishlaydi."},
+   {"s":"Ma’lumotlarning mustaqilligi — sxema o‘zgarganda ham ilovalarni qayta yozmaslik imkoniyati.","a":true,"e":"Bu MB yondashuvining asosiy afzalliklaridan biri."},
+   {"s":"Excel fayli to‘laqonli MBBT hisoblanadi.","a":false,"e":"Excel — elektron jadval. Unda tranzaksiyalar, kuchli yaxlitlik cheklovlari va ko‘p foydalanuvchili boshqaruv MBBT darajasida yo‘q."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Fayllarni nomlash" data-sub="1.4-mavzu">
+  <h2>Fayllarni nomlash</h2>
+  <p class="lead-p">Tergovchining papkasida «yangi papka (3)», «hisobot_oxirgi_OXIRGI.docx» kabi nomlar bo‘lsa, kerakli dalilni topish azobga aylanadi. Operatsion tizim ham, MBBT ham nomlarga qat’iy qoidalar qo‘yadi.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Fayl</strong> — tashqi xotirada nomlangan, bir butun sifatida saqlanadigan ma’lumotlar to‘plami. To‘liq nomi: <b>yo‘l (path) + nom + kengaytma</b>. Masalan: <code>D:\Tergov\2026\universitet.db</code> — bu yerda <code>D:\Tergov\2026\</code> — yo‘l, <code>universitet</code> — nom, <code>.db</code> — kengaytma (fayl turini bildiradi).</p></div>
+
+  <div class="table-wrap"><div class="cap">1.4-jadval. Fayl nomlash qoidalari</div>
+  <table><thead><tr><th>Qoida</th><th>Windows (NTFS)</th><th>Linux (ext4)</th></tr></thead><tbody>
+    <tr><td>Taqiqlangan belgilar</td><td><code>\ / : * ? " &lt; &gt; |</code></td><td>faqat <code>/</code> (va nol bayt)</td></tr>
+    <tr><td>Katta-kichik harf</td><td>farqlanmaydi: <code>Baza.db</code> = <code>baza.db</code></td><td>farqlanadi: ikki xil fayl</td></tr>
+    <tr><td>Maksimal nom uzunligi</td><td>255 belgi (bitta nom uchun)</td><td>255 bayt</td></tr>
+    <tr><td>Zahiralangan nomlar</td><td><code>CON, PRN, AUX, NUL, COM1–COM9, LPT1–LPT9</code></td><td>yo‘q</td></tr>
+    <tr><td>Oxirida nuqta yoki bo‘sh joy</td><td>tavsiya etilmaydi (olib tashlanadi)</td><td>mumkin</td></tr>
+  </tbody></table></div>
+
+  <h3>MBBT fayllarining kengaytmalari</h3>
+  <div class="table-wrap"><div class="cap">1.5-jadval. Turli MBBT ma’lumotlarni qanday fayllarda saqlaydi</div>
+  <table><thead><tr><th>MBBT</th><th>Fayl(lar)</th><th>Izoh</th></tr></thead><tbody>
+    <tr><td>SQLite</td><td><code>.db</code>, <code>.sqlite</code>, <code>.sqlite3</code></td><td>Butun baza — <b>bitta fayl</b>. Telefoningizdagi ko‘p ilovalar shunday baza ishlatadi</td></tr>
+    <tr><td>MS Access</td><td><code>.accdb</code> (2007+), <code>.mdb</code> (eski)</td><td>Jadval, so‘rov, forma va hisobotlar bitta faylda</td></tr>
+    <tr><td>MySQL (InnoDB)</td><td><code>.ibd</code> + jurnal fayllari</td><td>Har jadval uchun alohida fayl bo‘lishi mumkin; server papkasida</td></tr>
+    <tr><td>MS SQL Server</td><td><code>.mdf</code>, <code>.ndf</code>, <code>.ldf</code></td><td>asosiy, qo‘shimcha ma’lumot fayllari va tranzaksiyalar jurnali</td></tr>
+    <tr><td>Oracle</td><td><code>.dbf</code> (datafile), nazorat fayllari, redo log</td><td>Ko‘p faylli murakkab tuzilma</td></tr>
+    <tr><td>dBase / FoxPro</td><td><code>.dbf</code></td><td>Tarixiy format, ba’zi eski buxgalteriya dasturlarida hanuz uchraydi</td></tr>
+  </tbody></table></div>
+
+  <p>Quyidagi «nom ekspertizasi» fayl nomini Windows qoidalari bo‘yicha tekshiradi va kengaytmasiga qarab qaysi dasturga tegishli ekanini aytadi. <code>CON.db</code>, <code>hisobot?.xlsx</code>, <code>talabalar.sqlite</code> kabi nomlarni sinab ko‘ring.</p>
+  <div class="card" id="m01-nom">
+    <style>
+      #m01-nom input{font:600 1rem var(--f-mono);padding:8px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);width:100%;max-width:420px}
+      #m01-nom ul{list-style:none;padding:0;margin:10px 0 0}
+      #m01-nom li{padding:5px 0;border-bottom:1px dashed var(--line);font-size:.93rem}
+      #m01-nom .m01n-v{margin-top:10px;font:700 1.05rem var(--f-mono)}
+    </style>
+    <h4 style="margin-top:0">🧾 Fayl nomi ekspertizasi</h4>
+    <input class="m01n-in" value="universitet_2026.db" aria-label="fayl nomi">
+    <div class="row" style="margin-top:8px"><button class="btn sm" type="button" data-n="CON.db">CON.db</button><button class="btn sm" type="button" data-n="hisobot?.xlsx">hisobot?.xlsx</button><button class="btn sm" type="button" data-n="Baza 2026 .accdb">Baza 2026 .accdb</button><button class="btn sm" type="button" data-n="dalil:01.sqlite">dalil:01.sqlite</button><button class="btn sm" type="button" data-n="kutubxona.mdf">kutubxona.mdf</button></div>
+    <ul class="m01n-list"></ul>
+    <div class="m01n-v"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m01-nom'); if(!w) return;
+    var inp=w.querySelector('.m01n-in'), ul=w.querySelector('.m01n-list'), v=w.querySelector('.m01n-v');
+    var ext={db:'SQLite (yoki boshqa) baza fayli',sqlite:'SQLite bazasi',sqlite3:'SQLite bazasi',accdb:'MS Access 2007+ bazasi',mdb:'MS Access (eski) bazasi',mdf:'MS SQL Server asosiy ma’lumot fayli',ldf:'MS SQL Server tranzaksiyalar jurnali',ibd:'MySQL InnoDB jadval fayli',dbf:'dBase/FoxPro jadvali yoki Oracle datafile',csv:'matnli jadval (vergul bilan ajratilgan)',xlsx:'MS Excel kitobi (elektron jadval, MB emas)',sql:'SQL skript (buyruqlar matni)',json:'JSON hujjat (NoSQL uslubidagi ma’lumot)',xml:'XML hujjat',txt:'oddiy matn fayli'};
+    var zah=['CON','PRN','AUX','NUL'];
+    for(var i=1;i<=9;i++){zah.push('COM'+i);zah.push('LPT'+i);}
+    function li(ok,t){return '<li>'+(ok?'✅ ':'❌ ')+t+'</li>';}
+    function check(){
+      var s=inp.value, h='', bad=0;
+      var tq=s.match(/[\\\/:*?"<>|]/g);
+      h+=li(!tq,'Taqiqlangan belgilar '+(tq?'bor: <code>'+tq.join(' ').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</code>':'yo‘q')); if(tq) bad++;
+      var asos=s.split('.')[0].trim().toUpperCase();
+      var z=zah.indexOf(asos)>=0; h+=li(!z,z?'<code>'+asos+'</code> — Windows zahiralangan qurilma nomi! Bunday fayl yaratib bo‘lmaydi':'Zahiralangan nom emas'); if(z) bad++;
+      var oxir=/[ .]$/.test(s); h+=li(!oxir,oxir?'Nom oxirida nuqta yoki bo‘sh joy — Windows uni olib tashlaydi':'Nom oxiri to‘g‘ri'); if(oxir) bad++;
+      var uz=s.length>255; h+=li(!uz,'Uzunlik: '+s.length+' belgi'+(uz?' (255 dan oshdi)':'')); if(uz) bad++;
+      var bosh=/\s/.test(s); h+=li(!bosh,bosh?'Bo‘sh joy bor — ruxsat etiladi, lekin buyruq satri va SQL skriptlarida noqulay; <code>_</code> ishlating':'Bo‘sh joysiz — yaxshi uslub');
+      var nonlat=/[^\x00-\x7F]/.test(s); h+=li(!nonlat,nonlat?'Lotin bo‘lmagan belgi bor — ba’zi serverlarda muammo bo‘lishi mumkin':'Faqat lotin (ASCII) belgilar');
+      var m=s.match(/\.([A-Za-z0-9]+)$/), e=m?m[1].toLowerCase():null;
+      h+=li(!!e,e?'Kengaytma <code>.'+e+'</code> → '+(ext[e]||'noma’lum tur'):'Kengaytma yo‘q — tizim fayl turini bilmaydi');
+      ul.innerHTML=h;
+      v.innerHTML=bad?'<span style="color:var(--bad)">Xulosa: nom YAROQSIZ ('+bad+' ta jiddiy xato)</span>':'<span style="color:var(--ok)">Xulosa: nom yaroqli ✔</span>';
+    }
+    inp.addEventListener('input',check);
+    w.querySelectorAll('button[data-n]').forEach(function(b){b.addEventListener('click',function(){inp.value=b.dataset.n;check();});});
+    check();
+  })();
+  </script>
+
+  <h3>MB ichidagi obyektlarni nomlash</h3>
+  <p>Fayl nomi kabi, bazadagi jadval va ustun nomlari ham tartibli bo‘lishi kerak. Butun kurs davomida quyidagi qoidaga amal qilamiz:</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--ok)">✓ Yaxshi nomlar</h4><pre class="code">talabalar, guruhlar, ijaralar
+tugilgan_sana, guruh_id, narx_som</pre><p style="margin:0">Kichik lotin harflari, <code>_</code> (snake_case), ma’noli, bir xil uslubda (jadval — ko‘plikda).</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--bad)">✕ Muammoli nomlar</h4><pre class="code">"Talaba ma’lumoti", Table1,
+select, order, 2guruh, T_A_L</pre><p style="margin:0">Bo‘sh joy va apostrof — qo‘shtirnoq talab qiladi; <code>select</code>, <code>order</code> — SQL kalit so‘zlari; raqam bilan boshlanish — xato manbai.</p></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Fayllarni himoyalash" data-sub="1.5-mavzu">
+  <h2>Fayllarni ximoyalash</h2>
+  <p class="lead-p">2017-yilda butun dunyo bo‘ylab kompyuterlarni WannaCry shifrlovchi virusi «garovga oldi»: fayllar shifrlanib, ochish uchun to‘lov talab qilindi. Zaxira nusxasi bo‘lgan tashkilotlar nisbatan tez tiklandi, bo‘lmaganlari esa ma’lumotlarini yo‘qotdi. Himoya — «keyin qilamiz» deb qoldiriladigan ish emas.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Fayllarni himoyalash</strong> — ma’lumotlarni ruxsatsiz o‘qish, o‘zgartirish, o‘chirish va yo‘qolishdan saqlash choralari majmui. Uchta asosiy maqsad — <b>CIA uchligi</b>: <b>maxfiylik</b> (Confidentiality), <b>yaxlitlik</b> (Integrity), <b>foydalanish imkoniyati</b> (Availability).</p></div>
+
+  <div class="grid c2">
+    <div class="feature"><div class="ic">🔑</div><h4>Autentifikatsiya</h4><p>«Siz kimsiz?» — login va parol, ikki bosqichli tasdiqlash (SMS-kod), ERI (elektron raqamli imzo).</p></div>
+    <div class="feature"><div class="ic">🛂</div><h4>Avtorizatsiya (huquqlar)</h4><p>«Sizga nima ruxsat?» — o‘qish, yozish, bajarish huquqlari; MBda <code>GRANT</code> / <code>REVOKE</code>.</p></div>
+    <div class="feature"><div class="ic">🔒</div><h4>Shifrlash</h4><p>Fayl o‘g‘irlansa ham o‘qib bo‘lmaydi: BitLocker (disk), AES (fayl/ustun), HTTPS (tarmoq).</p></div>
+    <div class="feature"><div class="ic">💾</div><h4>Zaxira nusxa (backup)</h4><p>«3-2-1» qoidasi: 3 nusxa, 2 xil tashuvchi, 1 tasi boshqa joyda (bulut yoki boshqa bino).</p></div>
+    <div class="feature"><div class="ic">📜</div><h4>Audit (jurnal)</h4><p>Kim, qachon, qaysi faylni o‘zgartirdi — iz qoladi. Tergovchi uchun eng qimmatli dalil.</p></div>
+    <div class="feature"><div class="ic">🧯</div><h4>Fizik himoya</h4><p>Server xonasi qulfi, uzluksiz quvvat manbai (UPS), yong‘in o‘chirish tizimi.</p></div>
+  </div>
+
+  <h3>Linux’dagi huquqlar: r, w, x</h3>
+  <p>Unix/Linux tizimlarida har bir fayl uchun uch toifadagi foydalanuvchiga — <b>egasi</b> (user), <b>guruh</b> (group) va <b>boshqalar</b> (others) — uchta huquq beriladi: <code>r</code> (o‘qish = 4), <code>w</code> (yozish = 2), <code>x</code> (bajarish = 1). Yig‘indi sakkizlik raqam beradi: <code>chmod 640 baza.db</code> — egasi o‘qiydi va yozadi, guruh faqat o‘qiydi, boshqalar hech narsa qila olmaydi. Kalkulyatorda sinab ko‘ring:</p>
+  <div class="card" id="m01-rwx">
+    <style>
+      #m01-rwx table{width:auto;border-collapse:collapse;margin:8px 0}
+      #m01-rwx td,#m01-rwx th{padding:6px 14px;border:1px solid var(--line);text-align:center}
+      #m01-rwx .m01r-o{font:700 1.4rem var(--f-mono);color:var(--accent)}
+      #m01-rwx .m01r-t{font-size:.93rem;margin-top:6px}
+    </style>
+    <h4 style="margin-top:0">🛡 chmod kalkulyatori</h4>
+    <div class="table-wrap"><table><thead><tr><th></th><th>r (4)</th><th>w (2)</th><th>x (1)</th></tr></thead><tbody class="m01r-b"></tbody></table></div>
+    <div>Buyruq: <span class="m01r-o">chmod 640</span> <span class="m01r-s" style="font-family:var(--f-mono)"></span></div>
+    <div class="m01r-t"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m01-rwx'); if(!w) return;
+    var rows=['Egasi (user)','Guruh (group)','Boshqalar (others)'], st=[[1,1,0],[1,0,0],[0,0,0]], b=w.querySelector('.m01r-b');
+    rows.forEach(function(r,i){ var tr=document.createElement('tr'); tr.innerHTML='<th>'+r+'</th>'+[0,1,2].map(function(j){return '<td><input type="checkbox" data-i="'+i+'" data-j="'+j+'"'+(st[i][j]?' checked':'')+' aria-label="'+r+' '+'rwx'[j]+'"></td>';}).join(''); b.appendChild(tr); });
+    function upd(){
+      var o='', s='';
+      st.forEach(function(r){ o+=r[0]*4+r[1]*2+r[2]; s+=(r[0]?'r':'-')+(r[1]?'w':'-')+(r[2]?'x':'-'); });
+      w.querySelector('.m01r-o').textContent='chmod '+o; w.querySelector('.m01r-s').textContent='→ '+s;
+      var t;
+      if(st[2][1]) t='⚠ Xavfli: <b>istalgan foydalanuvchi</b> baza faylini o‘zgartira oladi! Hech qachon baza fayliga boshqalarga «w» bermang.';
+      else if(st[2][0]) t='⚠ Boshqalar faylni o‘qiy oladi — maxfiy ma’lumot (parollar, telefonlar) oshkor bo‘lishi mumkin.';
+      else if(!st[0][0]||!st[0][1]) t='Egasining o‘zi faylni o‘qiy yoki yoza olmaydi — MBBT xizmati ishlamay qoladi.';
+      else t='✅ Baza fayli uchun to‘g‘ri yondashuv: egasi (masalan, mysql xizmati) to‘liq ishlaydi, begonalarga yopiq.';
+      w.querySelector('.m01r-t').innerHTML=t;
+    }
+    b.addEventListener('change',function(e){ var c=e.target; st[+c.dataset.i][+c.dataset.j]=c.checked?1:0; upd(); });
+    upd();
+  })();
+  </script>
+  <div class="callout warn"><span class="ct">Diqqat</span><p>Parollarni bazada hech qachon ochiq matn (<code>parol = 'qwerty123'</code>) ko‘rinishida saqlamang. Ular <b>xesh</b> (masalan, bcrypt yoki Argon2 algoritmlari) ko‘rinishida saqlanadi: baza o‘g‘irlansa ham, asl parolni tiklash juda qiyin bo‘ladi. Bu mavzuga 11-ma’ruzada (xavfsizlik) qaytamiz.</p></div>
+  <div class="w-quiz" data-title="Himoya choralari"><script type="application/json">
+  [{"q":"Tashkilot serveri yong‘inda yonib ketdi. Qaysi chora ma’lumotlarni qutqaradi?","o":["Boshqa joyda saqlangan zaxira nusxa","Kuchli parol","chmod 600","Antivirus"],"a":0,"e":"Parol va huquqlar ruxsatsiz kirishdan himoya qiladi, lekin fizik yo‘qolishdan faqat boshqa joydagi zaxira nusxa qutqaradi (3-2-1 qoidasi)."},
+   {"q":"«Kassir hisobotni o‘qiy oladi, lekin o‘zgartira olmaydi» — bu qaysi tushuncha?","o":["Avtorizatsiya","Autentifikatsiya","Shifrlash","Zaxiralash"],"a":0,"e":"Kimligini aniqlash — autentifikatsiya; unga nima ruxsat berilganini belgilash — avtorizatsiya."},
+   {"q":"<code>chmod 777 baza.db</code> buyrug‘i nimani anglatadi?","o":["Hamma hamma narsani qila oladi — juda xavfli","Faqat egasi ishlaydi","Fayl shifrlanadi","Hech kim o‘qiy olmaydi"],"a":0,"e":"7 = 4+2+1 = rwx; uch toifaning hammasiga to‘liq huquq."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Fayllarning tuzilishi" data-sub="1.6-mavzu">
+  <h2>Fayllarni tuzilishi</h2>
+  <p class="lead-p">Diskda baza fayli — shunchaki baytlar ketma-ketligi. Uni «tartibli dalillar arxivi»ga aylantiradigan narsa — <b>fayl tuzilishi</b>: yozuvlar qanday ko‘rinishda va qanday tartibda joylashgani.</p>
+
+  <h3>Mantiqiy tuzilish: maydon → yozuv → fayl</h3>
+  <p>Eng kichik ma’noli birlik — <b>maydon</b> (ism, telefon). Maydonlar <b>yozuv</b>ni, yozuvlar <b>fayl</b>ni tashkil etadi. Yozuvlar ikki xil bo‘ladi:</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">Qat’iy uzunlikdagi yozuv</h4><pre class="code">|Aziz      |KI-24|+998901234567|
+|Malika    |KI-24|+998935551122|</pre><p style="margin:0">Har yozuv bir xil uzunlik (masalan, 30 bayt). N-yozuvning o‘rni oson hisoblanadi: <code>(N−1)×30</code>. Lekin qisqa nomlar uchun joy isrof bo‘ladi.</p></div>
+    <div class="card"><h4 style="margin-top:0">O‘zgaruvchan uzunlikdagi yozuv</h4><pre class="code">Aziz;KI-24;+998901234567
+Malika;KI-24;+998935551122</pre><p style="margin:0">Joy tejaladi (masalan, CSV fayl). Lekin N-yozuvni topish uchun boshidan sanab borish yoki alohida ko‘rsatkichlar kerak.</p></div>
+  </div>
+
+  <h3>Fayllarni tashkil etish usullari</h3>
+  <div class="table-wrap"><div class="cap">1.6-jadval. Asosiy fayl tashkil etish usullari</div>
+  <table><thead><tr><th>Usul</th><th>G‘oya</th><th>Qidiruv (N ta yozuvda)</th><th>Hayotdan misol</th></tr></thead><tbody>
+    <tr><td><b>Ketma-ket</b> (sequential)</td><td>Yozuvlar kelish tartibida, bittadan ketma-ket</td><td>o‘rtacha N/2 ta solishtirish</td><td>Kassa cheklari lentasi, log-fayl</td></tr>
+    <tr><td><b>Indeksli</b> (indexed, B-daraxt)</td><td>Alohida tartiblangan «mundarija»: kalit → yozuv manzili</td><td>taxminan log₂N</td><td>Kitob oxiridagi alifbo ko‘rsatkichi</td></tr>
+    <tr><td><b>To‘g‘ridan-to‘g‘ri</b> (xesh, direct)</td><td>Kalitdan formula bilan manzil hisoblanadi: <code>manzil = h(kalit)</code></td><td>taxminan 1 ta</td><td>Garderob raqami: 47 — darhol 47-ilgich</td></tr>
+  </tbody></table></div>
+
+  <p>Bu farq qanchalik katta ekanini tergov arxivida ko‘ring. Yozuvlar sonini o‘zgartiring va qidirilayotgan kalitni bering:</p>
+  <div class="card" id="m01-qd">
+    <style>
+      #m01-qd .m01q-r{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;margin:8px 0}
+      @media (max-width:560px){#m01-qd .m01q-r{grid-template-columns:1fr}}
+      #m01-qd .m01q-bar{height:22px;border-radius:8px;background:var(--surface-2);overflow:hidden}
+      #m01-qd .m01q-bar i{display:block;height:100%;width:0;transition:width .6s}
+      #m01-qd .m01q-n{font:700 .95rem var(--f-mono);text-align:right}
+      #m01-qd select,#m01-qd input[type=number]{font:inherit;padding:6px 10px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text)}
+      #m01-qd .m01q-x{margin-top:10px;font-size:.93rem}
+    </style>
+    <h4 style="margin-top:0">🗃 Arxivdan dalil qidirish</h4>
+    <div class="row"><label>Yozuvlar soni: <select class="m01q-N"><option>100</option><option>10000</option><option selected>1000000</option><option>100000000</option></select></label>
+    <label>Qidirilayotgan ID: <input type="number" class="m01q-k" value="777777" min="1"></label>
+    <button class="btn sm primary m01q-go" type="button">🔎 Qidirish</button></div>
+    <div class="m01q-r"><span>Ketma-ket</span><div class="m01q-bar"><i style="background:var(--bad)"></i></div><span class="m01q-n">—</span></div>
+    <div class="m01q-r"><span>Indeksli (ikkilik)</span><div class="m01q-bar"><i style="background:var(--warn)"></i></div><span class="m01q-n">—</span></div>
+    <div class="m01q-r"><span>Xesh</span><div class="m01q-bar"><i style="background:var(--ok)"></i></div><span class="m01q-n">—</span></div>
+    <div class="m01q-x"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m01-qd'); if(!w) return;
+    function go(){
+      var N=+w.querySelector('.m01q-N').value, k=Math.max(1,Math.floor(+w.querySelector('.m01q-k').value||1));
+      if(k>N){ k=N; w.querySelector('.m01q-k').value=N; }
+      var seq=k, lo=1, hi=N, bin=0;
+      while(lo<=hi){ bin++; var mid=Math.floor((lo+hi)/2); if(mid===k) break; if(mid<k) lo=mid+1; else hi=mid-1; }
+      var hs=1, v=[seq,bin,hs], mx=Math.log10(N+1);
+      w.querySelectorAll('.m01q-r').forEach(function(r,i){
+        r.querySelector('i').style.width=Math.max(2,Math.log10(v[i]+1)/mx*100)+'%';
+        r.querySelector('.m01q-n').textContent=v[i].toLocaleString('ru-RU');
+      });
+      var t=seq*0.00001;
+      w.querySelector('.m01q-x').innerHTML='Agar bitta solishtirish 10 mikrosekund olsa: ketma-ket qidiruv ≈ <b>'+(t<1?(t*1000).toFixed(1)+' ms':t.toFixed(1)+' s')+'</b>, indeksli ≈ <b>'+(bin*0.01).toFixed(2)+' ms</b>, xesh ≈ <b>0,01 ms</b>. (Ustunlar logarifmik shkalada.) Shuning uchun MBBT katta jadvallarda <b>indeks</b> ishlatadi — bu mavzuni 10–11-amaliyotda chuqur o‘rganamiz.';
+    }
+    w.querySelector('.m01q-go').addEventListener('click',go); go();
+  })();
+  </script>
+
+  <h3>Fizik tuzilish: sahifalar (bloklar)</h3>
+  <p>Disk ma’lumotni baytlab emas, <b>blok</b>lab o‘qiydi. Shu sabab MBBT faylni teng o‘lchamli <b>sahifa</b>larga (page) bo‘ladi: SQLite’da sukut bo‘yicha 4096 bayt, MySQL InnoDB’da 16 KB. Bitta sahifada bir nechta yozuv joylashadi. So‘rov tezligi asosan «nechta sahifa o‘qildi» bilan o‘lchanadi.</p>
+  <div class="w-order" data-title="Kichikdan kattaga: tuzilma darajalari"><script type="application/json">
+  ["Bit","Bayt","Maydon (masalan, ism)","Yozuv (bitta talaba)","Sahifa (bir nechta yozuv)","Fayl / jadval","Ma’lumotlar bazasi"]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p foydalanuvchili rejim" data-sub="1.7-mavzu">
+  <h2>Ko‘p foydalanuvchiga asoslangan murojaat rejimi</h2>
+  <p class="lead-p">Yangi semestrning birinchi kuni, soat 09:00. HEMIS’ga bir vaqtda minglab talaba kiradi; kassalarda o‘nlab kassir kontrakt to‘lovlarini qabul qiladi. Hammasi <b>bitta</b> bazaga yozadi. Agar MBBT ularni boshqarmasa nima bo‘ladi?</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Ko‘p foydalanuvchili rejim</strong> (multi-user access) — bir nechta foydalanuvchi yoki dastur bir vaqtda bitta bazaga murojaat qila oladigan rejim. Bunda MBBT <b>parallel murojaatni boshqarish</b> (concurrency control) mexanizmlari orqali ma’lumotlarning to‘g‘riligini kafolatlaydi.</p></div>
+  <div class="table-wrap"><div class="cap">1.7-jadval. Murojaat rejimlari</div>
+  <table><thead><tr><th>Rejim</th><th>Mazmuni</th><th>Misol</th></tr></thead><tbody>
+    <tr><td>Monopol (exclusive)</td><td>Bazani bir vaqtda faqat bitta foydalanuvchi ochadi</td><td>MS Access’da «Монопольно» (Exclusive) rejimida ochish — tuzilmani o‘zgartirishda</td></tr>
+    <tr><td>Birgalikda (shared)</td><td>Ko‘p foydalanuvchi bir vaqtda o‘qiydi va yozadi</td><td>Bank, HEMIS, internet-do‘kon</td></tr>
+    <tr><td>Fayl-server</td><td>Baza fayli tarmoq papkasida; har kompyuter faylni o‘zi o‘qiydi</td><td>Kichik ofisdagi umumiy Access fayli</td></tr>
+    <tr><td>Mijoz-server</td><td>So‘rovni server MBBT bajaradi, mijozga faqat natija boradi</td><td>MySQL, PostgreSQL, Oracle</td></tr>
+  </tbody></table></div>
+
+  <h3>Jinoyat sahnasi: «yo‘qolgan yangilanish»</h3>
+  <p>Hisobda 500 000 so‘m bor. Bir vaqtning o‘zida <b>A kassir</b> 200 000 so‘m yechadi, <b>B kassir</b> esa 100 000 so‘m qo‘shadi. To‘g‘ri natija: 500 − 200 + 100 = <b>400 000</b>. Quyidagi sahnada amallarni turli tartibda bajaring. Avval «qulfsiz» rejimda B kassirni A yozib ulgurmasdan o‘qishga majbur qiling.</p>
+  <div class="card" id="m01-lu">
+    <style>
+      #m01-lu .m01l-g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:10px 0}
+      @media (max-width:680px){#m01-lu .m01l-g{grid-template-columns:1fr}}
+      #m01-lu .m01l-p{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
+      #m01-lu .m01l-p h5{margin:0 0 6px;font:700 .95rem var(--f-mono)}
+      #m01-lu .m01l-p button{display:block;width:100%;margin:5px 0}
+      #m01-lu .m01l-db{text-align:center}
+      #m01-lu .m01l-bal{font:700 1.6rem var(--f-mono);color:var(--accent)}
+      #m01-lu .m01l-lock{font-size:1.3rem;min-height:1.6em}
+      #m01-lu .m01l-mem{font:600 .85rem var(--f-mono);color:var(--text-2)}
+      #m01-lu .m01l-log{font:500 .85rem var(--f-mono);background:var(--surface-2);border-radius:12px;padding:10px 12px;max-height:180px;overflow:auto;white-space:pre-wrap}
+      #m01-lu .m01l-v{margin-top:8px;font-weight:700}
+    </style>
+    <h4 style="margin-top:0">🎬 Ikki kassir sahnasi</h4>
+    <div class="row"><label><input type="checkbox" class="m01l-lk"> 🔒 Qulflashni yoqish (MBBT rejimi)</label> <button class="btn sm m01l-rs" type="button">↺ Qayta boshlash</button></div>
+    <div class="m01l-g">
+      <div class="m01l-p"><h5>👩‍💼 A kassir: −200 000</h5><button class="btn sm" type="button" data-a="A1">1) Balansni o‘qish</button><button class="btn sm" type="button" data-a="A2">2) Hisoblab yozish</button><div class="m01l-mem m01l-mA">xotira: —</div></div>
+      <div class="m01l-p m01l-db"><h5>🗄 Baza</h5><div class="m01l-bal">500 000</div><div class="m01l-lock"></div></div>
+      <div class="m01l-p"><h5>👨‍💼 B kassir: +100 000</h5><button class="btn sm" type="button" data-a="B1">1) Balansni o‘qish</button><button class="btn sm" type="button" data-a="B2">2) Hisoblab yozish</button><div class="m01l-mem m01l-mB">xotira: —</div></div>
+    </div>
+    <div class="m01l-log"></div>
+    <div class="m01l-v"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m01-lu'); if(!w) return;
+    var S;
+    function f(n){return n.toLocaleString('ru-RU');}
+    function reset(){ S={bal:500000,A:null,B:null,doneA:false,doneB:false,lock:null,log:[]}; draw(); }
+    function L(t){ S.log.push(t); }
+    function draw(){
+      w.querySelector('.m01l-bal').textContent=f(S.bal);
+      w.querySelector('.m01l-lock').textContent=S.lock?('🔒 '+S.lock+' kassir qulfladi'):'';
+      w.querySelector('.m01l-mA').textContent='xotira: '+(S.A===null?'—':f(S.A))+(S.doneA?' ✔ tugadi':'');
+      w.querySelector('.m01l-mB').textContent='xotira: '+(S.B===null?'—':f(S.B))+(S.doneB?' ✔ tugadi':'');
+      w.querySelector('.m01l-log').textContent=S.log.join('\n')||'Tugmalarni istalgan tartibda bosing…';
+      var v=w.querySelector('.m01l-v');
+      if(S.doneA&&S.doneB){
+        if(S.bal===400000) v.innerHTML='<span style="color:var(--ok)">✅ Yakuniy balans 400 000 — to‘g‘ri!</span>';
+        else v.innerHTML='<span style="color:var(--bad)">❌ Yakuniy balans '+f(S.bal)+' — kutilgan 400 000! '+(S.bal===300000?'B kassirning qo‘shgan 100 000 so‘mi':'A kassirning yechgan 200 000 so‘mi')+' «yo‘qoldi». Bu — yo‘qolgan yangilanish (lost update).</span>';
+      } else v.textContent='';
+    }
+    function act(a){
+      var lk=w.querySelector('.m01l-lk').checked, who=a[0], step=a[1], me=who==='A'?'A':'B';
+      if(S['done'+me]){ L(me+': bu kassir ishini tugatgan.'); return draw(); }
+      if(step==='1'){
+        if(S[me]!==null){ L(me+': balans allaqachon o‘qilgan.'); return draw(); }
+        if(lk && S.lock && S.lock!==me){ L('⏳ '+me+': kutmoqda — yozuv '+S.lock+' kassir tomonidan qulflangan!'); return draw(); }
+        if(lk) S.lock=me;
+        S[me]=S.bal; L(me+': READ balans = '+f(S.bal)+(lk?'  (yozuv qulflandi 🔒)':''));
+      } else {
+        if(S[me]===null){ L(me+': avval balansni o‘qing!'); return draw(); }
+        var yangi=S[me]+(me==='A'?-200000:100000);
+        S.bal=yangi; S['done'+me]=true; L(me+': WRITE balans = '+f(S[me])+(me==='A'?' − 200 000':' + 100 000')+' = '+f(yangi)+(lk?'  (qulf ochildi 🔓)':''));
+        if(lk) S.lock=null;
+      }
+      draw();
+    }
+    w.querySelectorAll('button[data-a]').forEach(function(b){ b.addEventListener('click',function(){ act(b.dataset.a); }); });
+    w.querySelector('.m01l-rs').addEventListener('click',reset);
+    w.querySelector('.m01l-lk').addEventListener('change',reset);
+    reset();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Tergov xulosasi</span><p>Qulfsiz rejimda «A o‘qidi → B o‘qidi → A yozdi → B yozdi» tartibi 600 000, «B o‘qidi → A o‘qidi → B yozdi → A yozdi» esa 300 000 beradi. Pul «havoda yo‘qoladi» yoki «havodan paydo bo‘ladi». MBBT buni <b>qulflash</b> (locking) va <b>tranzaksiyalar</b> bilan oldini oladi: A yozuvni qulflaganda B kutib turadi. Bu mavzuni 9-ma’ruzada (tranzaksiyalar, ACID) batafsil o‘rganamiz.</p></div>
+</section>
+
+<section class="sec" data-toc="Qo‘llanish sohalari" data-sub="1.8-mavzu">
+  <h2>Fayllarni qo‘llanish soxalari</h2>
+  <p class="lead-p">Fayllar va ma’lumotlar bazalari bugun deyarli har bir sohada «dalillar ombori» vazifasini bajaradi. Qayerda qanday shakl qulayroq?</p>
+  <div class="table-wrap"><div class="cap">1.8-jadval. Fayllar va MBlarning qo‘llanish sohalari</div>
+  <table><thead><tr><th>Soha</th><th>Nima saqlanadi</th><th>Odatdagi shakl</th></tr></thead><tbody>
+    <tr><td>🏦 Bank va to‘lovlar</td><td>hisoblar, kartalar, o‘tkazmalar</td><td>Mijoz-server MB (tranzaksiyalar shart)</td></tr>
+    <tr><td>🏛 Davlat xizmatlari</td><td>my.gov.uz arizalari, pasport, mulk reyestrlari</td><td>Yirik markazlashgan va taqsimlangan MBlar</td></tr>
+    <tr><td>🎓 Ta’lim</td><td>HEMIS: talabalar, baholar, davomat, kontraktlar</td><td>Mijoz-server MB + veb-ilova</td></tr>
+    <tr><td>🏥 Tibbiyot</td><td>bemor kartasi, tahlillar, retseptlar</td><td>MB + hujjat fayllari (rentgen tasvirlari)</td></tr>
+    <tr><td>🛒 Savdo</td><td>Uzum, Korzinka: tovarlar, buyurtmalar, omborlar</td><td>MB; qidiruv va tavsiyalar uchun NoSQL</td></tr>
+    <tr><td>🚇 Transport</td><td>Toshkent metrosi, aviachiptalar, taksi buyurtmalari</td><td>Real vaqtli MB, xarita ma’lumotlari</td></tr>
+    <tr><td>📱 Mobil ilovalar</td><td>kontaktlar, sozlamalar, oflayn xabarlar</td><td>Ichki (embedded) SQLite fayli</td></tr>
+    <tr><td>🎬 Multimedia</td><td>video, audio, rasmlar</td><td>Fayllar (ombor) + ularning metama’lumotlari MBda</td></tr>
+    <tr><td>📈 Tahlil va statistika</td><td>yillar davomidagi savdo, aholi ro‘yxati</td><td>Ma’lumotlar ombori (data warehouse), CSV/Parquet fayllar</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">Multimedia talabalari uchun</span><p>Videolar odatda bazaning o‘ziga emas, <b>fayl omboriga</b> joylanadi; bazada esa uning <b>yo‘li</b>, davomiyligi, formati, muallifi kabi <b>metama’lumotlar</b> saqlanadi. YouTube’dagi qidiruv videoni emas, aynan shu metama’lumotlar jadvalini «so‘roq qiladi».</p></div>
+  <div class="w-match" data-title="Vazifa va mos saqlash usuli"><script type="application/json">
+  [["Telefondagi kontaktlar ilovasi","Ichki SQLite fayli"],["Bankdagi pul o‘tkazmalari","Mijoz-server MB, tranzaksiyalar bilan"],["4K film","Fayl ombori + metama’lumot MBda"],["Serverning kunlik hodisalar jurnali","Ketma-ket (log) fayl"],["10 yillik savdo statistikasi","Ma’lumotlar ombori (data warehouse)"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="AT ga talablar" data-sub="1.9-mavzu">
+  <h2>Axborot tizimlarining yaratilishiga bo‘lgan extiyoj va talablar</h2>
+  <p class="lead-p">Axborot tizimi (AT) birdaniga paydo bo‘lmaydi. Uni yaratishga <b>ehtiyoj</b> tug‘iladi: ma’lumot hajmi qo‘lda boshqarib bo‘lmas darajada o‘sadi, xatolar qimmatga tushadi, mijozlar tezlikni talab qiladi.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Axborot tizimi</strong> — axborotni yig‘ish, saqlash, qayta ishlash va uzatish uchun mo‘ljallangan, bir-biri bilan bog‘langan vositalar, usullar va xodimlar majmui. Uning yadrosi — ma’lumotlar bazasi.</p></div>
+  <h3>Ehtiyoj qachon paydo bo‘ladi?</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">📈 Hajm</h4><p style="margin:0">Yozuvlar minglab, keyin millionlab: qog‘oz va Excel bardosh bermaydi.</p></div>
+    <div class="card"><h4 style="margin-top:0">⏱ Tezlik</h4><p style="margin:0">Mijoz javobni soniyalarda kutadi: «Kartamda qancha pul bor?»</p></div>
+    <div class="card"><h4 style="margin-top:0">👥 Birgalikda ishlash</h4><p style="margin:0">Bir vaqtda ko‘p bo‘lim, ko‘p filial, ko‘p foydalanuvchi.</p></div>
+    <div class="card"><h4 style="margin-top:0">⚖ Qonun va hisobot</h4><p style="margin:0">Soliq, statistika, audit — aniq va o‘z vaqtida hisobotlar.</p></div>
+  </div>
+  <h3>Talablar: funksional va nofunksional</h3>
+  <div class="table-wrap"><div class="cap">1.9-jadval. AT va uning MBiga qo‘yiladigan asosiy talablar</div>
+  <table><thead><tr><th>Talab</th><th>Mazmuni</th><th>Misol (universitet AT)</th></tr></thead><tbody>
+    <tr><td><b>Funksional</b></td><td>Tizim <b>nima qilishi</b> kerak</td><td>Baho qo‘yish, davomat, kontrakt to‘lovi holatini ko‘rish</td></tr>
+    <tr><td>Yaxlitlik</td><td>Ma’lumotlar to‘g‘ri va o‘zaro mos</td><td>Baho 0–100; mavjud bo‘lmagan talabaga baho qo‘yib bo‘lmaydi</td></tr>
+    <tr><td>Ishonchlilik</td><td>Nosozlikdan keyin tiklanish, ma’lumot yo‘qolmasligi</td><td>Elektr o‘chsa ham oxirgi saqlangan baholar joyida</td></tr>
+    <tr><td>Xavfsizlik</td><td>Ruxsatsiz kirishdan himoya</td><td>Talaba o‘z bahosini o‘zgartira olmaydi</td></tr>
+    <tr><td>Unumdorlik</td><td>So‘rovlarga tez javob</td><td>Sessiya kuni ham sahifa 2 soniyada ochiladi</td></tr>
+    <tr><td>Masshtablanuvchanlik</td><td>Yuklama o‘sganda kengayish</td><td>Yangi fakultet qo‘shilsa ham tizim ishlayveradi</td></tr>
+    <tr><td>Ma’lumotlar mustaqilligi</td><td>Sxema o‘zgarishi ilovalarni buzmasligi</td><td>Talabaga «e-mail» ustuni qo‘shilsa, eski hisobotlar ishlaydi</td></tr>
+    <tr><td>Qulaylik</td><td>Foydalanuvchiga tushunarli interfeys</td><td>O‘qituvchi baho qo‘yishni 1 daqiqada o‘rganadi</td></tr>
+  </tbody></table></div>
+  <p>Funksional talablar «<i>tizim … qila olsin</i>» deb, nofunksional talablar esa «<i>tizim … bo‘lsin</i>» (tez, xavfsiz, ishonchli) deb yoziladi. Quyidagi talablarni turlarga ajrating:</p>
+  <div class="w-match" data-title="Talab va uning turi"><script type="application/json">
+  [["«O‘qituvchi jurnalga baho qo‘ya olsin»","Funksional talab"],["«Sahifa 2 soniyadan tez ochilsin»","Unumdorlik"],["«Talaba boshqa talabaning bahosini ko‘ra olmasin»","Xavfsizlik"],["«Server nosozligidan keyin ma’lumot yo‘qolmasin»","Ishonchlilik"],["«Bahoga faqat 0–100 oralig‘idagi son yozilsin»","Yaxlitlik"],["«10 000 talabadan 50 000 ga o‘sganda ham ishlasin»","Masshtablanuvchanlik"]]
+  </script></div>
+  <h3>AT yaratish bosqichlari (qisqacha)</h3>
+  <div class="w-order" data-title="AT yaratish bosqichlarini tartiblang" data-desc="Bu bosqichlarni 5-ma’ruza va 1-amaliyotda batafsil o‘rganamiz. Hozir umumiy mantiqni toping."><script type="application/json">
+  ["Ehtiyojni aniqlash va predmet sohani o‘rganish","Talablarni yig‘ish va hujjatlashtirish","MBni loyihalash (ER-diagramma, jadvallar)","MBBTni tanlash va bazani yaratish","Ilovani dasturlash va sinash","Joriy etish, foydalanuvchilarni o‘qitish va kuzatib borish"]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Noto‘g‘ri fikr</th><th>Haqiqat</th></tr></thead><tbody>
+    <tr><td>«MB va MBBT — bir narsa»</td><td>MB — ma’lumotlar, MBBT — ular bilan ishlovchi dastur. <code>universitet.db</code> — MB, SQLite — MBBT.</td></tr>
+    <tr><td>«Excel ham ma’lumotlar bazasi»</td><td>Excel — elektron jadval: kuchli yaxlitlik, tranzaksiya, ko‘p foydalanuvchili boshqaruv yo‘q.</td></tr>
+    <tr><td>«Ma’lumot qancha ko‘p nusxada bo‘lsa, shuncha ishonchli»</td><td>Ish nusxalari ziddiyat manbai. Ishonchlilikni <b>zaxira nusxa</b> beradi, ishchi nusxalar emas.</td></tr>
+    <tr><td>«Parolni bazaga saqlash — oddiy matn sifatida»</td><td>Parollar faqat xesh ko‘rinishida saqlanadi.</td></tr>
+    <tr><td>«Jadval va ustunlarga istalgan nom berish mumkin»</td><td><code>order</code>, <code>select</code> kabi kalit so‘zlar, bo‘sh joy va apostroflar muammo tug‘diradi.</td></tr>
+    <tr><td>«Bir vaqtda ikki kishi yozsa, MBBT o‘zi hal qiladi — o‘ylash shart emas»</td><td>MBBT vositalar beradi (qulflash, tranzaksiya), lekin ularni to‘g‘ri ishlatish dasturchining vazifasi.</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: so‘rovdagi 3 ta xato" data-desc="Tergovchi KI-24 guruhi talabalarining ism va telefonini olmoqchi edi. So‘rovda 3 ta xato bor: jadval nomi, ustunlar orasidagi belgi va matn qiymati. Tuzating va 🧪 Tekshirish bosing." data-rows="3">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, ism TEXT, guruh TEXT, telefon TEXT, stipendiya INTEGER);
+INSERT INTO talabalar VALUES
+ (1,'Aziz Karimov','KI-24','+998901234567',1),(2,'Malika Yusupova','KI-24','+998935551122',1),
+ (3,'Jasur Tursunov','KI-25','+998977004411',0),(4,'Dilnoza Ergasheva','MT-24','+998998887766',1),
+ (5,'Bobur Aliyev','KI-25','+998912223344',0),(6,'Sevara Qodirova','MT-24','+998946667788',1);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism telefon FROM talaba WHERE guruh = KI-24;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ism, telefon FROM talabalar WHERE guruh = 'KI-24';
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li><b>Ma’lumot</b> — xom fakt; <b>axborot</b> — ma’noli xulosa; <b>MB</b> — tartiblangan bog‘liq ma’lumotlar; <b>MBBT</b> — ular bilan ishlovchi dastur.</li>
+    <li>Fayl yondashuvi kamchiliklari: ortiqchalik, ziddiyat, dastur–ma’lumot bog‘liqligi, zaif yaxlitlik, xavfsizlik va parallel murojaat muammolari.</li>
+    <li>Fayl nomi = yo‘l + nom + kengaytma; Windows’da <code>\ / : * ? " &lt; &gt; |</code> va CON, NUL… taqiqlangan.</li>
+    <li>Himoya: autentifikatsiya, avtorizatsiya, shifrlash, zaxira (3-2-1), audit.</li>
+    <li>Fayl tashkil etish: ketma-ket (N/2), indeksli (log₂N), xesh (≈1).</li>
+    <li>Ko‘p foydalanuvchili rejimdagi asosiy xavf — yo‘qolgan yangilanish; yechim — qulflash va tranzaksiyalar.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">💳</span><b>Payme</b>Ikki o‘tkazma bir vaqtda — balans baribir to‘g‘ri chiqadi. Bu qulflash va tranzaksiyalarning ishi.</div>
+    <div><span class="e">📇</span><b>Telefon kontaktlari</b>Kontaktlar ilovasi ichida kichkina SQLite bazasi yashaydi.</div>
+    <div><span class="e">🎓</span><b>HEMIS</b>Telefon raqamingizni bir marta o‘zgartirasiz — dekanat, kutubxona va yotoqxona yangi raqamni ko‘radi.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"SQLite bazasi bitta fayldan iborat bo‘ladi.","a":true,"e":"Shuning uchun u mobil ilovalarda va o‘quv maqsadlarida juda qulay."},
+   {"s":"Xesh usulida yozuvni topish uchun o‘rtacha N/2 ta solishtirish kerak.","a":false,"e":"N/2 — ketma-ket qidiruv. Xeshda manzil formula bilan hisoblanadi — taxminan 1 ta murojaat."},
+   {"s":"<code>chmod 640</code> — guruh a’zolari faylni o‘qiy oladi, lekin o‘zgartira olmaydi.","a":true,"e":"6 = rw- (egasi), 4 = r-- (guruh), 0 = --- (boshqalar)."},
+   {"s":"«Sahifa 2 soniyada ochilsin» — funksional talab.","a":false,"e":"Bu nofunksional (unumdorlik) talab: tizim nima qilishini emas, qanday ishlashini belgilaydi."},
+   {"s":"Linux’da <code>Baza.db</code> va <code>baza.db</code> — ikki xil fayl.","a":true,"e":"Linux fayl tizimlari katta-kichik harfni farqlaydi, Windows esa odatda farqlamaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="1-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"MBBT nima?","o":["MBni yaratish, yuritish va unga murojaatni ta’minlovchi dasturiy vosita","Diskdagi baza fayli","Jadvalning bitta qatori","Elektron jadval dasturi"],"a":0,"e":"MBBT — dastur (SQLite, MySQL, Oracle…), MB esa ma’lumotlarning o‘zi."},
+   {"q":"Bitta ma’lumotning bir necha faylda takrorlanishi qanday ataladi?","o":["Ortiqchalik (redundancy)","Yaxlitlik","Mustaqillik","Indekslash"],"a":0,"e":"Ortiqchalik xotira isrofi va ziddiyatlarga sabab bo‘ladi."},
+   {"q":"Fayl yondashuvidagi «ziddiyat» muammosi qachon yuzaga keladi?","o":["Bir ma’lumotning nusxalaridan faqat biri yangilanganda","Fayl nomi uzun bo‘lganda","Disk to‘lganda","Fayl shifrlanganda"],"a":0,"e":"Nusxalar bir-biridan farq qila boshlaydi — qaysi biri to‘g‘ri ekani noma’lum."},
+   {"q":"Windows’da qaysi fayl nomi yaroqsiz?","o":["<code>NUL.db</code>","<code>baza_2026.db</code>","<code>talabalar.sqlite</code>","<code>Kutubxona.accdb</code>"],"a":0,"e":"NUL — zahiralangan qurilma nomi."},
+   {"q":"MS SQL Server tranzaksiyalar jurnali qaysi kengaytmali faylda saqlanadi?","o":["<code>.ldf</code>","<code>.mdf</code>","<code>.accdb</code>","<code>.csv</code>"],"a":0,"e":".mdf — asosiy ma’lumot fayli, .ldf — log (jurnal) fayli."},
+   {"q":"«3-2-1» qoidasi nimaga tegishli?","o":["Zaxira nusxa olishga","Parol uzunligiga","Fayl nomlashga","chmod huquqlariga"],"a":0,"e":"3 nusxa, 2 xil tashuvchi, 1 tasi boshqa joyda."},
+   {"q":"1 000 000 ta tartiblangan yozuvda ikkilik (indeksli) qidiruv taxminan nechta solishtirish talab qiladi?","o":["≈20","≈500 000","≈1 000","≈1"],"a":0,"e":"log₂(1 000 000) ≈ 20."},
+   {"q":"Ikki kassir bir vaqtda bitta balansni o‘qib, ketma-ket yozishi natijasida bir amal izsiz yo‘qoldi. Bu qanday muammo?","o":["Yo‘qolgan yangilanish (lost update)","Ortiqchalik","Sintaksis xatosi","Indekssiz qidiruv"],"a":0,"e":"Ikkinchi yozuv birinchisining natijasini «ustidan yozib» yuboradi."},
+   {"q":"Mijoz-server arxitekturasining asosiy xususiyati qaysi?","o":["So‘rovni server MBBT bajaradi, mijozga faqat natija yuboriladi","Har kompyuter baza faylini to‘liq o‘zi o‘qiydi","Baza faqat bitta kompyuterda ochiladi","Baza fayllari shifrlanmaydi"],"a":0,"e":"Fayl-serverda esa butun fayl tarmoq orqali mijozga tashiladi."},
+   {"q":"Qaysi biri nofunksional talab?","o":["Tizim 50 000 foydalanuvchiga bardosh bersin","Talaba o‘z bahosini ko‘ra olsin","O‘qituvchi davomat qilsin","Kassir to‘lovni qabul qilsin"],"a":0,"e":"Masshtablanuvchanlik — tizim «qanday» ishlashi haqidagi talab."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Ma’lumot va axborotning farqi nimada? Misol keltiring.</summary><p>Ma’lumot — qayd etilgan xom fakt (<code>86, 91, 74</code>), axborot — uni qayta ishlab olingan ma’noli xulosa («o‘rtacha 83,7 — yaxshi»).</p></details>
+    <details class="qa"><summary>MB, MBBT va MB tizimi tushunchalarini farqlang.</summary><p>MB — tartiblangan bog‘liq ma’lumotlar; MBBT — ular bilan ishlovchi dastur; MB tizimi — MB + MBBT + ilovalar + foydalanuvchilar (va texnik vositalar).</p></details>
+    <details class="qa"><summary>Fayl yondashuvining kamida beshta kamchiligini ayting.</summary><p>Ortiqchalik, ziddiyat, dastur–ma’lumot bog‘liqligi, yaxlitlik cheklovlarining yo‘qligi, parallel murojaat muammolari, zaif xavfsizlik, murakkab qidiruv uchun yangi dastur yozish zarurati.</p></details>
+    <details class="qa"><summary>Ma’lumotlarning mustaqilligi nima?</summary><p>Ma’lumotlarni saqlash usuli yoki sxemasi o‘zgarganda ilovalarni qayta yozish shart bo‘lmasligi. Dastur «nima kerak»ligini aytadi, «qayerda va qanday saqlangani»ni MBBT biladi.</p></details>
+    <details class="qa"><summary>Windows’da fayl nomlashning asosiy cheklovlari qanday?</summary><p><code>\ / : * ? " &lt; &gt; |</code> belgilari taqiqlangan; CON, PRN, AUX, NUL, COM1–9, LPT1–9 nomlari zahiralangan; nom uzunligi 255 belgigacha; katta-kichik harf farqlanmaydi.</p></details>
+    <details class="qa"><summary>Fayllarni himoyalashning qanday usullarini bilasiz?</summary><p>Autentifikatsiya (parol, 2FA), avtorizatsiya (huquqlar, GRANT/REVOKE), shifrlash, zaxira nusxa (3-2-1), audit jurnali, fizik himoya.</p></details>
+    <details class="qa"><summary>Qat’iy va o‘zgaruvchan uzunlikdagi yozuvlarning afzallik va kamchiliklari?</summary><p>Qat’iy uzunlik — N-yozuv o‘rni oson hisoblanadi, lekin joy isrof bo‘ladi. O‘zgaruvchan — joy tejaladi, lekin yozuvni topish uchun ajratuvchilar yoki ko‘rsatkichlar kerak.</p></details>
+    <details class="qa"><summary>Ketma-ket, indeksli va xesh fayl tashkil etish usullarini taqqoslang.</summary><p>Ketma-ket: oddiy, qidiruv sekin (≈N/2). Indeksli: qo‘shimcha «mundarija», qidiruv ≈log₂N, oraliq so‘rovlarga qulay. Xesh: manzil formula bilan, qidiruv ≈1, lekin oraliq bo‘yicha qidiruvga yaroqsiz.</p></details>
+    <details class="qa"><summary>«Yo‘qolgan yangilanish» qanday yuzaga keladi va qanday oldi olinadi?</summary><p>Ikki jarayon bir qiymatni o‘qib, har biri o‘z hisobini yozadi — ikkinchisi birinchisini o‘chirib yuboradi. Qulflash (birinchisi tugaguncha ikkinchisi kutadi) va tranzaksiyalar bilan oldi olinadi.</p></details>
+    <details class="qa"><summary>Axborot tizimiga qo‘yiladigan funksional va nofunksional talablarga misol keltiring.</summary><p>Funksional: «o‘qituvchi baho qo‘ya olsin». Nofunksional: unumdorlik (2 soniyada javob), xavfsizlik, ishonchlilik, yaxlitlik, masshtablanuvchanlik.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Ma’lumot bazasi tizimining arxitekturasini qurish»</b> (6 soat). Variantingizdagi tashkilot uchun quyidagilarni tayyorlang:</p>
+  <ol class="num-list">
+    <li>Hozir ma’lumotlar qanday saqlanishini tasvirlang (qog‘oz, Excel, alohida fayllar) va fayl yondashuvining kamida 3 ta muammosini shu tashkilot misolida ko‘rsating.</li>
+    <li>MB tizimining arxitektura sxemasini chizing: foydalanuvchilar (rollari bilan) → ilovalar → MBBT → MB fayllari → zaxira nusxa. Mijoz-server yoki fayl-server tanlovingizni asoslang.</li>
+    <li>Kamida 4 ta asosiy jadval nomini va har biridagi 3–5 ta maydonni yozing (nomlash qoidalariga amal qiling).</li>
+    <li>5 ta funksional va 5 ta nofunksional talabni ro‘yxatlang; himoya choralarini (huquqlar, zaxira, shifrlash) bitta jadvalda ko‘rsating.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Universitet kutubxonasi (kitoblar, kitobxonlar, ijaralar)","Oilaviy poliklinika (bemorlar, shifokorlar, qabullar)","Avtomaktab (o‘quvchilar, instruktorlar, mashg‘ulotlar, imtihonlar)","Internet-do‘kon (tovarlar, mijozlar, buyurtmalar, yetkazib berish)","Taksi xizmati (haydovchilar, avtomobillar, safarlar, to‘lovlar)","Fitnes-klub (a’zolar, murabbiylar, abonementlar, tashriflar)","Mehmonxona (xonalar, mehmonlar, bronlar, xizmatlar)","Kinoteatr (filmlar, seanslar, zallar, chiptalar)","Talabalar yotoqxonasi (xonalar, talabalar, to‘lovlar, navbatchilik)","Dorixona tarmog‘i (dorilar, filiallar, sotuvlar, yetkazib beruvchilar)","Futbol akademiyasi (o‘yinchilar, jamoalar, murabbiylar, o‘yinlar)","Avtoservis (mijozlar, avtomobillar, ta’mirlash buyurtmalari, ehtiyot qismlar)"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Fayl yondashuvi muammolari aniq misollar bilan ko‘rsatilgan</td><td>1</td></tr>
+    <tr><td>Arxitektura sxemasi to‘liq va to‘g‘ri (rollar, MBBT, zaxira)</td><td>2</td></tr>
+    <tr><td>Jadval va maydonlar nomlash qoidalariga mos</td><td>1</td></tr>
+    <tr><td>Funksional/nofunksional talablar va himoya choralari asoslangan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>MB ≠ MBBT</b>MB — tartiblangan ma’lumotlar; MBBT — ularni boshqaruvchi dastur (SQLite, MySQL, Oracle).</div>
+    <div><b>Bitta haqiqat</b>Har fakt bir marta saqlanadi — ziddiyat va ortiqchalik yo‘qoladi.</div>
+    <div><b>Mustaqillik</b>Sxema yoki saqlash usuli o‘zgarsa ham ilovalar ishlayveradi.</div>
+    <div><b>Nomlash</b>Yo‘l + nom + kengaytma; taqiqlangan belgilar va zahiralangan nomlardan qoching; MBda snake_case.</div>
+    <div><b>Himoya</b>Autentifikatsiya, avtorizatsiya, shifrlash, 3-2-1 zaxira, audit.</div>
+    <div><b>Tuzilish</b>Maydon → yozuv → sahifa → fayl; qidiruv: ketma-ket ≫ indeksli ≫ xesh.</div>
+    <div><b>Ko‘p foydalanuvchi</b>Qulflash va tranzaksiyalarsiz «yo‘qolgan yangilanish» muqarrar.</div>
+    <div><b>Talablar</b>Funksional (nima qiladi) va nofunksional (qanday ishlaydi): yaxlitlik, xavfsizlik, unumdorlik.</div>
+  </div>
+</section>

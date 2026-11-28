@@ -1,0 +1,586 @@
+<!--meta
+{
+  "lead": "<b>15-amaliy ish: «Kartoteka C++ da».</b> Ma’ruzalarda ADO, ODBC va MySQL’ni ko‘rdik — ular server, drayver va sozlashni talab qiladi. Bugun esa istalgan kompyuterda 10 daqiqada ishga tushadigan yo‘l: <b>SQLite C API</b>. Bitta <code>sqlite3.c</code> fayli — va C++ dasturingiz o‘z bazasiga ega bo‘ladi. Gumonlanuvchilar kartotekasini yaratamiz, to‘ldiramiz, qidiramiz va xatolarni ushlaymiz; har bir C++ qadamining Python egizagi esa shu sahifada avtomatik tekshiriladi.",
+  "goals": [
+    "SQLite kutubxonasini C++ loyihasiga ulab, dasturni kompilyatsiya qila olasiz",
+    "sqlite3_open, sqlite3_exec, sqlite3_prepare_v2, sqlite3_bind_*, sqlite3_step, sqlite3_column_*, sqlite3_finalize, sqlite3_close funksiyalarini to‘g‘ri ketma-ketlikda qo‘llay olasiz",
+    "tayyorlangan so‘rovni sqlite3_reset bilan qayta ishlatib, ko‘p yozuvni samarali qo‘sha olasiz",
+    "qaytish kodlari (SQLITE_OK, SQLITE_ROW, SQLITE_DONE…) va sqlite3_errmsg orqali xatolarni aniqlay olasiz",
+    "C++ dagi har bir qadamning Python sqlite3 dagi ekvivalentini yozib, natijani avtomatik tekshira olasiz"
+  ],
+  "z": "Bitta fayl — butun arxiv",
+  "pyto": "Amaliyot qoidasi: har bir <code>sqlite3_prepare_v2</code> ga juft <code>sqlite3_finalize</code>, har bir <code>sqlite3_open</code> ga juft <code>sqlite3_close</code>. Juftini topmagan «guvoh» — xotira oqishining birinchi gumonlanuvchisi."
+}
+-->
+<div class="hook"><b class="q">Server ham, drayver ham kerak bo‘lmasa-chi?</b><p>Telefoningizdagi Telegram, brauzeringiz tarixi, ko‘plab mobil o‘yinlarning saqlangan holati — hammasi ichki SQLite bazasida turadi. U server emas, <b>kutubxona</b>: dastur bazani oddiy fayl kabi ochadi. SQLite ommaviy domen (public domain) dasturi va dunyoda eng ko‘p tarqalgan MBBT hisoblanadi. Bugun uni C++ dasturiga «qo‘lda» ulaymiz — har bir funksiya chaqirig‘ini ko‘rib, tushunib.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"SQLite amalgamation","d":"Butun SQLite kutubxonasi bitta <code>sqlite3.c</code> va bitta <code>sqlite3.h</code> faylida. Loyihaga qo‘shib kompilyatsiya qilinadi."},
+   {"t":"sqlite3*","d":"Ochiq baza (ulanish) obyektiga ko‘rsatkich. <code>sqlite3_open</code> yaratadi, <code>sqlite3_close</code> yopadi."},
+   {"t":"sqlite3_stmt*","d":"Tayyorlangan (kompilyatsiya qilingan) SQL operator. <code>sqlite3_prepare_v2</code> yaratadi, <code>sqlite3_finalize</code> yo‘q qiladi."},
+   {"t":"sqlite3_bind_*","d":"<code>?</code> parametrga qiymat beradi. Indeks <b>1 dan</b> boshlanadi: bind_text, bind_int, bind_double, bind_null."},
+   {"t":"sqlite3_step","d":"Operatorni bir qadam bajaradi: natija qatori bo‘lsa SQLITE_ROW (100), tugasa SQLITE_DONE (101)."},
+   {"t":"sqlite3_column_*","d":"Joriy qatordan ustun qiymatini oladi. Indeks <b>0 dan</b> boshlanadi: column_int, column_text, column_double, column_type."},
+   {"t":"sqlite3_reset","d":"Operatorni boshiga qaytaradi — yangi qiymatlar bilan qayta bajarish mumkin. Bog‘langan qiymatlar saqlanib qoladi."},
+   {"t":"sqlite3_errmsg","d":"Ulanishdagi oxirgi xato matni: «no such table: …», «UNIQUE constraint failed: …»."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>SQLite C API ODBC’ga juda o‘xshash: ulanish obyekti (ODBC’dagi DBC ≈ <code>sqlite3*</code>), operator obyekti (STMT ≈ <code>sqlite3_stmt*</code>), parametr bog‘lash, qator-baqator olish. Farqi — drayver va server yo‘q, hammasi dastur ichida.</p>
+  <div class="table-wrap"><div class="cap">15.1-jadval. Ma’ruzalardagi API’lar va SQLite C API mosligi</div>
+  <table><thead><tr><th>Amal</th><th>ODBC (14-ma’ruza)</th><th>SQLite C API</th><th>Python sqlite3</th></tr></thead><tbody>
+    <tr><td>Ulanish</td><td><code>SQLDriverConnect</code></td><td><code>sqlite3_open</code></td><td><code>sqlite3.connect</code></td></tr>
+    <tr><td>Tayyorlash</td><td><code>SQLPrepare</code></td><td><code>sqlite3_prepare_v2</code></td><td>(ichkarida, <code>execute</code> da)</td></tr>
+    <tr><td>Parametr</td><td><code>SQLBindParameter</code></td><td><code>sqlite3_bind_text/int</code></td><td><code>execute(sql, (a, b))</code></td></tr>
+    <tr><td>Bajarish / qator olish</td><td><code>SQLExecute</code> + <code>SQLFetch</code></td><td><code>sqlite3_step</code> (ROW/DONE)</td><td><code>fetchone()</code> / <code>for r in cur</code></td></tr>
+    <tr><td>Ustun qiymati</td><td><code>SQLBindCol</code> / <code>SQLGetData</code></td><td><code>sqlite3_column_*</code></td><td><code>r[0]</code></td></tr>
+    <tr><td>Ta’sir qilgan qatorlar</td><td><code>SQLRowCount</code></td><td><code>sqlite3_changes</code></td><td><code>cur.rowcount</code></td></tr>
+    <tr><td>Oxirgi id</td><td>—</td><td><code>sqlite3_last_insert_rowid</code></td><td><code>cur.lastrowid</code></td></tr>
+    <tr><td>Xato</td><td><code>SQLGetDiagRec</code></td><td><code>sqlite3_errmsg</code></td><td><code>except sqlite3.Error as e</code></td></tr>
+    <tr><td>Yopish</td><td><code>SQLFreeHandle</code></td><td><code>sqlite3_finalize</code>, <code>sqlite3_close</code></td><td><code>con.close()</code></td></tr>
+  </tbody></table></div>
+  <div class="table-wrap"><div class="cap">15.2-jadval. Asosiy qaytish kodlari</div>
+  <table><thead><tr><th>Konstanta</th><th>Qiymat</th><th>Ma’nosi</th></tr></thead><tbody>
+    <tr><td><code>SQLITE_OK</code></td><td>0</td><td>Muvaffaqiyat</td></tr>
+    <tr><td><code>SQLITE_ERROR</code></td><td>1</td><td>Umumiy xato (sintaksis, jadval yo‘q…)</td></tr>
+    <tr><td><code>SQLITE_BUSY</code></td><td>5</td><td>Baza band (boshqa jarayon yozmoqda) yoki yopib bo‘lmaydi</td></tr>
+    <tr><td><code>SQLITE_CONSTRAINT</code></td><td>19</td><td>Cheklov buzildi: UNIQUE, NOT NULL, CHECK, FOREIGN KEY</td></tr>
+    <tr><td><code>SQLITE_MISUSE</code></td><td>21</td><td>API noto‘g‘ri ishlatildi</td></tr>
+    <tr><td><code>SQLITE_RANGE</code></td><td>25</td><td>bind indeksi chegaradan tashqarida</td></tr>
+    <tr><td><code>SQLITE_ROW</code></td><td>100</td><td><code>sqlite3_step</code>: yana bir qator tayyor</td></tr>
+    <tr><td><code>SQLITE_DONE</code></td><td>101</td><td><code>sqlite3_step</code>: bajarildi, qatorlar tugadi</td></tr>
+  </tbody></table></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"<code>sqlite3_bind_*</code> da parametr indeksi 0 dan boshlanadi.","a":false,"e":"Parametrlar 1 dan: birinchi <code>?</code> — 1. Ustunlar esa (<code>sqlite3_column_*</code>) 0 dan."},
+   {"s":"SELECT natijasining har bir qatori uchun <code>sqlite3_step</code> SQLITE_ROW qaytaradi.","a":true,"e":"Qatorlar tugaganda SQLITE_DONE qaytadi."},
+   {"s":"INSERT bajarilganda <code>sqlite3_step</code> odatda SQLITE_DONE qaytaradi.","a":true,"e":"Natija qatorlari yo‘q, operator bir qadamda tugaydi."},
+   {"s":"SQLite ishlashi uchun alohida server jarayoni kerak.","a":false,"e":"SQLite — ichki (embedded) MBBT: kutubxona dastur jarayonida ishlaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="C++ dasturi" data-sub="15-amaliy">
+  <h2>Ma’lumotlar bazasiga murojaatni tashkil etishda C++ dasturi</h2>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">🎯 Ishning maqsadi</h4><p style="margin:0">SQLite C API yordamida C++ konsol dasturidan ma’lumotlar bazasiga murojaatni tashkil etish: jadval yaratish, parametrli qo‘shish, qidirish, xatolarni qayta ishlash va resurslarni to‘g‘ri yopish.</p></div>
+    <div class="card"><h4 style="margin-top:0">🧰 Jihozlar va dasturlar</h4><ul class="clean"><li>Windows/Linux kompyuter, g++ (MinGW-w64 yoki MSYS2) yoki Visual Studio</li><li>SQLite amalgamation (sqlite.org/download.html → <code>sqlite-amalgamation-*.zip</code>)</li><li>Ixtiyoriy: DB Browser for SQLite — bazani ko‘z bilan tekshirish uchun</li><li>Shu sahifa — Python egizaklarni tekshirish uchun</li></ul></div>
+  </div>
+
+  <h3>Namunaviy topshiriq: «kartoteka.cpp»</h3>
+  <p><b>Shart:</b> dastur <code>agentlik.db</code> faylini ochadi (yo‘q bo‘lsa — yaratadi), <code>gumonlanuvchilar</code> jadvalini yaratadi, uchta yozuvni bitta tayyorlangan INSERT bilan qo‘shadi va berilgan tuman bo‘yicha qidiradi.</p>
+  <ol class="steps">
+    <li><div class="st-title">Kutubxonani loyihaga qo‘shing</div><p>Arxivdan <code>sqlite3.c</code> va <code>sqlite3.h</code> ni <code>kartoteka.cpp</code> yoniga ko‘chiring. <code>sqlite3.c</code> — C fayli, shuning uchun uni <b>gcc</b> bilan alohida obyekt faylga kompilyatsiya qilamiz (C++ sifatida emas).</p></li>
+    <li><div class="st-title">Bazani oching va jadval yarating</div><p><code>sqlite3_open</code> → natijani tekshiring. Parametrsiz buyruqlar (CREATE) uchun qisqa yo‘l — <code>sqlite3_exec</code>; u xato matnini <code>char* err</code> ga yozadi, keyin <code>sqlite3_free(err)</code>.</p></li>
+    <li><div class="st-title">Bitta INSERT — ko‘p yozuv</div><p>INSERT bir marta tayyorlanadi. Har yozuv uchun: <code>bind</code> → <code>step</code> (DONE) → <code>reset</code>. Bu har safar SQL’ni qayta tahlil qilishdan ancha tez. Hammasini <code>BEGIN … COMMIT</code> ichiga olsangiz, yanada tezlashadi.</p></li>
+    <li><div class="st-title">Qidirish: step sikli</div><p><code>while (sqlite3_step(st) == SQLITE_ROW)</code> — har aylanishda <code>sqlite3_column_text(st, 0)</code>, <code>sqlite3_column_int(st, 1)</code>. Matn ustuni NULL bo‘lsa, <code>column_text</code> <b>nullptr</b> qaytaradi — tekshiring!</p></li>
+    <li><div class="st-title">Hammasini yoping</div><p><code>sqlite3_finalize</code> har bir operator uchun, oxirida <code>sqlite3_close</code>. Yakunlanmagan operator qolsa, <code>sqlite3_close</code> SQLITE_BUSY qaytaradi.</p></li>
+  </ol>
+  <pre class="code"><span class="code-cap">kartoteka.cpp · SQLite C API</span><span class="tk">#include</span> <span class="ts">"sqlite3.h"</span>
+<span class="tk">#include</span> &lt;iostream&gt;
+<span class="tk">#include</span> &lt;string&gt;
+
+<span class="tk">struct</span> Shaxs { <span class="tk">const char</span>* ism; <span class="tk">const char</span>* tuman; <span class="tk">int</span> yosh; };
+
+<span class="tk">int</span> main() {
+    sqlite3* db = <span class="tk">nullptr</span>;
+    <span class="tk">if</span> (sqlite3_open(<span class="ts">"agentlik.db"</span>, &amp;db) != SQLITE_OK) {
+        std::cerr &lt;&lt; <span class="ts">"Ochilmadi: "</span> &lt;&lt; sqlite3_errmsg(db) &lt;&lt; <span class="ts">"\n"</span>;
+        sqlite3_close(db);  <span class="tk">return</span> <span class="tn">1</span>;
+    }
+    <span class="tc">// 1) parametrsiz buyruq — sqlite3_exec</span>
+    <span class="tk">char</span>* err = <span class="tk">nullptr</span>;
+    <span class="tk">const char</span>* ddl = <span class="ts">"CREATE TABLE IF NOT EXISTS gumonlanuvchilar("</span>
+                      <span class="ts">"id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER);"</span>;
+    <span class="tk">if</span> (sqlite3_exec(db, ddl, <span class="tk">nullptr</span>, <span class="tk">nullptr</span>, &amp;err) != SQLITE_OK) {
+        std::cerr &lt;&lt; <span class="ts">"DDL xato: "</span> &lt;&lt; err &lt;&lt; <span class="ts">"\n"</span>;  sqlite3_free(err);
+    }
+    <span class="tc">// 2) bitta tayyorlangan INSERT — ko‘p yozuv</span>
+    Shaxs royxat[] = {{<span class="ts">"Aziz Karimov"</span>, <span class="ts">"Asaka"</span>, <span class="tn">34</span>}, {<span class="ts">"Malika Tursunova"</span>, <span class="ts">"Xonobod"</span>, <span class="tn">29</span>},
+                      {<span class="ts">"Jasur Qodirov"</span>, <span class="ts">"Asaka"</span>, <span class="tn">38</span>}};
+    sqlite3_stmt* ins = <span class="tk">nullptr</span>;
+    sqlite3_prepare_v2(db, <span class="ts">"INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES (?, ?, ?)"</span>, <span class="tn">-1</span>, &amp;ins, <span class="tk">nullptr</span>);
+    sqlite3_exec(db, <span class="ts">"BEGIN"</span>, <span class="tk">nullptr</span>, <span class="tk">nullptr</span>, <span class="tk">nullptr</span>);
+    <span class="tk">for</span> (<span class="tk">const</span> Shaxs&amp; s : royxat) {
+        sqlite3_bind_text(ins, <span class="tn">1</span>, s.ism,   <span class="tn">-1</span>, SQLITE_TRANSIENT);   <span class="tc">// -1: uzunlikni o‘zi hisoblasin</span>
+        sqlite3_bind_text(ins, <span class="tn">2</span>, s.tuman, <span class="tn">-1</span>, SQLITE_TRANSIENT);
+        sqlite3_bind_int (ins, <span class="tn">3</span>, s.yosh);
+        <span class="tk">if</span> (sqlite3_step(ins) != SQLITE_DONE)
+            std::cerr &lt;&lt; <span class="ts">"INSERT xato: "</span> &lt;&lt; sqlite3_errmsg(db) &lt;&lt; <span class="ts">"\n"</span>;
+        sqlite3_reset(ins);                                          <span class="tc">// qayta ishlatishga tayyor</span>
+    }
+    sqlite3_exec(db, <span class="ts">"COMMIT"</span>, <span class="tk">nullptr</span>, <span class="tk">nullptr</span>, <span class="tk">nullptr</span>);
+    sqlite3_finalize(ins);
+    std::cout &lt;&lt; <span class="ts">"Oxirgi id: "</span> &lt;&lt; sqlite3_last_insert_rowid(db) &lt;&lt; <span class="ts">"\n"</span>;
+
+    <span class="tc">// 3) parametrli qidiruv — step sikli</span>
+    std::string tuman;
+    std::cout &lt;&lt; <span class="ts">"Tuman: "</span>;  std::getline(std::cin, tuman);
+    sqlite3_stmt* sel = <span class="tk">nullptr</span>;
+    <span class="tk">int</span> rc = sqlite3_prepare_v2(db,
+        <span class="ts">"SELECT ism, yosh FROM gumonlanuvchilar WHERE tuman = ? ORDER BY ism"</span>, <span class="tn">-1</span>, &amp;sel, <span class="tk">nullptr</span>);
+    <span class="tk">if</span> (rc != SQLITE_OK) { std::cerr &lt;&lt; sqlite3_errmsg(db) &lt;&lt; <span class="ts">"\n"</span>;  sqlite3_close(db);  <span class="tk">return</span> <span class="tn">1</span>; }
+    sqlite3_bind_text(sel, <span class="tn">1</span>, tuman.c_str(), <span class="tn">-1</span>, SQLITE_TRANSIENT);
+    <span class="tk">while</span> ((rc = sqlite3_step(sel)) == SQLITE_ROW) {
+        <span class="tk">const unsigned char</span>* ism = sqlite3_column_text(sel, <span class="tn">0</span>);     <span class="tc">// ustunlar 0 dan!</span>
+        <span class="tk">int</span> yosh = sqlite3_column_int(sel, <span class="tn">1</span>);
+        std::cout &lt;&lt; (ism ? (<span class="tk">const char</span>*)ism : <span class="ts">"?"</span>) &lt;&lt; <span class="ts">" ("</span> &lt;&lt; yosh &lt;&lt; <span class="ts">")\n"</span>;
+    }
+    <span class="tk">if</span> (rc != SQLITE_DONE) std::cerr &lt;&lt; <span class="ts">"Qidiruv xato: "</span> &lt;&lt; sqlite3_errmsg(db) &lt;&lt; <span class="ts">"\n"</span>;
+    sqlite3_finalize(sel);
+    sqlite3_close(db);
+}</pre>
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>yig‘ish va ishga tushirish</span></div><pre>$ gcc -c sqlite3.c -o sqlite3.o              # kutubxona (C) — bir marta
+$ g++ -std=c++17 kartoteka.cpp sqlite3.o -o kartoteka
+#   Linux’da oxiriga:  -lpthread -ldl
+#   MSYS2’da o‘rnatilgan bo‘lsa:  g++ kartoteka.cpp -o kartoteka -lsqlite3
+$ ./kartoteka
+Oxirgi id: 3
+Tuman: Asaka
+Aziz Karimov (34)
+Jasur Qodirov (38)</pre></div>
+
+  <h3>Laboratoriya: operatorning hayot sikli</h3>
+  <p>Simulyatorda yuqoridagi qidiruv qismini qadamma-qadam bajaring. <b>Operator holati</b>, qaytish kodi va konsolga e’tibor bering. Qatorlar tugagach, <code>sqlite3_reset</code> dan keyin «🔁 Qayta bog‘lash» tugmasi bilan <b>o‘sha operatorni</b> boshqa tuman bilan qayta ishlating. «Jadval nomi xato» rejimida esa prepare bosqichidagi xatoni ko‘ring.</p>
+  <div class="card" id="a15-api">
+    <style>
+      #a15-api .a15-g{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
+      @media (max-width:800px){#a15-api .a15-g{grid-template-columns:1fr}}
+      #a15-api .a15-code{margin:0;padding:10px;border-radius:12px;background:#05080F;font:12px/1.55 var(--f-mono);color:#9AA6C8;overflow:auto}
+      #a15-api .a15-code div{padding:1px 6px;border-radius:5px;white-space:pre}
+      #a15-api .a15-code .on{background:rgba(242,193,78,.22);color:#FFF4D6}
+      #a15-api .a15-st{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+      #a15-api .a15-st span{padding:4px 10px;border-radius:99px;border:1px solid var(--line-2);font:.75rem var(--f-mono);color:var(--muted)}
+      #a15-api .a15-st span.on{background:rgba(var(--accent-rgb),.2);border-color:var(--accent);color:var(--text)}
+      #a15-api .a15-rc{font:700 .95rem var(--f-mono);margin:6px 0}
+      #a15-api .a15-iz{font-size:.9rem;min-height:2.8em}
+      #a15-api .a15-con{margin-top:8px;padding:10px 12px;border-radius:12px;background:#05080F;color:#CFFFE3;font:12.5px/1.5 var(--f-mono);min-height:90px;white-space:pre-wrap}
+      #a15-api select{padding:6px 8px;border-radius:9px;background:var(--bg);color:var(--text);border:1px solid var(--line-2)}
+    </style>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
+      <label style="font-size:.88rem">Tuman: <select class="a15-t"><option>Asaka</option><option>Xonobod</option><option>Andijon</option><option>Paxtaobod</option></select></label>
+      <label style="font-size:.88rem"><input type="checkbox" class="a15-bad"> Jadval nomi xato</label>
+      <button class="btn sm primary a15-nx" type="button">▶ Keyingi qadam</button>
+      <button class="btn sm a15-rb" type="button" disabled>🔁 Qayta bog‘lash</button>
+      <button class="btn sm a15-rs" type="button">⟲ Qayta</button>
+    </div>
+    <div class="a15-g">
+      <div class="a15-code"></div>
+      <div>
+        <div class="a15-st"><span data-s="yo‘q">stmt yo‘q</span><span data-s="tayyor">tayyorlangan</span><span data-s="bog‘langan">bog‘langan</span><span data-s="ishlamoqda">ishlamoqda</span><span data-s="tugagan">tugagan</span><span data-s="yakunlangan">yakunlangan</span></div>
+        <div class="a15-rc">rc = —</div>
+        <div class="a15-iz"></div>
+        <div class="a15-con"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a15-api'); if(!w) return;
+    var BAZA=[['Aziz Karimov','Asaka',34],['Malika Tursunova','Xonobod',29],['Bobur Rahimov','Andijon',41],['Jasur Qodirov','Asaka',38],['Sardor Valiyev','Asaka',31],['Dilnoza Ergasheva','Shahrixon',25]];
+    var KOD=['sqlite3_open("agentlik.db", &db);','rc = sqlite3_prepare_v2(db, "SELECT ism, yosh FROM gumonlanuvchilar WHERE tuman = ? ORDER BY ism", -1, &st, nullptr);','sqlite3_bind_text(st, 1, tuman, -1, SQLITE_TRANSIENT);','while ((rc = sqlite3_step(st)) == SQLITE_ROW)','    cout << sqlite3_column_text(st, 0) << " (" << sqlite3_column_int(st, 1) << ")\\n";','sqlite3_reset(st);','sqlite3_finalize(st);','sqlite3_close(db);'];
+    var f,qatorlar,k,qator,holat,con;
+    function Q(s){return w.querySelector(s);}
+    function chiz(rc,iz){
+      Q('.a15-code').innerHTML=KOD.map(function(t,n){var s=t.replace(/&/g,'&amp;').replace(/</g,'&lt;');if(f==='bad'&&n===1)s=s.replace('gumonlanuvchilar','gumonlanuvchi');return '<div class="'+(n===qator?'on':'')+'">'+s+'</div>';}).join('');
+      w.querySelectorAll('.a15-st span').forEach(function(s){s.className=s.getAttribute('data-s')===holat?'on':'';});
+      if(rc!==undefined)Q('.a15-rc').textContent='rc = '+rc;
+      if(iz!==undefined)Q('.a15-iz').textContent=iz;
+      Q('.a15-con').textContent=con||'(konsol bo‘sh)';
+      Q('.a15-rb').disabled=(holat!=='tugagan'||k!=='reset');
+    }
+    var bosqich;
+    function boshla(){f=Q('.a15-bad').checked?'bad':'';bosqich='open';k='';qator=-1;holat='yo‘q';con='';chiz('—','«Keyingi qadam» bilan boshlang.');}
+    function tanla(){var t=Q('.a15-t').value;qatorlar=BAZA.filter(function(r){return r[1]===t;}).sort(function(a,b){return a[0]<b[0]?-1:1;});}
+    function keyingi(){
+      if(bosqich==='open'){qator=0;bosqich='prep';chiz('SQLITE_OK (0)','Baza fayli ochildi (yo‘q bo‘lsa, yaratiladi). db — ulanish ko‘rsatkichi.');return;}
+      if(bosqich==='prep'){qator=1;
+        if(f==='bad'){bosqich='close';holat='yo‘q';con+='no such table: gumonlanuvchi\n';chiz('SQLITE_ERROR (1)','Tayyorlashda xato: jadval topilmadi. st = nullptr bo‘lib qoldi. sqlite3_errmsg(db) sababini aytadi. Endi faqat bazani yopish kerak.');return;}
+        bosqich='bind';holat='tayyor';chiz('SQLITE_OK (0)','SQL matni tahlil qilinib, bajariladigan kodga (bytecode) aylandi. ? hali bo‘sh — qiymat NULL.');return;}
+      if(bosqich==='bind'){qator=2;tanla();bosqich='step';holat='bog‘langan';k='';chiz('SQLITE_OK (0)','1-parametrga «'+Q('.a15-t').value+'» bog‘landi. SQLITE_TRANSIENT — SQLite qiymatning o‘z nusxasini oladi.');return;}
+      if(bosqich==='step'){
+        if(qator===3&&qatorlar.length&&k!=='out'){qator=4;k='out';var r=qatorlar.shift();con+=r[0]+' ('+r[2]+')\n';chiz(undefined,'column_text(st, 0) → «'+r[0]+'», column_int(st, 1) → '+r[2]+'. Ustun indekslari 0 dan!');return;}
+        qator=3;k='';
+        if(qatorlar.length){holat='ishlamoqda';chiz('SQLITE_ROW (100)','Yana bir qator tayyor — sikl tanasi bajariladi.');return;}
+        holat='tugagan';bosqich='reset';chiz('SQLITE_DONE (101)','Qatorlar tugadi, sikl to‘xtaydi. Operator hali tirik — uni qayta ishlatish yoki yakunlash mumkin.');return;}
+      if(bosqich==='reset'){qator=5;k='reset';bosqich='final';chiz('SQLITE_OK (0)','Operator boshiga qaytdi. Bog‘langan qiymat saqlanib qoldi! Endi «🔁 Qayta bog‘lash» bilan boshqa tumanni sinang yoki davom eting.');return;}
+      if(bosqich==='final'){qator=6;k='';holat='yakunlangan';bosqich='close';chiz('SQLITE_OK (0)','Operator xotiradan o‘chirildi. Endi st ni ishlatish — xato (SQLITE_MISUSE).');return;}
+      if(bosqich==='close'){qator=7;bosqich='end';chiz('SQLITE_OK (0)','Baza yopildi. Agar yakunlanmagan operator qolganida, sqlite3_close SQLITE_BUSY (5) qaytarardi.');return;}
+      chiz(undefined,'Ish yopildi. «⟲ Qayta» bilan yangidan boshlang.');
+    }
+    Q('.a15-nx').addEventListener('click',keyingi);
+    Q('.a15-rs').addEventListener('click',boshla);
+    Q('.a15-bad').addEventListener('change',boshla);
+    Q('.a15-rb').addEventListener('click',function(){con+='--- tuman: '+Q('.a15-t').value+' ---\n';bosqich='bind';keyingi();});
+    boshla();
+  })();
+  </script>
+
+  <h3>Python egizagi: namunaviy topshiriq</h3>
+  <p>Endi yuqoridagi C++ dasturining aynan o‘sha qadamlarini Python’da bajaramiz. <code>executemany</code> — «prepare bir marta, bind/step/reset ko‘p marta» siklining tayyor shakli.</p>
+  <div class="w-py" data-title="Namuna: kartoteka (Python egizagi)" data-stdin="Asaka" data-desc="Tuman kiriting. C++ dagi 1) CREATE, 2) BEGIN + INSERT×3 + COMMIT, 3) qidiruv qadamlarini kuzating.">
+  <script type="text/plain" class="kod">
+import sqlite3
+db = sqlite3.connect(":memory:")                       # sqlite3_open (fayl o‘rniga xotira)
+db.execute("CREATE TABLE IF NOT EXISTS gumonlanuvchilar("
+           "id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER)")   # sqlite3_exec
+royxat = [("Aziz Karimov", "Asaka", 34), ("Malika Tursunova", "Xonobod", 29), ("Jasur Qodirov", "Asaka", 38)]
+with db:                                               # BEGIN … COMMIT
+    cur = db.executemany("INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES (?, ?, ?)", royxat)
+print("Oxirgi id:", db.execute("SELECT last_insert_rowid()").fetchone()[0])
+tuman = input()
+for ism, yosh in db.execute("SELECT ism, yosh FROM gumonlanuvchilar WHERE tuman = ? ORDER BY ism", (tuman,)):
+    print(f"{ism} ({yosh})")                           # sqlite3_column_text / column_int
+db.close()                                             # finalize + close
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="C API tuzoqlari"><script type="application/json">
+  [{"t":"Indeks chalkashligi","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT ism FROM t WHERE tuman = ?\", -1, &amp;st, nullptr);\nint rc = sqlite3_bind_text(st, 0, \"Asaka\", -1, SQLITE_TRANSIENT);</pre>","predict":{"q":"rc nimaga teng?","o":["SQLITE_OK (0)","SQLITE_RANGE (25)","SQLITE_ROW (100)","SQLITE_MISUSE (21)"],"a":1},"result":"<code>SQLITE_RANGE</code> (25)","why":"Parametrlar 1 dan raqamlanadi; 0-indeksli parametr yo‘q.","more":"Eslab qoling: <b>bind — 1 dan, column — 0 dan</b>."},
+   {"t":"Yakunlanmagan operator","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT * FROM t\", -1, &amp;st, nullptr);\nsqlite3_step(st);\nint rc = sqlite3_close(db);   // finalize unutildi</pre>","predict":{"q":"rc nimaga teng?","o":["SQLITE_OK — hammasi yopiladi","SQLITE_BUSY (5) — baza yopilmaydi","SQLITE_DONE","Dastur qulab tushadi"],"a":1},"result":"<code>SQLITE_BUSY</code>: unable to close due to unfinalized statements","why":"<code>sqlite3_close</code> yakunlanmagan operatorlar bor ekan, ulanishni yopmaydi.","more":"Avval barcha <code>sqlite3_finalize</code>. (Kechiktirib yopuvchi <code>sqlite3_close_v2</code> ham bor.)"},
+   {"t":"NULL matnni chiqarish","task":"<pre class=\"code\">// tuman ustuni NULL bo‘lgan qator\nconst unsigned char* t = sqlite3_column_text(st, 2);\nstd::cout &lt;&lt; (const char*)t;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Bo‘sh satr chiqadi","«NULL» chiqadi","Aniqlanmagan xulq: ko‘pincha dastur qulaydi","Kompilyatsiya xatosi"],"a":2},"result":"<code>t == nullptr</code> → nullptr’ni oqimga chiqarish aniqlanmagan xulq","why":"NULL qiymat uchun <code>sqlite3_column_text</code> nullptr qaytaradi.","more":"Tekshiring: <code>t ? (const char*)t : \"(noma’lum)\"</code> yoki <code>sqlite3_column_type(st, 2) == SQLITE_NULL</code>."},
+   {"t":"reset’dan keyingi bog‘lash","task":"<pre class=\"code\">sqlite3_bind_text(st, 1, \"Asaka\", -1, SQLITE_TRANSIENT);\nwhile (sqlite3_step(st) == SQLITE_ROW) { … }\nsqlite3_reset(st);\nwhile (sqlite3_step(st) == SQLITE_ROW) { … }   // yangi bind yo‘q</pre>","predict":{"q":"Ikkinchi sikl qaysi tuman bo‘yicha ishlaydi?","o":["Hech qaysi — parametr NULL bo‘ladi","Yana Asaka","Xato: SQLITE_MISUSE","Barcha tumanlar"],"a":1},"result":"Yana <b>Asaka</b>","why":"<code>sqlite3_reset</code> bog‘langan qiymatlarni o‘chirmaydi.","more":"Tozalash uchun — <code>sqlite3_clear_bindings(st)</code>."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">Har topshiriqda avval C++ dagi ketma-ketlikni (qaysi sqlite3_* funksiyalar) daftaringizga yozing, keyin Python egizagini shu yerda yozib, 🧪 bilan tekshiring. Taklif matnisiz <code>input()</code> ishlating.</p>
+
+  <div class="w-sql" data-title="1. Dalillar jadvali (CREATE TABLE)" data-desc="dalillar jadvalini yarating: id INTEGER PRIMARY KEY; ish_id INTEGER NOT NULL; turi TEXT NOT NULL; tavsif TEXT; topilgan TEXT. Tekshiruv ustun nomlari, turlari, NOT NULL va kalitni solishtiradi." data-tekshir="SELECT name, type, [notnull], pk FROM pragma_table_info('dalillar') ORDER BY cid">
+  <script type="text/plain" class="baza">
+CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE dalillar(
+    id INTEGER PRIMARY KEY
+    -- qolgan ustunlar
+);
+SELECT name, type, [notnull], pk FROM pragma_table_info('dalillar');
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE dalillar(
+    id INTEGER PRIMARY KEY,
+    ish_id INTEGER NOT NULL,
+    turi TEXT NOT NULL,
+    tavsif TEXT,
+    topilgan TEXT
+);
+SELECT name, type, [notnull], pk FROM pragma_table_info('dalillar');
+  </script></div>
+
+  <div class="w-py" data-title="2. Ommaviy kiritish (prepare + bind/step/reset)" data-desc="Birinchi qatorda N, keyin N ta qator: ism;tuman;yosh. Barchasini bitta tayyorlangan INSERT bilan qo‘shing (executemany yoki sikl) va «Jadvalda K ta yozuv» deb chiqaring (K — jadvaldagi jami yozuvlar, boshida 2 ta bor)." data-stdin="3\nSardor Valiyev;Marhamat;31\nNodira Aliyeva;Asaka;27\nOtabek Yo‘ldoshev;Andijon;45">
+  <script type="text/plain" class="kod">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER)")
+db.execute("INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34), ('Malika Tursunova','Xonobod',29)")
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\nSardor Valiyev;Marhamat;31\nNodira Aliyeva;Asaka;27\nOtabek Yo‘ldoshev;Andijon;45","out":"Jadvalda 5 ta yozuv","nom":"3 ta yozuv"},{"in":"1\nG'ayrat Usmonov;Bo‘z;22","out":"Jadvalda 3 ta yozuv","nom":"apostrofli ism"},{"in":"0","out":"Jadvalda 2 ta yozuv","nom":"N = 0"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER)")
+db.execute("INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34), ('Malika Tursunova','Xonobod',29)")
+n = int(input())
+qatorlar = []
+for _ in range(n):
+    ism, tuman, yosh = input().split(";")
+    qatorlar.append((ism, tuman, int(yosh)))
+with db:
+    db.executemany("INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES (?, ?, ?)", qatorlar)
+k = db.execute("SELECT COUNT(*) FROM gumonlanuvchilar").fetchone()[0]
+print(f"Jadvalda {k} ta yozuv")
+  </script></div>
+
+  <div class="w-py" data-title="3. Yosh oralig‘i bo‘yicha qidiruv" data-desc="Ikki son kiritiladi: min va max. Yoshi shu oraliqda (ikkala chegara ham kiradi) bo‘lganlarni yosh bo‘yicha o‘sish tartibida «ism, yosh» ko‘rinishida chiqaring; hech kim bo‘lmasa — «Topilmadi». Ikkala qiymat ham parametr (?) bo‘lsin." data-stdin="30\n40">
+  <script type="text/plain" class="kod">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER);
+INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34),('Malika Tursunova','Xonobod',29),
+ ('Bobur Rahimov','Andijon',41),('Jasur Qodirov','Asaka',38),('Sardor Valiyev','Marhamat',31),('Dilnoza Ergasheva','Shahrixon',25);
+""")
+mn = int(input())
+mx = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"30\n40","out":"Sardor Valiyev, 31\nAziz Karimov, 34\nJasur Qodirov, 38","nom":"30–40"},{"in":"25\n29","out":"Dilnoza Ergasheva, 25\nMalika Tursunova, 29","nom":"chegaralar kiradi"},{"in":"50\n60","out":"Topilmadi","nom":"bo‘sh"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER);
+INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34),('Malika Tursunova','Xonobod',29),
+ ('Bobur Rahimov','Andijon',41),('Jasur Qodirov','Asaka',38),('Sardor Valiyev','Marhamat',31),('Dilnoza Ergasheva','Shahrixon',25);
+""")
+mn = int(input())
+mx = int(input())
+rows = db.execute("SELECT ism, yosh FROM gumonlanuvchilar WHERE yosh BETWEEN ? AND ? ORDER BY yosh", (mn, mx)).fetchall()
+if not rows:
+    print("Topilmadi")
+for ism, yosh in rows:
+    print(f"{ism}, {yosh}")
+  </script></div>
+
+  <div class="w-py" data-title="4. Jadval ko‘rinishida chiqarish (setw / printf)" data-desc="C++ da std::setw yoki printf bilan qilinadigan formatlashni takrorlang. Tuman kiritiladi (bo‘sh qator — hammasi). Sarlavha: «ID | ISM              | YOSH», so‘ng har qatorda id chapga tekislangan 3 belgi, «| », ism chapga tekislangan 17 belgi, «| », yosh o‘ngga tekislangan 4 belgi (testdagi namunaga qarang); id tartibida." data-stdin="Asaka">
+  <script type="text/plain" class="kod">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER);
+INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34),('Malika Tursunova','Xonobod',29),
+ ('Bobur Rahimov','Andijon',41),('Jasur Qodirov','Asaka',38);
+""")
+tuman = input()
+print("ID | ISM              | YOSH")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"Asaka","out":"ID | ISM              | YOSH\n1  | Aziz Karimov     |   34\n4  | Jasur Qodirov    |   38","nom":"Asaka"},{"in":"","out":"ID | ISM              | YOSH\n1  | Aziz Karimov     |   34\n2  | Malika Tursunova |   29\n3  | Bobur Rahimov    |   41\n4  | Jasur Qodirov    |   38","nom":"bo‘sh — hammasi"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER);
+INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34),('Malika Tursunova','Xonobod',29),
+ ('Bobur Rahimov','Andijon',41),('Jasur Qodirov','Asaka',38);
+""")
+tuman = input()
+print("ID | ISM              | YOSH")
+if tuman:
+    rows = db.execute("SELECT id, ism, yosh FROM gumonlanuvchilar WHERE tuman = ? ORDER BY id", (tuman,))
+else:
+    rows = db.execute("SELECT id, ism, yosh FROM gumonlanuvchilar ORDER BY id")
+for gid, ism, yosh in rows:
+    print(f"{gid:<3}| {ism:<17}| {yosh:>4}")
+  </script></div>
+
+  <div class="w-py" data-title="5. Tumanlar statistikasi" data-desc="Hech narsa kiritilmaydi. Har tuman uchun gumonlanuvchilar sonini «Tuman: N» ko‘rinishida chiqaring: avval soni ko‘pi, teng bo‘lsa tuman nomi alifbo bo‘yicha. Tumani NULL bo‘lganlarni «Noma’lum» deb hisoblang.">
+  <script type="text/plain" class="kod">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER);
+INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34),('Malika Tursunova','Xonobod',29),
+ ('Bobur Rahimov','Andijon',41),('Jasur Qodirov','Asaka',38),('Sardor Valiyev','Xonobod',31),('Dilnoza Ergasheva',NULL,25),
+ ('Otabek Yo‘ldoshev','Asaka',45),('Nodira Aliyeva',NULL,27);
+""")
+# GROUP BY va COALESCE dan foydalaning
+  </script>
+  <script type="application/json" class="testlar">[{"in":"","out":"Asaka: 3\nNoma’lum: 2\nXonobod: 2\nAndijon: 1","nom":"statistika"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER);
+INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34),('Malika Tursunova','Xonobod',29),
+ ('Bobur Rahimov','Andijon',41),('Jasur Qodirov','Asaka',38),('Sardor Valiyev','Xonobod',31),('Dilnoza Ergasheva',NULL,25),
+ ('Otabek Yo‘ldoshev','Asaka',45),('Nodira Aliyeva',NULL,27);
+""")
+sql = """SELECT COALESCE(tuman, 'Noma’lum') AS t, COUNT(*) AS n
+         FROM gumonlanuvchilar GROUP BY t ORDER BY n DESC, t"""
+for t, n in db.execute(sql):
+    print(f"{t}: {n}")
+  </script></div>
+
+  <div class="w-py" data-title="6. Xatoni ushlash (sqlite3_errmsg egizagi)" data-desc="Qatorlar END gacha keladi: id;ism (ism bo‘sh bo‘lishi mumkin — u holda NULL yuboring). Har birini qo‘shishga urining: muvaffaqiyatli bo‘lsa «OK id», cheklov buzilsa «Xato: xabar» (sqlite3.IntegrityError matni). Jadvalda id = 1 allaqachon bor." data-stdin="2;Sardor Valiyev\n1;Ali Valiyev\n3;\nEND">
+  <script type="text/plain" class="kod">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL)")
+db.execute("INSERT INTO gumonlanuvchilar VALUES (1, 'Aziz Karimov')")
+while True:
+    satr = input()
+    if satr == "END":
+        break
+    gid, ism = satr.split(";")
+    # try / except sqlite3.IntegrityError as e
+  </script>
+  <script type="application/json" class="testlar">[{"in":"2;Sardor Valiyev\n1;Ali Valiyev\n3;\nEND","out":"OK 2\nXato: UNIQUE constraint failed: gumonlanuvchilar.id\nXato: NOT NULL constraint failed: gumonlanuvchilar.ism","nom":"UNIQUE va NOT NULL"},{"in":"5;Nodira\n5;Nodira\nEND","out":"OK 5\nXato: UNIQUE constraint failed: gumonlanuvchilar.id","nom":"ketma-ket takror"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL)")
+db.execute("INSERT INTO gumonlanuvchilar VALUES (1, 'Aziz Karimov')")
+while True:
+    satr = input()
+    if satr == "END":
+        break
+    gid, ism = satr.split(";")
+    try:
+        db.execute("INSERT INTO gumonlanuvchilar VALUES (?, ?)", (int(gid), ism or None))
+        print("OK", gid)
+    except sqlite3.IntegrityError as e:
+        print("Xato:", e)
+  </script></div>
+
+  <div class="w-py" data-title="7. sqlite3_changes egizagi" data-desc="Ikki qator: eski tuman va yangi tuman. Eski tumandagi barcha yozuvlarni yangisiga o‘zgartiring va «O‘zgardi: N» (rowcount ≈ sqlite3_changes) chiqaring; so‘ng yangi tumandagi jami yozuvlar sonini «Endi TUMAN: K» deb chiqaring." data-stdin="Asaka\nBaliqchi">
+  <script type="text/plain" class="kod">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER);
+INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34),('Malika Tursunova','Xonobod',29),
+ ('Bobur Rahimov','Baliqchi',41),('Jasur Qodirov','Asaka',38);
+""")
+eski = input()
+yangi = input()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"Asaka\nBaliqchi","out":"O‘zgardi: 2\nEndi Baliqchi: 3","nom":"Asaka → Baliqchi"},{"in":"Paxtaobod\nXonobod","out":"O‘zgardi: 0\nEndi Xonobod: 1","nom":"hech narsa o‘zgarmadi"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER);
+INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34),('Malika Tursunova','Xonobod',29),
+ ('Bobur Rahimov','Baliqchi',41),('Jasur Qodirov','Asaka',38);
+""")
+eski = input()
+yangi = input()
+cur = db.execute("UPDATE gumonlanuvchilar SET tuman = ? WHERE tuman = ?", (yangi, eski))
+db.commit()
+print(f"O‘zgardi: {cur.rowcount}")
+k = db.execute("SELECT COUNT(*) FROM gumonlanuvchilar WHERE tuman = ?", (yangi,)).fetchone()[0]
+print(f"Endi {yangi}: {k}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>g++ kartoteka.cpp sqlite3.c</code> (C faylni C++ sifatida)</td><td>Yuzlab kompilyatsiya xatosi (C++ C’dan qat’iyroq)</td><td><code>gcc -c sqlite3.c</code>, keyin <code>g++ … sqlite3.o</code></td></tr>
+    <tr><td><code>undefined reference to `sqlite3_open'</code></td><td>Kutubxona bog‘lanmagan</td><td><code>sqlite3.o</code> yoki <code>-lsqlite3</code> qo‘shing</td></tr>
+    <tr><td><code>bind_text(st, 0, …)</code></td><td>SQLITE_RANGE (25)</td><td>Parametrlar 1 dan</td></tr>
+    <tr><td><code>column_text(st, 1)</code> birinchi ustun uchun</td><td>Noto‘g‘ri ustun yoki bo‘sh qiymat</td><td>Ustunlar 0 dan</td></tr>
+    <tr><td>Har INSERT alohida tranzaksiyada (BEGIN yo‘q)</td><td>Minglab yozuv juda sekin yoziladi</td><td><code>BEGIN</code> … <code>COMMIT</code> ichida</td></tr>
+    <tr><td><code>sqlite3_finalize</code> unutilgan</td><td>Xotira oqishi, close → SQLITE_BUSY</td><td>Har prepare’ga juft finalize</td></tr>
+    <tr><td>SQL satrga <code>+ ism +</code> bilan yig‘ilgan</td><td>In’ektsiya va apostrof xatolari</td><td><code>?</code> va <code>sqlite3_bind_text</code></td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: ish papkasini yig‘ish</h3>
+    <p>Uchta jadval: <code>ishlar</code>, <code>dalillar</code> va bog‘lovchi <code>ish_gumon</code> (qaysi ishda kim gumonlanuvchi). Ish raqami kiritiladi. Dastur quyidagi hisobotni chiqarsin <span class="xp">+50 XP</span></p>
+    <pre class="code">ISH #1: Bozordagi o‘g‘rilik (Asaka) [ochiq]
+Dalillar: 3
+ - video: Kamera yozuvi 21:40
+ - barmoq izi: Kassa qutisida
+ - guvoh: Sotuvchi ko‘rsatmasi
+Gumonlanuvchilar: Aziz Karimov, Jasur Qodirov</pre>
+    <p>Qoidalar: dalillar id tartibida; gumonlanuvchilar ism bo‘yicha alifbo tartibida, vergul va bo‘sh joy bilan; dalil yo‘q bo‘lsa — faqat <code>Dalillar: 0</code>; gumonlanuvchi yo‘q bo‘lsa — <code>Gumonlanuvchilar: yo‘q</code>; ish topilmasa — faqat <code>Ish topilmadi</code>. Barcha so‘rovlar parametrli bo‘lsin (C++ da — uchta tayyorlangan operator).</p>
+    <div class="w-py" data-title="Ish papkasi" data-stdin="1" data-rows="16">
+    <script type="text/plain" class="kod">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT, tuman TEXT, holat TEXT);
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, ish_id INTEGER, turi TEXT, tavsif TEXT);
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT);
+CREATE TABLE ish_gumon(ish_id INTEGER, gumon_id INTEGER);
+INSERT INTO ishlar VALUES (1,'Bozordagi o‘g‘rilik','Asaka','ochiq'),(2,'Yo‘qolgan noutbuk','Andijon','yopilgan'),(3,'Soxta chek','Xonobod','ochiq');
+INSERT INTO dalillar VALUES (1,1,'video','Kamera yozuvi 21:40'),(2,1,'barmoq izi','Kassa qutisida'),(3,2,'chek','Do‘kon cheki'),(4,1,'guvoh','Sotuvchi ko‘rsatmasi');
+INSERT INTO gumonlanuvchilar VALUES (1,'Jasur Qodirov'),(2,'Malika Tursunova'),(3,'Aziz Karimov');
+INSERT INTO ish_gumon VALUES (1,1),(1,3),(2,2);
+""")
+ish_id = int(input())
+# hisobotni yig‘ing
+    </script>
+    <script type="application/json" class="testlar">[{"in":"1","out":"ISH #1: Bozordagi o‘g‘rilik (Asaka) [ochiq]\nDalillar: 3\n - video: Kamera yozuvi 21:40\n - barmoq izi: Kassa qutisida\n - guvoh: Sotuvchi ko‘rsatmasi\nGumonlanuvchilar: Aziz Karimov, Jasur Qodirov","nom":"to‘liq ish"},{"in":"2","out":"ISH #2: Yo‘qolgan noutbuk (Andijon) [yopilgan]\nDalillar: 1\n - chek: Do‘kon cheki\nGumonlanuvchilar: Malika Tursunova","nom":"bitta dalil"},{"in":"3","out":"ISH #3: Soxta chek (Xonobod) [ochiq]\nDalillar: 0\nGumonlanuvchilar: yo‘q","nom":"bo‘sh papka"},{"in":"7","out":"Ish topilmadi","nom":"mavjud emas"}]</script>
+    <script type="text/plain" class="yechim">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT, tuman TEXT, holat TEXT);
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, ish_id INTEGER, turi TEXT, tavsif TEXT);
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT);
+CREATE TABLE ish_gumon(ish_id INTEGER, gumon_id INTEGER);
+INSERT INTO ishlar VALUES (1,'Bozordagi o‘g‘rilik','Asaka','ochiq'),(2,'Yo‘qolgan noutbuk','Andijon','yopilgan'),(3,'Soxta chek','Xonobod','ochiq');
+INSERT INTO dalillar VALUES (1,1,'video','Kamera yozuvi 21:40'),(2,1,'barmoq izi','Kassa qutisida'),(3,2,'chek','Do‘kon cheki'),(4,1,'guvoh','Sotuvchi ko‘rsatmasi');
+INSERT INTO gumonlanuvchilar VALUES (1,'Jasur Qodirov'),(2,'Malika Tursunova'),(3,'Aziz Karimov');
+INSERT INTO ish_gumon VALUES (1,1),(1,3),(2,2);
+""")
+ish_id = int(input())
+ish = db.execute("SELECT id, nom, tuman, holat FROM ishlar WHERE id = ?", (ish_id,)).fetchone()
+if ish is None:
+    print("Ish topilmadi")
+else:
+    print(f"ISH #{ish[0]}: {ish[1]} ({ish[2]}) [{ish[3]}]")
+    dalillar = db.execute("SELECT turi, tavsif FROM dalillar WHERE ish_id = ? ORDER BY id", (ish_id,)).fetchall()
+    print(f"Dalillar: {len(dalillar)}")
+    for turi, tavsif in dalillar:
+        print(f" - {turi}: {tavsif}")
+    ismlar = [r[0] for r in db.execute(
+        "SELECT g.ism FROM ish_gumon ig JOIN gumonlanuvchilar g ON g.id = ig.gumon_id "
+        "WHERE ig.ish_id = ? ORDER BY g.ism", (ish_id,))]
+    print("Gumonlanuvchilar:", ", ".join(ismlar) if ismlar else "yo‘q")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"SELECT natijasini o‘qish siklining to‘g‘ri sharti qaysi?","o":["while (sqlite3_step(st) == SQLITE_ROW)","while (sqlite3_step(st) == SQLITE_OK)","while (sqlite3_step(st) == SQLITE_DONE)","while (sqlite3_column_int(st, 0))"],"a":0,"e":"Har qator uchun SQLITE_ROW (100), oxirida SQLITE_DONE (101)."},
+   {"q":"Bitta INSERT’ni turli qiymatlar bilan qayta ishlatish uchun bind’dan oldin qaysi funksiya chaqiriladi?","o":["sqlite3_reset","sqlite3_finalize","sqlite3_close","sqlite3_open"],"a":0,"e":"reset operatorni boshiga qaytaradi; finalize esa uni o‘chiradi."},
+   {"q":"Parametr va ustun indekslari qayerdan boshlanadi?","o":["bind — 1 dan, column — 0 dan","ikkalasi 0 dan","ikkalasi 1 dan","bind — 0 dan, column — 1 dan"],"a":0,"e":"Klassik tuzoq: SQLITE_RANGE xatosi shundan."},
+   {"q":"sqlite3.c ni loyihaga qo‘shishning to‘g‘ri usuli?","o":["gcc -c sqlite3.c, keyin g++ … sqlite3.o","g++ sqlite3.c kartoteka.cpp","#include \"sqlite3.c\" har cpp faylda","sqlite3.c ni sqlite3.cpp deb nomlash"],"a":0,"e":"sqlite3.c — C kodi, C kompilyatori bilan yig‘iladi."},
+   {"q":"1000 ta INSERT’ni tezlashtirishning eng oddiy yo‘li?","o":["Hammasini BEGIN … COMMIT ichiga olish","Har INSERT’dan keyin sqlite3_close","sqlite3_exec’ni ishlatish","Indekslarni ko‘paytirish"],"a":0,"e":"Har buyruq alohida tranzaksiya bo‘lsa, har safar diskka yoziladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>SQLite’ning MySQL va SQL Server’dan asosiy farqi nimada?</summary><p>SQLite — ichki MBBT: server jarayoni yo‘q, kutubxona dastur ichida ishlaydi, baza bitta faylda.</p></details>
+    <details class="qa"><summary>SQLite’ni C++ loyihasiga qanday ulaysiz?</summary><p>Amalgamation’dagi sqlite3.c ni gcc bilan obyekt faylga yig‘ib, dastur bilan bog‘lash (yoki o‘rnatilgan kutubxona: -lsqlite3); sqlite3.h ni #include qilish.</p></details>
+    <details class="qa"><summary>sqlite3_exec va sqlite3_prepare_v2 qachon ishlatiladi?</summary><p>exec — parametrsiz, natija kerak bo‘lmagan buyruqlar (CREATE, BEGIN). prepare_v2 — parametrli so‘rovlar va natijani qator-baqator o‘qish uchun.</p></details>
+    <details class="qa"><summary>Tayyorlangan operatorning hayot siklini ayting.</summary><p>prepare → bind → step (ROW… DONE) → (reset → bind → step …) → finalize.</p></details>
+    <details class="qa"><summary>SQLITE_ROW va SQLITE_DONE farqi nima?</summary><p>ROW — yana bir natija qatori tayyor; DONE — operator to‘liq bajarildi, qator qolmadi.</p></details>
+    <details class="qa"><summary>NULL qiymatni C API’da qanday aniqlaysiz?</summary><p><code>sqlite3_column_type(st, i) == SQLITE_NULL</code> yoki <code>sqlite3_column_text</code> nullptr qaytarganini tekshirish.</p></details>
+    <details class="qa"><summary>Nega sqlite3_close SQLITE_BUSY qaytarishi mumkin?</summary><p>Ulanishda hali yakunlanmagan (finalize qilinmagan) operatorlar bor.</p></details>
+    <details class="qa"><summary>SQLITE_TRANSIENT nimani bildiradi?</summary><p>SQLite bog‘langan matnning o‘z nusxasini oladi — dastur o‘z buferini keyin bemalol o‘zgartirishi mumkin.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Ma’lumotlar bazasiga murojaatni tashkil etishda C++ dasturi»</b> (6 soat). Variantingiz bo‘yicha SQLite C API’dan foydalanadigan C++ konsol dasturini yozing: jadval yaratish, kamida 8 ta yozuvni bitta tayyorlangan INSERT bilan kiritish, ikki xil parametrli qidiruv, statistika so‘rovi va xatolarni qayta ishlash.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Kutubxona: kitoblar(id, nom, muallif, yil). Qidiruv: muallif bo‘yicha; yillar oralig‘i bo‘yicha. Statistika: har muallifning kitoblari soni.","Poliklinika: bemorlar(id, fio, tuman, tugilgan_yil). Qidiruv: tuman; yosh oralig‘i. Statistika: tumanlar bo‘yicha bemorlar.","Avtoturargoh: avtomobillar(id, raqam, model, rang). Qidiruv: rang; raqam qismi (LIKE ?). Statistika: modellar bo‘yicha.","Talabalar: talabalar(id, fio, guruh, gpa). Qidiruv: guruh; GPA oralig‘i. Statistika: guruhlar bo‘yicha o‘rtacha GPA.","Ombor: mahsulotlar(id, nom, toifa, qoldiq). Qidiruv: toifa; qoldiq chegarasi. Statistika: toifalar bo‘yicha jami qoldiq.","Kinoteatr: filmlar(id, nom, janr, davomiylik). Qidiruv: janr; davomiylik oralig‘i. Statistika: janrlar bo‘yicha.","Sport klubi: azolar(id, ism, abonement, yosh). Qidiruv: abonement turi; yosh oralig‘i. Statistika: abonementlar bo‘yicha.","Pochta: posilkalar(id, kimga, shahar, vazn). Qidiruv: shahar; vazn oralig‘i. Statistika: shaharlar bo‘yicha jami vazn.","Mehmonxona: xonalar(id, raqam, turi, narx). Qidiruv: turi; narx oralig‘i. Statistika: turlar bo‘yicha o‘rtacha narx.","Avtobus parki: reyslar(id, yonalish, haydovchi, masofa). Qidiruv: haydovchi; masofa oralig‘i. Statistika: yo‘nalishlar bo‘yicha.","Detektiv agentligi: dalillar(id, ish_id, turi, topilgan). Qidiruv: turi; ish raqami. Statistika: turlar bo‘yicha dalillar.","Kafe: taomlar(id, nom, toifa, narx). Qidiruv: toifa; narx oralig‘i. Statistika: toifalar bo‘yicha taomlar soni."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Dastur kompilyatsiya qilinadi va ishlaydi (yig‘ish buyrug‘i hisobotda)</td><td>1</td></tr>
+    <tr><td>Bitta tayyorlangan INSERT bind/step/reset bilan, tranzaksiya ichida</td><td>1</td></tr>
+    <tr><td>Ikki parametrli qidiruv va statistika so‘rovi to‘g‘ri</td><td>1</td></tr>
+    <tr><td>Qaytish kodlari va sqlite3_errmsg bilan xatolar qayta ishlangan, NULL hisobga olingan</td><td>1</td></tr>
+    <tr><td>finalize/close juftliklari, kod izohlari, ekran rasmlari</td><td>1</td></tr>
+  </tbody></table></div>
+  <h3>Hisobot shakli</h3>
+  <ul class="checklist">
+    <li data-pts="1">Titul: fan, amaliy mashg‘ulot raqami va mavzusi, F.I.Sh., guruh</li>
+    <li data-pts="2">Ishlatilgan sqlite3_* funksiyalar jadvali: nima qiladi, qanday qiymat qaytaradi</li>
+    <li data-pts="3">C++ kodi (izohli), yig‘ish buyrug‘i va ishlash natijasining ekran rasmlari</li>
+    <li data-pts="2">Shu sahifadagi 7 ta mustaqil topshiriq va Boss level’ning 🧪 natijalari (barcha testlar yashil)</li>
+    <li data-pts="2">Xulosa: qaysi xatoga duch keldingiz (qaytish kodi bilan) va uni qanday topdingiz</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Ichki MBBT</b>SQLite — server yo‘q, bitta fayl; C++ ga sqlite3.c + sqlite3.h bilan ulanadi.</div>
+    <div><b>Yig‘ish</b>gcc -c sqlite3.c → g++ dastur.cpp sqlite3.o (yoki -lsqlite3).</div>
+    <div><b>Hayot sikli</b>prepare → bind → step → reset → finalize; ulanish: open → close.</div>
+    <div><b>Indekslar</b>bind — 1 dan, column — 0 dan.</div>
+    <div><b>Kodlar</b>SQLITE_OK 0, ROW 100, DONE 101, CONSTRAINT 19, BUSY 5 — har birini tekshiring.</div>
+    <div><b>Tezlik</b>Bitta tayyorlangan INSERT + BEGIN/COMMIT.</div>
+    <div><b>Xavfsizlik</b>Faqat ? parametrlar; NULL uchun nullptr tekshiruvi.</div>
+  </div>
+</section>

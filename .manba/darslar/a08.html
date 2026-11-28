@@ -1,0 +1,790 @@
+<!--meta
+{
+  "lead": "Uzum’ning Andijon omboridan uchta qimmat buyurtma «g‘oyib» bo‘ldi. Tergov bo‘limi bazaga kirish huquqini beradi, lekin <b>karta raqamlari va telefonlarni ko‘rsatmasdan</b>. Buning yechimi — <b>tasavvur (VIEW)</b>: jadvalga ochilgan «bir tomonlama oyna». Bugun siz VIEW yaratish, uni so‘rovlarda ishlatish, o‘chirish va qayta qurishni qo‘l bilan bajarasiz — barcha so‘rovlar shu sahifadagi SQLite’da ishlaydi va avtomatik tekshiriladi.",
+  "goals": [
+    "tasavvur (VIEW) nima ekanini, u ma’lumotni saqlamay, faqat so‘rovni saqlashini tushuntira olasiz",
+    "ANSI/SPARC uch sathli arxitekturasida VIEW tashqi sath ekanini sxemada ko‘rsata olasiz",
+    "CREATE VIEW bilan filtrlangan, ustunlari qayta nomlangan, JOIN va GROUP BY asosidagi tasavvurlar yarata olasiz",
+    "tasavvurdan oddiy jadval kabi SELECT, WHERE, ORDER BY bilan foydalana olasiz",
+    "DROP VIEW, CREATE VIEW IF NOT EXISTS va sqlite_master yordamida tasavvurlarni boshqara olasiz",
+    "asosiy jadval o‘zgarganda tasavvur natijasi ham avtomatik o‘zgarishini isbotlay olasiz"
+  ],
+  "z": "Jadvalga oyna ochamiz",
+  "pyto": "Stajyor, esda tuting: VIEW — bu <b>saqlab qo‘yilgan so‘rov</b>, nusxa emas. Unga murojaat qilganingizda SQLite ichidagi SELECT’ni har safar qaytadan bajaradi. Shuning uchun dalil o‘zgarsa, oyna ortidagi manzara ham o‘zgaradi."
+}
+-->
+<div class="hook"><b class="q">📁 ISH № A08 — «G‘oyib bo‘lgan quloqchin»</b><p>Andijon, noyabr. Uzum’ning mahalliy punktidan uchta buyurtma — sport poyabzal, smart soat va choynak — mijozga yetib bormadi. Tizimda ularning holati: <code>g‘oyib</code>. Tergov bo‘limi sizga — stajyor tergovchiga — bazani tekshirishni topshirdi. Ammo shart qattiq: <b>mijozlarning karta raqamlari ko‘rinmasin</b>, ish papkasida faqat kerakli dalillar tursin. Har safar uzun JOIN yozib o‘tirmaslik va maxfiy ustunlarni yashirish uchun detektivlar bitta qurol ishlatadi — <b>tasavvur</b> (VIEW). Bugun shu qurolni qo‘lga olasiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Tasavvur (view, представление)","d":"Bir yoki bir nechta jadval asosida SELECT so‘rov bilan aniqlangan <b>virtual jadval</b>. Ma’lumotni o‘zi saqlamaydi — faqat so‘rov matni saqlanadi."},
+   {"t":"Asosiy jadval (base table)","d":"Ma’lumot fizik saqlanadigan haqiqiy jadval. Tasavvur shu jadvallardan «o‘qiydi»."},
+   {"t":"CREATE VIEW","d":"Tasavvur yaratish operatori: <code>CREATE VIEW nom AS SELECT …;</code>"},
+   {"t":"DROP VIEW","d":"Tasavvurni o‘chirish. Asosiy jadvaldagi ma’lumotga hech qanday ta’sir qilmaydi."},
+   {"t":"Tashqi sath (external level)","d":"ANSI/SPARC arxitekturasida foydalanuvchi ko‘radigan qism. Har bir foydalanuvchi guruhi uchun o‘z tasavvuri bo‘ladi."},
+   {"t":"Ustun taxallusi (alias)","d":"Tasavvurdagi ustunga yangi nom: <code>SELECT ism AS mijoz</code> yoki <code>CREATE VIEW v(mijoz, shahar) AS …</code>."},
+   {"t":"sqlite_master","d":"SQLite’ning tizim katalogi: barcha jadval, tasavvur, indeks va triggerlarning nomi va SQL matni shu yerda."},
+   {"t":"Mantiqiy mustaqillik","d":"Asosiy jadval tuzilishi o‘zgarsa ham, tasavvurni moslab, foydalanuvchi so‘rovlarini o‘zgartirmaslik imkoniyati."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p class="lead-p">Ish papkamizda uchta dalil-jadval bor. Bugungi barcha topshiriqlar shu bazada bajariladi — «📋 Jadvallar» tugmasi istalgan vaqtda ularning tuzilishini ko‘rsatadi.</p>
+  <div class="table-wrap"><div class="cap">8.1-jadval. «Uzum — Andijon punkti» bazasi</div>
+  <table><thead><tr><th>Jadval</th><th>Ustunlar</th><th>Nima saqlaydi</th></tr></thead><tbody>
+    <tr><td><code>mijozlar</code></td><td>id, ism, telefon, shahar, <b>karta</b></td><td>6 ta mijoz; <code>karta</code> — maxfiy!</td></tr>
+    <tr><td><code>kuryerlar</code></td><td>id, ism, hudud</td><td>4 ta kuryer</td></tr>
+    <tr><td><code>buyurtmalar</code></td><td>id, mijoz_id, kuryer_id, mahsulot, narx, sana, holat</td><td>10 ta buyurtma; holat: <code>yetkazildi</code>, <code>yo‘lda</code>, <code>g‘oyib</code></td></tr>
+  </tbody></table></div>
+  <pre class="code"><span class="code-cap">VIEW sintaksisi (SQL standarti va SQLite)</span><span class="tk">CREATE</span> [TEMP] <span class="tk">VIEW</span> [<span class="tk">IF NOT EXISTS</span>] nom [(ustun1, ustun2, …)]
+<span class="tk">AS</span> <span class="tk">SELECT</span> …;                 <span class="tc">-- istalgan SELECT: WHERE, JOIN, GROUP BY, ORDER BY…</span>
+
+<span class="tk">SELECT</span> * <span class="tk">FROM</span> nom;            <span class="tc">-- tasavvurdan oddiy jadval kabi o‘qiladi</span>
+<span class="tk">DROP VIEW</span> [<span class="tk">IF EXISTS</span>] nom;     <span class="tc">-- faqat «oyna» o‘chadi, dalillar joyida qoladi</span></pre>
+  <div class="callout info"><span class="ct">Boshqa MBBTlarda</span><p>MySQL, PostgreSQL va Oracle’da yana <code>CREATE OR REPLACE VIEW</code> bor — tasavvurni o‘chirmasdan yangilaydi. SQLite’da bu yo‘q: o‘rniga <code>DROP VIEW IF EXISTS nom;</code> va keyin yangidan <code>CREATE VIEW</code> yoziladi. Bu darsda aynan shu juftlikni mashq qilamiz.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Tasavvur yaratilganda asosiy jadvaldagi qatorlar unga nusxalanadi.","a":false,"e":"Faqat SELECT so‘rov matni saqlanadi. Qatorlar har murojaatda asosiy jadvaldan olinadi."},
+   {"s":"Tasavvurdan <code>SELECT … WHERE … ORDER BY</code> bilan xuddi jadvaldek o‘qish mumkin.","a":true,"e":"Foydalanuvchi uchun tasavvur oddiy jadvaldek ko‘rinadi."},
+   {"s":"<code>DROP VIEW</code> asosiy jadvaldagi ma’lumotni ham o‘chiradi.","a":false,"e":"Faqat tasavvur ta’rifi o‘chadi. <code>DROP TABLE</code> bilan adashtirmang!"},
+   {"s":"SQLite’da <code>CREATE OR REPLACE VIEW</code> ishlaydi.","a":false,"e":"SQLite uni qo‘llab-quvvatlamaydi: DROP VIEW IF EXISTS + CREATE VIEW ishlatiladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Tasavvur" data-sub="8.1-amaliy">
+  <h2>Tasavvur</h2>
+  <p class="lead-p">Bankdagi kassir oynasini eslang: siz kassirni va uning oldidagi pulni ko‘rasiz, lekin seyfni — yo‘q. Tasavvur ham shunday: ma’lumotlar bazasining <b>kerakli bo‘lagiga ochilgan oyna</b>. Oynani kim, qayerga, qanday shaklda ochishni ma’lumotlar bazasi administratori (DBA) yoki dasturchi belgilaydi.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Tasavvur (VIEW)</strong> — bir yoki bir nechta asosiy jadval (yoki boshqa tasavvur) asosida <code>SELECT</code> so‘rov bilan aniqlangan, nomga ega <b>virtual jadval</b>. MBBT uning faqat ta’rifini (so‘rov matnini) tizim katalogida saqlaydi; natija har murojaatda qaytadan hisoblanadi.</p></div>
+
+  <h3>ANSI/SPARC: tasavvur — tashqi sath</h3>
+  <p>1975-yilda ANSI/SPARC qo‘mitasi ma’lumotlar bazasini <b>uch sathli</b> arxitektura sifatida tavsiflagan: ichki (fizik saqlash), konseptual (barcha jadvallar va bog‘lanishlar) va tashqi (har bir foydalanuvchi guruhining «ko‘rinishi»). Tasavvurlar aynan tashqi sathni amalga oshiradi.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 680 300" role="img" aria-label="ANSI/SPARC uch sathli arxitektura va tasavvurlar">
+      <g font-family="Fira Code, monospace" font-size="13">
+        <text x="20" y="28" fill="#F2C14E" font-size="12">TASHQI SATH</text>
+        <rect x="20" y="40" width="190" height="56" rx="10" fill="rgba(242,193,78,.10)" stroke="#F2C14E" stroke-dasharray="5 4"/>
+        <text x="115" y="64" fill="#F3EAD8" text-anchor="middle">v_tergov</text><text x="115" y="84" fill="#C9BBA0" text-anchor="middle" font-size="11">tergovchi ko‘radi</text>
+        <rect x="245" y="40" width="190" height="56" rx="10" fill="rgba(242,193,78,.10)" stroke="#F2C14E" stroke-dasharray="5 4"/>
+        <text x="340" y="64" fill="#F3EAD8" text-anchor="middle">v_kuryer_yuk</text><text x="340" y="84" fill="#C9BBA0" text-anchor="middle" font-size="11">logist ko‘radi</text>
+        <rect x="470" y="40" width="190" height="56" rx="10" fill="rgba(242,193,78,.10)" stroke="#F2C14E" stroke-dasharray="5 4"/>
+        <text x="565" y="64" fill="#F3EAD8" text-anchor="middle">v_shahar_savdo</text><text x="565" y="84" fill="#C9BBA0" text-anchor="middle" font-size="11">rahbar ko‘radi</text>
+        <path d="M115 96 L300 140 M340 96 L340 140 M565 96 L380 140" stroke="#8F826C" stroke-width="1.5" fill="none"/>
+        <text x="20" y="134" fill="#E2554F" font-size="12">KONSEPTUAL SATH</text>
+        <rect x="140" y="142" width="400" height="60" rx="10" fill="rgba(226,85,79,.10)" stroke="#E2554F"/>
+        <text x="340" y="168" fill="#F3EAD8" text-anchor="middle">mijozlar · kuryerlar · buyurtmalar</text><text x="340" y="188" fill="#C9BBA0" text-anchor="middle" font-size="11">barcha jadvallar, kalitlar, cheklovlar</text>
+        <path d="M340 202 L340 232" stroke="#8F826C" stroke-width="1.5"/>
+        <text x="20" y="228" fill="#60A5FA" font-size="12">ICHKI SATH</text>
+        <rect x="190" y="234" width="300" height="50" rx="10" fill="rgba(96,165,250,.10)" stroke="#60A5FA"/>
+        <text x="340" y="256" fill="#F3EAD8" text-anchor="middle">uzum.db fayli, sahifalar, B-daraxt</text><text x="340" y="274" fill="#C9BBA0" text-anchor="middle" font-size="11">diskdagi baytlar</text>
+      </g>
+    </svg>
+    <figcaption><b>8.1-rasm.</b> Uch sathli arxitektura: har bir rol o‘z tasavvuri orqali bitta umumiy konseptual sxemaga qaraydi</figcaption>
+  </figure>
+
+  <h3>Tasavvur nima beradi?</h3>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">🔒</div><h4>Xavfsizlik</h4><p>Maxfiy ustunlar (karta, pasport, maosh) va begona qatorlar ko‘rinmaydi.</p></div>
+    <div class="feature"><div class="ic">🧩</div><h4>Soddalik</h4><p>Uzun JOIN va GROUP BY bir marta yoziladi, keyin <code>SELECT * FROM v</code> yetarli.</p></div>
+    <div class="feature"><div class="ic">🔁</div><h4>Mustaqillik</h4><p>Jadval tuzilishi o‘zgarsa, faqat tasavvur qayta yoziladi — hisobotlar buzilmaydi.</p></div>
+  </div>
+  <div class="table-wrap"><div class="cap">8.2-jadval. Jadval va tasavvur farqi</div>
+  <table><thead><tr><th>Belgisi</th><th>Asosiy jadval</th><th>Tasavvur</th></tr></thead><tbody>
+    <tr><td>Ma’lumot saqlaydimi?</td><td>Ha, diskda</td><td>Yo‘q, faqat so‘rov matni</td></tr>
+    <tr><td>Yaratilishi</td><td><code>CREATE TABLE</code></td><td><code>CREATE VIEW … AS SELECT</code></td></tr>
+    <tr><td>O‘qish</td><td><code>SELECT</code></td><td><code>SELECT</code> — bir xil</td></tr>
+    <tr><td>Yozish (INSERT/UPDATE)</td><td>Erkin</td><td>SQLite’da to‘g‘ridan-to‘g‘ri mumkin emas (faqat INSTEAD OF trigger orqali — 9-amaliyotda)</td></tr>
+    <tr><td>O‘chirish</td><td><code>DROP TABLE</code> — ma’lumot yo‘qoladi</td><td><code>DROP VIEW</code> — ma’lumot joyida</td></tr>
+  </tbody></table></div>
+
+  <h3>Namunaviy topshiriq 1. Birinchi oyna: «g‘oyib» buyurtmalar</h3>
+  <ol class="steps">
+    <li><div class="st-title">Avval oddiy SELECT yozing</div><p>Tasavvur yaratishdan oldin uning ichidagi so‘rovni alohida sinab ko‘rish — oltin qoida. <code>SELECT id, mahsulot, narx FROM buyurtmalar WHERE holat = 'g‘oyib';</code></p></li>
+    <li><div class="st-title">Natija to‘g‘rimi?</div><p>3 ta qator chiqishi kerak: 104, 106, 109. Tekshirildi — endi so‘rovni «muhrlaymiz».</p></li>
+    <li><div class="st-title">CREATE VIEW … AS qo‘shing</div><p>So‘rov oldiga <code>CREATE VIEW v_goyib AS</code> yoziladi. Nom oldidagi <code>v_</code> — tasavvurni jadvaldan ajratib turuvchi kelishuv (majburiy emas, lekin foydali).</p></li>
+    <li><div class="st-title">Oynadan qarang</div><p><code>SELECT * FROM v_goyib;</code> — endi bu qisqa so‘rov har safar to‘g‘ri dalillarni beradi.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 1: v_goyib" data-desc="Bajaring. So‘ng oxirgi qatorni SELECT * FROM v_goyib WHERE narx &gt; 200000; ga almashtirib ko‘ring." data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
+INSERT INTO mijozlar VALUES
+ (1,'Aziz Karimov','+998901112233','Andijon','8600 1234 5678 0001'),
+ (2,'Malika Yusupova','+998935556677','Asaka','8600 2222 3333 0002'),
+ (3,'Jasur Tursunov','+998977778899','Andijon','9860 1111 4444 0003'),
+ (4,'Dilnoza Ergasheva','+998911234567','Xonobod','8600 5555 6666 0004'),
+ (5,'Bobur Aliyev','+998998887766','Shahrixon','9860 7777 8888 0005'),
+ (6,'Sevara Qodirova','+998946543210','Andijon','8600 9999 0000 0006');
+CREATE TABLE kuryerlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, hudud TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','Andijon'),(2,'Nodir','Asaka'),(3,'Sardor','Xonobod'),(4,'Farrux','Shahrixon');
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), mahsulot TEXT, narx INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES
+ (101,1,1,'Simsiz quloqchin',289000,'2026-11-02','yetkazildi'),
+ (102,2,2,'Termos',95000,'2026-11-03','yetkazildi'),
+ (103,3,1,'Power bank',179000,'2026-11-05','yo‘lda'),
+ (104,1,1,'Sport poyabzal',420000,'2026-11-06','g‘oyib'),
+ (105,4,3,'Kitob «O‘tkan kunlar»',45000,'2026-11-07','yetkazildi'),
+ (106,5,NULL,'Smart soat',650000,'2026-11-08','g‘oyib'),
+ (107,6,1,'Ryukzak',210000,'2026-11-09','yo‘lda'),
+ (108,3,1,'USB kabel',25000,'2026-11-10','yetkazildi'),
+ (109,2,2,'Choynak',130000,'2026-11-11','g‘oyib'),
+ (110,6,1,'Klaviatura',310000,'2026-11-12','yetkazildi');
+  </script>
+  <script type="text/plain" class="kod">
+CREATE VIEW v_goyib AS
+SELECT id, mahsulot, narx
+FROM buyurtmalar
+WHERE holat = 'g‘oyib';
+
+SELECT * FROM v_goyib;
+  </script></div>
+
+  <h3>Laboratoriya: «bir tomonlama oyna» konstruktori</h3>
+  <p>Quyidagi konstruktorda tasavvurni sichqoncha bilan yig‘ing: qaysi ustunlar oynadan ko‘rinsin, qaysi qatorlar o‘tsin. Pastda SQL avtomatik yoziladi. Keyin <b>asosiy jadvaldagi</b> holat katagini bosib o‘zgartiring — oyna (tasavvur) darhol yangilanadi, chunki u nusxa emas.</p>
+  <div class="card" id="a08-oyna">
+    <style>
+      #a08-oyna{border:1px dashed var(--line-2);position:relative}
+      #a08-oyna .a08-stamp{position:absolute;right:14px;top:10px;font:700 .75rem var(--f-mono);color:var(--bad);border:2px solid var(--bad);padding:2px 8px;border-radius:6px;transform:rotate(6deg);opacity:.8}
+      #a08-oyna .a08-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+      #a08-oyna label{display:inline-flex;gap:5px;align-items:center;padding:4px 10px;border-radius:8px;background:var(--surface-2);font:.85rem var(--f-mono);cursor:pointer}
+      #a08-oyna label.a08-sir{border:1px solid var(--bad)}
+      #a08-oyna select,#a08-oyna input[type=number]{background:var(--surface-2);color:inherit;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font:.85rem var(--f-mono)}
+      #a08-oyna table{width:100%;border-collapse:collapse;font:.8rem var(--f-mono)}
+      #a08-oyna th,#a08-oyna td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+      #a08-oyna td.a08-h{cursor:pointer;color:var(--accent);text-decoration:underline dotted}
+      #a08-oyna tr.a08-off td{opacity:.35}
+      #a08-oyna .a08-g{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+      @media (max-width:760px){#a08-oyna .a08-g{grid-template-columns:1fr}}
+      #a08-oyna pre{margin:8px 0;white-space:pre-wrap}
+      #a08-oyna .a08-warn{color:var(--bad);font-size:.85rem;min-height:1.2em}
+      #a08-oyna .a08-flash{animation:a08f .9s}
+      @keyframes a08f{from{background:rgba(242,193,78,.45)}to{background:transparent}}
+    </style>
+    <span class="a08-stamp">MAXFIY</span>
+    <h4 style="margin-top:0">🪟 VIEW konstruktori: <code>v_tergov</code></h4>
+    <div class="a08-row a08-cols"></div>
+    <div class="a08-row">
+      <span>Holat:</span><select class="a08-hol"><option value="">(hammasi)</option><option>yetkazildi</option><option>yo‘lda</option><option>g‘oyib</option></select>
+      <span>narx ≥</span><input class="a08-min" type="number" value="0" step="50000" min="0" style="width:110px">
+    </div>
+    <pre class="code a08-sql"></pre>
+    <div class="a08-warn"></div>
+    <div class="a08-g">
+      <div><b>Asosiy jadval: buyurtmalar ⨝ mijozlar</b> <small>(holatni bosing — o‘zgaradi)</small><div class="table-wrap"><table class="a08-base"></table></div></div>
+      <div><b>Oyna: SELECT * FROM v_tergov</b><div class="table-wrap"><table class="a08-view"></table></div><small class="a08-n"></small></div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a08-oyna'); if(!w) return;
+    var H=['yetkazildi','yo‘lda','g‘oyib'];
+    var D=[[101,'Aziz Karimov','8600 1234 5678 0001','Simsiz quloqchin',289000,'yetkazildi'],[102,'Malika Yusupova','8600 2222 3333 0002','Termos',95000,'yetkazildi'],[103,'Jasur Tursunov','9860 1111 4444 0003','Power bank',179000,'yo‘lda'],[104,'Aziz Karimov','8600 1234 5678 0001','Sport poyabzal',420000,'g‘oyib'],[105,'Dilnoza Ergasheva','8600 5555 6666 0004','Kitob «O‘tkan kunlar»',45000,'yetkazildi'],[106,'Bobur Aliyev','9860 7777 8888 0005','Smart soat',650000,'g‘oyib'],[107,'Sevara Qodirova','8600 9999 0000 0006','Ryukzak',210000,'yo‘lda'],[108,'Jasur Tursunov','9860 1111 4444 0003','USB kabel',25000,'yetkazildi'],[109,'Malika Yusupova','8600 2222 3333 0002','Choynak',130000,'g‘oyib'],[110,'Sevara Qodirova','8600 9999 0000 0006','Klaviatura',310000,'yetkazildi']];
+    var C=[['id','b.id',1],['mijoz','m.ism',1],['karta','m.karta',0],['mahsulot','b.mahsulot',1],['narx','b.narx',1],['holat','b.holat',1]];
+    var cb=w.querySelector('.a08-cols'), last='';
+    C.forEach(function(c,i){ var l=document.createElement('label'); if(c[0]==='karta') l.className='a08-sir'; l.innerHTML='<input type="checkbox" '+(c[2]?'checked':'')+' data-i="'+i+'"> '+c[0]+(c[0]==='karta'?' 🔒':''); cb.appendChild(l); });
+    function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+    function draw(){
+      var sel=[].slice.call(cb.querySelectorAll('input')).filter(function(x){return x.checked;}).map(function(x){return +x.dataset.i;});
+      var hol=w.querySelector('.a08-hol').value, mn=+w.querySelector('.a08-min').value||0;
+      var conds=[]; if(hol) conds.push("b.holat = '"+hol+"'"); if(mn>0) conds.push('b.narx >= '+mn);
+      var sql='CREATE VIEW v_tergov AS\nSELECT '+(sel.length?sel.map(function(i){return C[i][1]+(C[i][1].split('.')[1]!==C[i][0]?' AS '+C[i][0]:'');}).join(', '):'…')+'\nFROM buyurtmalar b JOIN mijozlar m ON m.id = b.mijoz_id'+(conds.length?'\nWHERE '+conds.join(' AND '):'')+';';
+      w.querySelector('.a08-sql').textContent=sql;
+      w.querySelector('.a08-warn').textContent=sel.indexOf(2)>=0?'⚠ Diqqat: karta raqami oynadan ko‘rinib turibdi! Tergovchiga bu ustun kerak emas — belgini olib tashlang.':(sel.length?'':'Kamida bitta ustun tanlang.');
+      var keep=D.filter(function(r){return (!hol||r[5]===hol)&&r[4]>=mn;});
+      var bt=w.querySelector('.a08-base'); bt.innerHTML='<tr><th>id</th><th>mijoz</th><th>karta</th><th>mahsulot</th><th>narx</th><th>holat</th></tr>'+D.map(function(r,k){return '<tr class="'+(keep.indexOf(r)<0?'a08-off':'')+'">'+r.map(function(v,j){return j===5?'<td class="a08-h" data-k="'+k+'">'+esc(v)+'</td>':'<td>'+esc(v)+'</td>';}).join('')+'</tr>';}).join('');
+      var vt=w.querySelector('.a08-view'), html='<tr>'+sel.map(function(i){return '<th>'+C[i][0]+'</th>';}).join('')+'</tr>'+keep.map(function(r){return '<tr>'+sel.map(function(i){return '<td>'+esc(r[i===0?0:i===1?1:i===2?2:i===3?3:i===4?4:5])+'</td>';}).join('')+'</tr>';}).join('');
+      if(html!==last){ vt.innerHTML=html; vt.classList.remove('a08-flash'); void vt.offsetWidth; vt.classList.add('a08-flash'); last=html; }
+      w.querySelector('.a08-n').textContent=keep.length+' ta qator oynadan o‘tdi (asosiy jadvalda '+D.length+' ta)';
+    }
+    w.addEventListener('change',draw); w.querySelector('.a08-min').addEventListener('input',draw);
+    w.querySelector('.a08-base').addEventListener('click',function(e){ var t=e.target.closest('.a08-h'); if(!t) return; var r=D[+t.dataset.k]; r[5]=H[(H.indexOf(r[5])+1)%3]; draw(); });
+    draw();
+  })();
+  </script>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Oyna ortida nima bor?"><script type="application/json">
+  [{"t":"Nusxami yoki oyna?","task":"<pre class=\"code\">CREATE VIEW v_goyib AS SELECT id, mahsulot FROM buyurtmalar WHERE holat = 'g‘oyib';\nUPDATE buyurtmalar SET holat = 'g‘oyib' WHERE id = 103;\nSELECT COUNT(*) FROM v_goyib;</pre>","predict":{"q":"Tasavvur VIEW yaratilgandan KEYIN 103-buyurtma g‘oyib bo‘ldi. COUNT nechta?","o":["3","4","0","Xato"],"a":1},"result":"<code>4</code>","why":"Tasavvur yaratish paytidagi holatni «suratga olmaydi». Har murojaatda SELECT qaytadan bajariladi va 103 ham hisobga kiradi.","more":"Pastdagi «Laboratoriya» oynasida tekshiring."},
+   {"t":"Ustun nomi","task":"<pre class=\"code\">CREATE VIEW v_k AS SELECT ism AS mijoz, shahar FROM mijozlar;\nSELECT ism FROM v_k;</pre>","predict":{"q":"Nima bo‘ladi?","o":["6 ta ism chiqadi","Xato: no such column: ism","Bo‘sh natija","NULL’lar chiqadi"],"a":1},"result":"<b>Error</b>: no such column: ism","why":"Tasavvurda ustun endi <code>mijoz</code> deb ataladi. Foydalanuvchi asl nomni bilmaydi va bilishi shart ham emas.","more":"To‘g‘risi: <code>SELECT mijoz FROM v_k;</code>"},
+   {"t":"DROP VIEW xavflimi?","task":"<pre class=\"code\">CREATE VIEW v_hamma AS SELECT * FROM buyurtmalar;\nDROP VIEW v_hamma;\nSELECT COUNT(*) FROM buyurtmalar;</pre>","predict":{"q":"Natija?","o":["0","10","Xato: no such table","NULL"],"a":1},"result":"<code>10</code>","why":"DROP VIEW faqat «oyna»ni oladi. Dalillar jadvali butun qoladi."},
+   {"t":"Bir xil nom","task":"<pre class=\"code\">CREATE VIEW buyurtmalar AS SELECT * FROM mijozlar;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Tasavvur yaratiladi","Xato: table buyurtmalar already exists","Jadval almashinadi","Ogohlantirish chiqadi, lekin ishlaydi"],"a":1},"result":"<b>Error</b>: table buyurtmalar already exists","why":"Jadval va tasavvurlar bitta nomlar fazosida turadi — bir xil nom bo‘lolmaydi. Shuning uchun <code>v_</code> prefiksi qulay."}]
+  </script></div>
+  <div class="w-sql" data-title="Laboratoriya: sinovlarni shu yerda bajaring" data-desc="Yuqoridagi sinovlardagi so‘rovlarni shu yerga ko‘chirib, bashoratingizni tekshiring." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
+INSERT INTO mijozlar VALUES
+ (1,'Aziz Karimov','+998901112233','Andijon','8600 1234 5678 0001'),
+ (2,'Malika Yusupova','+998935556677','Asaka','8600 2222 3333 0002'),
+ (3,'Jasur Tursunov','+998977778899','Andijon','9860 1111 4444 0003'),
+ (4,'Dilnoza Ergasheva','+998911234567','Xonobod','8600 5555 6666 0004'),
+ (5,'Bobur Aliyev','+998998887766','Shahrixon','9860 7777 8888 0005'),
+ (6,'Sevara Qodirova','+998946543210','Andijon','8600 9999 0000 0006');
+CREATE TABLE kuryerlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, hudud TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','Andijon'),(2,'Nodir','Asaka'),(3,'Sardor','Xonobod'),(4,'Farrux','Shahrixon');
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), mahsulot TEXT, narx INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES
+ (101,1,1,'Simsiz quloqchin',289000,'2026-11-02','yetkazildi'),
+ (102,2,2,'Termos',95000,'2026-11-03','yetkazildi'),
+ (103,3,1,'Power bank',179000,'2026-11-05','yo‘lda'),
+ (104,1,1,'Sport poyabzal',420000,'2026-11-06','g‘oyib'),
+ (105,4,3,'Kitob «O‘tkan kunlar»',45000,'2026-11-07','yetkazildi'),
+ (106,5,NULL,'Smart soat',650000,'2026-11-08','g‘oyib'),
+ (107,6,1,'Ryukzak',210000,'2026-11-09','yo‘lda'),
+ (108,3,1,'USB kabel',25000,'2026-11-10','yetkazildi'),
+ (109,2,2,'Choynak',130000,'2026-11-11','g‘oyib'),
+ (110,6,1,'Klaviatura',310000,'2026-11-12','yetkazildi');
+  </script>
+  <script type="text/plain" class="kod">
+CREATE VIEW v_goyib AS SELECT id, mahsulot FROM buyurtmalar WHERE holat = 'g‘oyib';
+UPDATE buyurtmalar SET holat = 'g‘oyib' WHERE id = 103;
+SELECT COUNT(*) FROM v_goyib;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="VIEW yaratish" data-sub="8.2-amaliy">
+  <h2>VIEW yaratish va undan foydalanish</h2>
+  <p class="lead-p">Endi tergovning asosiy qismi: har xil ehtiyojlar uchun tasavvurlar qurish — maxfiy ustunlarni yashiruvchi, jadvallarni birlashtiruvchi va hisobot beruvchi. Har birida <b>avval SELECT’ni sinang, keyin VIEW’ga o‘rang</b>.</p>
+
+  <h3>Namunaviy topshiriq 2. JOIN ustidagi tasavvur</h3>
+  <p><b>Shart:</b> tergovchi har bir buyurtma uchun mijoz ismi, kuryer ismi va holatni bitta jadvalda ko‘rishi kerak. Kuryer tayinlanmagan buyurtma (106) ham yo‘qolib qolmasin.</p>
+  <ol class="steps">
+    <li><div class="st-title">Qaysi jadvallar kerak?</div><p>buyurtmalar (markaz), mijozlar (ism), kuryerlar (kuryer ismi).</p></li>
+    <li><div class="st-title">JOIN turi</div><p>Har bir buyurtmaning mijozi bor → <code>JOIN mijozlar</code>. Kuryer bo‘lmasligi mumkin → <code>LEFT JOIN kuryerlar</code>, aks holda 106 «yo‘qoladi».</p></li>
+    <li><div class="st-title">Ustunlarga tushunarli nom</div><p><code>m.ism AS mijoz</code>, <code>k.ism AS kuryer</code> — tasavvurda ikkita «ism» bo‘lsa, chalkashlik bo‘ladi (SQLite ularni <code>ism</code> va <code>ism:1</code> deb nomlaydi).</p></li>
+    <li><div class="st-title">COALESCE bilan NULL’ni yoping</div><p><code>COALESCE(k.ism, 'tayinlanmagan')</code> — NULL o‘rniga tushunarli matn.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 2: v_buyurtma_toliq" data-desc="Bajaring. So‘ng LEFT JOIN ni oddiy JOIN ga almashtirib, qaysi buyurtma yo‘qolishini kuzating." data-rows="11">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
+INSERT INTO mijozlar VALUES
+ (1,'Aziz Karimov','+998901112233','Andijon','8600 1234 5678 0001'),
+ (2,'Malika Yusupova','+998935556677','Asaka','8600 2222 3333 0002'),
+ (3,'Jasur Tursunov','+998977778899','Andijon','9860 1111 4444 0003'),
+ (4,'Dilnoza Ergasheva','+998911234567','Xonobod','8600 5555 6666 0004'),
+ (5,'Bobur Aliyev','+998998887766','Shahrixon','9860 7777 8888 0005'),
+ (6,'Sevara Qodirova','+998946543210','Andijon','8600 9999 0000 0006');
+CREATE TABLE kuryerlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, hudud TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','Andijon'),(2,'Nodir','Asaka'),(3,'Sardor','Xonobod'),(4,'Farrux','Shahrixon');
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), mahsulot TEXT, narx INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES
+ (101,1,1,'Simsiz quloqchin',289000,'2026-11-02','yetkazildi'),
+ (102,2,2,'Termos',95000,'2026-11-03','yetkazildi'),
+ (103,3,1,'Power bank',179000,'2026-11-05','yo‘lda'),
+ (104,1,1,'Sport poyabzal',420000,'2026-11-06','g‘oyib'),
+ (105,4,3,'Kitob «O‘tkan kunlar»',45000,'2026-11-07','yetkazildi'),
+ (106,5,NULL,'Smart soat',650000,'2026-11-08','g‘oyib'),
+ (107,6,1,'Ryukzak',210000,'2026-11-09','yo‘lda'),
+ (108,3,1,'USB kabel',25000,'2026-11-10','yetkazildi'),
+ (109,2,2,'Choynak',130000,'2026-11-11','g‘oyib'),
+ (110,6,1,'Klaviatura',310000,'2026-11-12','yetkazildi');
+  </script>
+  <script type="text/plain" class="kod">
+CREATE VIEW v_buyurtma_toliq AS
+SELECT b.id,
+       m.ism AS mijoz,
+       COALESCE(k.ism, 'tayinlanmagan') AS kuryer,
+       b.mahsulot, b.narx, b.holat
+FROM buyurtmalar b
+JOIN mijozlar m ON m.id = b.mijoz_id
+LEFT JOIN kuryerlar k ON k.id = b.kuryer_id;
+
+SELECT * FROM v_buyurtma_toliq WHERE holat = 'g‘oyib';
+  </script></div>
+
+  <h3>Namunaviy topshiriq 3. Hisobot-tasavvur (GROUP BY)</h3>
+  <p>Rahbarga har bir shahar bo‘yicha buyurtmalar soni va summasi kerak. Ikkinchi usul — ustun nomlarini tasavvur nomidan keyin qavsda berish:</p>
+  <div class="w-sql" data-title="Namuna 3: v_shahar_hisobot" data-desc="Ustun nomlari qavsda berilgan. SELECT ichidagi ustunlar soni qavsdagi nomlar soniga teng bo‘lishi shart." data-rows="9">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
+INSERT INTO mijozlar VALUES
+ (1,'Aziz Karimov','+998901112233','Andijon','8600 1234 5678 0001'),
+ (2,'Malika Yusupova','+998935556677','Asaka','8600 2222 3333 0002'),
+ (3,'Jasur Tursunov','+998977778899','Andijon','9860 1111 4444 0003'),
+ (4,'Dilnoza Ergasheva','+998911234567','Xonobod','8600 5555 6666 0004'),
+ (5,'Bobur Aliyev','+998998887766','Shahrixon','9860 7777 8888 0005'),
+ (6,'Sevara Qodirova','+998946543210','Andijon','8600 9999 0000 0006');
+CREATE TABLE kuryerlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, hudud TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','Andijon'),(2,'Nodir','Asaka'),(3,'Sardor','Xonobod'),(4,'Farrux','Shahrixon');
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), mahsulot TEXT, narx INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES
+ (101,1,1,'Simsiz quloqchin',289000,'2026-11-02','yetkazildi'),
+ (102,2,2,'Termos',95000,'2026-11-03','yetkazildi'),
+ (103,3,1,'Power bank',179000,'2026-11-05','yo‘lda'),
+ (104,1,1,'Sport poyabzal',420000,'2026-11-06','g‘oyib'),
+ (105,4,3,'Kitob «O‘tkan kunlar»',45000,'2026-11-07','yetkazildi'),
+ (106,5,NULL,'Smart soat',650000,'2026-11-08','g‘oyib'),
+ (107,6,1,'Ryukzak',210000,'2026-11-09','yo‘lda'),
+ (108,3,1,'USB kabel',25000,'2026-11-10','yetkazildi'),
+ (109,2,2,'Choynak',130000,'2026-11-11','g‘oyib'),
+ (110,6,1,'Klaviatura',310000,'2026-11-12','yetkazildi');
+  </script>
+  <script type="text/plain" class="kod">
+CREATE VIEW v_shahar_hisobot (shahar, soni, jami_summa) AS
+SELECT m.shahar, COUNT(*), SUM(b.narx)
+FROM buyurtmalar b JOIN mijozlar m ON m.id = b.mijoz_id
+GROUP BY m.shahar;
+
+SELECT * FROM v_shahar_hisobot ORDER BY jami_summa DESC;
+  </script></div>
+  <div class="callout tip"><span class="ct">Maslahat</span><p>Tasavvur ta’rifiga <code>ORDER BY</code> qo‘yish shart emas: tartib — oynadan <b>qarayotgan</b> so‘rovning ishi. Ko‘p MBBTlar (masalan, SQL Server) tasavvur ichidagi ORDER BY’ni umuman taqiqlaydi yoki e’tiborsiz qoldiradi.</p></div>
+
+  <h3>Tasavvurlarni boshqarish: ro‘yxat, o‘chirish, qayta qurish</h3>
+  <pre class="code"><span class="code-cap">SQLite</span><span class="tk">SELECT</span> name, sql <span class="tk">FROM</span> sqlite_master <span class="tk">WHERE</span> type = <span class="ts">'view'</span>;   <span class="tc">-- barcha tasavvurlar</span>
+<span class="tk">DROP VIEW IF EXISTS</span> v_goyib;                                 <span class="tc">-- bor bo‘lsa o‘chiradi, xato bermaydi</span>
+<span class="tk">CREATE VIEW IF NOT EXISTS</span> v_goyib <span class="tk">AS</span> …;                       <span class="tc">-- yo‘q bo‘lsa yaratadi</span></pre>
+  <pre class="code"><span class="code-cap">MySQL / PostgreSQL / Oracle (statik namuna)</span><span class="tk">CREATE OR REPLACE VIEW</span> v_goyib <span class="tk">AS</span> <span class="tk">SELECT</span> id, mahsulot, narx, sana <span class="tk">FROM</span> buyurtmalar <span class="tk">WHERE</span> holat = <span class="ts">'g‘oyib'</span>;
+<span class="tc">-- MySQL: tasavvurlar ro‘yxati</span>
+<span class="tk">SHOW FULL TABLES WHERE</span> Table_type = <span class="ts">'VIEW'</span>;
+<span class="tk">SHOW CREATE VIEW</span> v_goyib;</pre>
+  <div class="callout note"><span class="ct">SQLite’dagi eng yaqin muqobili</span><p><code>CREATE OR REPLACE VIEW</code> → <code>DROP VIEW IF EXISTS v; CREATE VIEW v AS …;</code> · <code>SHOW CREATE VIEW</code> → <code>SELECT sql FROM sqlite_master WHERE name = 'v';</code></p></div>
+
+  <h3>Sinov ishlari</h3>
+  <div class="w-trials" data-title="Boshqaruv buyruqlari"><script type="application/json">
+  [{"t":"Ikki marta CREATE","task":"<pre class=\"code\">CREATE VIEW v1 AS SELECT * FROM kuryerlar;\nCREATE VIEW v1 AS SELECT * FROM kuryerlar;</pre>","predict":{"q":"Ikkinchi buyruq nima qiladi?","o":["Tasavvurni yangilaydi","Xato: view v1 already exists","Hech narsa","Ikkinchi nusxa yaratadi"],"a":1},"result":"<b>Error</b>: view v1 already exists","why":"Bir xil nomdagi ikkinchi tasavvur bo‘lmaydi. <code>IF NOT EXISTS</code> yozilsa — xato bo‘lmaydi, mavjud tasavvur o‘zgarmaydi."},
+   {"t":"Jadvalni o‘chirsak","task":"<pre class=\"code\">CREATE VIEW v_k AS SELECT ism FROM kuryerlar;\nDROP TABLE kuryerlar;\nSELECT * FROM v_k;</pre>","predict":{"q":"Oxirgi SELECT natijasi?","o":["4 ta ism","Bo‘sh jadval","Xato: no such table: main.kuryerlar","Eski nusxa"],"a":2},"result":"<b>Error</b>: no such table: main.kuryerlar","why":"Tasavvur yashaydi, lekin uning ortidagi jadval yo‘q — oyna devorga qarab qoldi. Tasavvurlar asosiy jadvalga bog‘liq.","more":"Shuning uchun jadvalni o‘chirish yoki nomini o‘zgartirishdan oldin unga bog‘liq tasavvurlarni tekshiring (sqlite_master)."},
+   {"t":"Tasavvurga INSERT","task":"<pre class=\"code\">CREATE VIEW v_k AS SELECT id, ism FROM kuryerlar;\nINSERT INTO v_k VALUES (5, 'Ilyos');</pre>","predict":{"q":"SQLite’da nima bo‘ladi?","o":["Kuryer qo‘shiladi","Xato: cannot modify v_k because it is a view","Faqat tasavvurga qo‘shiladi","Ogohlantirish bilan bajariladi"],"a":1},"result":"<b>Error</b>: cannot modify v_k because it is a view","why":"SQLite’da tasavvurlar faqat o‘qish uchun. Yozish uchun INSTEAD OF trigger kerak — bu 9-amaliyot mavzusi. MySQL va PostgreSQL esa oddiy (bitta jadvalli) tasavvurlarga yozishga ruxsat beradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: oson → qiyin. Tasavvur yaratish topshiriqlarida <b>nomi va ustunlari aynan sharttagidek</b> bo‘lsin — 🧪 Tekshirish tasavvurdan o‘qib, kutilgan natija bilan solishtiradi.</p>
+
+  <div class="w-sql" data-title="1. Yo‘ldagi yuklar" data-desc="v_yolda nomli tasavvur yarating: holati «yo‘lda» bo‘lgan buyurtmalarning id, mahsulot, sana ustunlari." data-rows="5" data-tekshir="SELECT id, mahsulot, sana FROM v_yolda ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
+INSERT INTO mijozlar VALUES
+ (1,'Aziz Karimov','+998901112233','Andijon','8600 1234 5678 0001'),
+ (2,'Malika Yusupova','+998935556677','Asaka','8600 2222 3333 0002'),
+ (3,'Jasur Tursunov','+998977778899','Andijon','9860 1111 4444 0003'),
+ (4,'Dilnoza Ergasheva','+998911234567','Xonobod','8600 5555 6666 0004'),
+ (5,'Bobur Aliyev','+998998887766','Shahrixon','9860 7777 8888 0005'),
+ (6,'Sevara Qodirova','+998946543210','Andijon','8600 9999 0000 0006');
+CREATE TABLE kuryerlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, hudud TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','Andijon'),(2,'Nodir','Asaka'),(3,'Sardor','Xonobod'),(4,'Farrux','Shahrixon');
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), mahsulot TEXT, narx INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES
+ (101,1,1,'Simsiz quloqchin',289000,'2026-11-02','yetkazildi'),
+ (102,2,2,'Termos',95000,'2026-11-03','yetkazildi'),
+ (103,3,1,'Power bank',179000,'2026-11-05','yo‘lda'),
+ (104,1,1,'Sport poyabzal',420000,'2026-11-06','g‘oyib'),
+ (105,4,3,'Kitob «O‘tkan kunlar»',45000,'2026-11-07','yetkazildi'),
+ (106,5,NULL,'Smart soat',650000,'2026-11-08','g‘oyib'),
+ (107,6,1,'Ryukzak',210000,'2026-11-09','yo‘lda'),
+ (108,3,1,'USB kabel',25000,'2026-11-10','yetkazildi'),
+ (109,2,2,'Choynak',130000,'2026-11-11','g‘oyib'),
+ (110,6,1,'Klaviatura',310000,'2026-11-12','yetkazildi');
+  </script>
+  <script type="text/plain" class="kod">
+-- CREATE VIEW v_yolda AS ...
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE VIEW v_yolda AS
+SELECT id, mahsulot, sana FROM buyurtmalar WHERE holat = 'yo‘lda';
+  </script></div>
+
+  <div class="w-sql" data-title="2. Kartasiz mijozlar ro‘yxati" data-desc="v_mijoz_kontakt tasavvurini yarating: ustunlari mijoz (ism), shahar, telefon. Karta ustuni bo‘lmasin!" data-rows="5" data-tekshir="SELECT mijoz, shahar, telefon FROM v_mijoz_kontakt ORDER BY mijoz">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
+INSERT INTO mijozlar VALUES
+ (1,'Aziz Karimov','+998901112233','Andijon','8600 1234 5678 0001'),
+ (2,'Malika Yusupova','+998935556677','Asaka','8600 2222 3333 0002'),
+ (3,'Jasur Tursunov','+998977778899','Andijon','9860 1111 4444 0003'),
+ (4,'Dilnoza Ergasheva','+998911234567','Xonobod','8600 5555 6666 0004'),
+ (5,'Bobur Aliyev','+998998887766','Shahrixon','9860 7777 8888 0005'),
+ (6,'Sevara Qodirova','+998946543210','Andijon','8600 9999 0000 0006');
+CREATE TABLE kuryerlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, hudud TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','Andijon'),(2,'Nodir','Asaka'),(3,'Sardor','Xonobod'),(4,'Farrux','Shahrixon');
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), mahsulot TEXT, narx INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES
+ (101,1,1,'Simsiz quloqchin',289000,'2026-11-02','yetkazildi'),
+ (102,2,2,'Termos',95000,'2026-11-03','yetkazildi'),
+ (103,3,1,'Power bank',179000,'2026-11-05','yo‘lda'),
+ (104,1,1,'Sport poyabzal',420000,'2026-11-06','g‘oyib'),
+ (105,4,3,'Kitob «O‘tkan kunlar»',45000,'2026-11-07','yetkazildi'),
+ (106,5,NULL,'Smart soat',650000,'2026-11-08','g‘oyib'),
+ (107,6,1,'Ryukzak',210000,'2026-11-09','yo‘lda'),
+ (108,3,1,'USB kabel',25000,'2026-11-10','yetkazildi'),
+ (109,2,2,'Choynak',130000,'2026-11-11','g‘oyib'),
+ (110,6,1,'Klaviatura',310000,'2026-11-12','yetkazildi');
+  </script>
+  <script type="text/plain" class="kod">
+CREATE VIEW v_mijoz_kontakt AS
+SELECT
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE VIEW v_mijoz_kontakt AS
+SELECT ism AS mijoz, shahar, telefon FROM mijozlar;
+  </script></div>
+
+  <div class="w-sql" data-title="3. Oynadan qarash" data-desc="Bazada v_buyurtma_toliq tasavvuri tayyor (id, mijoz, kuryer, mahsulot, narx, holat). Faqat shu tasavvurdan foydalanib, Otabek tashigan buyurtmalarning mahsulot va narxini narx kamayish tartibida chiqaring." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
+INSERT INTO mijozlar VALUES
+ (1,'Aziz Karimov','+998901112233','Andijon','8600 1234 5678 0001'),
+ (2,'Malika Yusupova','+998935556677','Asaka','8600 2222 3333 0002'),
+ (3,'Jasur Tursunov','+998977778899','Andijon','9860 1111 4444 0003'),
+ (4,'Dilnoza Ergasheva','+998911234567','Xonobod','8600 5555 6666 0004'),
+ (5,'Bobur Aliyev','+998998887766','Shahrixon','9860 7777 8888 0005'),
+ (6,'Sevara Qodirova','+998946543210','Andijon','8600 9999 0000 0006');
+CREATE TABLE kuryerlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, hudud TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','Andijon'),(2,'Nodir','Asaka'),(3,'Sardor','Xonobod'),(4,'Farrux','Shahrixon');
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), mahsulot TEXT, narx INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES
+ (101,1,1,'Simsiz quloqchin',289000,'2026-11-02','yetkazildi'),
+ (102,2,2,'Termos',95000,'2026-11-03','yetkazildi'),
+ (103,3,1,'Power bank',179000,'2026-11-05','yo‘lda'),
+ (104,1,1,'Sport poyabzal',420000,'2026-11-06','g‘oyib'),
+ (105,4,3,'Kitob «O‘tkan kunlar»',45000,'2026-11-07','yetkazildi'),
+ (106,5,NULL,'Smart soat',650000,'2026-11-08','g‘oyib'),
+ (107,6,1,'Ryukzak',210000,'2026-11-09','yo‘lda'),
+ (108,3,1,'USB kabel',25000,'2026-11-10','yetkazildi'),
+ (109,2,2,'Choynak',130000,'2026-11-11','g‘oyib'),
+ (110,6,1,'Klaviatura',310000,'2026-11-12','yetkazildi');
+CREATE VIEW v_buyurtma_toliq AS
+SELECT b.id, m.ism AS mijoz, COALESCE(k.ism, 'tayinlanmagan') AS kuryer, b.mahsulot, b.narx, b.holat
+FROM buyurtmalar b JOIN mijozlar m ON m.id = b.mijoz_id LEFT JOIN kuryerlar k ON k.id = b.kuryer_id;
+  </script>
+  <script type="text/plain" class="kod">
+SELECT * FROM v_buyurtma_toliq;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT mahsulot, narx FROM v_buyurtma_toliq WHERE kuryer = 'Otabek' ORDER BY narx DESC;
+  </script></div>
+
+  <div class="w-sql" data-title="4. Dalillar papkasi (JOIN)" data-desc="v_goyib_papka tasavvurini yarating: g‘oyib buyurtmalar uchun id, mijoz (mijoz ismi), shahar, mahsulot, narx." data-rows="7" data-tekshir="SELECT id, mijoz, shahar, mahsulot, narx FROM v_goyib_papka ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
+INSERT INTO mijozlar VALUES
+ (1,'Aziz Karimov','+998901112233','Andijon','8600 1234 5678 0001'),
+ (2,'Malika Yusupova','+998935556677','Asaka','8600 2222 3333 0002'),
+ (3,'Jasur Tursunov','+998977778899','Andijon','9860 1111 4444 0003'),
+ (4,'Dilnoza Ergasheva','+998911234567','Xonobod','8600 5555 6666 0004'),
+ (5,'Bobur Aliyev','+998998887766','Shahrixon','9860 7777 8888 0005'),
+ (6,'Sevara Qodirova','+998946543210','Andijon','8600 9999 0000 0006');
+CREATE TABLE kuryerlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, hudud TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','Andijon'),(2,'Nodir','Asaka'),(3,'Sardor','Xonobod'),(4,'Farrux','Shahrixon');
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), mahsulot TEXT, narx INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES
+ (101,1,1,'Simsiz quloqchin',289000,'2026-11-02','yetkazildi'),
+ (102,2,2,'Termos',95000,'2026-11-03','yetkazildi'),
+ (103,3,1,'Power bank',179000,'2026-11-05','yo‘lda'),
+ (104,1,1,'Sport poyabzal',420000,'2026-11-06','g‘oyib'),
+ (105,4,3,'Kitob «O‘tkan kunlar»',45000,'2026-11-07','yetkazildi'),
+ (106,5,NULL,'Smart soat',650000,'2026-11-08','g‘oyib'),
+ (107,6,1,'Ryukzak',210000,'2026-11-09','yo‘lda'),
+ (108,3,1,'USB kabel',25000,'2026-11-10','yetkazildi'),
+ (109,2,2,'Choynak',130000,'2026-11-11','g‘oyib'),
+ (110,6,1,'Klaviatura',310000,'2026-11-12','yetkazildi');
+  </script>
+  <script type="text/plain" class="kod">
+-- CREATE VIEW v_goyib_papka AS ...
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE VIEW v_goyib_papka AS
+SELECT b.id, m.ism AS mijoz, m.shahar, b.mahsulot, b.narx
+FROM buyurtmalar b JOIN mijozlar m ON m.id = b.mijoz_id
+WHERE b.holat = 'g‘oyib';
+  </script></div>
+
+  <div class="w-sql" data-title="5. Kuryerlar yuklamasi" data-desc="v_kuryer_yuk tasavvuri: kuryer (ismi) va soni (unga biriktirilgan buyurtmalar soni). Birorta buyurtmasi yo‘q kuryer ham 0 bilan chiqsin." data-rows="7" data-tekshir="SELECT kuryer, soni FROM v_kuryer_yuk ORDER BY kuryer">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
+INSERT INTO mijozlar VALUES
+ (1,'Aziz Karimov','+998901112233','Andijon','8600 1234 5678 0001'),
+ (2,'Malika Yusupova','+998935556677','Asaka','8600 2222 3333 0002'),
+ (3,'Jasur Tursunov','+998977778899','Andijon','9860 1111 4444 0003'),
+ (4,'Dilnoza Ergasheva','+998911234567','Xonobod','8600 5555 6666 0004'),
+ (5,'Bobur Aliyev','+998998887766','Shahrixon','9860 7777 8888 0005'),
+ (6,'Sevara Qodirova','+998946543210','Andijon','8600 9999 0000 0006');
+CREATE TABLE kuryerlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, hudud TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','Andijon'),(2,'Nodir','Asaka'),(3,'Sardor','Xonobod'),(4,'Farrux','Shahrixon');
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), mahsulot TEXT, narx INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES
+ (101,1,1,'Simsiz quloqchin',289000,'2026-11-02','yetkazildi'),
+ (102,2,2,'Termos',95000,'2026-11-03','yetkazildi'),
+ (103,3,1,'Power bank',179000,'2026-11-05','yo‘lda'),
+ (104,1,1,'Sport poyabzal',420000,'2026-11-06','g‘oyib'),
+ (105,4,3,'Kitob «O‘tkan kunlar»',45000,'2026-11-07','yetkazildi'),
+ (106,5,NULL,'Smart soat',650000,'2026-11-08','g‘oyib'),
+ (107,6,1,'Ryukzak',210000,'2026-11-09','yo‘lda'),
+ (108,3,1,'USB kabel',25000,'2026-11-10','yetkazildi'),
+ (109,2,2,'Choynak',130000,'2026-11-11','g‘oyib'),
+ (110,6,1,'Klaviatura',310000,'2026-11-12','yetkazildi');
+  </script>
+  <script type="text/plain" class="kod">
+-- maslahat: LEFT JOIN va COUNT(b.id)
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE VIEW v_kuryer_yuk AS
+SELECT k.ism AS kuryer, COUNT(b.id) AS soni
+FROM kuryerlar k LEFT JOIN buyurtmalar b ON b.kuryer_id = k.id
+GROUP BY k.id, k.ism;
+  </script></div>
+
+  <div class="w-sql" data-title="6. Holatlar statistikasi" data-desc="v_holat_stat tasavvuri: holat, soni, jami (narxlar yig‘indisi). Ustun nomlarini tasavvur nomidan keyin qavsda bering." data-rows="6" data-tekshir="SELECT holat, soni, jami FROM v_holat_stat ORDER BY holat">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
+INSERT INTO mijozlar VALUES
+ (1,'Aziz Karimov','+998901112233','Andijon','8600 1234 5678 0001'),
+ (2,'Malika Yusupova','+998935556677','Asaka','8600 2222 3333 0002'),
+ (3,'Jasur Tursunov','+998977778899','Andijon','9860 1111 4444 0003'),
+ (4,'Dilnoza Ergasheva','+998911234567','Xonobod','8600 5555 6666 0004'),
+ (5,'Bobur Aliyev','+998998887766','Shahrixon','9860 7777 8888 0005'),
+ (6,'Sevara Qodirova','+998946543210','Andijon','8600 9999 0000 0006');
+CREATE TABLE kuryerlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, hudud TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','Andijon'),(2,'Nodir','Asaka'),(3,'Sardor','Xonobod'),(4,'Farrux','Shahrixon');
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), mahsulot TEXT, narx INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES
+ (101,1,1,'Simsiz quloqchin',289000,'2026-11-02','yetkazildi'),
+ (102,2,2,'Termos',95000,'2026-11-03','yetkazildi'),
+ (103,3,1,'Power bank',179000,'2026-11-05','yo‘lda'),
+ (104,1,1,'Sport poyabzal',420000,'2026-11-06','g‘oyib'),
+ (105,4,3,'Kitob «O‘tkan kunlar»',45000,'2026-11-07','yetkazildi'),
+ (106,5,NULL,'Smart soat',650000,'2026-11-08','g‘oyib'),
+ (107,6,1,'Ryukzak',210000,'2026-11-09','yo‘lda'),
+ (108,3,1,'USB kabel',25000,'2026-11-10','yetkazildi'),
+ (109,2,2,'Choynak',130000,'2026-11-11','g‘oyib'),
+ (110,6,1,'Klaviatura',310000,'2026-11-12','yetkazildi');
+  </script>
+  <script type="text/plain" class="kod">
+CREATE VIEW v_holat_stat (holat, soni, jami) AS
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE VIEW v_holat_stat (holat, soni, jami) AS
+SELECT holat, COUNT(*), SUM(narx) FROM buyurtmalar GROUP BY holat;
+  </script></div>
+
+  <div class="w-sql" data-title="7. Oyna jonli: dalil yangilandi" data-desc="Bazada v_goyib tasavvuri bor. Ma’lum bo‘ldi: 109-buyurtma topildi va yetkazildi, 107 esa g‘oyib bo‘ldi. buyurtmalar jadvalini UPDATE bilan yangilang (tasavvurni qayta yaratmang!), so‘ng SELECT * FROM v_goyib ORDER BY id; bilan oynaga qarang." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
+INSERT INTO mijozlar VALUES
+ (1,'Aziz Karimov','+998901112233','Andijon','8600 1234 5678 0001'),
+ (2,'Malika Yusupova','+998935556677','Asaka','8600 2222 3333 0002'),
+ (3,'Jasur Tursunov','+998977778899','Andijon','9860 1111 4444 0003'),
+ (4,'Dilnoza Ergasheva','+998911234567','Xonobod','8600 5555 6666 0004'),
+ (5,'Bobur Aliyev','+998998887766','Shahrixon','9860 7777 8888 0005'),
+ (6,'Sevara Qodirova','+998946543210','Andijon','8600 9999 0000 0006');
+CREATE TABLE kuryerlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, hudud TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','Andijon'),(2,'Nodir','Asaka'),(3,'Sardor','Xonobod'),(4,'Farrux','Shahrixon');
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), mahsulot TEXT, narx INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES
+ (101,1,1,'Simsiz quloqchin',289000,'2026-11-02','yetkazildi'),
+ (102,2,2,'Termos',95000,'2026-11-03','yetkazildi'),
+ (103,3,1,'Power bank',179000,'2026-11-05','yo‘lda'),
+ (104,1,1,'Sport poyabzal',420000,'2026-11-06','g‘oyib'),
+ (105,4,3,'Kitob «O‘tkan kunlar»',45000,'2026-11-07','yetkazildi'),
+ (106,5,NULL,'Smart soat',650000,'2026-11-08','g‘oyib'),
+ (107,6,1,'Ryukzak',210000,'2026-11-09','yo‘lda'),
+ (108,3,1,'USB kabel',25000,'2026-11-10','yetkazildi'),
+ (109,2,2,'Choynak',130000,'2026-11-11','g‘oyib'),
+ (110,6,1,'Klaviatura',310000,'2026-11-12','yetkazildi');
+CREATE VIEW v_goyib AS SELECT id, mahsulot, narx FROM buyurtmalar WHERE holat = 'g‘oyib';
+  </script>
+  <script type="text/plain" class="kod">
+-- 1) 109 -> 'yetkazildi'
+-- 2) 107 -> 'g‘oyib'
+SELECT * FROM v_goyib ORDER BY id;
+  </script>
+  <script type="text/plain" class="yechim">
+UPDATE buyurtmalar SET holat = 'yetkazildi' WHERE id = 109;
+UPDATE buyurtmalar SET holat = 'g‘oyib' WHERE id = 107;
+SELECT * FROM v_goyib ORDER BY id;
+  </script></div>
+
+  <div class="w-sql" data-title="8. Oynani qayta qurish" data-desc="Bazada eski v_goyib (id, mahsulot) bor. Uni o‘chirib, xuddi shu nom bilan qayta yarating: id, mahsulot, narx, sana — faqat narxi 100 000 dan katta g‘oyib buyurtmalar." data-rows="6" data-tekshir="SELECT * FROM v_goyib ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
+INSERT INTO mijozlar VALUES
+ (1,'Aziz Karimov','+998901112233','Andijon','8600 1234 5678 0001'),
+ (2,'Malika Yusupova','+998935556677','Asaka','8600 2222 3333 0002'),
+ (3,'Jasur Tursunov','+998977778899','Andijon','9860 1111 4444 0003'),
+ (4,'Dilnoza Ergasheva','+998911234567','Xonobod','8600 5555 6666 0004'),
+ (5,'Bobur Aliyev','+998998887766','Shahrixon','9860 7777 8888 0005'),
+ (6,'Sevara Qodirova','+998946543210','Andijon','8600 9999 0000 0006');
+CREATE TABLE kuryerlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, hudud TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','Andijon'),(2,'Nodir','Asaka'),(3,'Sardor','Xonobod'),(4,'Farrux','Shahrixon');
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), mahsulot TEXT, narx INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES
+ (101,1,1,'Simsiz quloqchin',289000,'2026-11-02','yetkazildi'),
+ (102,2,2,'Termos',95000,'2026-11-03','yetkazildi'),
+ (103,3,1,'Power bank',179000,'2026-11-05','yo‘lda'),
+ (104,1,1,'Sport poyabzal',420000,'2026-11-06','g‘oyib'),
+ (105,4,3,'Kitob «O‘tkan kunlar»',45000,'2026-11-07','yetkazildi'),
+ (106,5,NULL,'Smart soat',650000,'2026-11-08','g‘oyib'),
+ (107,6,1,'Ryukzak',210000,'2026-11-09','yo‘lda'),
+ (108,3,1,'USB kabel',25000,'2026-11-10','yetkazildi'),
+ (109,2,2,'Choynak',130000,'2026-11-11','g‘oyib'),
+ (110,6,1,'Klaviatura',310000,'2026-11-12','yetkazildi');
+CREATE VIEW v_goyib AS SELECT id, mahsulot FROM buyurtmalar WHERE holat = 'g‘oyib';
+  </script>
+  <script type="text/plain" class="kod">
+-- SQLite’da CREATE OR REPLACE yo‘q!
+  </script>
+  <script type="text/plain" class="yechim">
+DROP VIEW IF EXISTS v_goyib;
+CREATE VIEW v_goyib AS
+SELECT id, mahsulot, narx, sana FROM buyurtmalar
+WHERE holat = 'g‘oyib' AND narx > 100000;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>CREATE VIEW v SELECT …</code></td><td>syntax error — <code>AS</code> tushib qolgan</td><td><code>CREATE VIEW v AS SELECT …</code></td></tr>
+    <tr><td><code>CREATE OR REPLACE VIEW</code> SQLite’da</td><td>syntax error</td><td><code>DROP VIEW IF EXISTS v;</code> + <code>CREATE VIEW</code></td></tr>
+    <tr><td><code>CREATE VIEW v(a, b) AS SELECT x, y, z …</code></td><td>SQLite tasavvurni yaratadi, lekin birinchi murojaatda: <i>expected 2 columns for 'v' but got 3</i></td><td>Qavsdagi nomlar soni = SELECT ustunlari soni</td></tr>
+    <tr><td>JOIN’da ikkita <code>ism</code> taxallussiz</td><td>tasavvurda <code>ism</code> va <code>ism:1</code> — chalkash nomlar</td><td><code>m.ism AS mijoz, k.ism AS kuryer</code></td></tr>
+    <tr><td><code>DROP TABLE v_goyib</code></td><td>use DROP VIEW to delete view v_goyib</td><td><code>DROP VIEW v_goyib</code></td></tr>
+    <tr><td><code>SELECT *</code> bilan yaratib, keyin jadvalga ustun qo‘shish</td><td>tasavvur ustunlari ta’rif paytidagi ro‘yxatda qolishi mumkin (MBBTga qarab)</td><td>Ustunlarni aniq sanab yozing</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: buzilgan oyna" data-desc="Tergovchi v_kontakt tasavvurini yaratmoqchi edi: ustunlari mijoz, shahar (faqat Andijon mijozlari). Kodda 3 ta xato bor — tuzating va 🧪 Tekshirish bosing." data-rows="5" data-tekshir="SELECT mijoz, shahar FROM v_kontakt ORDER BY mijoz">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
+INSERT INTO mijozlar VALUES
+ (1,'Aziz Karimov','+998901112233','Andijon','8600 1234 5678 0001'),
+ (2,'Malika Yusupova','+998935556677','Asaka','8600 2222 3333 0002'),
+ (3,'Jasur Tursunov','+998977778899','Andijon','9860 1111 4444 0003'),
+ (4,'Dilnoza Ergasheva','+998911234567','Xonobod','8600 5555 6666 0004'),
+ (5,'Bobur Aliyev','+998998887766','Shahrixon','9860 7777 8888 0005'),
+ (6,'Sevara Qodirova','+998946543210','Andijon','8600 9999 0000 0006');
+CREATE TABLE kuryerlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, hudud TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','Andijon'),(2,'Nodir','Asaka'),(3,'Sardor','Xonobod'),(4,'Farrux','Shahrixon');
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), mahsulot TEXT, narx INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES
+ (101,1,1,'Simsiz quloqchin',289000,'2026-11-02','yetkazildi'),
+ (102,2,2,'Termos',95000,'2026-11-03','yetkazildi'),
+ (103,3,1,'Power bank',179000,'2026-11-05','yo‘lda'),
+ (104,1,1,'Sport poyabzal',420000,'2026-11-06','g‘oyib'),
+ (105,4,3,'Kitob «O‘tkan kunlar»',45000,'2026-11-07','yetkazildi'),
+ (106,5,NULL,'Smart soat',650000,'2026-11-08','g‘oyib'),
+ (107,6,1,'Ryukzak',210000,'2026-11-09','yo‘lda'),
+ (108,3,1,'USB kabel',25000,'2026-11-10','yetkazildi'),
+ (109,2,2,'Choynak',130000,'2026-11-11','g‘oyib'),
+ (110,6,1,'Klaviatura',310000,'2026-11-12','yetkazildi');
+  </script>
+  <script type="text/plain" class="kod">
+CREATE OR REPLACE VIEW v_kontakt (mijoz, shahar)
+SELECT ism, shahar, karta FROM mijozlar
+WHERE shahar = 'Andijon';
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE VIEW v_kontakt (mijoz, shahar) AS
+SELECT ism, shahar FROM mijozlar
+WHERE shahar = 'Andijon';
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: tergov uchun bosh oyna</h3>
+    <p>Ishni yopish uchun prokuraturaga bitta tasavvur topshiriladi — <code>v_ish_a08</code>. Unda <b>narxi 100 000 so‘mdan yuqori</b> va holati <code>yetkazildi</code> <b>emas</b> bo‘lgan buyurtmalar bo‘lsin. Ustunlar aynan shunday: <code>id</code>, <code>mijoz</code>, <code>shahar</code>, <code>kuryer</code> (kuryer bo‘lmasa — <code>tayinlanmagan</code>), <code>mahsulot</code>, <code>narx</code>, <code>holat</code>. Karta va telefon <b>ko‘rinmasligi</b> shart. <span class="xp">+50 XP</span></p>
+    <p><b>Maslahat:</b> avval SELECT’ni yozib tekshiring (5 ta qator chiqishi kerak), so‘ng uni <code>CREATE VIEW … AS</code> ichiga o‘rang.</p>
+    <div class="w-sql" data-title="Boss: v_ish_a08" data-rows="12" data-tekshir="SELECT id, mijoz, shahar, kuryer, mahsulot, narx, holat FROM v_ish_a08 ORDER BY id">
+    <script type="text/plain" class="baza">
+CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
+INSERT INTO mijozlar VALUES
+ (1,'Aziz Karimov','+998901112233','Andijon','8600 1234 5678 0001'),
+ (2,'Malika Yusupova','+998935556677','Asaka','8600 2222 3333 0002'),
+ (3,'Jasur Tursunov','+998977778899','Andijon','9860 1111 4444 0003'),
+ (4,'Dilnoza Ergasheva','+998911234567','Xonobod','8600 5555 6666 0004'),
+ (5,'Bobur Aliyev','+998998887766','Shahrixon','9860 7777 8888 0005'),
+ (6,'Sevara Qodirova','+998946543210','Andijon','8600 9999 0000 0006');
+CREATE TABLE kuryerlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, hudud TEXT);
+INSERT INTO kuryerlar VALUES (1,'Otabek','Andijon'),(2,'Nodir','Asaka'),(3,'Sardor','Xonobod'),(4,'Farrux','Shahrixon');
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijozlar(id), kuryer_id INTEGER REFERENCES kuryerlar(id), mahsulot TEXT, narx INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES
+ (101,1,1,'Simsiz quloqchin',289000,'2026-11-02','yetkazildi'),
+ (102,2,2,'Termos',95000,'2026-11-03','yetkazildi'),
+ (103,3,1,'Power bank',179000,'2026-11-05','yo‘lda'),
+ (104,1,1,'Sport poyabzal',420000,'2026-11-06','g‘oyib'),
+ (105,4,3,'Kitob «O‘tkan kunlar»',45000,'2026-11-07','yetkazildi'),
+ (106,5,NULL,'Smart soat',650000,'2026-11-08','g‘oyib'),
+ (107,6,1,'Ryukzak',210000,'2026-11-09','yo‘lda'),
+ (108,3,1,'USB kabel',25000,'2026-11-10','yetkazildi'),
+ (109,2,2,'Choynak',130000,'2026-11-11','g‘oyib'),
+ (110,6,1,'Klaviatura',310000,'2026-11-12','yetkazildi');
+    </script>
+    <script type="text/plain" class="kod">
+-- 1) SELECT ni sinang
+-- 2) CREATE VIEW v_ish_a08 AS ...
+    </script>
+    <script type="text/plain" class="yechim">
+CREATE VIEW v_ish_a08 AS
+SELECT b.id, m.ism AS mijoz, m.shahar,
+       COALESCE(k.ism, 'tayinlanmagan') AS kuryer,
+       b.mahsulot, b.narx, b.holat
+FROM buyurtmalar b
+JOIN mijozlar m ON m.id = b.mijoz_id
+LEFT JOIN kuryerlar k ON k.id = b.kuryer_id
+WHERE b.narx > 100000 AND b.holat <> 'yetkazildi';
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Tasavvur ma’lumotlar bazasida nimani saqlaydi?","o":["Faqat SELECT so‘rov ta’rifini","Asosiy jadval qatorlarining nusxasini","Indeks va kalitlarni","Oxirgi so‘rov natijasini (kesh)"],"a":0,"e":"Tasavvur — virtual jadval: tizim katalogida faqat uning so‘rov matni turadi."},
+   {"q":"ANSI/SPARC arxitekturasida tasavvurlar qaysi sathga tegishli?","o":["Tashqi","Ichki","Konseptual","Fizik"],"a":0,"e":"Tashqi sath — har bir foydalanuvchi guruhining o‘z ko‘rinishi."},
+   {"q":"SQLite’da mavjud tasavvurni yangi ta’rif bilan almashtirish usuli?","o":["DROP VIEW IF EXISTS v; CREATE VIEW v AS …","CREATE OR REPLACE VIEW v AS …","ALTER VIEW v AS …","UPDATE VIEW v SET …"],"a":0,"e":"SQLite’da CREATE OR REPLACE va ALTER VIEW yo‘q."},
+   {"q":"<code>CREATE VIEW v(a, b) AS SELECT x, y, z FROM t;</code> natijasi?","o":["Xato: ustunlar soni mos emas (SQLite’da — tasavvurga birinchi murojaatda)","a, b, z ustunli tasavvur","z e’tiborsiz qoldiriladi","Faqat a ustuni"],"a":0,"e":"Qavsdagi nomlar soni SELECT ustunlari soniga teng bo‘lishi kerak. SQLite xatoni SELECT paytida beradi: expected 2 columns for 'v' but got 3."},
+   {"q":"Tasavvur yaratilgandan keyin asosiy jadvalga yangi qator qo‘shildi. Tasavvur…","o":["yangi qatorni ham ko‘rsatadi (agar shartga mos bo‘lsa)","eski holatda qoladi","xato beradi","qayta yaratilishi shart"],"a":0,"e":"Har murojaatda so‘rov qayta bajariladi — tasavvur doim dolzarb."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Tasavvur (VIEW) nima va u asosiy jadvaldan nimasi bilan farq qiladi?</summary><p>SELECT so‘rov bilan aniqlangan virtual jadval. Ma’lumotni o‘zi saqlamaydi, faqat ta’rifi saqlanadi; natija har murojaatda asosiy jadvallardan hisoblanadi.</p></details>
+    <details class="qa"><summary>Tasavvurlardan foydalanishning uchta asosiy afzalligini ayting.</summary><p>Xavfsizlik (maxfiy ustun/qatorlarni yashirish), soddalik (murakkab so‘rovni bir marta yozish), mantiqiy mustaqillik (jadval o‘zgarsa, foydalanuvchi so‘rovlari o‘zgarmaydi).</p></details>
+    <details class="qa"><summary>ANSI/SPARC uch sathli arxitekturasini tushuntiring. Tasavvur qaysi sathda?</summary><p>Ichki (fizik saqlash), konseptual (umumiy sxema), tashqi (foydalanuvchi ko‘rinishlari). Tasavvurlar — tashqi sath.</p></details>
+    <details class="qa"><summary>Tasavvur ustunlariga nom berishning ikki usulini ko‘rsating.</summary><p><code>SELECT ism AS mijoz …</code> (taxallus) yoki <code>CREATE VIEW v(mijoz, shahar) AS SELECT ism, shahar …</code> (qavsdagi ro‘yxat).</p></details>
+    <details class="qa"><summary>Nega JOIN asosidagi tasavvurda taxalluslar muhim?</summary><p>Turli jadvallarda bir xil nomli ustunlar (ism, id) bo‘lishi mumkin; taxallussiz tasavvur ustunlari chalkash nomlanadi yoki MBBT xato beradi.</p></details>
+    <details class="qa"><summary>SQLite’da tasavvurni qanday o‘zgartirasiz? MySQL’da-chi?</summary><p>SQLite: <code>DROP VIEW IF EXISTS v; CREATE VIEW v AS …</code>. MySQL/PostgreSQL/Oracle: <code>CREATE OR REPLACE VIEW</code> (MySQL’da <code>ALTER VIEW</code> ham bor).</p></details>
+    <details class="qa"><summary>Bazadagi barcha tasavvurlar ro‘yxatini SQLite’da qanday olasiz?</summary><p><code>SELECT name, sql FROM sqlite_master WHERE type = 'view';</code></p></details>
+    <details class="qa"><summary>Asosiy jadval o‘chirilsa, unga bog‘liq tasavvur bilan nima bo‘ladi?</summary><p>SQLite’da tasavvur ta’rifi qoladi, lekin unga murojaat «no such table» xatosini beradi. Shuning uchun bog‘liqliklarni oldindan tekshirish kerak.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Ma’lumot bazasi tizimining arxitekturasini qurish»</b> (6 soat). Variantingizdagi soha uchun kichik baza loyihalang va uning <b>uch sathli arxitekturasini</b> quring: konseptual sath — 3–4 ta jadval (CREATE TABLE + 8–10 qatordan ma’lumot); tashqi sath — kamida 3 ta turli rol uchun 3 ta tasavvur (biri maxfiy ustunni yashirsin, biri JOIN, biri GROUP BY asosida); ichki sath — qaysi fayl/MBBT ishlatilishini qisqa tavsiflang. ANSI/SPARC sxemasini chizing (8.1-rasm kabi).</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Universitet kutubxonasi: kitoblar, o‘quvchilar, ijara (kutubxonachi, talaba, direktor uchun tasavvurlar)",
+   "Poliklinika: bemorlar, shifokorlar, qabullar (registratura, shifokor, bosh vrach)",
+   "Avtovokzal: reyslar, avtobuslar, chiptalar (kassir, haydovchi, rahbar)",
+   "Onlayn kinoteatr: filmlar, obunachilar, ko‘rishlar (obunachi, kontent-menejer, marketolog)",
+   "Talabalar turar joyi: xonalar, talabalar, to‘lovlar (komendant, talaba, buxgalter)",
+   "Fitnes-klub: a’zolar, murabbiylar, mashg‘ulotlar (administrator, murabbiy, egasi)",
+   "Taksi xizmati: haydovchilar, safarlar, mijozlar (dispetcher, haydovchi, moliya bo‘limi)",
+   "Maktab elektron kundaligi: o‘quvchilar, fanlar, baholar (o‘qituvchi, ota-ona, direktor)",
+   "Dorixona tarmog‘i: dorilar, filiallar, sotuvlar (farmatsevt, omborchi, tarmoq rahbari)",
+   "Restoran yetkazib berish: taomlar, buyurtmalar, kuryerlar (oshxona, kuryer, menejer)",
+   "Avtoservis: mashinalar, ustalar, ta’mirlar (qabulchi, usta, hisobchi)",
+   "Sport musobaqasi: jamoalar, o‘yinchilar, o‘yinlar (hakam, murabbiy, tomoshabin sayti)"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Konseptual sath: jadvallar kalitlar bilan to‘g‘ri yaratilgan, ma’lumot kiritilgan</td><td>1</td></tr>
+    <tr><td>Tashqi sath: 3 ta tasavvur xatosiz ishlaydi va o‘z roliga mos</td><td>2</td></tr>
+    <tr><td>Maxfiy ustunlar yashirilgan, ustunlar tushunarli nomlangan</td><td>1</td></tr>
+    <tr><td>Uch sathli sxema chizilgan va izohlangan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Tasavvur</b>Saqlab qo‘yilgan SELECT — virtual jadval; ma’lumot asosiy jadvalda qoladi.</div>
+    <div><b>Tashqi sath</b>ANSI/SPARC’da har bir rol o‘z tasavvuri orqali bazaga qaraydi.</div>
+    <div><b>CREATE VIEW</b><code>CREATE VIEW nom [(ustunlar)] AS SELECT …;</code> — avval SELECT’ni sinang.</div>
+    <div><b>Taxalluslar</b>JOIN’dagi bir xil nomli ustunlarga AS bilan aniq nom bering.</div>
+    <div><b>Jonli oyna</b>Asosiy jadval o‘zgarsa, tasavvur natijasi ham o‘zgaradi.</div>
+    <div><b>Boshqaruv</b>DROP VIEW IF EXISTS, CREATE VIEW IF NOT EXISTS, sqlite_master.</div>
+    <div><b>SQLite cheklovi</b>CREATE OR REPLACE yo‘q; tasavvurga to‘g‘ridan-to‘g‘ri yozib bo‘lmaydi — 9-amaliyotda yechamiz.</div>
+  </div>
+</section>

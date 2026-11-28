@@ -1,0 +1,624 @@
+<!--meta
+{
+  "lead": "Ish №20: «Katta idora». Shu paytgacha tergov kichik SQLite «uchastka»sida o‘tdi. Bugun — banklar, aviakompaniyalar va davlat reyestrlari ishlatadigan og‘ir vazn: <b>Oracle Database</b>. Uni bepul <b>Free</b> nashrida o‘rnatamiz (Windows o‘rnatuvchisi yoki Docker), tinglovchi (listener) va ulanish satrini tushunamiz, birinchi foydalanuvchi va jadvalni yaratamiz — va mashhur ORA-xatolarni birma-bir fosh qilamiz.",
+  "goals": [
+    "Oracle nashrlari (Enterprise, Standard Edition 2, Free) va Free nashrining cheklovlarini ayta olasiz",
+    "Oracle Database Free’ni Windows o‘rnatuvchisi yoki Docker konteyneri orqali o‘rnata olasiz",
+    "instance va database, CDB va PDB, listener va xizmat nomi (service name) tushunchalarini farqlay olasiz",
+    "SQL*Plus / SQL Developer bilan EZConnect satri (host:port/xizmat) orqali ulana olasiz",
+    "PDB ichida foydalanuvchi yaratib, unga huquq va kvota bera olasiz, birinchi jadvalni yarata olasiz",
+    "ORA-12541, ORA-12514, ORA-01017, ORA-65096, ORA-01950, ORA-28000 xatolarining sababini topib, tuzata olasiz"
+  ],
+  "z": "Listener uyg‘oqmi?",
+  "pyto": "Detektivning birinchi qoidasi Oracle’da ham amal qiladi: <b>xato kodini o‘qing</b>. ORA-12541 — «eshik yopiq» (listener yo‘q), ORA-12514 — «eshik ochiq, lekin bunday xona yo‘q» (xizmat nomi xato), ORA-01017 — «xona bor, kalit noto‘g‘ri» (parol). Uchalasi uch xil davolanadi."
+}
+-->
+<div class="hook"><b class="q">O‘rnatish «muvaffaqiyatli» tugadi. Nega ulanib bo‘lmayapti?</b><p>Kechasi soat 2. Laboratoriya hisoboti ertalab topshiriladi. Oracle o‘rnatuvchisi «Successfully installed» dedi, SQL Developer esa qizil harflar bilan: <code>ORA-12514: TNS:listener does not currently know of service requested</code>. Talaba Oracle’ni uch marta qayta o‘rnatdi… Holbuki muammo bitta so‘zda edi: u xizmat nomiga <code>XE</code> yozgan, yangi Free nashrida esa <code>FREEPDB1</code>. Bugun Oracle’ni o‘rnatamiz va bunday «sirli» xatolarni bir qarashda ochishni o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama — tergovchi lug‘ati"><script type="application/json">
+  [
+   {"t":"Oracle Database Free","d":"Oracle’ning bepul nashri (avvalgi nomi — Express Edition, XE). O‘qish, ishlab chiqish va kichik loyihalar uchun; resurs cheklovlari bor."},
+   {"t":"Instance va Database","d":"Instance — xotiradagi tuzilmalar (SGA) va fon jarayonlari, ya’ni «ishlab turgan dvigatel». Database — diskdagi fayllar (datafile, control file, redo log)."},
+   {"t":"CDB va PDB","d":"Multitenant arxitektura: CDB (konteyner baza, root — CDB$ROOT) ichida bir nechta PDB (ulanadigan baza) yashaydi. Free’da: CDB — FREE, PDB — FREEPDB1."},
+   {"t":"Listener (tinglovchi)","d":"Tarmoqdan kelgan ulanish so‘rovlarini qabul qilib, kerakli bazaga yo‘naltiruvchi alohida jarayon. Standart port — 1521. Boshqaruvi: <code>lsnrctl</code>."},
+   {"t":"Service name (xizmat nomi)","d":"Ulanishda ko‘rsatiladigan baza nomi: <code>localhost:1521/FREEPDB1</code>. SID — eski uslubdagi instance identifikatori."},
+   {"t":"SYS, SYSTEM, PDBADMIN","d":"O‘rnatishda yaratiladigan boshqaruv hisoblari. SYS — eng yuqori huquq (SYSDBA), SYSTEM — administrator, PDBADMIN — PDB administratori. Kundalik ish uchun ulardan foydalanilmaydi!"},
+   {"t":"SQL*Plus, SQLcl, SQL Developer","d":"Oracle bilan ishlash vositalari: konsol (SQL*Plus), zamonaviy konsol (SQLcl) va grafik muhit (SQL Developer)."},
+   {"t":"Tablespace va kvota","d":"Tablespace — ma’lumot fayllarining mantiqiy guruhi (masalan, USERS). Kvota — foydalanuvchi unda qancha joy egallashi mumkinligi. Kvotasiz INSERT — ORA-01950."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>Oracle — dunyodagi eng mashhur tijorat MBBT’laridan biri: banklar, telekom operatorlari, aviakompaniyalar va yirik davlat tizimlari uni ishonchliligi, kuchli tranzaksiya mexanizmi va masshtablanishi uchun tanlaydi. O‘qish uchun esa uning <b>bepul</b> nashri yetarli.</p>
+  <div class="table-wrap"><div class="cap">20.1-jadval. Oracle Database nashrlari</div>
+  <table><thead><tr><th>Nashr</th><th>Kimga</th><th>Narx</th><th>Eslatma</th></tr></thead><tbody>
+    <tr><td><b>Enterprise Edition</b></td><td>Yirik korxonalar</td><td>litsenziya pullik</td><td>barcha imkoniyatlar, qo‘shimcha «opsiya»lar alohida litsenziyalanadi</td></tr>
+    <tr><td><b>Standard Edition 2</b></td><td>O‘rta biznes</td><td>litsenziya pullik</td><td>server soketlari soni bilan cheklangan</td></tr>
+    <tr><td><b>Free</b> (avval — Express Edition, XE)</td><td>Talabalar, dasturchilar, kichik ilovalar</td><td>bepul</td><td>cheklov: 2 ta CPU oqimi, 2 GB RAM, 12 GB foydalanuvchi ma’lumoti</td></tr>
+    <tr><td><b>Autonomous Database</b> (bulut)</td><td>Bulutda ishlovchilar</td><td>«Always Free» darajasi bor</td><td>o‘rnatish shart emas, ulanish «wallet» fayli orqali</td></tr>
+  </tbody></table></div>
+  <figure class="fig">
+    <svg viewBox="0 0 760 230" role="img" aria-label="Oracle ulanish sxemasi" style="width:100%;height:auto">
+      <defs><marker id="a20-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#F2C14E"/></marker></defs>
+      <g font-family="Fira Code, monospace" font-size="12">
+        <rect x="8" y="80" width="150" height="70" rx="10" fill="#2a2119" stroke="#C9BBA0"/><text x="83" y="105" text-anchor="middle" fill="#F3EAD8">Mijoz</text><text x="83" y="123" text-anchor="middle" fill="#C9BBA0">SQL Developer</text><text x="83" y="139" text-anchor="middle" fill="#C9BBA0">sqlplus / C++</text>
+        <rect x="210" y="85" width="130" height="60" rx="10" fill="#3a1f1d" stroke="#E2554F"/><text x="275" y="110" text-anchor="middle" fill="#F3EAD8">Listener</text><text x="275" y="128" text-anchor="middle" fill="#C9BBA0">port 1521</text>
+        <rect x="390" y="14" width="362" height="206" rx="14" fill="none" stroke="#F2C14E" stroke-dasharray="6 4"/><text x="571" y="34" text-anchor="middle" fill="#F2C14E">Instance + CDB «FREE»</text>
+        <rect x="408" y="48" width="150" height="46" rx="8" fill="#2a2119" stroke="#C9BBA0"/><text x="483" y="76" text-anchor="middle" fill="#F3EAD8">CDB$ROOT</text>
+        <rect x="584" y="48" width="150" height="46" rx="8" fill="#2a2119" stroke="#C9BBA0"/><text x="659" y="76" text-anchor="middle" fill="#C9BBA0">PDB$SEED (shablon)</text>
+        <rect x="408" y="112" width="326" height="56" rx="8" fill="#1d2a22" stroke="#34D399"/><text x="571" y="135" text-anchor="middle" fill="#F3EAD8">FREEPDB1 — sizning bazangiz</text><text x="571" y="155" text-anchor="middle" fill="#C9BBA0">foydalanuvchilar, jadvallar (USERS tablespace)</text>
+        <text x="571" y="200" text-anchor="middle" fill="#C9BBA0">SGA (xotira) · fon jarayonlari · datafile / redo / control</text>
+      </g>
+      <g stroke="#F2C14E" stroke-width="2" fill="none" marker-end="url(#a20-ar)"><line x1="158" y1="115" x2="208" y2="115"/><line x1="340" y1="115" x2="406" y2="138"/></g>
+      <text x="184" y="105" font-family="Fira Code, monospace" font-size="10" fill="#F2C14E" text-anchor="middle">TCP</text>
+      <text x="280" y="190" font-family="Fira Code, monospace" font-size="11" fill="#F3EAD8" text-anchor="middle">localhost:1521/FREEPDB1</text>
+      <text x="280" y="206" font-family="Fira Code, monospace" font-size="10" fill="#C9BBA0" text-anchor="middle">host : port / xizmat nomi</text>
+    </svg>
+    <figcaption>20.1-rasm. Ulanish yo‘li: mijoz → listener (1521) → xizmat nomi bo‘yicha PDB. Listener o‘chiq bo‘lsa — ORA-12541; xizmat nomi xato bo‘lsa — ORA-12514.</figcaption>
+  </figure>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Instance va database — bitta narsaning ikki nomi.","a":false,"e":"Instance — xotira va jarayonlar (ishlab turgan dastur), database — diskdagi fayllar. Instance to‘xtasa, fayllar joyida qoladi."},
+   {"s":"Free nashrida o‘z jadvallaringizni CDB$ROOT ga emas, FREEPDB1 ga yaratish kerak.","a":true,"e":"Root — tizim konteyneri. Ilova ma’lumotlari PDB’da saqlanadi."},
+   {"s":"SQL*Plus’da INSERT dan keyin ma’lumot boshqa sessiyalarga darhol ko‘rinadi.","a":false,"e":"SQL*Plus’da AUTOCOMMIT standart holatda o‘chiq: boshqalar o‘zgarishni faqat COMMIT’dan keyin ko‘radi."},
+   {"s":"Listener ishlamasa ham, <code>sqlplus / as sysdba</code> bilan o‘sha kompyuterning o‘zida bazaga kirish mumkin.","a":true,"e":"Bu lokal (operatsion tizim orqali autentifikatsiya) ulanish — tarmoq va listener ishlatilmaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Oracle’ni o‘rnatish" data-sub="20-amaliy">
+  <h2>ORACLEni o‘rnatish</h2>
+  <p class="lead-p">Oracle’ni o‘rnatishning to‘rtta yo‘li bor. Laboratoriyada <b>1-usul</b> (Windows o‘rnatuvchisi) asosiy, <b>2-usul</b> (Docker) — zamonaviy va eng «toza» muqobil. Versiya raqamlari tez o‘zgaradi (11g XE, 18c XE, 21c XE, 23ai Free, …) — har doim rasmiy oracle.com sahifasidagi eng so‘nggi <b>Free</b> versiyasini oling.</p>
+  <div class="hayot">
+    <div><span class="e">🪟</span><b>1. Windows o‘rnatuvchisi</b>setup.exe → bir necha oyna → tayyor. Oracle Windows xizmatlari sifatida avtomatik ishga tushadi.</div>
+    <div><span class="e">🐳</span><b>2. Docker</b>Bitta buyruq bilan tayyor konteyner. Tizimni «ifloslantirmaydi», o‘chirish ham bir buyruq.</div>
+    <div><span class="e">🐧</span><b>3. Linux (RPM)</b>Oracle Linux / RHEL’da <code>dnf install</code> + <code>configure</code> skripti. Serverlar uchun odatiy yo‘l.</div>
+    <div><span class="e">☁</span><b>4. Bulut</b>Oracle Cloud «Always Free» Autonomous Database — o‘rnatmasdan, brauzer orqali.</div>
+  </div>
+
+  <h3>Tizim talablari (tekshiruv ro‘yxati)</h3>
+  <ul class="checklist">
+    <li data-pts="1">64-bitli operatsion tizim (Windows 10/11 x64 yoki Linux x86-64); 32-bitli tizimga o‘rnatilmaydi</li>
+    <li data-pts="1">Kamida 8 GB umumiy RAM tavsiya etiladi (Free baza o‘zi 2 GB gacha ishlatadi, qolgani — OT va SQL Developer uchun)</li>
+    <li data-pts="1">Diskda o‘nlab GB bo‘sh joy (dastur fayllari + ma’lumotlar + arxiv)</li>
+    <li data-pts="1">Administrator huquqi (Windows’da setup.exe «Run as administrator»)</li>
+    <li data-pts="1">1521 port bo‘sh (eski XE yoki boshqa Oracle nusxasi band qilmagan)</li>
+    <li data-pts="1">O‘rnatish yo‘lida bo‘sh joy, kirill va maxsus belgilar yo‘q (masalan, <code>C:\app\oracle</code>)</li>
+  </ul>
+
+  <h3>Namunaviy topshiriq 1. Windows’ga o‘rnatish</h3>
+  <ol class="steps">
+    <li><div class="st-title">Yuklab olish</div><p>oracle.com → Database → <b>Oracle Database Free</b> → Windows uchun arxiv (zip). Arxivni qisqa yo‘lli papkaga oching, masalan <code>C:\install\oracle</code>.</p></li>
+    <li><div class="st-title">setup.exe — administrator sifatida</div><p>Sichqonchaning o‘ng tugmasi → «Run as administrator». O‘rnatuvchi tizimni tekshiradi (OT, xotira, disk).</p></li>
+    <li><div class="st-title">Litsenziya va papka</div><p>Litsenziya shartlarini qabul qiling. O‘rnatish papkasi — bo‘sh joysiz, lotin harflarida.</p></li>
+    <li><div class="st-title">Parol — eng muhim qadam</div><p>Bitta parol SYS, SYSTEM va PDBADMIN uchun beriladi. Kamida 8 belgi, katta va kichik harf, raqam. <code>@</code>, <code>/</code>, <code>"</code> belgilaridan qoching — ular ulanish satrini buzadi (<code>sys/Pa@ss@localhost</code> — qaysi @ host’ni boshlaydi?). Parolni hisobotga emas, xavfsiz joyga yozing.</p></li>
+    <li><div class="st-title">O‘rnatish va yakuniy oyna</div><p>Jarayon bir necha daqiqadan o‘nlab daqiqagacha davom etadi. Yakuniy oynada ulanish ma’lumotlari ko‘rsatiladi: CDB — <code>localhost:1521/FREE</code>, PDB — <code>localhost:1521/FREEPDB1</code>. Rasmga oling!</p></li>
+    <li><div class="st-title">Xizmatlarni tekshirish</div><p><code>services.msc</code> da nomi <code>OracleService…</code> va <code>…TNSListener</code> bilan boshlanuvchi/tugovchi xizmatlar «Running» holatida bo‘lishi kerak. Konsolda: <code>lsnrctl status</code>.</p></li>
+  </ol>
+
+  <h3>Laboratoriya 1: o‘rnatuvchi simulyatori</h3>
+  <p>Haqiqiy o‘rnatishdan oldin «mashq». Simulyator o‘rnatuvchining tipik oynalarini va talabalar eng ko‘p qoqiladigan joylarni (32-bitli tizim, bo‘sh joyli papka, zaif parol, band port) takrorlaydi. Xato qilsangiz — u sababini tushuntiradi va xatolar soni hisobga olinadi.</p>
+  <div class="card" id="a20-wiz">
+    <style>
+      #a20-wiz .a20-w{display:grid;grid-template-columns:190px 1fr;border:1px solid var(--line-2);border-radius:12px;overflow:hidden;background:var(--surface)}
+      @media (max-width:680px){#a20-wiz .a20-w{grid-template-columns:1fr}}
+      #a20-wiz .a20-side{background:linear-gradient(180deg,#3b1d16,#1b120d);padding:14px 10px;color:#F3EAD8}
+      #a20-wiz .a20-side b{display:block;font:700 1rem var(--f-display);color:#F2C14E;margin-bottom:10px}
+      #a20-wiz .a20-side ol{margin:0;padding-left:1.4em;font-size:.86rem}
+      #a20-wiz .a20-side li{margin:5px 0;opacity:.55} #a20-wiz .a20-side li.on{opacity:1;font-weight:700;color:#F2C14E} #a20-wiz .a20-side li.ok{opacity:.9}
+      #a20-wiz .a20-main{padding:14px 16px;min-height:270px;display:flex;flex-direction:column}
+      #a20-wiz .a20-body{flex:1}
+      #a20-wiz .a20-body label{display:block;margin:6px 0;font-size:.92rem}
+      #a20-wiz .a20-body input[type=text],#a20-wiz .a20-body input[type=password]{width:100%;max-width:420px;padding:7px 10px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:500 .9rem var(--f-mono)}
+      #a20-wiz .a20-rules{list-style:none;padding:0;margin:8px 0;font-size:.86rem}
+      #a20-wiz .a20-rules li:before{content:"✗ ";color:var(--bad)} #a20-wiz .a20-rules li.ok:before{content:"✓ ";color:var(--ok)}
+      #a20-wiz .a20-msg{margin:10px 0 0;padding:8px 12px;border-radius:9px;font-size:.9rem;display:none}
+      #a20-wiz .a20-msg.bad{display:block;background:rgba(251,113,133,.12);border:1px solid var(--bad)} #a20-wiz .a20-msg.ok{display:block;background:rgba(52,211,153,.12);border:1px solid var(--ok)}
+      #a20-wiz .a20-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:.85rem;color:var(--muted)}
+      #a20-wiz .a20-bar{height:14px;border-radius:7px;background:var(--surface-2);overflow:hidden;margin:10px 0}
+      #a20-wiz .a20-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .3s}
+      #a20-wiz .a20-log{font:500 .8rem/1.5 var(--f-mono);background:var(--code-bg);color:#E5E7EB;padding:8px 10px;border-radius:8px;height:120px;overflow:auto;white-space:pre-wrap}
+      #a20-wiz .a20-prof label{padding:8px 10px;border:1px solid var(--line);border-radius:9px;cursor:pointer}
+      #a20-wiz .a20-prof label:hover{border-color:var(--accent)}
+    </style>
+    <div class="a20-w">
+      <div class="a20-side"><b>Oracle Database Free</b><ol id="a20-sl"><li>Tizim tekshiruvi</li><li>Litsenziya</li><li>Papka</li><li>Parol</li><li>Port</li><li>O‘rnatish</li><li>Yakun</li></ol></div>
+      <div class="a20-main">
+        <div class="a20-body" id="a20-body"></div>
+        <div class="a20-msg" id="a20-msg"></div>
+        <div class="a20-foot"><span id="a20-err">Xatolar: 0</span><span><button class="btn sm" type="button" id="a20-back">◀ Orqaga</button> <button class="btn sm primary" type="button" id="a20-next">Keyingi ▶</button></span></div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var W=document.getElementById('a20-wiz'); if(!W) return;
+    function $(s){return W.querySelector(s);}
+    var st=0, err=0, data={prof:null,lic:false,dir:'C:\\Program Files\\Oracle Free',pw:'',pw2:'',port:'1521',busy:true}, done=false;
+    function msg(t,c){ var m=$('#a20-msg'); m.className='a20-msg '+(c||''); m.innerHTML=t||''; }
+    function bad(t){ err++; $('#a20-err').textContent='Xatolar: '+err; msg('✖ '+t,'bad'); }
+    function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+    var PROF=[['Noutbuk: Windows 11 (64-bit), 16 GB RAM, 120 GB bo‘sh disk','ok'],['Eski kompyuter: Windows 10 (32-bit), 4 GB RAM, 80 GB bo‘sh','32'],['Netbuk: Windows 11 (64-bit), 8 GB RAM, 6 GB bo‘sh disk','disk']];
+    function rules(p){ return [[p.length>=8,'kamida 8 belgi'],[/[A-Z]/.test(p),'katta harf'],[/[a-z]/.test(p),'kichik harf'],[/\d/.test(p),'raqam'],[/^[A-Za-z]/.test(p),'harf bilan boshlanadi'],[!/[@\/"\s]/.test(p)&&p.length>0,'@ / " va bo‘sh joy yo‘q'],[!/oracle|parol|password|123456/i.test(p)&&p.length>0,'«oracle», «parol», «123456» kabi oson so‘zlar yo‘q']]; }
+    function render(){
+      var L=$('#a20-sl').children; for(var i=0;i<L.length;i++) L[i].className=i===st?'on':(i<st?'ok':'');
+      var b=$('#a20-body'); msg('');
+      $('#a20-back').disabled=(st===0||st>=5); $('#a20-next').textContent=st===6?'↻ Qaytadan':'Keyingi ▶'; $('#a20-next').disabled=false;
+      if(st===0){ b.innerHTML='<h4 style="margin-top:0">1. Tizim tekshiruvi</h4><p>Oracle qaysi kompyuterga o‘rnatilmoqda? Profilni tanlang:</p><div class="a20-prof">'+PROF.map(function(p,i){return '<label><input type="radio" name="a20-p" value="'+i+'"'+(data.prof===i?' checked':'')+'> '+p[0]+'</label>';}).join('')+'</div>'; }
+      if(st===1){ b.innerHTML='<h4 style="margin-top:0">2. Litsenziya shartnomasi</h4><p style="font-size:.88rem;color:var(--text-2)">Oracle Free Use Terms and Conditions: dasturdan ishlab chiqish, o‘qitish, sinov va ishlab chiqarishda bepul foydalanish mumkin; resurs cheklovlari mavjud…</p><label><input type="checkbox" id="a20-lic"'+(data.lic?' checked':'')+'> Shartlarni o‘qidim va qabul qilaman</label>'; }
+      if(st===2){ b.innerHTML='<h4 style="margin-top:0">3. O‘rnatish papkasi (Oracle home)</h4><label>Papka:<input type="text" id="a20-dir" value="'+esc(data.dir)+'"></label><p style="font-size:.85rem;color:var(--muted)">Maslahat: qisqa, bo‘sh joysiz, faqat lotin harflari, raqam, <code>\\ _ :</code></p>'; }
+      if(st===3){ b.innerHTML='<h4 style="margin-top:0">4. SYS, SYSTEM va PDBADMIN uchun parol</h4><label>Parol:<input type="password" id="a20-pw" value="'+esc(data.pw)+'" autocomplete="new-password"></label><label>Tasdiqlash:<input type="password" id="a20-pw2" value="'+esc(data.pw2)+'" autocomplete="new-password"></label><ul class="a20-rules" id="a20-rl"></ul>'; upRules(); }
+      if(st===4){ b.innerHTML='<h4 style="margin-top:0">5. Listener porti</h4><p>Senariy: bu kompyuterda ilgari <b>Oracle XE</b> o‘rnatilgan va o‘chirilmay qolgan.</p><label>Port:<input type="text" id="a20-port" value="'+esc(data.port)+'"></label><p style="font-size:.85rem;color:var(--muted)">Ruxsat etilgan oraliq: 1024–65535.</p>'; }
+      if(st===5){ b.innerHTML='<h4 style="margin-top:0">6. O‘rnatish…</h4><div class="a20-bar"><i id="a20-pb"></i></div><div class="a20-log" id="a20-lg"></div>'; $('#a20-next').disabled=true; $('#a20-back').disabled=true; run(); }
+      if(st===6){ var p=data.port; b.innerHTML='<h4 style="margin-top:0">7. Yakun ✅</h4><p>Oracle Database Free o‘rnatildi. Ulanish ma’lumotlari:</p><div class="a20-log" style="height:auto">Multitenant container database:  localhost:'+p+'/FREE\nPluggable database:               localhost:'+p+'/FREEPDB1\nSQL*Plus:   sqlplus system@//localhost:'+p+'/FREEPDB1\nSQL Developer: Hostname=localhost, Port='+p+', Service name=FREEPDB1</div><p style="margin-top:10px">'+(err===0?'🏆 Bitta ham xatosiz! Haqiqiy o‘rnatishga tayyorsiz.':'Xatolar soni: <b>'+err+'</b>. Qaytadan urinib, xatosiz o‘tib ko‘ring.')+'</p>'+(p!=='1521'?'<p class="callout warn" style="padding:8px 12px">Port 1521 emas — bu portni SQL Developer va boshqa dasturlarda <b>har doim</b> ko‘rsatishingiz kerak bo‘ladi.</p>':''); }
+    }
+    function upRules(){ var p=$('#a20-pw').value; $('#a20-rl').innerHTML=rules(p).map(function(r){return '<li class="'+(r[0]?'ok':'')+'">'+r[1]+'</li>';}).join('')+'<li class="'+(p&&p===$('#a20-pw2').value?'ok':'')+'">ikkala maydon bir xil</li>'; }
+    W.addEventListener('input',function(e){ if(e.target.id==='a20-pw'||e.target.id==='a20-pw2') upRules(); });
+    function run(){
+      var lines=['Prerequisite checks … OK','Copying files to '+data.dir+' …','Configuring listener on port '+data.port+' …','Creating container database FREE …','Creating pluggable database FREEPDB1 …','Registering Windows services …','Starting database instance …','Successfully installed Oracle Database Free.'], i=0;
+      (function t(){ if(!document.body.contains(W)) return; var lg=$('#a20-lg'), pb=$('#a20-pb'); if(!lg) return;
+        lg.textContent+=lines[i]+'\n'; lg.scrollTop=lg.scrollHeight; i++; pb.style.width=(i/lines.length*100)+'%';
+        if(i<lines.length) setTimeout(t,380); else { $('#a20-next').disabled=false; msg('O‘rnatish yakunlandi. «Keyingi» ni bosing.','ok'); }
+      })();
+    }
+    $('#a20-back').addEventListener('click',function(){ if(st>0&&st<5){ st--; render(); } });
+    $('#a20-next').addEventListener('click',function(){
+      if(st===0){ var r=W.querySelector('input[name=a20-p]:checked'); if(!r){ msg('Profilni tanlang.','bad'); return; } data.prof=+r.value; var k=PROF[data.prof][1];
+        if(k==='32'){ bad('Tizim tekshiruvi o‘tmadi: Oracle Database faqat 64-bitli OT’ga o‘rnatiladi.'); return; }
+        if(k==='disk'){ bad('Diskda joy yetarli emas: dastur, ma’lumotlar va zaxira uchun o‘nlab GB kerak.'); return; } }
+      if(st===1){ data.lic=$('#a20-lic').checked; if(!data.lic){ bad('Litsenziya qabul qilinmasa, o‘rnatish davom etmaydi.'); return; } }
+      if(st===2){ data.dir=$('#a20-dir').value.trim(); if(!data.dir){ bad('Papka ko‘rsatilmagan.'); return; }
+        if(/\s/.test(data.dir)){ bad('Yo‘lda bo‘sh joy bor («'+esc(data.dir)+'»). Oracle vositalari va skriptlari bunday yo‘llarda muammo qilishi mumkin. Masalan: C:\\app\\oracle'); return; }
+        if(/[^A-Za-z0-9_\\:.\-]/.test(data.dir)){ bad('Yo‘lda lotin bo‘lmagan yoki maxsus belgi bor (masalan, kirill, ‘ yoki \'). Faqat A–Z, 0–9, _ va \\ ishlating.'); return; } }
+      if(st===3){ data.pw=$('#a20-pw').value; data.pw2=$('#a20-pw2').value; var r2=rules(data.pw).filter(function(x){return !x[0];});
+        if(r2.length){ bad('Parol talablarga javob bermaydi: '+r2.map(function(x){return x[1];}).join(', ')+'.'); return; }
+        if(data.pw!==data.pw2){ bad('Parollar bir xil emas.'); return; } }
+      if(st===4){ data.port=$('#a20-port').value.trim(); var p=+data.port;
+        if(!/^\d+$/.test(data.port)||p<1024||p>65535){ bad('Port 1024–65535 oralig‘idagi butun son bo‘lishi kerak.'); return; }
+        if(p===1521){ bad('Port 1521 band: eski XE listener’i uni egallab turibdi (TNS-12542: address already in use). Eski nusxani o‘chiring yoki boshqa port tanlang, masalan 1522.'); return; } }
+      if(st===6){ st=0; err=0; $('#a20-err').textContent='Xatolar: 0'; data={prof:null,lic:false,dir:'C:\\Program Files\\Oracle Free',pw:'',pw2:'',port:'1521'}; render(); return; }
+      st++; render();
+    });
+    render();
+  })();
+  </script>
+
+  <h3>Namunaviy topshiriq 2. Docker bilan o‘rnatish</h3>
+  <ol class="steps">
+    <li><div class="st-title">Docker Desktop</div><p>Windows’da Docker Desktop (WSL 2 bilan) o‘rnatilgan va ishlab turgan bo‘lsin: <code>docker --version</code>.</p></li>
+    <li><div class="st-title">Konteynerni ishga tushirish</div><p>Rasmiy Oracle reyestridagi Free obrazi. <code>-p 1521:1521</code> — kompyuterning 1521 portini konteynerning 1521 portiga ulaydi; <code>ORACLE_PWD</code> — SYS/SYSTEM/PDBADMIN paroli.</p></li>
+    <li><div class="st-title">Tayyorlikni kutish</div><p>Birinchi ishga tushirish bir necha daqiqa oladi. Jurnalda <code>DATABASE IS READY TO USE!</code> chiqishini kuting.</p></li>
+    <li><div class="st-title">Ulanish</div><p>Konteyner ichidagi SQL*Plus orqali yoki kompyuterdagi SQL Developer bilan <code>localhost:1521/FREEPDB1</code> ga.</p></li>
+  </ol>
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>PowerShell</span></div><pre><span class="tc"># 1) konteyner (obraz birinchi marta yuklab olinadi)</span>
+docker run -d --name oracle-free -p 1521:1521 -e ORACLE_PWD=Tergov_2026 container-registry.oracle.com/database/free:latest
+
+<span class="tc"># 2) jurnalni kuzatish (Ctrl+C — kuzatishni to‘xtatadi, konteynerni emas)</span>
+docker logs -f oracle-free
+
+<span class="tc"># 3) konteyner ichidagi SQL*Plus bilan PDB ga ulanish</span>
+docker exec -it oracle-free sqlplus sys/Tergov_2026@FREEPDB1 as sysdba
+
+<span class="tc"># kerak bo‘lganda</span>
+docker stop oracle-free      <span class="tc"># to‘xtatish</span>
+docker start oracle-free     <span class="tc"># qayta ishga tushirish (ma’lumot saqlanadi)</span>
+docker rm -f oracle-free     <span class="tc"># butunlay o‘chirish (ma’lumot ham!)</span></pre></div>
+  <div class="callout tip"><p><b>Ma’lumotni saqlab qolish:</b> konteyner o‘chirilsa, ichidagi baza ham yo‘qoladi. Doimiy saqlash uchun «volume» ulanadi: <code>-v oracle-data:/opt/oracle/oradata</code>. Kompyuterda 1521 band bo‘lsa — <code>-p 1522:1521</code>, keyin ulanishda <code>localhost:1522/FREEPDB1</code>. Hamjamiyat tayyorlagan yengil obrazlar (masalan, <code>gvenzl/oracle-free</code>) ham mashhur — ularda parol o‘zgaruvchisi nomi boshqacha bo‘lishi mumkin, hujjatini o‘qing.</p></div>
+
+  <h3>Namunaviy topshiriq 3. O‘rnatishdan keyingi birinchi qadamlar</h3>
+  <p><b>Shart:</b> PDB ichida «detektiv» foydalanuvchisini yarating, unga ishlash uchun minimal huquq va kvota bering, uning nomidan birinchi jadvalni yarating.</p>
+  <ol class="steps">
+    <li><div class="st-title">Kim va qayerdaman?</div><p><code>SHOW CON_NAME</code> — joriy konteyner. CDB$ROOT’da oddiy foydalanuvchi yaratib bo‘lmaydi (ORA-65096: root’da faqat <code>C##</code> bilan boshlanuvchi umumiy foydalanuvchilar).</p></li>
+    <li><div class="st-title">PDB ga o‘tish</div><p><code>ALTER SESSION SET CONTAINER = FREEPDB1;</code> yoki to‘g‘ridan-to‘g‘ri <code>…@localhost:1521/FREEPDB1</code> ga ulaning.</p></li>
+    <li><div class="st-title">Foydalanuvchi, huquq, kvota</div><p><code>CREATE USER</code> → <code>GRANT CREATE SESSION, CREATE TABLE</code> (yoki 23ai’dagi tayyor <code>DB_DEVELOPER_ROLE</code>) → <code>ALTER USER … QUOTA 50M ON USERS</code>. «Eng kam huquq» tamoyili: DBA rolini bermang!</p></li>
+    <li><div class="st-title">Yangi foydalanuvchi bilan ishlash</div><p>Qayta ulaning, jadval yarating, ma’lumot kiriting va <b>COMMIT</b> qiling.</p></li>
+  </ol>
+  <pre class="code"><span class="code-cap">SQL*Plus / SQL Developer</span><span class="tk">SHOW</span> CON_NAME
+<span class="tk">ALTER SESSION SET</span> CONTAINER = FREEPDB1;
+
+<span class="tk">CREATE USER</span> detektiv <span class="tk">IDENTIFIED BY</span> <span class="ts">"Izquvar_2026"</span>;
+<span class="tk">GRANT</span> CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE <span class="tk">TO</span> detektiv;
+<span class="tk">ALTER USER</span> detektiv <span class="tk">QUOTA</span> 50M <span class="tk">ON</span> USERS;
+
+<span class="tk">CONNECT</span> detektiv/<span class="ts">"Izquvar_2026"</span>@localhost:1521/FREEPDB1
+
+<span class="tk">CREATE TABLE</span> ishlar (
+  id     <span class="tb">NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY</span>,   <span class="tc">-- 12c+ avtomatik raqam</span>
+  nom    <span class="tb">VARCHAR2(100) NOT NULL</span>,
+  ochilgan <span class="tb">DATE DEFAULT SYSDATE</span>,
+  holat  <span class="tb">VARCHAR2(10) DEFAULT</span> <span class="ts">'ochiq'</span> <span class="tb">CHECK</span> (holat <span class="tk">IN</span> (<span class="ts">'ochiq'</span>, <span class="ts">'yopiq'</span>))
+);
+<span class="tk">INSERT INTO</span> ishlar (nom) <span class="tk">VALUES</span> (<span class="ts">'Oracle o‘rnatildi'</span>);
+<span class="tk">COMMIT</span>;
+<span class="tk">SELECT</span> id, nom, TO_CHAR(ochilgan, <span class="ts">'DD.MM.YYYY HH24:MI'</span>) <span class="tk">AS</span> sana, holat <span class="tk">FROM</span> ishlar;
+<span class="tk">SELECT</span> banner_full <span class="tk">FROM</span> v$version;      <span class="tc">-- versiya (v$ ko‘rinishiga huquq kerak bo‘lishi mumkin)</span></pre>
+
+  <h3>Laboratoriya 2: Oracle terminali trenajori</h3>
+  <p>Endi buyruqlarni o‘zingiz yozasiz. Senariy: Oracle yangi o‘rnatilgan, lekin kompyuter qayta yuklangandan keyin <b>listener ishga tushmagan</b>. O‘rnatishda berilgan parol: <code>Tergov_2026</code>. O‘ngdagi missiyalarni bajaring — trenajor ularni o‘zi belgilaydi. Tugmalar — maslahat (bosilsa, buyruq maydonga yoziladi). <code>help</code> — buyruqlar ro‘yxati, ↑ — oldingi buyruq.</p>
+  <div class="card" id="a20-trm">
+    <style>
+      #a20-trm .a20-tg{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
+      @media (max-width:760px){#a20-trm .a20-tg{grid-template-columns:1fr}}
+      #a20-trm .a20-scr{height:330px;overflow:auto;padding:10px 12px;border-radius:10px;background:#0B0F14;color:#D1FAE5;font:500 .8rem/1.5 var(--f-mono);white-space:pre-wrap;word-break:break-word}
+      #a20-trm .a20-scr .e{color:#FB7185} #a20-trm .a20-scr .p{color:#F2C14E} #a20-trm .a20-scr .o{color:#86EFAC}
+      #a20-trm .a20-in{display:flex;gap:6px;margin-top:6px}
+      #a20-trm .a20-in span{font:600 .85rem var(--f-mono);color:var(--accent);align-self:center;white-space:nowrap}
+      #a20-trm .a20-in input{flex:1;padding:7px 10px;border-radius:8px;border:1px solid var(--line-2);background:#0B0F14;color:#E5E7EB;font:500 .85rem var(--f-mono)}
+      #a20-trm .a20-ms{list-style:none;padding:0;margin:6px 0;font-size:.9rem}
+      #a20-trm .a20-ms li{margin:5px 0} #a20-trm .a20-ms li:before{content:"☐ "} #a20-trm .a20-ms li.ok{color:var(--ok)} #a20-trm .a20-ms li.ok:before{content:"☑ "}
+      #a20-trm .a20-hint{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+      #a20-trm .a20-hint button{font:500 .74rem var(--f-mono);padding:4px 8px;border-radius:7px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);cursor:pointer}
+      #a20-trm .a20-hint button:hover{border-color:var(--accent);color:var(--text)}
+    </style>
+    <div class="a20-tg">
+      <div>
+        <div class="a20-scr" id="a20-scr"></div>
+        <div class="a20-in"><span id="a20-pr">C:\&gt;</span><input id="a20-cmd" autocomplete="off" spellcheck="false" aria-label="buyruq"></div>
+      </div>
+      <div>
+        <b>🗂 Missiyalar</b>
+        <ul class="a20-ms" id="a20-ms"><li>Listener’ni ishga tushiring</li><li>SYS sifatida FREEPDB1 konteyneriga o‘ting</li><li>«detektiv» foydalanuvchisini yarating</li><li>Unga CREATE SESSION va CREATE TABLE bering</li><li>USERS tablespace’da kvota bering</li><li>«detektiv» sifatida ulaning</li><li>Jadval yarating, qator kiriting va COMMIT qiling</li></ul>
+        <b>Maslahat tugmalari</b>
+        <div class="a20-hint" id="a20-hint">
+          <button type="button">lsnrctl status</button><button type="button">lsnrctl start</button><button type="button">sqlplus / as sysdba</button><button type="button">SHOW CON_NAME</button><button type="button">SHOW PDBS</button><button type="button">ALTER SESSION SET CONTAINER = FREEPDB1;</button><button type="button">CREATE USER detektiv IDENTIFIED BY Izquvar_2026;</button><button type="button">GRANT CREATE SESSION, CREATE TABLE TO detektiv;</button><button type="button">ALTER USER detektiv QUOTA 50M ON USERS;</button><button type="button">CONNECT detektiv/Izquvar_2026@localhost:1521/FREEPDB1</button><button type="button">CREATE TABLE ishlar (id NUMBER PRIMARY KEY, nom VARCHAR2(100));</button><button type="button">INSERT INTO ishlar VALUES (1, 'Oracle ishi');</button><button type="button">COMMIT;</button><button type="button">SELECT * FROM ishlar;</button><button type="button">EXIT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var W=document.getElementById('a20-trm'); if(!W) return;
+    function $(s){return W.querySelector(s);}
+    var S, hist=[], hi=0, SYSPW='Tergov_2026';
+    function init(){ S={lsnr:false,sql:false,user:null,con:'CDB$ROOT',det:null,priv:{},quota:false,tab:null,rows:[],pend:0,ms:[0,0,0,0,0,0,0]}; $('#a20-scr').innerHTML=''; out('Microsoft Windows [Version 10.0]\n(c) Microsoft Corporation.\n','o'); prompt(); draw(); }
+    function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+    function out(t,c){ var d=$('#a20-scr'); d.innerHTML+=(c?'<span class="'+c+'">':'')+esc(t)+(c?'</span>':'')+'\n'; d.scrollTop=d.scrollHeight; }
+    function prompt(){ $('#a20-pr').textContent=S.sql?'SQL>':'C:\\>'; }
+    function draw(){ var L=$('#a20-ms').children; for(var i=0;i<L.length;i++) L[i].className=S.ms[i]?'ok':''; }
+    function done(i){ S.ms[i]=1; draw(); }
+    function ulan(user,pw,svc,dba){
+      if(!S.lsnr){ out('ERROR:\nORA-12541: Cannot connect. No listener at host localhost port 1521.\n(TNS:no listener — avval «lsnrctl start»)','e'); return false; }
+      svc=(svc||'').toUpperCase();
+      if(svc!=='FREE'&&svc!=='FREEPDB1'){ out('ERROR:\nORA-12514: Cannot connect to database. Service '+svc+' is not registered with the listener at host localhost port 1521.\n(xizmat nomini tekshiring: FREE yoki FREEPDB1)','e'); return false; }
+      var u=user.toUpperCase();
+      if(u==='SYS'||u==='SYSTEM'){ if(pw!==SYSPW){ out('ERROR:\nORA-01017: invalid credential or not authorized; logon denied','e'); return false; }
+        if(u==='SYS'&&!dba){ out('ERROR:\nORA-28009: connection as SYS should be as SYSDBA or SYSOPER','e'); return false; }
+        S.user=u; S.con=svc==='FREE'?'CDB$ROOT':'FREEPDB1'; if(S.con==='FREEPDB1') done(1); }
+      else if(u==='DETEKTIV'){
+        if(svc!=='FREEPDB1'||!S.det||pw!==S.det){ out('ERROR:\nORA-01017: invalid credential or not authorized; logon denied','e'); return false; }
+        if(!S.priv.session){ out('ERROR:\nORA-01045: Login denied. User DETEKTIV does not have CREATE SESSION privilege.','e'); return false; }
+        S.user='DETEKTIV'; S.con='FREEPDB1'; done(5);
+      } else { out('ERROR:\nORA-01017: invalid credential or not authorized; logon denied','e'); return false; }
+      out('\nConnected to:\nOracle Database 23ai Free Release 23.0.0.0.0 - Develop, Learn, and Run for Free\n','o'); return true;
+    }
+    function parseConn(s){ // user/pw@[//]host[:port]/svc
+      var m=s.match(/^([A-Za-z#_$][\w#$]*)\/("?)([^"@]*)\2@\/?\/?([\w.\-]+)(?::(\d+))?\/([\w.$]+)$/);
+      if(!m) return null; return {u:m[1],pw:m[3],host:m[4],port:m[5]||'1521',svc:m[6]};
+    }
+    function shell(c){
+      var l=c.toLowerCase().replace(/\s+/g,' ').trim();
+      if(l==='help'){ out('Buyruqlar: lsnrctl status | lsnrctl start | lsnrctl stop | sqlplus / as sysdba | sqlplus user/parol@localhost:1521/XIZMAT [as sysdba] | cls'); return; }
+      if(l==='cls'||l==='clear'){ $('#a20-scr').innerHTML=''; return; }
+      if(l==='lsnrctl status'){ if(!S.lsnr) out('Connecting to (DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=localhost)(PORT=1521)))\nTNS-12541: TNS:no listener\n TNS-12560: Database communication protocol error.','e');
+        else out('STATUS of the LISTENER\n------------------------\nAlias                     LISTENER\nListening Endpoints Summary...\n  (DESCRIPTION=(ADDRESS=(PROTOCOL=tcp)(HOST=localhost)(PORT=1521)))\nServices Summary...\nService "FREE" has 1 instance(s).\nService "freepdb1" has 1 instance(s).\nThe command completed successfully','o'); return; }
+      if(l==='lsnrctl start'){ if(S.lsnr){ out('TNS-01106: Listener using listener name LISTENER has already been started','e'); return; } S.lsnr=true; done(0); out('Starting tnslsnr: please wait...\nTNS for 64-bit Windows: ...\nListening on: (DESCRIPTION=(ADDRESS=(PROTOCOL=tcp)(HOST=localhost)(PORT=1521)))\nThe command completed successfully','o'); return; }
+      if(l==='lsnrctl stop'){ S.lsnr=false; S.ms[0]=0; draw(); out('The command completed successfully'); return; }
+      if(/^sqlplus \/ as sysdba$/.test(l)){ out('\nSQL*Plus: Release 23.0.0.0.0 - Production\n\nConnected to:\nOracle Database 23ai Free Release 23.0.0.0.0 - Develop, Learn, and Run for Free\n','o'); S.sql=true; S.user='SYS'; S.con='CDB$ROOT'; prompt(); return; }
+      var m=c.trim().match(/^sqlplus\s+(\S+)(\s+as\s+sysdba)?$/i);
+      if(m){ var p=parseConn(m[1]); if(!p){ out('SP2-0306: Invalid option. Format: sqlplus user/parol@localhost:1521/XIZMAT','e'); return; }
+        if(!/^(localhost|127\.0\.0\.1)$/i.test(p.host)){ out('ERROR:\nORA-12545: Connect failed because target host or object does not exist','e'); return; }
+        if(p.port!=='1521'){ out('ERROR:\nORA-12541: Cannot connect. No listener at host '+p.host+' port '+p.port+'.','e'); return; }
+        out('\nSQL*Plus: Release 23.0.0.0.0 - Production');
+        if(ulan(p.u,p.pw,p.svc,!!m[2])){ S.sql=true; prompt(); } return; }
+      if(/^sqlplus/.test(l)){ out('SP2-0306: Format: sqlplus / as sysdba  yoki  sqlplus user/parol@localhost:1521/FREEPDB1','e'); return; }
+      out("'"+c.split(' ')[0]+"' is not recognized as an internal or external command.",'e');
+    }
+    function sql(c){
+      var t=c.trim().replace(/;\s*$/,''), u=t.toUpperCase().replace(/\s+/g,' ');
+      if(u==='EXIT'||u==='QUIT'){ var pd=S.pend; if(pd){ S.pend=0; S.rows.forEach(function(r){r[1]=true;}); if(S.user==='DETEKTIV') done(6); } out('Disconnected from Oracle Database 23ai Free'+(pd?' (saqlanmagan o‘zgarishlar EXIT paytida avtomatik COMMIT qilindi — SQL*Plus’ning EXITCOMMIT sozlamasi)':'')); S.sql=false; S.user=null; prompt(); return; }
+      if(u==='HELP'){ out('SHOW CON_NAME | SHOW USER | SHOW PDBS | ALTER SESSION SET CONTAINER = FREEPDB1 | CREATE USER … IDENTIFIED BY … | GRANT … TO … | ALTER USER … QUOTA 50M ON USERS | CONNECT user/parol@localhost:1521/FREEPDB1 | CREATE TABLE … | INSERT INTO … | SELECT * FROM … | COMMIT | ROLLBACK | EXIT'); return; }
+      if(u==='SHOW CON_NAME'){ out('\nCON_NAME\n------------------------------\n'+S.con); return; }
+      if(u==='SHOW USER'){ out('USER is "'+S.user+'"'); return; }
+      if(u==='SHOW PDBS'){ if(S.user==='DETEKTIV'){ out('SP2-0382: The SHOW PDBS command is not available.','e'); return; }
+        out('\n    CON_ID CON_NAME                       OPEN MODE  RESTRICTED\n---------- ------------------------------ ---------- ----------\n'+(S.con==='CDB$ROOT'?'         2 PDB$SEED                       READ ONLY  NO\n':'')+'         3 FREEPDB1                       READ WRITE NO'); return; }
+      if(/^SELECT BANNER(_FULL)? FROM V\$VERSION$/.test(u)){ out('\nBANNER_FULL\n--------------------------------------------------------------------------------\nOracle Database 23ai Free Release 23.0.0.0.0 - Develop, Learn, and Run for Free\nVersion 23.x'); return; }
+      var m;
+      if((m=u.match(/^ALTER SESSION SET CONTAINER ?= ?(\S+)$/))){ if(S.user!=='SYS'){ out('ORA-01031: insufficient privileges','e'); return; }
+        if(m[1]!=='FREEPDB1'&&m[1]!=='CDB$ROOT'){ out('ORA-65011: Pluggable database '+m[1]+' does not exist.','e'); return; }
+        S.con=m[1]; if(m[1]==='FREEPDB1') done(1); out('\nSession altered.'); return; }
+      if((m=t.match(/^CREATE USER\s+(\w+)\s+IDENTIFIED BY\s+"?([^"\s]+)"?$/i))){
+        if(S.user!=='SYS'&&S.user!=='SYSTEM'){ out('ORA-01031: insufficient privileges','e'); return; }
+        if(S.con==='CDB$ROOT'&&!/^C##/i.test(m[1])){ out('CREATE USER '+m[1]+' IDENTIFIED BY ******\n*\nERROR at line 1:\nORA-65096: common user or role name must start with prefix C##\n(siz CDB$ROOT dasiz — avval FREEPDB1 ga o‘ting)','e'); return; }
+        if(m[1].toUpperCase()!=='DETEKTIV'){ out('\nUser created.  (trenajor missiyasi «detektiv» foydalanuvchisini kutmoqda)'); return; }
+        if(S.det){ out('ORA-01920: user name \'DETEKTIV\' conflicts with another user or role name','e'); return; }
+        S.det=m[2]; done(2); out('\nUser created.'); return; }
+      if((m=u.match(/^GRANT (.+) TO (\w+)$/))){
+        if(S.user!=='SYS'&&S.user!=='SYSTEM'){ out('ORA-01031: insufficient privileges','e'); return; }
+        if(m[2]!=='DETEKTIV'||!S.det){ out('ORA-01917: user or role \''+m[2]+'\' does not exist','e'); return; }
+        var pr=m[1]; if(/CREATE SESSION|CONNECT|DB_DEVELOPER_ROLE/.test(pr)) S.priv.session=1; if(/CREATE TABLE|RESOURCE|DB_DEVELOPER_ROLE/.test(pr)) S.priv.table=1;
+        if(S.priv.session&&S.priv.table) done(3); out('\nGrant succeeded.'); return; }
+      if((m=u.match(/^ALTER USER (\w+) QUOTA (\d+[KMG]?|UNLIMITED) ON (\w+)$/))){
+        if(S.user!=='SYS'&&S.user!=='SYSTEM'){ out('ORA-01031: insufficient privileges','e'); return; }
+        if(m[1]!=='DETEKTIV'||!S.det){ out('ORA-01918: user \''+m[1]+'\' does not exist','e'); return; }
+        if(m[3]!=='USERS'){ out('ORA-00959: tablespace \''+m[3]+'\' does not exist','e'); return; }
+        S.quota=true; done(4); out('\nUser altered.'); return; }
+      if((m=t.match(/^CONN(?:ECT)?\s+(\S+)(\s+as\s+sysdba)?$/i))){ var p=parseConn(m[1]); if(!p){ out('SP2-0306: Format: CONNECT user/parol@localhost:1521/FREEPDB1','e'); return; }
+        if(p.port!=='1521'){ out('ERROR:\nORA-12541: Cannot connect. No listener at port '+p.port+'.','e'); return; }
+        if(S.pend){ S.pend=0; } var old=S.user; if(!ulan(p.u,p.pw,p.svc,!!m[2])){ out('Warning: You are no longer connected to ORACLE.','e'); S.user=null; } return; }
+      if(!S.user){ out('SP2-0640: Not connected','e'); return; }
+      if((m=t.match(/^CREATE TABLE\s+(\w+)\s*\(/i))){
+        if(S.user!=='DETEKTIV'){ out('Diqqat: jadvalni SYS sxemasida yaratmang! Trenajorda jadval «detektiv» nomidan yaratiladi.','e'); return; }
+        if(!S.priv.table){ out('ORA-01031: insufficient privileges','e'); return; }
+        if(S.tab&&S.tab===m[1].toUpperCase()){ out('ORA-00955: name is already used by an existing object','e'); return; }
+        S.tab=m[1].toUpperCase(); out('\nTable created.'); return; }
+      if((m=t.match(/^INSERT INTO\s+(\w+)/i))){
+        if(!S.tab||m[1].toUpperCase()!==S.tab){ out('ORA-00942: table or view "'+S.user+'"."'+m[1].toUpperCase()+'" does not exist','e'); return; }
+        if(!S.quota){ out('ORA-01950: no privileges on tablespace \'USERS\'\n(jadval yaratildi, lekin ma’lumot yozish uchun kvota kerak — SYS sifatida ALTER USER … QUOTA)','e'); return; }
+        var v=(t.match(/VALUES\s*\((.*)\)\s*$/i)||[])[1]||'?'; S.rows.push([v,false]); S.pend++; out('\n1 row created.'); return; }
+      if(u==='COMMIT'){ S.rows.forEach(function(r){r[1]=true;}); if(S.pend&&S.user==='DETEKTIV') done(6); S.pend=0; out('\nCommit complete.'); return; }
+      if(u==='ROLLBACK'){ S.rows=S.rows.filter(function(r){return r[1];}); S.pend=0; out('\nRollback complete.'); return; }
+      if((m=u.match(/^SELECT \* FROM (\w+)$/))){
+        if(!S.tab||m[1]!==S.tab){ out('ORA-00942: table or view does not exist','e'); return; }
+        if(!S.rows.length){ out('\nno rows selected'); return; }
+        out('\n'+S.rows.map(function(r){return r[0]+(r[1]?'':'   (hali COMMIT qilinmagan)');}).join('\n')+'\n\n'+S.rows.length+' row'+(S.rows.length>1?'s':'')+' selected.'); return; }
+      out('SP2-0734: unknown command or not supported by this trainer: "'+t.split(' ').slice(0,3).join(' ')+'…" (help)','e');
+    }
+    function exec(c){ if(!c.trim()) { out((S.sql?'SQL> ':'C:\\> '),'p'); return; } hist.push(c); hi=hist.length; out((S.sql?'SQL> ':'C:\\> ')+c,'p'); if(S.sql) sql(c); else shell(c); }
+    var inp=$('#a20-cmd');
+    inp.addEventListener('keydown',function(e){
+      if(e.key==='Enter'){ e.preventDefault(); var c=inp.value; inp.value=''; exec(c); }
+      else if(e.key==='ArrowUp'){ if(hi>0){ hi--; inp.value=hist[hi]; } e.preventDefault(); }
+      else if(e.key==='ArrowDown'){ if(hi<hist.length-1){ hi++; inp.value=hist[hi]; } else { hi=hist.length; inp.value=''; } e.preventDefault(); }
+    });
+    $('#a20-hint').addEventListener('click',function(e){ var b=e.target.closest('button'); if(b){ inp.value=b.textContent; inp.focus(); } });
+    init();
+  })();
+  </script>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Xato kodini oldindan ayting"><script type="application/json">
+  [{"t":"Kompyuter qayta yuklandi","task":"<p>Kecha hammasi ishlagan edi. Bugun kompyuter yoqildi, lekin Oracle listener xizmati avtomatik ishga tushmadi. SQL Developer <code>localhost:1521/FREEPDB1</code> ga ulanmoqchi.</p>","predict":{"q":"Qaysi xato chiqadi?","o":["ORA-12541 (no listener)","ORA-12514 (service unknown)","ORA-01017 (parol)","ORA-00942"],"a":0},"result":"<b>ORA-12541</b>: TNS:no listener","why":"Tarmoq ulanishini qabul qiladigan jarayonning o‘zi yo‘q — «eshik yopiq».","more":"Davo: <code>lsnrctl start</code> yoki services.msc’da TNSListener xizmatini ishga tushirish (va «Automatic» qilish)."},
+   {"t":"Eski darslik bo‘yicha ulanish","task":"<p>Free nashri o‘rnatilgan. Talaba eski qo‘llanma bo‘yicha xizmat nomiga <code>XE</code> yozdi: <code>localhost:1521/XE</code>.</p>","predict":{"q":"Natija?","o":["Ulanadi","ORA-12514","ORA-12541","ORA-65096"],"a":1},"result":"<b>ORA-12514</b>: listener does not currently know of service requested","why":"Listener ishlayapti, lekin unda XE nomli xizmat ro‘yxatdan o‘tmagan; Free’da — FREE va FREEPDB1.","more":"<code>lsnrctl status</code> chiqishidagi «Services Summary» bo‘limi to‘g‘ri nomni ko‘rsatadi."},
+   {"t":"Root’da foydalanuvchi","task":"<pre class=\"code\">sqlplus / as sysdba\nSQL&gt; CREATE USER detektiv IDENTIFIED BY Izquvar_2026;</pre>","predict":{"q":"Natija?","o":["User created.","ORA-65096","ORA-01031","ORA-01950"],"a":1},"result":"<b>ORA-65096</b>: invalid common user or role name (C## kerak)","why":"<code>/ as sysdba</code> CDB$ROOT ga ulaydi. Root’da yaratiladigan foydalanuvchi barcha PDB’lar uchun umumiy bo‘lib, nomi C## bilan boshlanishi shart.","more":"Oddiy ilova foydalanuvchisi uchun avval <code>ALTER SESSION SET CONTAINER = FREEPDB1;</code>."},
+   {"t":"Kvotasiz foydalanuvchi","task":"<p>detektiv’ga faqat <code>CREATE SESSION, CREATE TABLE</code> berildi. U jadval yaratdi (muvaffaqiyatli) va birinchi INSERT’ni bajardi.</p>","predict":{"q":"INSERT natijasi?","o":["1 row created.","ORA-01950: no privileges on tablespace 'USERS'","ORA-01031","ORA-00942"],"a":1},"result":"<b>ORA-01950</b>","why":"Jadval «kechiktirilgan segment» bilan yaratiladi — joy birinchi qator yozilganda ajratiladi, ana shunda kvota tekshiriladi.","more":"Davo: <code>ALTER USER detektiv QUOTA 50M ON USERS;</code>"}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq, oson → qiyin: o‘rnatish tartibi, xatolar va komponentlar (moslash), ulanish satrlari (test), so‘ng Oracle SQL’ining o‘ziga xosliklari. SQL topshiriqlari brauzerdagi SQLite’da tekshiriladi: SQLite Oracle tur nomlarini (<code>VARCHAR2</code>, <code>NUMBER</code>) qabul qiladi, <code>DUAL</code> jadvali esa bazada oldindan yaratilgan — shuning uchun Oracle uslubida yozilgan kod shu yerda ham ishlaydi.</p>
+
+  <div class="w-order" data-title="1. Windows’ga o‘rnatish tartibi"><script type="application/json">
+  ["oracle.com’dan Oracle Database Free arxivini yuklab olish","Arxivni bo‘sh joysiz qisqa papkaga ochish","setup.exe ni administrator sifatida ishga tushirish","Litsenziyani qabul qilish va o‘rnatish papkasini tanlash","SYS/SYSTEM/PDBADMIN uchun kuchli parol kiritish","O‘rnatish tugashini kutish va ulanish ma’lumotlarini yozib olish","lsnrctl status va SQL*Plus bilan FREEPDB1 ga ulanib tekshirish"]
+  </script></div>
+
+  <div class="w-match" data-title="2. ORA-xato → sabab"><script type="application/json">
+  [["ORA-12541","Listener ishlamayapti yoki portda tinglamayapti"],["ORA-12514","Listener ishlaydi, lekin bunday xizmat nomi yo‘q"],["ORA-01017","Foydalanuvchi nomi yoki parol noto‘g‘ri"],["ORA-65096","CDB$ROOT’da C## siz foydalanuvchi yaratishga urinish"],["ORA-01950","Tablespace’da kvota yo‘q"],["ORA-28000","Hisob qulflangan (ACCOUNT LOCK)"],["ORA-01045","CREATE SESSION huquqi berilmagan"]]
+  </script></div>
+
+  <div class="w-match" data-title="3. Komponent → vazifa"><script type="application/json">
+  [["Listener","1521-portda ulanishlarni qabul qilib bazaga yo‘naltiradi"],["Instance","Xotira (SGA) va fon jarayonlari"],["CDB$ROOT","Tizim konteyneri, umumiy (C##) foydalanuvchilar"],["FREEPDB1","Ilova jadvallari saqlanadigan ulanadigan baza"],["SYS","SYSDBA huquqli eng yuqori hisob"],["SQL Developer","Grafik mijoz: so‘rovlar, jadvallar, ER-model"]]
+  </script></div>
+
+  <div class="w-quiz" data-title="4. Ulanish satrlari (EZConnect)"><script type="application/json">
+  [{"q":"Docker konteyner <code>-p 1522:1521</code> bilan ishga tushirilgan. SQL Developer’da qaysi satr to‘g‘ri?","o":["<code>localhost:1522/FREEPDB1</code>","<code>localhost:1521/FREEPDB1</code>","<code>localhost:1522/FREE1</code>","<code>oracle-free:1521/XE</code>"],"a":0,"e":"Kompyuter tomonidagi port — 1522 (konteyner ichida 1521). Xizmat — FREEPDB1."},
+   {"q":"Parol <code>Pa@ss_2026</code>. Nega <code>sqlplus system/Pa@ss_2026@localhost:1521/FREEPDB1</code> ishlamasligi mumkin?","o":["Birinchi @ ulanish satrining boshlanishi deb tushuniladi","Parolda katta harf bor","Port ko‘rsatish taqiqlangan","system hisobi PDB’ga ulana olmaydi"],"a":0,"e":"@ — xost qismini ajratuvchi. Parolni qo‘shtirnoqqa olish mumkin, lekin eng yaxshisi — parolda @ ishlatmaslik."},
+   {"q":"21c XE o‘rnatilgan kompyuterda PDB xizmat nomi odatda qanday?","o":["XEPDB1","FREEPDB1","ORCL","PDB$SEED"],"a":0,"e":"XE: CDB — XE, PDB — XEPDB1. Free: FREE va FREEPDB1. Versiyani bilish — xizmat nomini bilish."},
+   {"q":"<code>sqlplus / as sysdba</code> qayerga ulaydi?","o":["Lokal instance’ning CDB$ROOT konteyneriga, listener’siz","FREEPDB1 ga listener orqali","Masofaviy serverga","Faqat Docker ichida ishlaydi"],"a":0,"e":"Bu OS autentifikatsiyali lokal ulanish; konteyner — root."},
+   {"q":"SQL Developer’da «Service name» va «SID» tanlovi bor. Free’da PDB ga ulanish uchun nima tanlanadi?","o":["Service name = FREEPDB1","SID = FREEPDB1","SID = PDB$SEED","Service name = CDB$ROOT"],"a":0,"e":"PDB’larga xizmat nomi orqali ulaniladi; SID — instance identifikatori (FREE)."}]
+  </script></div>
+
+  <div class="w-sql" data-title="5. Oracle uslubidagi DDL" data-desc="Oracle tur nomlari bilan «gumonlanuvchilar» jadvalini yarating: id NUMBER(10) PRIMARY KEY, fio VARCHAR2(100) NOT NULL, tugilgan_yil NUMBER(4) CHECK (tugilgan_yil &gt; 1900), holat VARCHAR2(20) DEFAULT 'qidiruvda'. So‘ng 3 ta qator kiriting: (1, 'Jasur Karimov', 1995), (2, 'Anvar Toshev', 1988), (3, 'Malika Qodirova', 2001) — holatni yozmang." data-tekshir="SELECT id, fio, tugilgan_yil, holat FROM gumonlanuvchilar ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE dual(dummy VARCHAR2(1));
+INSERT INTO dual VALUES ('X');
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE gumonlanuvchilar (
+  id NUMBER(10) PRIMARY KEY
+  -- qolgan ustunlar
+);
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE gumonlanuvchilar (
+  id           NUMBER(10) PRIMARY KEY,
+  fio          VARCHAR2(100) NOT NULL,
+  tugilgan_yil NUMBER(4) CHECK (tugilgan_yil > 1900),
+  holat        VARCHAR2(20) DEFAULT 'qidiruvda'
+);
+INSERT INTO gumonlanuvchilar (id, fio, tugilgan_yil) VALUES (1, 'Jasur Karimov', 1995);
+INSERT INTO gumonlanuvchilar (id, fio, tugilgan_yil) VALUES (2, 'Anvar Toshev', 1988);
+INSERT INTO gumonlanuvchilar (id, fio, tugilgan_yil) VALUES (3, 'Malika Qodirova', 2001);
+SELECT * FROM gumonlanuvchilar;
+  </script></div>
+
+  <div class="w-sql" data-title="6. DUAL: «hech qaysi jadvaldan» SELECT" data-desc="Oracle’da SELECT’dan keyin FROM majburiy, shuning uchun jadvalsiz hisob-kitoblar maxsus bir qatorli DUAL jadvalidan olinadi. DUAL’dan bitta so‘rov bilan ikki ustun chiqaring: xabar = 'Ish №' || 20 || ' ochildi' va daqiqa = 2 * 40 (ikki akademik soat). Ustun nomlari aynan: xabar, daqiqa.">
+  <script type="text/plain" class="baza">
+CREATE TABLE dual(dummy VARCHAR2(1));
+INSERT INTO dual VALUES ('X');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT 'Ish №' || 20 AS xabar
+FROM dual;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT 'Ish №' || 20 || ' ochildi' AS xabar, 2 * 40 AS daqiqa
+FROM dual;
+  </script></div>
+
+  <div class="w-sql" data-title="7. FETCH FIRST → LIMIT" data-desc="Oracle (12c+) so‘rovi: SELECT ish_id, COUNT(*) AS dalil_soni FROM dalillar GROUP BY ish_id ORDER BY dalil_soni DESC, ish_id FETCH FIRST 3 ROWS ONLY. SQLite FETCH FIRST ni bilmaydi — uni LIMIT bilan qayta yozing (natija bir xil bo‘lsin)." data-tartib>
+  <script type="text/plain" class="baza">
+CREATE TABLE dalillar(id NUMBER PRIMARY KEY, nom VARCHAR2(100), ish_id NUMBER);
+INSERT INTO dalillar VALUES (1,'Barmoq izi',7),(2,'Kamera yozuvi',7),(3,'Sumka',8),(4,'Chek',8),(5,'Kalit',7),(6,'Kupyura',9),(7,'Printer',9),(8,'Telefon',10),(9,'Muhr',9),(10,'Shartnoma',11),(11,'Pichoq',7);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ish_id, COUNT(*) AS dalil_soni
+FROM dalillar
+GROUP BY ish_id
+ORDER BY dalil_soni DESC, ish_id
+FETCH FIRST 3 ROWS ONLY;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ish_id, COUNT(*) AS dalil_soni
+FROM dalillar
+GROUP BY ish_id
+ORDER BY dalil_soni DESC, ish_id
+LIMIT 3;
+  </script></div>
+
+  <div class="w-sql" data-title="8. Oracle tuzog‘i: bo‘sh satr = NULL" data-desc="Oracle’da '' (bo‘sh satr) NULL deb hisoblanadi; SQLite’da esa ular farqli. Ma’lumot SQLite’dan Oracle’ga ko‘chirilmoqda. Oracle mantiqiga moslang: manzil = '' bo‘lgan qatorlarni NULL qiling (UPDATE). So‘ng hisobot: fio va COALESCE(manzil, 'noma’lum') AS manzil, fio bo‘yicha tartibda. (Oracle’da COALESCE o‘rniga ko‘pincha NVL yoziladi.)" data-tekshir="SELECT fio, manzil IS NULL FROM guvohlar ORDER BY fio">
+  <script type="text/plain" class="baza">
+CREATE TABLE guvohlar(id NUMBER PRIMARY KEY, fio VARCHAR2(100), manzil VARCHAR2(100));
+INSERT INTO guvohlar VALUES (1,'Dilnoza Ergasheva','Andijon'),(2,'Bekzod Nazarov',''),(3,'Malika Qodirova',NULL),(4,'Rustam Aliyev',''),(5,'Jasur Karimov','Asaka');
+  </script>
+  <script type="text/plain" class="kod">
+-- 1) bo‘sh satrlarni NULL qiling
+
+-- 2) hisobot
+SELECT fio, manzil FROM guvohlar ORDER BY fio;
+  </script>
+  <script type="text/plain" class="yechim">
+UPDATE guvohlar SET manzil = NULL WHERE manzil = '';
+SELECT fio, COALESCE(manzil, 'noma’lum') AS manzil FROM guvohlar ORDER BY fio;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Eski XE o‘chirilmasdan yangi Free o‘rnatildi</td><td>port 1521 band, xizmatlar chalkashadi</td><td>avval eski nusxani rasmiy deinstall vositasi bilan o‘chiring yoki boshqa port tanlang</td></tr>
+    <tr><td>O‘rnatish yo‘lida bo‘sh joy/kirill</td><td>skriptlar va vositalarda kutilmagan xatolar</td><td><code>C:\app\oracle</code> kabi qisqa lotin yo‘l</td></tr>
+    <tr><td>Parolda <code>@</code> yoki <code>/</code></td><td>ulanish satri noto‘g‘ri bo‘linadi, ORA-12154/ORA-01017</td><td>harf, raqam va <code>_</code> dan iborat kuchli parol</td></tr>
+    <tr><td>Xizmat nomi o‘rniga SID yoki eski nom (XE)</td><td>ORA-12514</td><td><code>lsnrctl status</code> → Services Summary</td></tr>
+    <tr><td>Jadvallar SYS yoki SYSTEM sxemasida</td><td>tizim lug‘atini «ifloslantirish», xavfsizlik xavfi</td><td>alohida ilova foydalanuvchisi (detektiv) PDB ichida</td></tr>
+    <tr><td>Foydalanuvchiga DBA roli berildi</td><td>istalgan narsani o‘chirish huquqi — «eng kam huquq» buzildi</td><td>faqat kerakli huquqlar + kvota</td></tr>
+    <tr><td>COMMIT unutildi</td><td>boshqa sessiya (SQL Developer) yangi qatorlarni ko‘rmaydi</td><td>DML’dan keyin <code>COMMIT;</code></td></tr>
+    <tr><td>Docker konteyner <code>rm</code> qilindi, volume yo‘q</td><td>barcha ma’lumot yo‘qoldi</td><td><code>-v oracle-data:/opt/oracle/oradata</code></td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: ulanish xatolari tergovchisi</h3>
+    <p>Kafedra serverida Oracle ishlaydi; talabalar ulana olmayapti va har biri boshqa xato ko‘rmoqda. Listener holati va foydalanuvchilar ro‘yxati bo‘yicha har bir ulanish urinishining natijasini «bashorat qiluvchi» diagnostika dasturini yozing. <span class="xp">+70 XP</span></p>
+    <p><b>Kiritish:</b> 1-qator — listener tinglayotgan portlar (bo‘sh joy bilan; bo‘sh satr — listener yo‘q). 2-qator — ro‘yxatdagi xizmatlar. 3-qator — foydalanuvchilar <code>nom:parol:holat</code> (holat <code>OPEN</code> yoki <code>LOCKED</code>). 4-qator — k, keyin k ta ulanish satri <code>user/parol@host[:port]/xizmat</code> (port ko‘rsatilmasa — 1521).</p>
+    <p><b>Tekshirish tartibi va chiqish:</b> satr formati xato → <code>Format xato</code>; host <code>localhost</code> yoki <code>127.0.0.1</code> emas → <code>ORA-12545</code>; port tinglanmaydi → <code>ORA-12541</code>; xizmat yo‘q → <code>ORA-12514</code>; foydalanuvchi yo‘q yoki parol xato → <code>ORA-01017</code>; hisob LOCKED → <code>ORA-28000</code>; aks holda <code>Ulandi: USER@XIZMAT</code>. Foydalanuvchi va xizmat nomlari katta-kichik harfga sezgir <b>emas</b> (chiqishda KATTA harf bilan), parol — <b>sezgir</b>.</p>
+    <div class="w-py" data-title="Ulanish diagnostikasi" data-stdin="1521\nFREE FREEPDB1\ndetektiv:Izquvar_2026:OPEN hr:Hr_2026:LOCKED\n6\ndetektiv/Izquvar_2026@localhost:1521/FREEPDB1\nDetektiv/izquvar_2026@localhost/freepdb1\nhr/Hr_2026@127.0.0.1/FREEPDB1\ndetektiv/Izquvar_2026@localhost:1522/FREEPDB1\ndetektiv/Izquvar_2026@localhost/XE\ndetektiv@localhost/FREEPDB1" data-rows="16">
+    <script type="text/plain" class="kod">
+portlar = input().split()
+xizmatlar = {x.upper() for x in input().split()}
+foydalanuvchilar = {}
+for yozuv in input().split():
+    nom, parol, holat = yozuv.split(":")
+    foydalanuvchilar[nom.upper()] = (parol, holat)
+k = int(input())
+for _ in range(k):
+    satr = input().strip()
+    # satrni tahlil qiling va tartib bo‘yicha tekshiring
+    </script>
+    <script type="application/json" class="testlar">[{"in":"1521\nFREE FREEPDB1\ndetektiv:Izquvar_2026:OPEN hr:Hr_2026:LOCKED\n6\ndetektiv/Izquvar_2026@localhost:1521/FREEPDB1\nDetektiv/izquvar_2026@localhost/freepdb1\nhr/Hr_2026@127.0.0.1/FREEPDB1\ndetektiv/Izquvar_2026@localhost:1522/FREEPDB1\ndetektiv/Izquvar_2026@localhost/XE\ndetektiv@localhost/FREEPDB1","out":"Ulandi: DETEKTIV@FREEPDB1\nORA-01017\nORA-28000\nORA-12541\nORA-12514\nFormat xato","nom":"asosiy senariy"},{"in":"\nFREE FREEPDB1\nsys:Tergov_2026:OPEN\n2\nsys/Tergov_2026@localhost/FREE\nsys/Tergov_2026@server01/FREE","out":"ORA-12541\nORA-12545","nom":"listener yo‘q; host tekshiruvi portdan oldin"},{"in":"1521 1522\nFREE FREEPDB1 XEPDB1\na:P1:OPEN b:P2:OPEN\n4\nA/P1@localhost:1522/xepdb1\nb/P2@localhost:1521/FREEPDB2\nc/P3@localhost/FREE\nb/P2@localhost:abc/FREE","out":"Ulandi: A@XEPDB1\nORA-12514\nORA-01017\nFormat xato","nom":"ikki port, xato port formati"},{"in":"1521\nFREEPDB1\nhr:Hr_2026:LOCKED\n2\nhr/xato@localhost/FREEPDB1\nhr/Hr_2026@localhost/FREEPDB1","out":"ORA-01017\nORA-28000","nom":"qulflangan hisobda parol xato bo‘lsa — 01017"}]</script>
+    <script type="text/plain" class="yechim">
+portlar = input().split()
+xizmatlar = {x.upper() for x in input().split()}
+foydalanuvchilar = {}
+for yozuv in input().split():
+    nom, parol, holat = yozuv.split(":")
+    foydalanuvchilar[nom.upper()] = (parol, holat)
+k = int(input())
+for _ in range(k):
+    satr = input().strip()
+    if "/" not in satr or "@" not in satr:
+        print("Format xato")
+        continue
+    hisob, _, manzil = satr.rpartition("@")
+    user, _, parol = hisob.partition("/")
+    if "/" not in hisob or "/" not in manzil or not user:
+        print("Format xato")
+        continue
+    hostport, _, xizmat = manzil.partition("/")
+    host, _, port = hostport.partition(":")
+    port = port or "1521"
+    if not port.isdigit() or not xizmat:
+        print("Format xato")
+        continue
+    if host.lower() not in ("localhost", "127.0.0.1"):
+        print("ORA-12545")
+    elif port not in portlar:
+        print("ORA-12541")
+    elif xizmat.upper() not in xizmatlar:
+        print("ORA-12514")
+    elif user.upper() not in foydalanuvchilar or foydalanuvchilar[user.upper()][0] != parol:
+        print("ORA-01017")
+    elif foydalanuvchilar[user.upper()][1] == "LOCKED":
+        print("ORA-28000")
+    else:
+        print(f"Ulandi: {user.upper()}@{xizmat.upper()}")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Oracle Database Free nashrining cheklovlari qaysi qatorda to‘g‘ri?","o":["2 ta CPU oqimi, 2 GB RAM, 12 GB foydalanuvchi ma’lumoti","Cheklov yo‘q","1 ta foydalanuvchi, 100 MB ma’lumot","Faqat 30 kun ishlaydi"],"a":0,"e":"Free — muddatsiz va bepul, lekin resurs cheklovlari bilan."},
+   {"q":"Free nashrida ilova jadvallari uchun mo‘ljallangan PDB nomi?","o":["FREEPDB1","CDB$ROOT","PDB$SEED","SYSTEM"],"a":0,"e":"CDB$ROOT — tizim konteyneri, PDB$SEED — yangi PDB’lar uchun shablon."},
+   {"q":"<code>lsnrctl status</code> «TNS-12541: TNS:no listener» chiqardi. Birinchi qadam?","o":["<code>lsnrctl start</code> (yoki TNSListener xizmatini ishga tushirish)","Oracle’ni qayta o‘rnatish","Parolni almashtirish","PDB’ni o‘chirish"],"a":0,"e":"Listener — alohida jarayon; u to‘xtagan bo‘lsa, faqat uni ishga tushirish kifoya."},
+   {"q":"Yangi foydalanuvchi ulanishi va jadvalga ma’lumot yoza olishi uchun minimal to‘plam?","o":["CREATE SESSION, CREATE TABLE va USERS’da kvota","Faqat CREATE TABLE","DBA roli","Faqat parol"],"a":0,"e":"CREATE SESSION — kirish, CREATE TABLE — jadval, kvota — ma’lumot yozish uchun joy."},
+   {"q":"Docker’da konteynerni o‘chirib qayta yaratganda ma’lumot saqlanib qolishi uchun nima kerak?","o":["Ma’lumot papkasini volume’ga ulash (<code>-v …:/opt/oracle/oradata</code>)","<code>docker stop</code> o‘rniga <code>docker kill</code>","Port 1521 ni o‘zgartirish","ORACLE_PWD ni bermaslik"],"a":0,"e":"Konteyner fayl tizimi u bilan birga o‘chadi; volume esa alohida saqlanadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Oracle’ning qanday nashrlari bor va o‘quv maqsadida qaysi biri tanlanadi?</summary><p>Enterprise Edition, Standard Edition 2 (pullik), Free (avvalgi XE, bepul, resurs cheklovlari bilan) va bulutdagi Autonomous Database. O‘qish uchun — Free yoki Always Free bulut bazasi.</p></details>
+    <details class="qa"><summary>Instance va database tushunchalarining farqi nimada?</summary><p>Instance — xotiradagi tuzilmalar (SGA, PGA) va fon jarayonlari; database — diskdagi fayllar (ma’lumot fayllari, boshqaruv fayllari, redo jurnallar). Instance bazani «ochadi» va u bilan ishlaydi.</p></details>
+    <details class="qa"><summary>CDB va PDB nima? Free nashrida ularning nomlari qanday?</summary><p>CDB — konteyner baza (root: CDB$ROOT, shablon: PDB$SEED), PDB — ichidagi mustaqil ulanadigan baza. Free: CDB — FREE, PDB — FREEPDB1.</p></details>
+    <details class="qa"><summary>Listener nima uchun kerak va qanday tekshiriladi?</summary><p>Tarmoq orqali kelgan ulanish so‘rovlarini qabul qilib, xizmat nomi bo‘yicha kerakli bazaga yo‘naltiradi (standart port 1521). Tekshirish: <code>lsnrctl status</code>, ishga tushirish: <code>lsnrctl start</code>.</p></details>
+    <details class="qa"><summary>EZConnect satrining tuzilishini tushuntiring.</summary><p><code>foydalanuvchi/parol@host:port/xizmat_nomi</code>, masalan <code>detektiv/…@localhost:1521/FREEPDB1</code>. Port ko‘rsatilmasa — 1521.</p></details>
+    <details class="qa"><summary>Docker orqali o‘rnatishning afzalliklari va xavfi nimada?</summary><p>Afzalligi: bitta buyruq, tizimga aralashmaydi, osongina o‘chiriladi va qayta yaratiladi, versiyalar yonma-yon ishlaydi. Xavfi: volume ulanmasa, konteyner o‘chirilganda ma’lumot yo‘qoladi; port moslashtirish (<code>-p</code>) to‘g‘ri berilishi kerak.</p></details>
+    <details class="qa"><summary>Nima uchun CDB$ROOT’da <code>CREATE USER detektiv</code> xato beradi?</summary><p>Root’da yaratilgan foydalanuvchi umumiy (common) bo‘lib, nomi C## bilan boshlanishi shart (ORA-65096). Oddiy foydalanuvchi PDB ichida yaratiladi.</p></details>
+    <details class="qa"><summary>O‘rnatishdan keyin yangi foydalanuvchiga qanday huquqlar beriladi va nega DBA berilmaydi?</summary><p>CREATE SESSION, CREATE TABLE (kerak bo‘lsa VIEW, SEQUENCE, PROCEDURE) va tablespace kvotasi. «Eng kam huquq» tamoyili: DBA roli butun bazani boshqarish imkonini beradi — xato yoki buzib kirish oqibati halokatli bo‘ladi.</p></details>
+    <details class="qa"><summary>Oracle SQL’ining SQLite/MySQL’dan uchta farqini ayting.</summary><p><code>VARCHAR2</code>/<code>NUMBER</code> turlari; FROM majburiy, shuning uchun <code>DUAL</code>; bo‘sh satr <code>''</code> = NULL; <code>LIMIT</code> o‘rniga <code>FETCH FIRST n ROWS ONLY</code> (yoki eski ROWNUM); <code>EXCEPT</code> o‘rniga an’anaviy <code>MINUS</code>; SQL*Plus’da autocommit o‘chiq.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«ORACLE ma’lumotlar bazasi bilan ishlash»</b> (6 soat). Oracle Database Free’ni (Windows o‘rnatuvchisi, Docker yoki Always Free bulut) o‘rnating. Variantingiz bo‘yicha PDB’da alohida foydalanuvchi yarating (minimal huquqlar + kvota), kamida 3 ta bog‘langan jadval (PK, FK, CHECK, IDENTITY), har biriga 5+ qator, va 5 ta so‘rov (JOIN, GROUP BY, qism so‘rov, <code>FETCH FIRST</code>, <code>DUAL</code> bilan hisob) yozing.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Tuman sudi: ishlar, sudyalar, majlislar.","Avtovokzal: reyslar, avtobuslar, chiptalar.","Kutubxona: kitoblar, o‘quvchilar, ijaralar.","Poliklinika: shifokorlar, bemorlar, qabullar.","Universitet: talabalar, fanlar, baholar.","Internet-do‘kon: mahsulotlar, buyurtmalar, buyurtma tarkibi.","Futbol ligasi: jamoalar, o‘yinchilar, o‘yinlar.","Mehmonxona: xonalar, mehmonlar, bronlar.","Kinoteatr: filmlar, seanslar, chiptalar.","Avtoservis: mijozlar, avtomobillar, ta’mir buyurtmalari.","Bank filiali: mijozlar, hisob raqamlar, o‘tkazmalar.","Fitnes markazi: a’zolar, murabbiylar, mashg‘ulotlar."]
+  </script></div>
+  <h3>Laboratoriya hisoboti shakli</h3>
+  <ul class="checklist">
+    <li data-pts="1">Tanlangan o‘rnatish usuli va tizim parametrlari (OT, RAM, versiya)</li>
+    <li data-pts="1">O‘rnatish oynalari yoki <code>docker</code> buyruqlarining ekran rasmlari, yakuniy ulanish ma’lumotlari</li>
+    <li data-pts="1"><code>lsnrctl status</code> chiqishi va <code>SHOW PDBS</code> natijasi</li>
+    <li data-pts="1">Foydalanuvchi yaratish, GRANT va QUOTA buyruqlari</li>
+    <li data-pts="2">Jadvallar DDL, ma’lumotlar va 5 ta so‘rov natijalari (SQL Developer ekranlari)</li>
+    <li data-pts="1">Duch kelgan ORA-xatolar va ularning yechimi (bo‘lmasa — ataylab bittasini chiqarib, tuzating)</li>
+  </ul>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Oracle o‘rnatilgan va ishlashi isbotlangan (listener, PDB, ulanish)</td><td>1</td></tr>
+    <tr><td>Alohida foydalanuvchi: minimal huquqlar va kvota, SYS/SYSTEM sxemasidan foydalanilmagan</td><td>1</td></tr>
+    <tr><td>3 ta bog‘langan jadval (PK, FK, CHECK, IDENTITY) va ma’lumotlar</td><td>1.5</td></tr>
+    <tr><td>5 ta so‘rov va hisobot (xatolar tahlili bilan)</td><td>1.5</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Nashr</b>O‘qish uchun — Oracle Database Free (avval XE): bepul, lekin 2 CPU / 2 GB RAM / 12 GB cheklov bilan.</div>
+    <div><b>To‘rt yo‘l</b>Windows setup.exe, Docker, Linux RPM yoki bulutdagi Always Free baza.</div>
+    <div><b>Arxitektura</b>Instance (xotira+jarayonlar) ≠ database (fayllar); CDB ichida PDB; ilova — FREEPDB1’da.</div>
+    <div><b>Ulanish</b><code>user/parol@host:1521/FREEPDB1</code>; listener — eshik, xizmat nomi — xona.</div>
+    <div><b>Xato kodlari</b>12541 — listener yo‘q, 12514 — xizmat yo‘q, 01017 — parol, 65096 — root, 01950 — kvota.</div>
+    <div><b>Xavfsizlik</b>Kuchli parol, alohida foydalanuvchi, minimal huquq; SYS — faqat boshqaruv uchun.</div>
+    <div><b>Oracle SQL</b>VARCHAR2, NUMBER, DUAL, FETCH FIRST, '' = NULL, COMMIT — qo‘lda.</div>
+  </div>
+</section>

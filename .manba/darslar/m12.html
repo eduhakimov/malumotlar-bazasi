@@ -1,0 +1,548 @@
+<!--meta
+{
+  "lead": "«TezPay» to‘lov xizmatida pul o‘tkazish qoidasi to‘rt joyda — veb-saytda, mobil ilovada, kassada va Telegram-botda — to‘rt marta qayta yozilgan. Bittasida balans tekshiruvi unutildi va mijozlar hisobida <b>manfiy pul</b> paydo bo‘ldi. Bugungi «ish»ning yechimi — qoidani bir marta, <b>bazaning o‘zida</b> yozish: <b>saqlanadigan protsedura</b> (stored procedure). Protsedura nima, u funksiya va triggerdan nimasi bilan farq qiladi, MySQL, PostgreSQL va Oracle’da qanday yaratiladi va SQLite’da uning o‘rnini nima bosadi — hammasini simulyator va jonli SQL oynalarida ko‘rasiz.",
+  "goals": [
+    "saqlanadigan protsedura va funksiya tushunchalarini, ularning afzallik va kamchiliklarini tushuntira olasiz",
+    "protsedura, funksiya va triggerni chaqirilishi, qaytaradigan natijasi va qo‘llanishi bo‘yicha farqlay olasiz",
+    "MySQL’da DELIMITER, CREATE PROCEDURE, IN/OUT/INOUT parametrlar, DECLARE, IF, SIGNAL va CALL bilan protsedura yoza olasiz",
+    "CREATE FUNCTION … RETURNS … DETERMINISTIC bilan skalyar funksiya yaratib, uni SELECT ichida ishlata olasiz",
+    "PostgreSQL (PL/pgSQL) va Oracle (PL/SQL) sintaksisini taniy olasiz",
+    "SQLite’da protsedura o‘rnini bosuvchi usullarni (VIEW, INSTEAD OF trigger, dasturdan ro‘yxatga olingan funksiya) qo‘llay olasiz"
+  ],
+  "z": "Qoida bir joyda yashasin",
+  "pyto": "Detektivlar idorasida har bir vaziyat uchun <b>standart tartib</b> bor: «guvohni so‘roq qilish — 7 qadam». Har bir tergovchi uni o‘zicha qayta o‘ylab topmaydi. Protsedura — bazaning standart tartibi. Bugun simulyatorda protsedura qatorma-qator bajarilishini kuzating: o‘zgaruvchilar paneli aynan tergovchi bloknoti."
+}
+-->
+<div class="hook"><b class="q">Ish №12: «To‘rt nusxa — to‘rt xil haqiqat»</b><p>«TezPay» xizmatida pul o‘tkazish quyidagicha: kimdan hisobidan yechish, kimga hisobiga qo‘shish, amalni jurnalga yozish. Bu 5 qatorlik mantiq veb-saytda PHP’da, mobil ilovada Kotlin’da, kassada C++’da, Telegram-botda Python’da — <b>to‘rt marta</b> yozilgan. Bot dasturchisi balans yetarliligini tekshirishni unutdi. Natija: 37 ta hisobda manfiy balans, buxgalteriyada vahima. Tergovchining xulosasi qisqa: <b>«Qoida to‘rt joyda yashasa — to‘rt xil haqiqat bo‘ladi»</b>. Uni bazaning ichiga, bitta <b>protseduraga</b> ko‘chiramiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Saqlanadigan protsedura (stored procedure)","d":"Nomi bilan bazada saqlanadigan va <code>CALL nom(…)</code> bilan chaqiriladigan SQL va boshqaruv operatorlari to‘plami. Rus. <i>хранимая процедура</i>."},
+   {"t":"Saqlanadigan funksiya (stored function)","d":"Bitta qiymat qaytaradigan, ifodalar ichida (SELECT, WHERE) ishlatiladigan bazadagi dastur: <code>SELECT chegirma(narx) FROM …</code>."},
+   {"t":"IN / OUT / INOUT parametr","d":"IN — protseduraga kiruvchi qiymat; OUT — protsedura natijani shunga yozadi; INOUT — ikkala yo‘nalishda."},
+   {"t":"CALL","d":"Protsedurani chaqirish buyrug‘i: <code>CALL pul_otkazish(1, 2, 50000, @holat);</code>"},
+   {"t":"DELIMITER","d":"MySQL mijozida buyruq oxiri belgisini vaqtincha almashtirish (<code>$$</code>), protsedura tanasidagi <code>;</code> buyruqni uzib qo‘ymasligi uchun."},
+   {"t":"DECLARE","d":"Protsedura ichida lokal o‘zgaruvchi, shart (condition), kursor yoki xato ishlovchisini (handler) e’lon qilish."},
+   {"t":"SIGNAL","d":"MySQL’da xato chiqarish: <code>SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '…';</code>"},
+   {"t":"PL/SQL, PL/pgSQL, T-SQL","d":"Protsedurali kengaytmalar: Oracle — PL/SQL, PostgreSQL — PL/pgSQL, SQL Server — T-SQL. Standarti — SQL/PSM."},
+   {"t":"DETERMINISTIC","d":"Funksiya bir xil argumentlarda har doim bir xil natija beradi degan belgi. MySQL’da binar log yoqilgan bo‘lsa, funksiya e’lonida majburiy xususiyatlardan biri."},
+   {"t":"Biznes-mantiq (business logic)","d":"Tashkilot qoidalari: «balansdan ko‘p yechib bo‘lmaydi», «talabaga stipendiya GPA 4.0 dan yuqori bo‘lsa». Protseduralar uni bazada saqlaydi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Protsedura haqida" data-sub="12.1-mavzu">
+  <h2>Protsedura haqida</h2>
+  <p class="lead-p">Restoranda «Plov» deb buyurtma berasiz — oshpazga sabzini qanday to‘g‘rash, guruchni necha daqiqa damlashni aytmaysiz. Retsept oshxonada saqlanadi, siz faqat nomini aytasiz. Saqlanadigan protsedura ham xuddi shunday: dastur bazaga «<code>CALL pul_otkazish(1, 2, 50000)</code>» deydi, qolgan barcha qadamlarni baza o‘zi biladi.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Saqlanadigan protsedura</strong> (stored procedure) — ma’lumotlar bazasi serverida nomi bilan saqlanadigan, parametrlar qabul qila oladigan va <code>CALL</code> (SQL Server’da <code>EXEC</code>) buyrug‘i bilan chaqiriladigan SQL so‘rovlari va boshqaruv operatorlari (o‘zgaruvchi, shart, sikl, xato ishlovchisi) to‘plami. <strong>Saqlanadigan funksiya</strong> — xuddi shunday dastur, lekin u albatta <b>bitta qiymat qaytaradi</b> va SQL ifodalari ichida ishlatiladi.</p></div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 700 260" role="img" aria-label="Protsedurasiz va protsedura bilan tarmoq murojaatlari">
+      <rect x="0" y="0" width="700" height="260" rx="16" fill="#201A14"/>
+      <defs><marker id="m12ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#F2C14E"/></marker>
+      <marker id="m12ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#34D399"/></marker></defs>
+      <g font-family="Fira Code, monospace" font-size="12" text-anchor="middle">
+        <text x="175" y="26" fill="#E2554F" font-size="14">Protsedurasiz: 5 ta murojaat</text>
+        <text x="525" y="26" fill="#34D399" font-size="14">Protsedura bilan: 1 ta murojaat</text>
+        <rect x="20" y="45" width="90" height="190" rx="10" fill="#2B231B" stroke="#C9BBA0"/><text x="65" y="140" fill="#F3EAD8">Ilova</text>
+        <rect x="240" y="45" width="90" height="190" rx="10" fill="#3A2E20" stroke="#F2C14E"/><text x="285" y="140" fill="#F2C14E">MB</text>
+        <g stroke="#F2C14E" stroke-width="1.5">
+          <line x1="110" y1="65" x2="238" y2="65" marker-end="url(#m12ar)"/><line x1="110" y1="100" x2="238" y2="100" marker-end="url(#m12ar)"/><line x1="110" y1="135" x2="238" y2="135" marker-end="url(#m12ar)"/><line x1="110" y1="170" x2="238" y2="170" marker-end="url(#m12ar)"/><line x1="110" y1="205" x2="238" y2="205" marker-end="url(#m12ar)"/>
+        </g>
+        <g fill="#C9BBA0" font-size="10"><text x="174" y="60">SELECT balans</text><text x="174" y="95">IF yetarli?</text><text x="174" y="130">UPDATE −</text><text x="174" y="165">UPDATE +</text><text x="174" y="200">INSERT jurnal</text></g>
+        <line x1="350" y1="20" x2="350" y2="245" stroke="#8F826C" stroke-dasharray="4 4"/>
+        <rect x="380" y="45" width="90" height="190" rx="10" fill="#2B231B" stroke="#C9BBA0"/><text x="425" y="140" fill="#F3EAD8">Ilova</text>
+        <rect x="580" y="45" width="100" height="190" rx="10" fill="#3A2E20" stroke="#34D399"/><text x="630" y="80" fill="#34D399">MB</text>
+        <g fill="#C9BBA0" font-size="10" text-anchor="start"><text x="590" y="110">pul_otkazish:</text><text x="590" y="128">· SELECT</text><text x="590" y="146">· IF</text><text x="590" y="164">· UPDATE ×2</text><text x="590" y="182">· INSERT</text><text x="590" y="200">· COMMIT</text></g>
+        <line x1="470" y1="140" x2="578" y2="140" stroke="#34D399" stroke-width="2.4" marker-end="url(#m12ag)"/>
+        <text x="524" y="132" fill="#34D399" font-size="11">CALL …</text>
+      </g>
+    </svg>
+    <figcaption><b>12.1-rasm.</b> Mantiq bazada bo‘lsa, ilova bitta <code>CALL</code> yuboradi — tarmoq yuklamasi kamayadi, qoida esa barcha ilovalar uchun bitta.</figcaption>
+  </figure>
+
+  <h3>Nima uchun protsedura?</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--ok)">✓ Afzalliklari</h4><ul>
+      <li><b>Yagona qoida.</b> Biznes-mantiq bir joyda — barcha ilovalar (veb, mobil, bot) bir xil ishlaydi.</li>
+      <li><b>Kamroq tarmoq murojaati.</b> 5 ta so‘rov o‘rniga bitta <code>CALL</code>.</li>
+      <li><b>Xavfsizlik.</b> Foydalanuvchiga jadvallarga emas, faqat protseduraga huquq beriladi: <code>GRANT EXECUTE ON PROCEDURE pul_otkazish TO kassa;</code> U jadvalni «qo‘lda» o‘zgartira olmaydi.</li>
+      <li><b>Atomarlik.</b> Protsedura ichida tranzaksiya: hamma qadam bajariladi yoki hech biri.</li>
+      <li><b>Qayta ishlatish.</b> Ko‘p MBBT’larda bajarilish rejasi keshlanadi, kod esa bir marta tekshiriladi.</li>
+    </ul></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--bad)">✕ Kamchiliklari</h4><ul>
+      <li><b>MBBT’ga bog‘lanib qolish.</b> MySQL protsedurasi PostgreSQL’da ishlamaydi — sintaksis har xil.</li>
+      <li><b>Versiyalash va test qiyinroq.</b> Kod Git’da emas, bazada yashaydi (migratsiya skriptlari kerak).</li>
+      <li><b>Server yuklamasi.</b> Og‘ir hisoblar MB serverini band qiladi; uni kengaytirish ilova serverlarini ko‘paytirishdan qimmatroq.</li>
+      <li><b>Nosozlikni topish (debug)</b> odatiy dasturlash tillaridagidan noqulayroq.</li>
+    </ul></div>
+  </div>
+
+  <h3>Protsedura, funksiya, trigger — uchta «aka-uka»</h3>
+  <div class="table-wrap"><div class="cap">12.1-jadval. Bazadagi dasturlar: taqqoslash</div>
+  <table><thead><tr><th>Xususiyat</th><th>Protsedura</th><th>Funksiya</th><th>Trigger (10-ma’ruza)</th></tr></thead><tbody>
+    <tr><td>Qanday ishga tushadi?</td><td><code>CALL nom(…)</code></td><td>ifoda ichida: <code>SELECT f(x)</code></td><td>hodisa (INSERT/UPDATE/DELETE) uyg‘otadi</td></tr>
+    <tr><td>Parametrlar</td><td>IN, OUT, INOUT</td><td>faqat IN</td><td>yo‘q (NEW/OLD bor)</td></tr>
+    <tr><td>Natija</td><td>OUT parametrlar va/yoki natija jadvallari</td><td>aynan bitta qiymat (<code>RETURN</code>)</td><td>yo‘q</td></tr>
+    <tr><td>SELECT ichida?</td><td>✕ mumkin emas</td><td>✓ mumkin</td><td>✕</td></tr>
+    <tr><td>Tranzaksiya boshqaruvi</td><td>MySQL’da ichida COMMIT/ROLLBACK mumkin</td><td>MySQL’da mumkin emas</td><td>mumkin emas (so‘rov tranzaksiyasida ishlaydi)</td></tr>
+    <tr><td>Tipik vazifa</td><td>bir necha qadamli amal: o‘tkazma, buyurtma rasmiylashtirish</td><td>hisob: chegirma, yosh, soliq</td><td>avtomatik reaksiya: audit, qoldiq</td></tr>
+  </tbody></table></div>
+
+  <h3>Har bir MBBT — o‘z «lahjasi»</h3>
+  <p>SQL standartining protsedurali qismi — <b>SQL/PSM</b> (Persistent Stored Modules, 1996). Ammo amalda har bir MBBT o‘z tilini ishlatadi: Oracle — <b>PL/SQL</b>, PostgreSQL — <b>PL/pgSQL</b> (yana PL/Python va boshqalar), SQL Server — <b>T-SQL</b>, MySQL — SQL/PSM’ga yaqin o‘z sintaksisi. Fikrlar bir xil: o‘zgaruvchi, shart, sikl, xato ishlovchisi.</p>
+  <div class="callout info"><span class="ct">SQLite’da protsedura yo‘q — nega?</span><p>SQLite — server emas, dastur ichiga «o‘rnatiladigan» kutubxona. Protseduraning asosiy foydasi (tarmoq murojaatlarini kamaytirish, mijozlar uchun yagona markaz) unda yo‘q: baza va dastur bitta jarayonda ishlaydi. Shuning uchun SQLite’da protsedura o‘rnini <b>dasturning o‘zi</b> (Python, C++ funksiyasi) bosadi, bazaning ichida esa eng yaqin ekvivalentlar — <b>VIEW</b> (saqlangan so‘rov), <b>INSTEAD OF trigger</b> (parametrli amal) va <b>dasturdan ro‘yxatga olingan funksiya</b> (<code>create_function</code>). Ularni 12.2-mavzuda sinaymiz.</p></div>
+  <div class="w-tf" data-title="Tez tekshiruv: 12.1-mavzu"><script type="application/json">
+  [{"s":"Funksiyani SELECT ichida chaqirish mumkin, protsedurani esa yo‘q.","a":true,"e":"Funksiya qiymat qaytaradi va ifodaning bir qismi bo‘la oladi; protsedura alohida CALL bilan chaqiriladi."},
+   {"s":"Protsedura faqat bitta qiymat qaytara oladi.","a":false,"e":"Protsedura bir nechta OUT parametr va hatto bir nechta natija jadvalini qaytarishi mumkin. Bitta qiymat — funksiyaning xususiyati."},
+   {"s":"Foydalanuvchiga jadvalga huquq bermasdan, faqat protsedurani bajarish huquqini berish mumkin.","a":true,"e":"GRANT EXECUTE ON PROCEDURE … — xavfsizlikning kuchli usuli."},
+   {"s":"MySQL protsedurasi PostgreSQL’da o‘zgartirishsiz ishlaydi.","a":false,"e":"Protsedurali tillar MBBT’ga xos; ko‘chirishda qayta yozish kerak bo‘ladi."},
+   {"s":"SQLite’da CREATE PROCEDURE buyrug‘i bor.","a":false,"e":"Yo‘q. O‘rnini dastur kodi, VIEW, INSTEAD OF trigger va create_function bosadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Protseduralar yaratish" data-sub="12.2-mavzu">
+  <h2>Protseduralar va ularni yaratilishi</h2>
+  <p class="lead-p">Endi «TezPay» uchun haqiqiy protsedurani qadamma-qadam quramiz. Avval MySQL’da (bu sintaksis imtihon va ishda eng ko‘p uchraydi), keyin uni simulyatorda bajarib ko‘ramiz, so‘ng PostgreSQL/Oracle ko‘rinishini va SQLite ekvivalentini o‘rganamiz.</p>
+
+  <h3>MySQL: protsedura anatomiyasi</h3>
+  <pre class="code"><span class="code-cap">MySQL 8 — umumiy shakl</span><span class="tk">DELIMITER</span> $$                               <span class="tc">-- 1) buyruq oxirini vaqtincha $$ qilamiz</span>
+<span class="tk">CREATE PROCEDURE</span> nom (
+    <span class="tk">IN</span>  p_kirish  <span class="tk">INT</span>,                     <span class="tc">-- 2) parametrlar: IN / OUT / INOUT</span>
+    <span class="tk">OUT</span> p_natija <span class="tk">VARCHAR</span>(<span class="tn">50</span>)
+)
+<span class="tk">BEGIN</span>
+    <span class="tk">DECLARE</span> v_son <span class="tk">INT DEFAULT</span> <span class="tn">0</span>;           <span class="tc">-- 3) lokal o‘zgaruvchilar — tana boshida</span>
+    <span class="tk">SELECT COUNT</span>(*) <span class="tk">INTO</span> v_son <span class="tk">FROM</span> …;    <span class="tc">-- 4) so‘rov natijasini o‘zgaruvchiga</span>
+    <span class="tk">IF</span> v_son &gt; <span class="tn">0</span> <span class="tk">THEN</span>                        <span class="tc">-- 5) boshqaruv: IF / CASE / WHILE / LOOP</span>
+        <span class="tk">SET</span> p_natija = <span class="ts">'bor'</span>;
+    <span class="tk">ELSE</span>
+        <span class="tk">SET</span> p_natija = <span class="ts">'yo‘q'</span>;
+    <span class="tk">END IF</span>;
+<span class="tk">END</span>$$
+<span class="tk">DELIMITER</span> ;                                <span class="tc">-- 6) oddiy holatga qaytamiz</span>
+
+<span class="tk">CALL</span> nom(<span class="tn">5</span>, @javob);                       <span class="tc">-- 7) chaqirish; OUT → sessiya o‘zgaruvchisi @javob</span>
+<span class="tk">SELECT</span> @javob;</pre>
+
+  <h3>Namunaviy protsedura: pul_otkazish</h3>
+  <ol class="steps">
+    <li><div class="st-title">Interfeysni loyihalang</div><p>Kirish: kimdan (<code>p_kimdan</code>), kimga (<code>p_kimga</code>), summa (<code>p_summa</code>). Chiqish: holat matni (<code>p_holat</code>). Parametr nomlariga <code>p_</code>, o‘zgaruvchilarga <code>v_</code> prefiksi — ustun nomlari bilan adashmaslik uchun.</p></li>
+    <li><div class="st-title">Tekshiruvlar (validatsiya)</div><p>Summa musbatmi? O‘ziga o‘tkazmayaptimi? Balans yetarlimi? Xato bo‘lsa — <code>SIGNAL</code> bilan aniq xabar.</p></li>
+    <li><div class="st-title">Tranzaksiya</div><p>Ikkala UPDATE va jurnal yozuvi <code>START TRANSACTION … COMMIT</code> ichida. Kutilmagan xatoda — <code>EXIT HANDLER</code> ROLLBACK qiladi.</p></li>
+    <li><div class="st-title">Huquq</div><p>Ilovalarga jadvallarga emas, faqat <code>EXECUTE</code> huquqi: endi «Telegram-bot dasturchisi» tekshiruvni unutolmaydi — u faqat CALL qila oladi.</p></li>
+  </ol>
+  <pre class="code"><span class="code-cap">MySQL — to‘liq protsedura</span><span class="tk">DELIMITER</span> $$
+<span class="tk">CREATE PROCEDURE</span> pul_otkazish(
+    <span class="tk">IN</span> p_kimdan <span class="tk">INT</span>, <span class="tk">IN</span> p_kimga <span class="tk">INT</span>, <span class="tk">IN</span> p_summa <span class="tk">DECIMAL</span>(<span class="tn">14</span>,<span class="tn">2</span>),
+    <span class="tk">OUT</span> p_holat <span class="tk">VARCHAR</span>(<span class="tn">60</span>))
+<span class="tk">BEGIN</span>
+    <span class="tk">DECLARE</span> v_balans <span class="tk">DECIMAL</span>(<span class="tn">14</span>,<span class="tn">2</span>);
+    <span class="tk">DECLARE EXIT HANDLER FOR SQLEXCEPTION</span>
+    <span class="tk">BEGIN</span>
+        <span class="tk">ROLLBACK</span>;
+        <span class="tk">RESIGNAL</span>;                                   <span class="tc">-- xatoni chaqiruvchiga uzatish</span>
+    <span class="tk">END</span>;
+
+    <span class="tk">IF</span> p_summa &lt;= <span class="tn">0</span> <span class="tk">OR</span> p_kimdan = p_kimga <span class="tk">THEN</span>
+        <span class="tk">SIGNAL SQLSTATE</span> <span class="ts">'45000'</span> <span class="tk">SET MESSAGE_TEXT</span> = <span class="ts">'Noto‘g‘ri so‘rov'</span>;
+    <span class="tk">END IF</span>;
+
+    <span class="tk">START TRANSACTION</span>;
+    <span class="tk">SELECT</span> balans <span class="tk">INTO</span> v_balans <span class="tk">FROM</span> hisob <span class="tk">WHERE</span> id = p_kimdan <span class="tk">FOR UPDATE</span>;
+    <span class="tk">IF</span> v_balans <span class="tk">IS NULL</span> <span class="tk">OR</span> v_balans &lt; p_summa <span class="tk">THEN</span>
+        <span class="tk">SIGNAL SQLSTATE</span> <span class="ts">'45000'</span> <span class="tk">SET MESSAGE_TEXT</span> = <span class="ts">'Mablag‘ yetarli emas'</span>;
+    <span class="tk">END IF</span>;
+    <span class="tk">UPDATE</span> hisob <span class="tk">SET</span> balans = balans - p_summa <span class="tk">WHERE</span> id = p_kimdan;
+    <span class="tk">UPDATE</span> hisob <span class="tk">SET</span> balans = balans + p_summa <span class="tk">WHERE</span> id = p_kimga;
+    <span class="tk">INSERT INTO</span> jurnal(kimdan, kimga, summa) <span class="tk">VALUES</span> (p_kimdan, p_kimga, p_summa);
+    <span class="tk">COMMIT</span>;
+    <span class="tk">SET</span> p_holat = <span class="ts">'OK'</span>;
+<span class="tk">END</span>$$
+<span class="tk">DELIMITER</span> ;
+
+<span class="tk">CALL</span> pul_otkazish(<span class="tn">1</span>, <span class="tn">2</span>, <span class="tn">50000</span>, @h);  <span class="tk">SELECT</span> @h;
+<span class="tk">GRANT EXECUTE ON PROCEDURE</span> tezpay.pul_otkazish <span class="tk">TO</span> <span class="ts">'bot'</span>@<span class="ts">'%'</span>;</pre>
+  <p><code>FOR UPDATE</code> — o‘qilgan qatorni tranzaksiya oxirigacha qulflaydi: shu paytda boshqa kassa ham xuddi shu hisobdan yechmoqchi bo‘lsa, navbat kutadi (9-ma’ruzadagi bir vaqtda ishlash (konkurentlik) muammosi). SIGNAL ishlaganda EXIT HANDLER ROLLBACK qiladi va xatoni yuqoriga uzatadi.</p>
+
+  <h3>Laboratoriya: protsedura qatorma-qator</h3>
+  <p>Simulyatorda yuqoridagi protseduraning soddalashtirilgan nusxasi bor. Parametrlarni tanlang va <b>CALL</b> bosing: joriy qator yonadi, o‘ngda o‘zgaruvchilar (tergovchi bloknoti) va <code>hisob</code> jadvali o‘zgaradi. Uchta «jinoyat»ni sahnalashtiring: o‘ziga o‘tkazma, manfiy summa, balansdan ortiq summa.</p>
+  <div class="card" id="m12-call">
+    <style>
+      #m12-call .m12-g{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+      @media (max-width:780px){#m12-call .m12-g{grid-template-columns:1fr}}
+      #m12-call pre{margin:0;font-size:.8rem;line-height:1.5;padding:10px 0}
+      #m12-call pre span{display:block;padding:0 10px;border-left:3px solid transparent}
+      #m12-call pre span.on{background:rgba(242,193,78,.18);border-left-color:#F2C14E}
+      #m12-call pre span.err{background:rgba(251,113,133,.22);border-left-color:#FB7185}
+      #m12-call pre span.ok{background:rgba(52,211,153,.2);border-left-color:#34D399}
+      #m12-call .m12-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+      #m12-call select,#m12-call input{padding:6px 8px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font-family:var(--f-mono);font-size:.85rem}
+      #m12-call input{width:110px}
+      #m12-call table{width:100%;border-collapse:collapse;font:.82rem var(--f-mono)}
+      #m12-call th,#m12-call td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
+      #m12-call td.ch{color:var(--accent);font-weight:700}
+      #m12-call .m12-v{background:var(--surface-2);border-radius:10px;padding:8px 10px;font:.82rem/1.6 var(--f-mono)}
+      #m12-call .m12-msg{margin-top:8px;font-weight:700}
+      #m12-call .m12-net{font:.8rem var(--f-mono);color:var(--muted);margin-top:6px}
+    </style>
+    <h4 style="margin-top:0">🧾 CALL pul_otkazish(…) — bajarilishni kuzating</h4>
+    <div class="m12-row">
+      <span>p_kimdan</span><select class="m12-a"></select>
+      <span>p_kimga</span><select class="m12-b"></select>
+      <span>p_summa</span><input type="number" class="m12-s" value="50000">
+      <button class="btn sm primary m12-go" type="button">▶ CALL</button>
+      <button class="btn sm m12-step" type="button">⏭ Qadam</button>
+      <button class="btn sm m12-rs" type="button">↺ Balanslarni tiklash</button>
+    </div>
+    <div class="m12-g">
+      <div class="code-wrap"><pre class="code m12-code"></pre></div>
+      <div>
+        <b>Tergovchi bloknoti (o‘zgaruvchilar)</b>
+        <div class="m12-v"></div>
+        <b style="display:block;margin-top:10px">hisob</b>
+        <table><thead><tr><th>id</th><th>egasi</th><th>balans</th></tr></thead><tbody class="m12-tb"></tbody></table>
+        <b style="display:block;margin-top:10px">jurnal</b>
+        <table><thead><tr><th>kimdan</th><th>kimga</th><th>summa</th></tr></thead><tbody class="m12-j"></tbody></table>
+        <div class="m12-msg"></div>
+        <div class="m12-net"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m12-call'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var L=["BEGIN","  DECLARE v_balans DECIMAL(14,2);","  IF p_summa <= 0 OR p_kimdan = p_kimga THEN","    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Noto‘g‘ri so‘rov';","  END IF;","  START TRANSACTION;","  SELECT balans INTO v_balans FROM hisob WHERE id=p_kimdan FOR UPDATE;","  IF v_balans IS NULL OR v_balans < p_summa THEN","    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Mablag‘ yetarli emas';","  END IF;","  UPDATE hisob SET balans=balans-p_summa WHERE id=p_kimdan;","  UPDATE hisob SET balans=balans+p_summa WHERE id=p_kimga;","  INSERT INTO jurnal VALUES (p_kimdan, p_kimga, p_summa);","  COMMIT;","  SET p_holat='OK';","END"];
+    var BASE=[[1,'Aziz',250000],[2,'Malika',80000],[3,'Jasur',0]];
+    var H,J,run=null,chg={};
+    function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+    q('.m12-code').innerHTML=L.map(function(l){return '<span>'+esc(l)+'</span>';}).join('');
+    var opts=BASE.map(function(r){return '<option value="'+r[0]+'">'+r[0]+' — '+r[1]+'</option>';}).join('');
+    q('.m12-a').innerHTML=opts; q('.m12-b').innerHTML=opts; q('.m12-b').value='2';
+    function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
+    function draw(){
+      q('.m12-tb').innerHTML=H.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td class="'+(chg[r[0]]?'ch':'')+'">'+fmt(r[2])+'</td></tr>';}).join('');
+      q('.m12-j').innerHTML=J.length?J.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+fmt(r[2])+'</td></tr>';}).join(''):'<tr><td colspan="3" style="color:var(--muted)">(bo‘sh)</td></tr>';
+    }
+    function vars(v){q('.m12-v').innerHTML='p_kimdan = '+v.a+'<br>p_kimga = '+v.b+'<br>p_summa = '+fmt(v.s)+'<br>v_balans = '+(v.bal===undefined?'NULL':fmt(v.bal))+'<br>p_holat = '+(v.h?"'"+v.h+"'":'NULL')+'<br>tranzaksiya: '+(v.tx||'—');}
+    function hl(i,c){var sp=w.querySelectorAll('.m12-code span');sp.forEach(function(s){s.className='';});if(i>=0&&sp[i])sp[i].className=c||'on';}
+    function reset(){H=BASE.map(function(r){return r.slice();});J=[];chg={};draw();vars({a:'—',b:'—',s:0});hl(-1);q('.m12-msg').textContent='';q('.m12-net').textContent='';run=null;}
+    function find(id){for(var i=0;i<H.length;i++)if(H[i][0]===id)return H[i];return null;}
+    function plan(){
+      var v={a:+q('.m12-a').value,b:+q('.m12-b').value,s:parseInt(q('.m12-s').value,10)||0}, snap=H.map(function(r){return r.slice();}), st=[];
+      st.push([0,function(){vars(v);}]); st.push([1,function(){vars(v);}]); st.push([2]);
+      if(v.s<=0||v.a===v.b){st.push([3,function(){},'err',"✖ ERROR 1644 (45000): Noto‘g‘ri so‘rov — protsedura to‘xtadi, hech narsa o‘zgarmadi."]);return st;}
+      st.push([4]); st.push([5,function(){v.tx='ochiq';vars(v);}]);
+      st.push([6,function(){v.bal=find(v.a)[2];vars(v);}]); st.push([7]);
+      if(find(v.a)[2]<v.s){st.push([8,function(){v.tx='ROLLBACK';vars(v);},'err',"✖ ERROR 1644 (45000): Mablag‘ yetarli emas — EXIT HANDLER: ROLLBACK."]);return st;}
+      st.push([9]);
+      st.push([10,function(){find(v.a)[2]-=v.s;chg={};chg[v.a]=1;draw();}]);
+      st.push([11,function(){find(v.b)[2]+=v.s;chg[v.b]=1;draw();}]);
+      st.push([12,function(){J.push([v.a,v.b,v.s]);draw();}]);
+      st.push([13,function(){v.tx='COMMIT ✓';vars(v);}]);
+      st.push([14,function(){v.h='OK';vars(v);}]);
+      st.push([15,function(){},'ok',"✔ Query OK. SELECT @h → 'OK'. Tarmoq bo‘ylab: 1 ta CALL (protsedurasiz — 5 ta alohida so‘rov bo‘lardi)."]);
+      return st;
+    }
+    function step(){
+      if(!run){run={st:plan(),i:0};q('.m12-msg').textContent='';q('.m12-net').textContent='> CALL pul_otkazish('+q('.m12-a').value+', '+q('.m12-b').value+', '+q('.m12-s').value+', @h);';}
+      var s=run.st[run.i]; if(!s){run=null;return false;}
+      hl(s[0],s[2]); if(s[1])s[1]();
+      if(s[3]){var m=q('.m12-msg');m.textContent=s[3];m.style.color=s[2]==='err'?'var(--bad)':'var(--ok)';}
+      run.i++; if(run.i>=run.st.length){run=null;return false;} return true;
+    }
+    var timer=null;
+    q('.m12-go').addEventListener('click',function(){clearInterval(timer);run=null;step();timer=setInterval(function(){if(!step())clearInterval(timer);},550);});
+    q('.m12-step').addEventListener('click',function(){clearInterval(timer);step();});
+    q('.m12-rs').addEventListener('click',function(){clearInterval(timer);reset();});
+    ['.m12-a','.m12-b','.m12-s'].forEach(function(s){q(s).addEventListener('change',function(){run=null;});});
+    reset();
+  })();
+  </script>
+
+  <h3>Funksiya yaratish (MySQL)</h3>
+  <p>Funksiya — «kichik kalkulyator»: kiradi, hisoblaydi, <code>RETURN</code> bilan bitta qiymat qaytaradi. Uni oddiy <code>UPPER()</code> yoki <code>ROUND()</code> kabi SELECT ichida ishlatasiz.</p>
+  <pre class="code"><span class="code-cap">MySQL — skalyar funksiya</span><span class="tk">DELIMITER</span> $$
+<span class="tk">CREATE FUNCTION</span> komissiya(p_summa <span class="tk">DECIMAL</span>(<span class="tn">14</span>,<span class="tn">2</span>))
+<span class="tk">RETURNS DECIMAL</span>(<span class="tn">14</span>,<span class="tn">2</span>)
+<span class="tk">DETERMINISTIC</span>
+<span class="tk">BEGIN</span>
+    <span class="tk">IF</span> p_summa &lt;= <span class="tn">100000</span> <span class="tk">THEN RETURN</span> <span class="tn">0</span>;           <span class="tc">-- kichik o‘tkazma — bepul</span>
+    <span class="tk">ELSEIF</span> p_summa &lt;= <span class="tn">1000000</span> <span class="tk">THEN RETURN</span> p_summa * <span class="tn">0.005</span>;
+    <span class="tk">ELSE RETURN</span> <span class="tk">LEAST</span>(p_summa * <span class="tn">0.003</span>, <span class="tn">20000</span>);    <span class="tc">-- maksimum 20 000</span>
+    <span class="tk">END IF</span>;
+<span class="tk">END</span>$$
+<span class="tk">DELIMITER</span> ;
+
+<span class="tk">SELECT</span> id, summa, komissiya(summa) <span class="tk">AS</span> haq <span class="tk">FROM</span> jurnal;</pre>
+  <div class="callout warn"><span class="ct">ERROR 1418</span><p>MySQL’da binar log (replikatsiya uchun) yoqilgan bo‘lsa, funksiya e’lonida <code>DETERMINISTIC</code>, <code>NO SQL</code> yoki <code>READS SQL DATA</code> dan biri bo‘lmasa, server funksiyani yaratmaydi. <code>NOW()</code> yoki <code>RAND()</code> ishlatadigan funksiyani esa DETERMINISTIC deb e’lon qilmang — bu yolg‘on bo‘ladi.</p></div>
+
+  <div class="tabs">
+    <div class="tab" data-label="PostgreSQL"><pre class="code"><span class="code-cap">PostgreSQL 11+ — PROCEDURE va FUNCTION</span><span class="tk">CREATE PROCEDURE</span> pul_otkazish(p_kimdan <span class="tk">int</span>, p_kimga <span class="tk">int</span>, p_summa <span class="tk">numeric</span>)
+<span class="tk">LANGUAGE</span> plpgsql <span class="tk">AS</span> $$
+<span class="tk">BEGIN</span>
+  <span class="tk">IF</span> (<span class="tk">SELECT</span> balans <span class="tk">FROM</span> hisob <span class="tk">WHERE</span> id = p_kimdan) &lt; p_summa <span class="tk">THEN</span>
+    <span class="tk">RAISE EXCEPTION</span> <span class="ts">'Mablag‘ yetarli emas'</span>;
+  <span class="tk">END IF</span>;
+  <span class="tk">UPDATE</span> hisob <span class="tk">SET</span> balans = balans - p_summa <span class="tk">WHERE</span> id = p_kimdan;
+  <span class="tk">UPDATE</span> hisob <span class="tk">SET</span> balans = balans + p_summa <span class="tk">WHERE</span> id = p_kimga;
+<span class="tk">END</span>; $$;
+<span class="tk">CALL</span> pul_otkazish(<span class="tn">1</span>, <span class="tn">2</span>, <span class="tn">50000</span>);
+
+<span class="tk">CREATE FUNCTION</span> komissiya(s <span class="tk">numeric</span>) <span class="tk">RETURNS numeric</span>
+<span class="tk">LANGUAGE</span> sql <span class="tk">IMMUTABLE AS</span> $$ <span class="tk">SELECT CASE WHEN</span> s &lt;= <span class="tn">100000</span> <span class="tk">THEN</span> <span class="tn">0</span> <span class="tk">ELSE</span> s * <span class="tn">0.005</span> <span class="tk">END</span> $$;</pre></div>
+    <div class="tab" data-label="Oracle PL/SQL"><pre class="code"><span class="code-cap">Oracle PL/SQL</span><span class="tk">CREATE OR REPLACE PROCEDURE</span> pul_otkazish(
+  p_kimdan <span class="tk">IN NUMBER</span>, p_kimga <span class="tk">IN NUMBER</span>, p_summa <span class="tk">IN NUMBER</span>, p_holat <span class="tk">OUT VARCHAR2</span>) <span class="tk">IS</span>
+  v_balans hisob.balans%<span class="tk">TYPE</span>;              <span class="tc">-- ustun turini «meros» olish</span>
+<span class="tk">BEGIN</span>
+  <span class="tk">SELECT</span> balans <span class="tk">INTO</span> v_balans <span class="tk">FROM</span> hisob <span class="tk">WHERE</span> id = p_kimdan <span class="tk">FOR UPDATE</span>;
+  <span class="tk">IF</span> v_balans &lt; p_summa <span class="tk">THEN</span>
+    RAISE_APPLICATION_ERROR(-<span class="tn">20001</span>, <span class="ts">'Mablag‘ yetarli emas'</span>);
+  <span class="tk">END IF</span>;
+  <span class="tk">UPDATE</span> hisob <span class="tk">SET</span> balans = balans - p_summa <span class="tk">WHERE</span> id = p_kimdan;
+  <span class="tk">UPDATE</span> hisob <span class="tk">SET</span> balans = balans + p_summa <span class="tk">WHERE</span> id = p_kimga;
+  <span class="tk">COMMIT</span>;  p_holat := <span class="ts">'OK'</span>;
+<span class="tk">EXCEPTION</span>
+  <span class="tk">WHEN NO_DATA_FOUND THEN ROLLBACK</span>; p_holat := <span class="ts">'Hisob topilmadi'</span>;
+<span class="tk">END</span>;
+/</pre></div>
+    <div class="tab" data-label="SQL Server T-SQL"><pre class="code"><span class="code-cap">SQL Server</span><span class="tk">CREATE PROCEDURE</span> pul_otkazish @kimdan <span class="tk">INT</span>, @kimga <span class="tk">INT</span>, @summa <span class="tk">DECIMAL</span>(<span class="tn">14</span>,<span class="tn">2</span>)
+<span class="tk">AS</span>
+<span class="tk">BEGIN</span>
+  <span class="tk">SET XACT_ABORT ON</span>;
+  <span class="tk">BEGIN TRAN</span>;
+    <span class="tk">UPDATE</span> hisob <span class="tk">SET</span> balans -= @summa <span class="tk">WHERE</span> id = @kimdan <span class="tk">AND</span> balans &gt;= @summa;
+    <span class="tk">IF</span> @@ROWCOUNT = <span class="tn">0</span> <span class="tk">THROW</span> <span class="tn">50001</span>, <span class="ts">'Mablag‘ yetarli emas'</span>, <span class="tn">1</span>;
+    <span class="tk">UPDATE</span> hisob <span class="tk">SET</span> balans += @summa <span class="tk">WHERE</span> id = @kimga;
+  <span class="tk">COMMIT</span>;
+<span class="tk">END</span>;
+<span class="tk">EXEC</span> pul_otkazish <span class="tn">1</span>, <span class="tn">2</span>, <span class="tn">50000</span>;</pre></div>
+  </div>
+
+  <h3>Protseduralarni boshqarish</h3>
+  <div class="table-wrap"><div class="cap">12.2-jadval. MySQL’da saqlanadigan dasturlar bilan ishlash</div>
+  <table><thead><tr><th>Vazifa</th><th>Buyruq</th></tr></thead><tbody>
+    <tr><td>Ro‘yxat</td><td><code>SHOW PROCEDURE STATUS WHERE Db = 'tezpay';</code> / <code>SHOW FUNCTION STATUS …</code></td></tr>
+    <tr><td>Matnini ko‘rish</td><td><code>SHOW CREATE PROCEDURE pul_otkazish;</code></td></tr>
+    <tr><td>O‘chirish</td><td><code>DROP PROCEDURE IF EXISTS pul_otkazish;</code></td></tr>
+    <tr><td>O‘zgartirish</td><td>tanasini o‘zgartirish uchun — DROP + CREATE (<code>ALTER PROCEDURE</code> faqat xususiyatlarni, masalan, COMMENT ni o‘zgartiradi). MySQL’da <code>CREATE OR REPLACE PROCEDURE</code> yo‘q; Oracle, PostgreSQL va MariaDB’da bor</td></tr>
+    <tr><td>Huquq</td><td><code>GRANT EXECUTE ON PROCEDURE db.nom TO foydalanuvchi;</code></td></tr>
+  </tbody></table></div>
+
+  <h3>SQLite’da sinab ko‘ramiz: eng yaqin ekvivalentlar</h3>
+  <p><b>1. VIEW — «parametrsiz o‘qish protsedurasi».</b> Murakkab hisobot so‘rovini bir marta saqlaysiz va <code>SELECT * FROM v_…</code> bilan chaqirasiz. <b>2. INSTEAD OF trigger — «parametrli amal protsedurasi».</b> Bo‘sh «buyruq ko‘rinishi» yaratiladi; unga yozilgan har bir <code>INSERT</code> aslida protsedurani <b>chaqirish</b> bo‘ladi: ustunlar — parametrlar, trigger tanasi — protsedura tanasi. Quyidagi oynada <code>INSERT INTO cmd_otkazma VALUES (1, 2, 50000)</code> aynan <code>CALL pul_otkazish(1, 2, 50000)</code> ga mos keladi.</p>
+  <div class="w-sql" data-title="SQLite: INSTEAD OF trigger = protsedura" data-rows="20" data-desc="Ishga tushiring. So‘ng oxirgi INSERT’dagi summani 900000 ga o‘zgartirib, «Mablag‘ yetarli emas» xatosini ko‘ring — balanslar o‘zgarmay qoladi.">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisob (id INTEGER PRIMARY KEY, egasi TEXT, balans INTEGER NOT NULL);
+INSERT INTO hisob VALUES (1,'Aziz',250000),(2,'Malika',80000),(3,'Jasur',0);
+CREATE TABLE jurnal (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER, summa INTEGER);
+  </script>
+  <script type="text/plain" class="kod">
+-- «protsedura» interfeysi: bo‘sh ko‘rinish, ustunlari = parametrlar
+CREATE VIEW cmd_otkazma (kimdan, kimga, summa) AS SELECT NULL, NULL, NULL WHERE 0;
+
+-- «protsedura» tanasi
+CREATE TRIGGER pul_otkazish INSTEAD OF INSERT ON cmd_otkazma
+BEGIN
+  SELECT RAISE(ABORT, 'Noto‘g‘ri so‘rov')
+   WHERE NEW.summa <= 0 OR NEW.kimdan = NEW.kimga;
+  SELECT RAISE(ABORT, 'Mablag‘ yetarli emas')
+   WHERE (SELECT balans FROM hisob WHERE id = NEW.kimdan) < NEW.summa;
+  UPDATE hisob SET balans = balans - NEW.summa WHERE id = NEW.kimdan;
+  UPDATE hisob SET balans = balans + NEW.summa WHERE id = NEW.kimga;
+  INSERT INTO jurnal (kimdan, kimga, summa) VALUES (NEW.kimdan, NEW.kimga, NEW.summa);
+END;
+
+-- «CALL pul_otkazish(1, 2, 50000)»
+INSERT INTO cmd_otkazma VALUES (1, 2, 50000);
+SELECT * FROM hisob;
+  </script></div>
+  <p><b>3. Dasturdan ro‘yxatga olingan funksiya.</b> SQLite’da <code>CREATE FUNCTION</code> yo‘q, lekin uni o‘rnatgan dastur (Python, C, C++) o‘z funksiyasini SQL’ga «ulab» bera oladi: Python’da <code>con.create_function("nom", argumentlar_soni, python_funksiya)</code>, C’da <code>sqlite3_create_function()</code>. Shundan keyin u SQL ichida xuddi MySQL funksiyasi kabi ishlatiladi. Quyida yuqoridagi <code>komissiya</code> funksiyasining SQLite varianti:</p>
+  <div class="w-py" data-title="Python + SQLite: komissiya() funksiyasi" data-desc="Ishga tushiring: SQL so‘rov ichida Python’da yozilgan komissiya() chaqiriladi.">
+  <script type="text/plain" class="kod">
+import sqlite3
+
+def komissiya(summa):
+    if summa <= 100000:
+        return 0
+    elif summa <= 1000000:
+        return summa * 0.005
+    return min(summa * 0.003, 20000)
+
+con = sqlite3.connect(":memory:")
+con.create_function("komissiya", 1, komissiya, deterministic=True)
+con.executescript("""
+CREATE TABLE jurnal (id INTEGER PRIMARY KEY, summa INTEGER);
+INSERT INTO jurnal (summa) VALUES (50000), (400000), (2500000), (9000000);
+""")
+for qator in con.execute("SELECT id, summa, komissiya(summa) FROM jurnal"):
+    print(qator)
+  </script></div>
+
+  <div class="boss">
+    <h3>Mini-topshiriq: «stipendiya» protsedurasi</h3>
+    <p>Dekanatda har oy bitta amal qilinadi: GPA’si 4.0 va undan yuqori bo‘lgan talabaning <code>balans</code>iga stipendiya qo‘shiladi va <code>tolov</code> jadvaliga yozuv tushadi. Buni SQLite usulida «protsedura» qiling: <code>cmd_stipendiya(summa)</code> ko‘rinishi va unga <code>INSTEAD OF INSERT</code> trigger <code>stipendiya_ber</code>. Trigger: (1) <code>tolov</code> ga har bir munosib talaba uchun <code>(talaba_id, summa)</code> yozadi, (2) ularning balansini oshiradi. Sinov chaqiruvi tayyor. <span class="xp">+40 XP</span></p>
+    <div class="w-sql" data-title="Protsedura: stipendiya_ber" data-rows="16" data-tekshir="SELECT t.id, t.balans, (SELECT COUNT(*) FROM tolov p WHERE p.talaba_id = t.id) FROM talaba t ORDER BY t.id">
+    <script type="text/plain" class="baza">
+CREATE TABLE talaba (id INTEGER PRIMARY KEY, fio TEXT, gpa REAL, balans INTEGER);
+INSERT INTO talaba VALUES (1,'Aziz',4.2,0),(2,'Malika',3.8,10000),(3,'Jasur',4.0,5000),(4,'Nodira',4.7,0),(5,'Bekzod',2.9,0);
+CREATE TABLE tolov (id INTEGER PRIMARY KEY, talaba_id INTEGER, summa INTEGER);
+    </script>
+    <script type="text/plain" class="kod">
+CREATE VIEW cmd_stipendiya (summa) AS SELECT NULL WHERE 0;
+
+CREATE TRIGGER stipendiya_ber INSTEAD OF INSERT ON cmd_stipendiya
+BEGIN
+  -- 1) tolov jadvaliga yozuvlar (INSERT … SELECT)
+
+  -- 2) balanslarni oshirish
+
+END;
+
+-- ↓ «CALL stipendiya_ber(450000)» (o‘chirmang)
+INSERT INTO cmd_stipendiya VALUES (450000);
+SELECT * FROM talaba;
+    </script>
+    <script type="text/plain" class="yechim">
+CREATE VIEW cmd_stipendiya (summa) AS SELECT NULL WHERE 0;
+
+CREATE TRIGGER stipendiya_ber INSTEAD OF INSERT ON cmd_stipendiya
+BEGIN
+  INSERT INTO tolov (talaba_id, summa)
+    SELECT id, NEW.summa FROM talaba WHERE gpa >= 4.0;
+  UPDATE talaba SET balans = balans + NEW.summa WHERE gpa >= 4.0;
+END;
+
+INSERT INTO cmd_stipendiya VALUES (450000);
+SELECT * FROM talaba;
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>MySQL’da <code>DELIMITER</code> almashtirilmagan</td><td>tana birinchi <code>;</code> da uziladi — «syntax error near … at line 3»</td><td><code>DELIMITER $$ … END$$ DELIMITER ;</code></td></tr>
+    <tr><td>Parametr nomi ustun nomi bilan bir xil: <code>WHERE id = id</code></td><td>shart har doim rost — <b>barcha</b> qatorlar o‘zgaradi!</td><td>prefiks: <code>p_id</code>, <code>v_balans</code></td></tr>
+    <tr><td>OUT parametr o‘rniga oddiy qiymat: <code>CALL p(1, 'x')</code></td><td>xato: OUT argument o‘zgaruvchi bo‘lishi kerak</td><td><code>CALL p(1, @natija); SELECT @natija;</code></td></tr>
+    <tr><td>Funksiyada <code>RETURNS</code> yoki <code>DETERMINISTIC</code> yo‘q</td><td>sintaksis xatosi yoki ERROR 1418</td><td><code>RETURNS DECIMAL(…) DETERMINISTIC</code></td></tr>
+    <tr><td><code>DECLARE</code> tana o‘rtasida</td><td>sintaksis xatosi — MySQL’da DECLARE faqat BEGIN dan keyin, boshqa operatorlardan oldin</td><td>barcha DECLARE’lar tana boshida</td></tr>
+    <tr><td>Protsedura ichida tranzaksiya va xato ishlovchisi yo‘q</td><td>yarim bajarilgan amal: puli yechildi, lekin qo‘shilmadi</td><td><code>START TRANSACTION</code> + <code>EXIT HANDLER … ROLLBACK</code></td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: «protsedura» hammaning balansini o‘zgartirdi" data-rows="14" data-desc="Bu INSTEAD OF trigger «CALL to‘ldirish(2, 30000)» ni bajarishi kerak edi — faqat 2-hisobni to‘ldirish. Lekin u barcha balanslarni o‘zgartiryapti va jurnalga noto‘g‘ri summa yozyapti. 2 ta xatoni toping." data-tekshir="SELECT id, balans FROM hisob UNION ALL SELECT 100 + id, summa FROM jurnal ORDER BY 1">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisob (id INTEGER PRIMARY KEY, egasi TEXT, balans INTEGER);
+INSERT INTO hisob VALUES (1,'Aziz',250000),(2,'Malika',80000),(3,'Jasur',0);
+CREATE TABLE jurnal (id INTEGER PRIMARY KEY, hisob_id INTEGER, summa INTEGER);
+CREATE VIEW cmd_toldirish (id, summa) AS SELECT NULL, NULL WHERE 0;
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TRIGGER toldirish INSTEAD OF INSERT ON cmd_toldirish
+BEGIN
+  UPDATE hisob SET balans = balans + NEW.summa WHERE id = id;
+  INSERT INTO jurnal (hisob_id, summa) VALUES (NEW.id, OLD.summa);
+END;
+
+INSERT INTO cmd_toldirish VALUES (2, 30000);
+SELECT * FROM hisob;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TRIGGER toldirish INSTEAD OF INSERT ON cmd_toldirish
+BEGIN
+  UPDATE hisob SET balans = balans + NEW.summa WHERE id = NEW.id;
+  INSERT INTO jurnal (hisob_id, summa) VALUES (NEW.id, NEW.summa);
+END;
+
+INSERT INTO cmd_toldirish VALUES (2, 30000);
+SELECT * FROM hisob;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Protsedura — nomli, bazada saqlanadigan amallar to‘plami; <code>CALL</code> bilan; IN/OUT/INOUT parametrlar.</li>
+    <li>Funksiya — bitta qiymat qaytaradi (<code>RETURNS</code>, <code>RETURN</code>), SELECT ichida ishlatiladi.</li>
+    <li>MySQL: <code>DELIMITER $$</code>, <code>DECLARE</code> tana boshida, <code>SIGNAL SQLSTATE '45000'</code>, <code>EXIT HANDLER</code>.</li>
+    <li>Afzallik: yagona qoida, kam tarmoq murojaati, <code>GRANT EXECUTE</code> xavfsizligi. Kamchilik: MBBT’ga bog‘lanish.</li>
+    <li>SQLite: protsedura yo‘q → VIEW, INSTEAD OF trigger, <code>create_function</code>.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">💸</span><b>Click / Payme</b>O‘tkazma, to‘lov, qaytarish — bank ichidagi yagona protseduralar; ilovalar faqat ularni chaqiradi.</div>
+    <div><span class="e">🎓</span><b>Stipendiya hisobi</b>Oy oxirida bitta <code>CALL stipendiya_hisobla('2026-11')</code> — yuzlab talaba uchun bir xil qoida.</div>
+    <div><span class="e">🚆</span><b>Chipta sotish</b>«O‘rin band qilish» protsedurasi: o‘rin bo‘shmi → band qilish → to‘lov kutish — bitta tranzaksiyada.</div>
+  </div>
+  <div class="w-match" data-title="Vazifa ↔ eng mos vosita"><script type="application/json">
+  [["Har bir buyurtmaning yetkazib berish narxini SELECT ichida hisoblash","Saqlanadigan funksiya"],["Buyurtmani rasmiylashtirish: qoldiqni tekshirish, kamaytirish, to‘lov yozish","Saqlanadigan protsedura"],["Har bir narx o‘zgarishini tarix jadvaliga avtomatik yozish","Trigger"],["SQLite’da Python funksiyasini SQL ichida ishlatish","con.create_function()"],["SQLite’da parametrli «CALL» ga o‘xshash amal","INSTEAD OF trigger + bo‘sh VIEW"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="12-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Saqlanadigan protsedura qanday chaqiriladi (MySQL)?","o":["CALL nom(…);","SELECT nom(…);","EXECUTE TRIGGER nom;","RUN nom;"],"a":0,"e":"CALL — protsedura; SELECT ichida — funksiya."},
+   {"q":"Qaysi parametr turi protseduradan chaqiruvchiga natija qaytaradi?","o":["OUT","IN","RETURN","DEFAULT"],"a":0,"e":"OUT (yoki INOUT) parametr chaqiruvchi o‘zgaruvchisiga yoziladi."},
+   {"q":"Funksiyaning protseduradan asosiy farqi?","o":["Aynan bitta qiymat qaytaradi va SQL ifodalari ichida ishlatiladi","Parametr qabul qilmaydi","Faqat Oracle’da bor","Hodisa bilan avtomatik ishga tushadi"],"a":0,"e":"RETURNS/RETURN — funksiya belgisi."},
+   {"q":"MySQL’da <code>DELIMITER $$</code> nima uchun yoziladi?","o":["Protsedura tanasidagi ; buyruqni uzib qo‘ymasligi uchun","Protsedurani tezlashtirish uchun","Parametrlarni ajratish uchun","Izoh yozish uchun"],"a":0,"e":"Mijoz buyruq oxirini $$ deb biladi."},
+   {"q":"MySQL protsedurasida maxsus xato chiqarish uchun qaysi operator ishlatiladi?","o":["SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '…'","RAISE(ABORT, '…')","THROW 50001","PRINT ERROR"],"a":0,"e":"RAISE() — SQLite trigger, THROW — SQL Server."},
+   {"q":"<code>WHERE id = id</code> (parametr nomi ham id) nima qiladi?","o":["Barcha qatorlarga mos keladi","Faqat parametrdagi id ga mos keladi","Sintaksis xatosi beradi","Hech bir qatorga mos kelmaydi"],"a":0,"e":"Ikkala id ham ustunga tegishli deb tushuniladi — shart har doim rost. Prefiks ishlating."},
+   {"q":"Protseduraning xavfsizlikdagi afzalligi?","o":["Foydalanuvchiga jadvalga emas, faqat EXECUTE huquqini berish mumkin","Protsedura shifrlangan holda saqlanadi","Protsedurani hech kim o‘chira olmaydi","Protsedura parolsiz ishlaydi"],"a":0,"e":"Foydalanuvchi qoidani chetlab o‘tib, jadvalni to‘g‘ridan-to‘g‘ri o‘zgartira olmaydi."},
+   {"q":"Oracle’dagi protsedurali til qanday nomlanadi?","o":["PL/SQL","T-SQL","PL/pgSQL","SQL/PSM"],"a":0,"e":"PostgreSQL — PL/pgSQL, SQL Server — T-SQL, standart — SQL/PSM."},
+   {"q":"SQLite’da Python funksiyasini SQL’da ishlatish uchun nima qilinadi?","o":["con.create_function(\"nom\", n, funksiya)","CREATE FUNCTION … LANGUAGE python","CALL python(\"nom\")","PRAGMA function = nom"],"a":0,"e":"Funksiya dastur ulanishiga ro‘yxatga olinadi."},
+   {"q":"Qaysi holatda protsedura o‘rniga funksiya tanlanadi?","o":["Har bir qator uchun SELECT’da hisoblangan qiymat kerak bo‘lsa (masalan, komissiya)","Bir necha jadvalni bitta tranzaksiyada o‘zgartirish kerak bo‘lsa","Bir nechta natija jadvalini qaytarish kerak bo‘lsa","Ichida COMMIT qilish kerak bo‘lsa"],"a":0,"e":"Funksiya — ifoda ichidagi hisob uchun."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Saqlanadigan protsedura nima?</summary><p>Ma’lumotlar bazasi serverida nomi bilan saqlanadigan, parametr qabul qiluvchi va CALL bilan chaqiriladigan SQL va boshqaruv operatorlari to‘plami.</p></details>
+    <details class="qa"><summary>Protseduralarning 4 ta afzalligini ayting.</summary><p>Yagona biznes-qoida; tarmoq murojaatlari kamayadi; EXECUTE huquqi orqali xavfsizlik; tranzaksiya ichida atomar bajarilish (shuningdek, qayta ishlatish va reja keshi).</p></details>
+    <details class="qa"><summary>Protseduralarning kamchiliklari nimada?</summary><p>Muayyan MBBT’ga bog‘lanib qolish, versiyalash va testlashning qiyinligi, server yuklamasi, debug noqulayligi.</p></details>
+    <details class="qa"><summary>IN, OUT va INOUT parametrlarining farqi?</summary><p>IN — faqat kiruvchi; OUT — protsedura natijani yozadi; INOUT — kiruvchi qiymatni o‘qib, yangisini qaytaradi.</p></details>
+    <details class="qa"><summary>Protsedura, funksiya va triggerning farqini jadval ko‘rinishida tushuntiring.</summary><p>Protsedura — CALL, OUT parametrlar, SELECT’da emas; funksiya — ifodada, bitta qiymat; trigger — hodisa bilan, parametrsiz, natijasiz.</p></details>
+    <details class="qa"><summary>MySQL’da xato ishlovchisi qanday e’lon qilinadi?</summary><p><code>DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;</code> — har qanday SQL xatosida tranzaksiya orqaga qaytariladi va xato chaqiruvchiga uzatiladi.</p></details>
+    <details class="qa"><summary>DETERMINISTIC belgisi nimani bildiradi?</summary><p>Funksiya bir xil argumentlarda doim bir xil natija qaytaradi. MySQL binar log yoqilganda bu (yoki NO SQL / READS SQL DATA) majburiy.</p></details>
+    <details class="qa"><summary>Nega SQLite’da saqlanadigan protseduralar yo‘q?</summary><p>SQLite — dastur ichiga o‘rnatiladigan kutubxona, server emas; mantiqni dasturning o‘zida yozish tabiiy, tarmoq murojaatlari muammosi yo‘q.</p></details>
+    <details class="qa"><summary>SQLite’da protsedura o‘rnini qanday bosish mumkin?</summary><p>VIEW (saqlangan so‘rov), bo‘sh VIEW + INSTEAD OF trigger (parametrli amal), dasturdan create_function bilan ro‘yxatga olingan funksiya.</p></details>
+    <details class="qa"><summary>Protsedura ichida nega <code>FOR UPDATE</code> ishlatiladi?</summary><p>O‘qilgan qatorni tranzaksiya oxirigacha qulflash uchun: parallel o‘tkazmalar bir xil balansni o‘qib, ikki marta yechib yubormasligi kerak.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Ma’lumot bazasi tizimining arxitekturasini qurish»</b> (6 soat). Biznes-mantiqni qayerda saqlash — ilovadami yoki bazadami (protsedura, funksiya, trigger) — tizim arxitekturasining asosiy qarorlaridan biri. Variantingiz bo‘yicha shu qarorni loyihalang.</p>
+  <ol class="num-list">
+    <li>Tizim arxitekturasi sxemasini chizing: mijozlar (veb, mobil, bot), ilova serveri, MB serveri; qaysi qoidalar qayerda bajarilishini belgilang.</li>
+    <li>Kamida 2 ta protsedura va 1 ta funksiyani MySQL sintaksisida yozing (IN/OUT parametrlar, validatsiya, SIGNAL, tranzaksiya). Kompyuteringizda MySQL o‘rnatilgan bo‘lsa — ishga tushirib, ekran rasmini qo‘shing.</li>
+    <li>Xuddi shu mantiqni SQLite’da INSTEAD OF trigger va/yoki Python <code>create_function</code> bilan amalga oshiring.</li>
+    <li>Rollar uchun <code>GRANT EXECUTE</code> buyruqlarini yozing va «nega jadvalga to‘g‘ridan-to‘g‘ri huquq berilmadi» degan savolga javob bering.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Bank: pul_otkazish(kimdan, kimga, summa, OUT holat) va komissiya(summa) funksiyasi.","Onlayn do‘kon: buyurtma_rasmiylashtirish(mijoz, mahsulot, soni, OUT buyurtma_id) va yetkazish_narxi(masofa_km) funksiyasi.","Dekanat: baho_qoyish(talaba, fan, ball) (0..100 tekshiruvi) va harf_baho(ball) funksiyasi (A/B/C…).","Kutubxona: kitob_berish(kitobxon, kitob, OUT qaytarish_sanasi) va jarima(kechikkan_kun) funksiyasi.","Mehmonxona: xona_bron(mijoz, xona, kirish, chiqish, OUT bron_id) va tun_soni(kirish, chiqish) funksiyasi.","Fitnes klub: abonement_sotish(azo, tur, OUT tugash_sanasi) va chegirma_foizi(oy_soni) funksiyasi.","Taksi: safar_yakunlash(safar, masofa, OUT narx) va tarif(soat, masofa) funksiyasi.","Ombor: tovar_chiqim(tovar, soni, OUT qoldiq) (qoldiq tekshiruvi) va qayta_buyurtma_kerakmi(qoldiq, min) funksiyasi.","Avtoturargoh: chiqish_qayd(avto, OUT tolov) va turish_haqi(daqiqa) funksiyasi.","Kommunal xizmat: hisob_yaratish(abonent, oy) va tarif_hisobi(kvt_soat) pog‘onali funksiyasi.","Kinoteatr: chipta_sotish(seans, orin, OUT chipta_id) (o‘rin bandligi tekshiruvi) va chipta_narxi(seans_vaqti, yosh) funksiyasi.","Olimpiada tizimi: natija_kiritish(ishtirokchi, masala, ball) va reyting_balli(ball, vaqt_daqiqa) funksiyasi."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Arxitektura sxemasi va mantiq joylashuvi asoslangan</td><td>1</td></tr>
+    <tr><td>MySQL protseduralari va funksiyasi sintaksis jihatidan to‘g‘ri (DELIMITER, parametrlar, SIGNAL, tranzaksiya)</td><td>2</td></tr>
+    <tr><td>SQLite ekvivalenti ishlaydi va sinov natijasi ko‘rsatilgan</td><td>1</td></tr>
+    <tr><td>GRANT EXECUTE va xavfsizlik bo‘yicha xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Protsedura</b>Bazada saqlanadigan, CALL bilan chaqiriladigan amallar to‘plami; IN/OUT/INOUT parametrlar.</div>
+    <div><b>Funksiya</b>Bitta qiymat qaytaradi, SELECT/WHERE ichida ishlaydi; RETURNS + RETURN.</div>
+    <div><b>Trigger bilan farqi</b>Triggerni hodisa uyg‘otadi, protsedura va funksiyani — chaqiruv.</div>
+    <div><b>MySQL sintaksisi</b>DELIMITER, DECLARE (tana boshida), IF/CASE/WHILE, SIGNAL, EXIT HANDLER.</div>
+    <div><b>Afzalliklar</b>Yagona qoida, kam tarmoq murojaati, EXECUTE huquqi, atomarlik.</div>
+    <div><b>Kamchiliklar</b>MBBT’ga bog‘lanish, versiyalash va debug qiyinligi, server yuklamasi.</div>
+    <div><b>Lahjalar</b>PL/SQL (Oracle), PL/pgSQL (PostgreSQL), T-SQL (SQL Server); standart — SQL/PSM.</div>
+    <div><b>SQLite</b>Protsedura yo‘q: VIEW, INSTEAD OF trigger va create_function — eng yaqin ekvivalentlar.</div>
+  </div>
+</section>

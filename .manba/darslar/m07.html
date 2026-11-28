@@ -1,0 +1,871 @@
+<!--meta
+{
+  "lead": "Dekanatning eski Excel jurnalida kimdir talabaga <b>150 ball</b> qo‘yib qo‘ygan, ikki talabaning pasport raqami bir xil, bir guruh esa umuman mavjud emas. Jadvalning «qo‘riqchisi» bo‘lmasa, har qanday yolg‘on dalil bazaga kirib oladi. Bu darsda SQL tilining tuzilishini, jadval va bazalarni yaratuvchi <b>CREATE</b>, <b>ALTER</b>, <b>DROP</b> operatorlarini hamda ma’lumotlar yaxlitligini saqlovchi <b>cheklovlar</b>ni (PRIMARY KEY, FOREIGN KEY, UNIQUE, NOT NULL, CHECK, DEFAULT) o‘rganasiz. MySQL asoslari bilan ham tanishasiz — barcha mashqlar shu sahifadagi SQLite’da ishlaydi.",
+  "goals": [
+    "SQL tilining guruhlarini (DDL, DML, DCL, TCL) va har biriga tegishli operatorlarni farqlay olasiz",
+    "ma’lumotlar bazasi sxemasi va ma’lumotlar lug‘ati (sqlite_master, information_schema) yordamida baza tuzilishini o‘rgana olasiz",
+    "CREATE TABLE bilan ustun turlari va cheklovlarni (PRIMARY KEY, FOREIGN KEY, UNIQUE, NOT NULL, CHECK, DEFAULT) to‘g‘ri belgilay olasiz",
+    "obyekt, havola va domen yaxlitligi tushunchalarini misollar bilan tushuntira olasiz",
+    "MySQL’ning asosiy buyruqlari (CREATE DATABASE, USE, SHOW, DESCRIBE) va ma’lumot turlarini bilasiz, ularni SQLite’ga o‘gira olasiz",
+    "ALTER TABLE, DROP TABLE, CREATE TABLE … AS SELECT bilan mavjud sxemani o‘zgartira olasiz",
+    "bir nechta bog‘langan jadvaldan iborat bazani to‘g‘ri tartibda yaratuvchi skript yoza olasiz"
+  ],
+  "z": "Har jadvalga qo‘riqchi",
+  "pyto": "Stajyor, bugungi qoida: <b>yaxshi jadval yolg‘onni qabul qilmaydi</b>. Har bir ustun uchun so‘rang: bo‘sh bo‘lishi mumkinmi? Takrorlanishi mumkinmi? Qanday qiymatlar ruxsat etiladi? Javoblar — sizning cheklovlaringiz. SQL oynalaridagi xato xabarlaridan qo‘rqmang: bu qo‘riqchi «⛔ to‘xta!» deyapti."
+}
+-->
+<div class="hook"><b class="q">📁 ISH № 07 — «Qo‘riqchisiz jurnal»</b><p>Andijon davlat universiteti dekanati. Semestr yakunida baholar Excel jadvalidan yangi bazaga ko‘chirildi — va shu zahoti shikoyatlar yog‘ilib ketdi: bir talabaning bahosi <b>150 ball</b>, ikki xil talabada <b>bir xil pasport</b> raqami, «KI-99» degan, hech qachon ochilmagan guruhda o‘qiyotgan talaba, ismi umuman yozilmagan yozuvlar… Excel hammasini indamay qabul qilgan. Tergovchi xulosasi qisqa: <b>jinoyatchi — qo‘riqchisiz jadval</b>. Bugun siz SQL tilida bazani «qonun» bilan yaratishni o‘rganasiz: har bir jadvalga shunday qo‘riqchilar qo‘yasizki, yolg‘on dalil bazaga umuman kira olmaydi.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Tergov boshlanishidan oldin atamalarni eslab ko‘ring, so‘ng kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"SQL (Structured Query Language)","d":"Relyatsion ma’lumotlar bazalari bilan ishlashning standart tili: jadval yaratish, ma’lumot qo‘shish, o‘qish, o‘zgartirish, huquq berish. «Es-kyu-el» yoki «sikvel» deb o‘qiladi."},
+   {"t":"DDL (Data Definition Language)","d":"Ma’lumotlarni tavsiflash tili — baza <b>tuzilishini</b> yaratadi va o‘zgartiradi: <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>."},
+   {"t":"DML (Data Manipulation Language)","d":"Ma’lumotlarni boshqarish tili — jadval <b>ichidagi satrlar</b> bilan ishlaydi: <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>."},
+   {"t":"DCL va TCL","d":"DCL — huquqlarni boshqarish (<code>GRANT</code>, <code>REVOKE</code>). TCL — tranzaksiyalarni boshqarish (<code>COMMIT</code>, <code>ROLLBACK</code>, <code>SAVEPOINT</code>)."},
+   {"t":"Sxema (schema)","d":"Bazaning «chizmasi»: qanday jadvallar, ustunlar, turlar, kalitlar va cheklovlar borligining tavsifi. Ma’lumotning o‘zi emas, uning qolipi."},
+   {"t":"Ma’lumotlar lug‘ati (data dictionary)","d":"Baza haqidagi ma’lumotlarni (metama’lumot) saqlovchi tizim jadvallari: SQLite’da <code>sqlite_master</code>, MySQL’da <code>information_schema</code>."},
+   {"t":"Cheklov (constraint)","d":"Jadvalga yoziladigan qiymatlarga qo‘yilgan qoida. Qoidani buzuvchi INSERT yoki UPDATE rad etiladi."},
+   {"t":"PRIMARY KEY (birlamchi kalit)","d":"Har bir satrni yagona tarzda aniqlovchi ustun(lar). Takrorlanmaydi va bo‘sh (NULL) bo‘lmaydi."},
+   {"t":"FOREIGN KEY (tashqi kalit)","d":"Boshqa jadvalning birlamchi kalitiga havola qiluvchi ustun. Mavjud bo‘lmagan yozuvga «osilib qolgan» havolani taqiqlaydi."},
+   {"t":"Yaxlitlik (integrity)","d":"Bazadagi ma’lumotlarning to‘g‘ri, izchil va o‘zaro mos bo‘lishi. Cheklovlar yaxlitlikning «qo‘riqchilari»."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="SQL operatorlari" data-sub="7.1-mavzu">
+  <h2>Ma’lumotlar bilan ishlash operatorlari va so‘rovlari</h2>
+  <p class="lead-p">Oldingi darslarda bazani qog‘ozda — ER-diagramma va normal formalar ko‘rinishida loyihaladik. Endi loyihani «jonlantirish» vaqti keldi. Buning uchun deyarli barcha relyatsion MBBTlar (MySQL, PostgreSQL, Oracle, SQL Server, SQLite) tushunadigan yagona til bor — <b>SQL</b>.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>SQL</strong> (Structured Query Language — tuzilmaviy so‘rovlar tili) — relyatsion ma’lumotlar bazasida ma’lumotlarni tavsiflash, boshqarish, ularga murojaat huquqlarini berish va tranzaksiyalarni boshqarish uchun mo‘ljallangan standart <b>deklarativ</b> til. Deklarativ degani — siz <b>nima</b> kerakligini aytasiz, <b>qanday</b> topishni MBBT o‘zi hal qiladi.</p></div>
+
+  <p>Farqni his qiling. Python’da «stipendiya oladigan talabalarni top» deyish uchun sikl, shart va ro‘yxat yozasiz — ya’ni algoritmni o‘zingiz tuzasiz. SQL’da esa bitta jumla yetarli:</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--warn)">Imperativ (Python)</h4><pre class="code">natija = []
+<span class="tk">for</span> t <span class="tk">in</span> talabalar:
+    <span class="tk">if</span> t[<span class="ts">"stipendiya"</span>] &gt; <span class="tn">0</span>:
+        natija.append(t[<span class="ts">"fio"</span>])
+natija.sort()</pre><p style="margin:0">«Qanday qilish kerak» — qadam-baqadam.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--ok)">Deklarativ (SQL)</h4><pre class="code"><span class="tk">SELECT</span> fio
+<span class="tk">FROM</span> talabalar
+<span class="tk">WHERE</span> stipendiya &gt; <span class="tn">0</span>
+<span class="tk">ORDER BY</span> fio;</pre><p style="margin:0">«Nima kerak» — xolos. Yo‘lni MBBT tanlaydi.</p></div>
+  </div>
+
+  <h3>Qisqacha tarix</h3>
+  <p>SQL 1970-yillarda IBM laboratoriyasida, E. Kodd relyatsion modeli asosida yaratilgan (dastlabki nomi — SEQUEL). 1986-yilda ANSI, 1987-yilda ISO standarti sifatida qabul qilingan. Keyin standart bir necha bor yangilangan (SQL-92, SQL:1999, SQL:2003, SQL:2011, SQL:2016, SQL:2023). Har bir MBBT standartni o‘zicha kengaytiradi — shuning uchun MySQL, Oracle va SQLite «shevalari» (dialektlari) biroz farq qiladi, lekin asosiy operatorlar hamma joyda bir xil.</p>
+
+  <h3>SQL operatorlarining to‘rt oilasi</h3>
+  <figure class="fig">
+    <svg viewBox="0 0 680 250" role="img" aria-label="SQL operatorlarining guruhlari">
+      <g font-family="Fira Code, monospace" font-size="13">
+        <rect x="250" y="12" width="180" height="44" rx="10" fill="#201A14" stroke="#F2C14E" stroke-width="2"/>
+        <text x="340" y="40" fill="#F2C14E" text-anchor="middle" font-size="17">SQL</text>
+        <path d="M340 56 V78 M90 78 H590 M90 78 V96 M256 78 V96 M424 78 V96 M590 78 V96" stroke="#8F826C" stroke-width="1.5" fill="none"/>
+        <rect x="14" y="96" width="152" height="140" rx="10" fill="rgba(242,193,78,.08)" stroke="#F2C14E"/>
+        <text x="90" y="120" fill="#F2C14E" text-anchor="middle" font-size="16">DDL</text>
+        <text x="90" y="140" fill="#C9BBA0" text-anchor="middle" font-size="11">tuzilish</text>
+        <text x="90" y="168" fill="#F3EAD8" text-anchor="middle">CREATE</text><text x="90" y="190" fill="#F3EAD8" text-anchor="middle">ALTER</text><text x="90" y="212" fill="#F3EAD8" text-anchor="middle">DROP</text>
+        <rect x="180" y="96" width="152" height="140" rx="10" fill="rgba(52,211,153,.08)" stroke="#34D399"/>
+        <text x="256" y="120" fill="#34D399" text-anchor="middle" font-size="16">DML</text>
+        <text x="256" y="140" fill="#C9BBA0" text-anchor="middle" font-size="11">ma’lumot</text>
+        <text x="256" y="164" fill="#F3EAD8" text-anchor="middle">SELECT</text><text x="256" y="184" fill="#F3EAD8" text-anchor="middle">INSERT</text><text x="256" y="204" fill="#F3EAD8" text-anchor="middle">UPDATE</text><text x="256" y="224" fill="#F3EAD8" text-anchor="middle">DELETE</text>
+        <rect x="348" y="96" width="152" height="140" rx="10" fill="rgba(96,165,250,.08)" stroke="#60A5FA"/>
+        <text x="424" y="120" fill="#60A5FA" text-anchor="middle" font-size="16">DCL</text>
+        <text x="424" y="140" fill="#C9BBA0" text-anchor="middle" font-size="11">huquqlar</text>
+        <text x="424" y="178" fill="#F3EAD8" text-anchor="middle">GRANT</text><text x="424" y="200" fill="#F3EAD8" text-anchor="middle">REVOKE</text>
+        <rect x="514" y="96" width="152" height="140" rx="10" fill="rgba(226,85,79,.08)" stroke="#E2554F"/>
+        <text x="590" y="120" fill="#E2554F" text-anchor="middle" font-size="16">TCL</text>
+        <text x="590" y="140" fill="#C9BBA0" text-anchor="middle" font-size="11">tranzaksiya</text>
+        <text x="590" y="168" fill="#F3EAD8" text-anchor="middle">COMMIT</text><text x="590" y="190" fill="#F3EAD8" text-anchor="middle">ROLLBACK</text><text x="590" y="212" fill="#F3EAD8" text-anchor="middle">SAVEPOINT</text>
+      </g>
+    </svg>
+    <figcaption><b>7.1-rasm.</b> SQL operatorlarining guruhlari. Bu darsda asosan DDL, keyingi darsda DML, 9-darsda TCL bilan ishlaymiz.</figcaption>
+  </figure>
+
+  <div class="table-wrap"><div class="cap">7.1-jadval. SQL guruhlari va ularning vazifasi</div>
+  <table><thead><tr><th>Guruh</th><th>Operatorlar</th><th>Nima qiladi</th><th>Dekanatdagi misol</th></tr></thead><tbody>
+    <tr><td><b>DDL</b></td><td><code>CREATE</code>, <code>ALTER</code>, <code>DROP</code></td><td>Baza, jadval, indeks, tasavvur (view) yaratadi, o‘zgartiradi, o‘chiradi</td><td>«talabalar» jadvalini yaratish, unga «telefon» ustunini qo‘shish</td></tr>
+    <tr><td><b>DML</b></td><td><code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code></td><td>Satrlarni o‘qiydi, qo‘shadi, o‘zgartiradi, o‘chiradi</td><td>Yangi talaba qo‘shish, stipendiyani oshirish</td></tr>
+    <tr><td><b>DCL</b></td><td><code>GRANT</code>, <code>REVOKE</code></td><td>Foydalanuvchilarga huquq beradi yoki qaytarib oladi</td><td>Kuratorga faqat o‘qish huquqini berish</td></tr>
+    <tr><td><b>TCL</b></td><td><code>COMMIT</code>, <code>ROLLBACK</code>, <code>SAVEPOINT</code></td><td>Bir nechta amalni yaxlit «paket» qilib tasdiqlaydi yoki bekor qiladi</td><td>Stipendiyani bir hisobdan ikkinchisiga xatosiz o‘tkazish</td></tr>
+  </tbody></table></div>
+  <div class="callout note"><span class="ct">Eslatma</span><p>Ba’zi darsliklarda <code>SELECT</code> alohida <b>DQL</b> (Data Query Language — so‘rovlar tili) guruhiga ajratiladi. Fan dasturimizdagi «ma’lumotlar bilan ishlash operatorlari» deganda DML (SELECT bilan birga) nazarda tutiladi.</p></div>
+
+  <h3>SQL jumlasining anatomiyasi</h3>
+  <p>Har bir SQL operatori <b>kalit so‘z</b>lardan (SELECT, FROM, WHERE…), <b>identifikator</b>lardan (jadval va ustun nomlari), <b>literal</b>lardan (<code>'Aziz'</code>, <code>850000</code>) va <b>ifoda</b>lardan tuziladi va <code>;</code> bilan tugaydi. Kalit so‘zlarning katta-kichik harfi farq qilmaydi (<code>select</code> = <code>SELECT</code>), lekin an’anaga ko‘ra ular KATTA harf bilan yoziladi. Matnli qiymatlar <b>bittalik qo‘shtirnoq</b>da: <code>'Andijon'</code>. Izoh — <code>-- bir qatorli</code> yoki <code>/* ko‘p qatorli */</code>.</p>
+
+  <p>Quyida dekanat bazasining kichik nusxasi. To‘rt DML operatorini ketma-ket bajaring: so‘rovlar yuqoridan pastga bajariladi, oynada <b>oxirgi SELECT</b> natijasi ko‘rinadi. Keyin satrlarni o‘zgartirib tajriba qiling.</p>
+  <div class="w-sql" data-title="Dalillar xonasi: to‘rt DML operatori" data-desc="▶ Bajaring. So‘ng INSERT dagi ismni o‘zgartiring yoki UPDATE dagi summani almashtirib, qayta bajaring. «📋 Jadvallar» — bazada nima borligini ko‘rsatadi." data-rows="11">
+  <script type="text/plain" class="baza">
+CREATE TABLE guruhlar (id INTEGER PRIMARY KEY, nomi TEXT NOT NULL UNIQUE, kurs INTEGER CHECK (kurs BETWEEN 1 AND 4));
+INSERT INTO guruhlar VALUES (1,'KI-21',2),(2,'KI-22',2),(3,'DI-21',3);
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, passport TEXT UNIQUE, guruh_id INTEGER REFERENCES guruhlar(id), stipendiya INTEGER DEFAULT 0 CHECK (stipendiya >= 0));
+INSERT INTO talabalar VALUES
+ (1,'Aliyev Aziz','AD1234567',1,850000),(2,'Karimova Malika','AD7654321',1,0),
+ (3,'Tursunov Jasur','AB1112223',2,850000),(4,'Yusupova Dilnoza','AC5556667',3,1100000),
+ (5,'Rahimov Otabek','AD9990001',2,0);
+  </script>
+  <script type="text/plain" class="kod">
+-- 1. Yangi dalil: talaba qo‘shamiz
+INSERT INTO talabalar (fio, passport, guruh_id) VALUES ('Saidova Nilufar', 'AE2223334', 3);
+-- 2. Dalilni tuzatamiz: Malikaga stipendiya tayinlandi
+UPDATE talabalar SET stipendiya = 850000 WHERE id = 2;
+-- 3. Noto‘g‘ri yozuvni o‘chiramiz
+DELETE FROM talabalar WHERE id = 5;
+-- 4. Natijani o‘qiymiz
+SELECT id, fio, guruh_id, stipendiya FROM talabalar;
+  </script></div>
+  <p>Diqqat qiling: Nilufar uchun <code>id</code> va <code>stipendiya</code> berilmadi, lekin jadvalda ular paydo bo‘ldi — <code>id</code> avtomatik (6), stipendiya esa <code>DEFAULT 0</code> qoidasidan olindi. Bu qoidalarni biz 7.3-mavzuda o‘zimiz yozamiz.</p>
+
+  <div class="w-match" data-title="Operator qaysi oilaga tegishli?"><script type="application/json">
+  [["<code>CREATE TABLE</code>","DDL"],["<code>UPDATE</code>","DML"],["<code>GRANT SELECT</code>","DCL"],["<code>ROLLBACK</code>","TCL"],["<code>ALTER TABLE</code>","DDL — tuzilishni o‘zgartiradi"],["<code>DELETE FROM</code>","DML — satrlarni o‘chiradi"]]
+  </script></div>
+
+  <div class="w-sql" data-title="1-topshiriq. Stipendiya oluvchilar ro‘yxati" data-desc="Stipendiyasi 0 dan katta talabalarning fio va stipendiya ustunlarini fio bo‘yicha alifbo tartibida chiqaring." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, passport TEXT UNIQUE, guruh_id INTEGER, stipendiya INTEGER DEFAULT 0);
+INSERT INTO talabalar VALUES
+ (1,'Aliyev Aziz','AD1234567',1,850000),(2,'Karimova Malika','AD7654321',1,0),
+ (3,'Tursunov Jasur','AB1112223',2,850000),(4,'Yusupova Dilnoza','AC5556667',3,1100000),
+ (5,'Rahimov Otabek','AD9990001',2,0),(6,'Ergasheva Sevara','AE4445556',3,850000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT fio, stipendiya
+FROM talabalar
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT fio, stipendiya
+FROM talabalar
+WHERE stipendiya > 0
+ORDER BY fio;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Sxema vositalari" data-sub="7.2-mavzu">
+  <h2>Ma’lumotlar bazalari chizma(sxema)larini aniqlash vositalari</h2>
+  <p class="lead-p">Uy qurishdan oldin chizma chiziladi: qaysi xona qayerda, devor qanday qalinlikda. Bazada bu chizma — <b>sxema</b>. Uni aniqlash (yaratish) va «o‘qish» uchun SQL ikki xil vosita beradi: <b>DDL operatorlari</b> va <b>ma’lumotlar lug‘ati</b>.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Ma’lumotlar bazasi sxemasi</strong> — bazadagi barcha obyektlar (jadvallar, ustunlar, ularning turlari, kalitlar, cheklovlar, indekslar, tasavvurlar) tavsifi. Sxema kamdan-kam o‘zgaradi; jadval ichidagi ma’lumotlar (bazaning <b>holati</b>, instance) esa har soniyada o‘zgaradi.</p></div>
+
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>Tashqi daraja</h4><p>Foydalanuvchi ko‘radigan qism: talabaning «Mening baholarim» sahifasi. SQL’da — <b>VIEW</b> (8–9-amaliy).</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Konseptual daraja</h4><p>Butun bazaning mantiqiy sxemasi: jadvallar, ustunlar, bog‘lanishlar. SQL’da — <b>CREATE TABLE</b>.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Ichki daraja</h4><p>Diskda qanday saqlanishi: fayllar, sahifalar, indekslar. SQL’da — <b>CREATE INDEX</b>, saqlash parametrlari.</p></div>
+  </div>
+  <p>Bu — ANSI/SPARC uch darajali arxitekturasi. Uning eng katta foydasi — <b>ma’lumotlar mustaqilligi</b>: diskdagi tuzilish o‘zgarsa ham, dasturlar va foydalanuvchilar sezmaydi.</p>
+
+  <h3>Sxemani aniqlovchi DDL vositalari</h3>
+  <div class="table-wrap"><div class="cap">7.2-jadval. Sxema obyektlari va ularni yaratuvchi operatorlar</div>
+  <table><thead><tr><th>Obyekt</th><th>Yaratish</th><th>O‘zgartirish</th><th>O‘chirish</th></tr></thead><tbody>
+    <tr><td>Baza / sxema</td><td><code>CREATE DATABASE</code>, <code>CREATE SCHEMA</code></td><td><code>ALTER DATABASE</code></td><td><code>DROP DATABASE</code></td></tr>
+    <tr><td>Jadval</td><td><code>CREATE TABLE</code></td><td><code>ALTER TABLE</code></td><td><code>DROP TABLE</code></td></tr>
+    <tr><td>Indeks</td><td><code>CREATE INDEX</code></td><td>—</td><td><code>DROP INDEX</code></td></tr>
+    <tr><td>Tasavvur (view)</td><td><code>CREATE VIEW</code></td><td><code>CREATE OR REPLACE VIEW</code> (MySQL)</td><td><code>DROP VIEW</code></td></tr>
+    <tr><td>Trigger</td><td><code>CREATE TRIGGER</code></td><td>—</td><td><code>DROP TRIGGER</code></td></tr>
+  </tbody></table></div>
+
+  <h3>Ma’lumotlar lug‘ati: baza o‘zi haqida gapiradi</h3>
+  <p>MBBT har bir yaratilgan obyekt haqidagi ma’lumotni o‘zining maxsus tizim jadvallarida saqlaydi. Bu — <b>metama’lumot</b> («ma’lumot haqidagi ma’lumot»). Tergovchi uchun bu oltin kon: noma’lum bazaga tushib qolsangiz, birinchi bo‘lib lug‘atni o‘qiysiz.</p>
+  <div class="table-wrap"><div class="cap">7.3-jadval. Turli MBBTlarda ma’lumotlar lug‘ati</div>
+  <table><thead><tr><th>MBBT</th><th>Lug‘at</th><th>Jadvallar ro‘yxati</th><th>Jadval tuzilishi</th></tr></thead><tbody>
+    <tr><td>SQLite</td><td><code>sqlite_master</code> (<code>sqlite_schema</code>)</td><td><code>SELECT name FROM sqlite_master WHERE type='table';</code></td><td><code>PRAGMA table_info('talabalar');</code></td></tr>
+    <tr><td>MySQL</td><td><code>information_schema</code></td><td><code>SHOW TABLES;</code></td><td><code>DESCRIBE talabalar;</code></td></tr>
+    <tr><td>PostgreSQL</td><td><code>information_schema</code>, <code>pg_catalog</code></td><td><code>\dt</code> (psql)</td><td><code>\d talabalar</code></td></tr>
+    <tr><td>Oracle</td><td><code>USER_TABLES</code>, <code>ALL_TAB_COLUMNS</code></td><td><code>SELECT table_name FROM user_tables;</code></td><td><code>DESC talabalar</code></td></tr>
+  </tbody></table></div>
+
+  <div class="w-sql" data-title="Lug‘atni so‘roq qilamiz" data-desc="Birinchi so‘rov bazadagi barcha obyektlarni va ularni yaratgan SQL matnini ko‘rsatadi. Uni «--» bilan o‘chirib, pastdagi PRAGMA qatorini oching — talabalar jadvalining ustunlari chiqadi." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE guruhlar (id INTEGER PRIMARY KEY, nomi TEXT NOT NULL UNIQUE, kurs INTEGER CHECK (kurs BETWEEN 1 AND 4));
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, passport TEXT UNIQUE, guruh_id INTEGER REFERENCES guruhlar(id), stipendiya INTEGER DEFAULT 0 CHECK (stipendiya >= 0));
+CREATE INDEX idx_talaba_guruh ON talabalar(guruh_id);
+CREATE VIEW stipendiatlar AS SELECT fio, stipendiya FROM talabalar WHERE stipendiya > 0;
+  </script>
+  <script type="text/plain" class="kod">
+SELECT type, name, tbl_name, sql FROM sqlite_master;
+-- PRAGMA table_info('talabalar');
+  </script></div>
+  <p>Natijada nafaqat ikki jadval, balki indeks, tasavvur va <code>UNIQUE</code> cheklovi uchun SQLite o‘zi yaratgan yashirin indeks (<code>sqlite_autoindex_…</code>) ham ko‘rinadi. <code>PRAGMA table_info</code> esa har bir ustun uchun: tartib raqami (<code>cid</code>), nomi, turi, <code>notnull</code> belgisi, sukut qiymati va kalitdagi o‘rnini (<code>pk</code>) qaytaradi.</p>
+
+  <div class="w-sql" data-title="2-topshiriq. Noma’lum bazaning xaritasi" data-desc="Tergovchiga notanish baza berildi. sqlite_master orqali faqat JADVALLAR (type = 'table') nomini alifbo tartibida chiqaring." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE kuryerlar (id INTEGER PRIMARY KEY, ism TEXT);
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, kuryer_id INTEGER, summa INTEGER);
+CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT UNIQUE);
+CREATE INDEX idx_b_kuryer ON buyurtmalar(kuryer_id);
+CREATE VIEW katta_buyurtmalar AS SELECT * FROM buyurtmalar WHERE summa > 1000000;
+CREATE TABLE ombor (mahsulot TEXT, qoldiq INTEGER);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT name FROM sqlite_master
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT name FROM sqlite_master
+WHERE type = 'table'
+ORDER BY name;
+  </script></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: sxema"><script type="application/json">
+  [{"s":"Sxema — bu jadvallardagi aniq qiymatlar (masalan, talabalar ismlari).","a":false,"e":"Sxema — tuzilish tavsifi (jadvallar, ustunlar, turlar, cheklovlar). Qiymatlar — bazaning holati."},
+   {"s":"<code>sqlite_master</code> jadvalida har bir obyektni yaratgan SQL matni saqlanadi.","a":true,"e":"<code>sql</code> ustunida CREATE … buyrug‘ining aynan matni turadi."},
+   {"s":"MySQL’da jadval tuzilishini ko‘rish uchun <code>DESCRIBE jadval;</code> ishlatiladi.","a":true,"e":"Qisqasi — <code>DESC jadval;</code>. Natija: Field, Type, Null, Key, Default, Extra."},
+   {"s":"Uch darajali arxitekturada tashqi daraja diskdagi fayllarni tavsiflaydi.","a":false,"e":"Diskdagi saqlanish — ichki daraja. Tashqi daraja — foydalanuvchi ko‘radigan qism (VIEW lar)."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Cheklovlar va yaxlitlik" data-sub="7.3-mavzu">
+  <h2>Jadvallarni, ustunlarni, jadval cheklanishlarini yaxlitligini aniqlash</h2>
+  <p class="lead-p">Endi ishning asosiy qismi: «150 ball» kabi yolg‘on dalillar bazaga qanday kirdi va ularni qanday to‘xtatish mumkin? Javob — <b>cheklovlar</b> (constraints). Ular jadval yaratilayotganda <code>CREATE TABLE</code> ichida yoziladi va har bir INSERT/UPDATE da MBBT tomonidan avtomatik tekshiriladi.</p>
+
+  <h3>CREATE TABLE ning umumiy ko‘rinishi</h3>
+  <pre class="code"><span class="code-cap">sintaksis</span><span class="tk">CREATE TABLE</span> [<span class="tk">IF NOT EXISTS</span>] jadval_nomi (
+    ustun1  TUR  [ustun_cheklovlari],
+    ustun2  TUR  [ustun_cheklovlari],
+    …,
+    [jadval_cheklovlari]          <span class="tc">-- bir nechta ustunga tegishli qoidalar</span>
+);</pre>
+  <p>Cheklov ikki joyda yozilishi mumkin: <b>ustun darajasida</b> — ustun ta’rifining o‘zida (<code>fio TEXT NOT NULL</code>), yoki <b>jadval darajasida</b> — barcha ustunlardan keyin, alohida qatorda (<code>PRIMARY KEY (talaba_id, fan_id)</code>). Bir nechta ustunni qamraydigan qoida faqat jadval darajasida yoziladi. Cheklovga nom ham berish mumkin: <code>CONSTRAINT chk_ball CHECK (ball BETWEEN 0 AND 100)</code> — xato xabarida aynan shu nom chiqadi va keyinchalik uni o‘chirish oson.</p>
+
+  <h3>Oltita qo‘riqchi</h3>
+  <div class="table-wrap"><div class="cap">7.4-jadval. Asosiy cheklovlar</div>
+  <table><thead><tr><th>Cheklov</th><th>Qoidasi</th><th>Qaysi yolg‘onni to‘xtatadi</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><code>NOT NULL</code></td><td>Qiymat bo‘sh (NULL) bo‘lmasin</td><td>Ismi yozilmagan talaba</td><td><code>fio TEXT NOT NULL</code></td></tr>
+    <tr><td><code>UNIQUE</code></td><td>Qiymat takrorlanmasin</td><td>Ikki talabada bir xil pasport</td><td><code>passport TEXT UNIQUE</code></td></tr>
+    <tr><td><code>PRIMARY KEY</code></td><td>UNIQUE + NOT NULL; jadvalda bitta</td><td>Bir xil raqamli ikki yozuv</td><td><code>id INTEGER PRIMARY KEY</code></td></tr>
+    <tr><td><code>FOREIGN KEY</code></td><td>Qiymat boshqa jadvalda mavjud bo‘lsin</td><td>«KI-99» — yo‘q guruh</td><td><code>guruh_id INTEGER REFERENCES guruhlar(id)</code></td></tr>
+    <tr><td><code>CHECK</code></td><td>Qiymat shartni qanoatlantirsin</td><td>150 ball, manfiy stipendiya</td><td><code>CHECK (ball BETWEEN 0 AND 100)</code></td></tr>
+    <tr><td><code>DEFAULT</code></td><td>Qiymat berilmasa — sukut qiymati</td><td>(to‘xtatmaydi, bo‘shliqni to‘ldiradi)</td><td><code>stipendiya INTEGER DEFAULT 0</code></td></tr>
+  </tbody></table></div>
+
+  <h3>Yaxlitlikning uch turi</h3>
+  <div class="grid c3">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Obyekt yaxlitligi</h4><p style="margin:0">(entity integrity) Har bir satr aniqlanishi kerak: birlamchi kalit takrorlanmaydi va NULL bo‘lmaydi. Qo‘riqchi — <code>PRIMARY KEY</code>.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Havola yaxlitligi</h4><p style="margin:0">(referential integrity) Tashqi kalit faqat mavjud yozuvga ishora qiladi; «yetim» satrlar bo‘lmaydi. Qo‘riqchi — <code>FOREIGN KEY</code>.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Domen yaxlitligi</h4><p style="margin:0">(domain integrity) Ustun qiymati ruxsat etilgan to‘plamdan: tur, oraliq, ro‘yxat. Qo‘riqchilar — tur, <code>CHECK</code>, <code>NOT NULL</code>, <code>DEFAULT</code>.</p></div>
+  </div>
+
+  <h3>Simulyator: qo‘riqchilarni o‘chirib ko‘ring</h3>
+  <p>Quyida «talabalar» jadvali va unga satr qo‘shuvchi forma. Har bir qo‘riqchini yoqib-o‘chirib, «Shubhali dalillar» tugmalaridagi yozuvlarni bazaga kiritishga urinib ko‘ring. Qo‘riqchi o‘chiq bo‘lsa, yolg‘on dalil jadvalga kirib, <b style="color:var(--bad)">qizil</b> bo‘lib qoladi. Maqsad: barcha qo‘riqchilarni yoqib, 5 ta shubhali dalilning hammasini to‘xtatish.</p>
+  <div class="card" id="m07-qr">
+    <style>
+      #m07-qr{border:1px dashed var(--line-2);position:relative}
+      #m07-qr .m07-stamp{position:absolute;right:14px;top:10px;font:700 .75rem var(--f-mono);color:var(--accent-2);border:2px solid var(--accent-2);padding:2px 8px;border-radius:6px;transform:rotate(6deg);opacity:.8}
+      #m07-qr .m07-guards{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+      #m07-qr .m07-guards label{display:flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);font:600 .82rem var(--f-mono);cursor:pointer}
+      #m07-qr .m07-guards input{accent-color:var(--accent)}
+      #m07-qr .m07-form{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0}
+      @media (max-width:700px){#m07-qr .m07-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      #m07-qr .m07-form label{display:flex;flex-direction:column;font:600 .75rem var(--f-mono);color:var(--text-2);gap:3px}
+      #m07-qr .m07-form input{padding:6px 8px;border-radius:8px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:.88rem var(--f-mono);min-width:0}
+      #m07-qr .m07-pre{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+      #m07-qr .m07-sql{font:.85rem var(--f-mono);background:var(--code-bg);color:#E6EDF3;padding:8px 12px;border-radius:10px;white-space:pre-wrap;word-break:break-word}
+      #m07-qr .m07-msg{margin:8px 0;padding:8px 12px;border-radius:10px;font:600 .88rem var(--f-mono);background:var(--surface-2)}
+      #m07-qr .m07-msg.ok{border:1px solid var(--ok);color:var(--ok)}
+      #m07-qr .m07-msg.no{border:1px solid var(--bad);color:var(--bad)}
+      #m07-qr .m07-msg.warn{border:1px solid var(--warn);color:var(--warn)}
+      #m07-qr table{width:100%;border-collapse:collapse;font:.84rem var(--f-mono)}
+      #m07-qr th,#m07-qr td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left}
+      #m07-qr tr.m07-bad td{color:var(--bad);background:rgba(251,113,133,.08)}
+      #m07-qr tr.m07-new td{animation:m07fl 1.2s}
+      @keyframes m07fl{from{background:rgba(242,193,78,.35)}to{background:transparent}}
+      #m07-qr .m07-score{font:700 .95rem var(--f-mono);margin-top:8px}
+    </style>
+    <span class="m07-stamp">DALIL № 7</span>
+    <h4 style="margin-top:0">🛡 Qo‘riqchilar posti: <code>talabalar</code> jadvali</h4>
+    <div class="m07-guards"></div>
+    <div style="font:.8rem var(--f-mono);color:var(--muted)">guruhlar jadvalida faqat id = 1, 2, 3 mavjud · kurs 1–4 oralig‘ida bo‘lishi kerak</div>
+    <div class="m07-form">
+      <label>id<input data-f="id" placeholder="bo‘sh = avto"></label>
+      <label>fio<input data-f="fio" placeholder="Familiya Ism"></label>
+      <label>passport<input data-f="passport" placeholder="AD0000000"></label>
+      <label>guruh_id<input data-f="guruh_id" placeholder="1–3"></label>
+      <label>kurs<input data-f="kurs" placeholder="1–4"></label>
+    </div>
+    <div class="m07-pre"><b style="font:.8rem var(--f-mono);align-self:center">Shubhali dalillar:</b></div>
+    <div class="row"><button class="btn sm primary m07-ins" type="button">▶ INSERT</button> <button class="btn sm m07-rst" type="button">↺ Jadvalni tiklash</button></div>
+    <div class="m07-sql">INSERT INTO talabalar …</div>
+    <div class="m07-msg">Formani to‘ldiring yoki shubhali dalilni tanlang.</div>
+    <div class="table-wrap" style="margin:0"><table><thead><tr><th>id</th><th>fio</th><th>passport</th><th>guruh_id</th><th>kurs</th><th>stipendiya</th></tr></thead><tbody class="m07-tb"></tbody></table></div>
+    <div class="m07-score"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m07-qr'); if(!w) return;
+    var G=[["pk","PRIMARY KEY (id)"],["nn","NOT NULL (fio)"],["uq","UNIQUE (passport)"],["fk","FOREIGN KEY (guruh_id)"],["ck","CHECK (kurs 1–4)"],["df","DEFAULT 0 (stipendiya)"]];
+    var on={}; var gb=w.querySelector('.m07-guards');
+    G.forEach(function(g){ on[g[0]]=false; var l=document.createElement('label'); l.innerHTML='<input type="checkbox"> '+g[1]; l.querySelector('input').addEventListener('change',function(e){on[g[0]]=e.target.checked; score();}); gb.appendChild(l); });
+    var BAZA=[{id:1,fio:'Aliyev Aziz',passport:'AD1234567',guruh_id:1,kurs:2,stipendiya:850000},{id:2,fio:'Karimova Malika',passport:'AD7654321',guruh_id:2,kurs:2,stipendiya:0}];
+    var rows, yolgon=0, toxtadi={};
+    var PRE=[["Takror id",{id:'2',fio:'Tursunov Jasur',passport:'AB1112223',guruh_id:'1',kurs:'2'},'pk'],
+             ["Ismsiz",{id:'',fio:'',passport:'AC5556667',guruh_id:'2',kurs:'1'},'nn'],
+             ["Takror pasport",{id:'',fio:'Rahimov Otabek',passport:'AD1234567',guruh_id:'3',kurs:'3'},'uq'],
+             ["KI-99 guruhi",{id:'',fio:'Saidova Nilufar',passport:'AE2223334',guruh_id:'99',kurs:'1'},'fk'],
+             ["7-kurs",{id:'',fio:'Ergashev Bobur',passport:'AE9998887',guruh_id:'1',kurs:'7'},'ck']];
+    var pb=w.querySelector('.m07-pre');
+    PRE.forEach(function(p){ var b=document.createElement('button'); b.type='button'; b.className='btn sm'; b.textContent=p[0]; b.addEventListener('click',function(){ for(var k in p[1]) inp(k).value=p[1][k]; sqlShow(); }); pb.appendChild(b); });
+    function inp(f){ return w.querySelector('input[data-f="'+f+'"]'); }
+    function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+    function val(f){ var v=inp(f).value.trim(); return v===''?null:v; }
+    function lit(v,num){ return v===null?'NULL':(num&&/^-?\d+$/.test(v)?v:"'"+v.replace(/'/g,"''")+"'"); }
+    function sqlShow(){ var c=[],v=[]; ['id','fio','passport','guruh_id','kurs'].forEach(function(f){ var x=val(f); if(f==='id'&&x===null) return; c.push(f); v.push(lit(x,f!=='fio'&&f!=='passport')); }); w.querySelector('.m07-sql').textContent='INSERT INTO talabalar ('+c.join(', ')+')\nVALUES ('+v.join(', ')+');'; }
+    w.querySelectorAll('.m07-form input').forEach(function(i){ i.addEventListener('input',sqlShow); });
+    function msg(t,c){ var m=w.querySelector('.m07-msg'); m.className='m07-msg '+c; m.textContent=t; }
+    function draw(nw){ var tb=w.querySelector('.m07-tb'); tb.innerHTML=''; rows.forEach(function(r){ var tr=document.createElement('tr'); if(r.bad) tr.className='m07-bad'; if(r===nw) tr.className+=' m07-new'; tr.innerHTML=['id','fio','passport','guruh_id','kurs','stipendiya'].map(function(k){ return '<td>'+(r[k]===null?'<i>NULL</i>':esc(r[k]))+'</td>'; }).join('')+(r.bad?'':''); if(r.bad) tr.title='Buzilgan qoida: '+r.bad; tb.appendChild(tr); }); score(); }
+    function score(){ var n=Object.keys(toxtadi).length; var all=G.every(function(g){return on[g[0]];}); w.querySelector('.m07-score').innerHTML='🟥 Bazaga kirgan yolg‘on dalillar: <b>'+yolgon+'</b> &nbsp;·&nbsp; ⛔ To‘xtatilgan turlar: <b>'+n+'/5</b>'+(n===5?' — 🏅 Barcha qo‘riqchilar o‘z ishini qildi!':(all?'':' &nbsp;·&nbsp; <span style="color:var(--muted)">(qo‘riqchilarni yoqing)</span>')); }
+    w.querySelector('.m07-ins').addEventListener('click',function(){
+      sqlShow();
+      var r={id:val('id'),fio:val('fio'),passport:val('passport'),guruh_id:val('guruh_id'),kurs:val('kurs'),stipendiya:null}, buz=[];
+      if(r.id===null){ r.id=rows.reduce(function(m,x){var n=+x.id; return isNaN(n)?m:Math.max(m,n);},0)+1; }
+      else if(rows.some(function(x){return String(x.id)===String(r.id);})){ if(on.pk){ toxtadi.pk=1; msg('⛔ UNIQUE constraint failed: talabalar.id — PRIMARY KEY takrorlanmaydi','no'); return score(); } buz.push('id takror'); }
+      if(r.fio===null){ if(on.nn){ toxtadi.nn=1; msg('⛔ NOT NULL constraint failed: talabalar.fio','no'); return score(); } buz.push('fio bo‘sh'); }
+      if(r.passport!==null && rows.some(function(x){return x.passport===r.passport;})){ if(on.uq){ toxtadi.uq=1; msg('⛔ UNIQUE constraint failed: talabalar.passport','no'); return score(); } buz.push('pasport takror'); }
+      if(r.kurs!==null && !(/^\d+$/.test(r.kurs) && +r.kurs>=1 && +r.kurs<=4)){ if(on.ck){ toxtadi.ck=1; msg('⛔ CHECK constraint failed: kurs BETWEEN 1 AND 4','no'); return score(); } buz.push('kurs oraliqdan tashqarida'); }
+      if(r.guruh_id!==null && ['1','2','3'].indexOf(String(r.guruh_id))<0){ if(on.fk){ toxtadi.fk=1; msg('⛔ FOREIGN KEY constraint failed — guruhlar jadvalida id = '+r.guruh_id+' yo‘q','no'); return score(); } buz.push('mavjud bo‘lmagan guruh'); }
+      r.stipendiya = on.df ? 0 : null;
+      if(buz.length){ r.bad=buz.join(', '); yolgon++; msg('⚠ 1 ta qator qo‘shildi… lekin bu YOLG‘ON DALIL: '+r.bad+'. Qo‘riqchi o‘chiq edi!','warn'); }
+      else msg('✅ 1 ta qator qo‘shildi — dalil toza.'+(on.df?'':' (stipendiya NULL bo‘lib qoldi — DEFAULT yo‘q)'),'ok');
+      rows.push(r); draw(r);
+    });
+    w.querySelector('.m07-rst').addEventListener('click',function(){ rows=BAZA.map(function(x){return Object.assign({},x);}); yolgon=0; draw(); msg('Jadval asl holiga qaytdi.',''); });
+    rows=BAZA.map(function(x){return Object.assign({},x);}); draw(); sqlShow();
+  })();
+  </script>
+
+  <h3>Haqiqiy SQLite qo‘riqchilari</h3>
+  <p>Endi xuddi shuni haqiqiy MBBTda ko‘ramiz. Pastdagi skriptda har bir «yolg‘on dalil» alohida qatorda, <code>--</code> bilan o‘chirib qo‘yilgan. Ularni <b>bittadan</b> ochib bajaring va xato xabarini o‘qing. Xato chiqqan zahoti SQLite skriptni to‘xtatadi.</p>
+  <div class="w-sql" data-bug data-title="Qo‘riqchilarni sinaymiz" data-desc="Har gal faqat bitta «--» ni o‘chirib bajaring, keyin qaytarib qo‘ying. Xato xabari qaysi qo‘riqchi ishlaganini aytadi." data-rows="12">
+  <script type="text/plain" class="baza">
+CREATE TABLE guruhlar (id INTEGER PRIMARY KEY, nomi TEXT NOT NULL UNIQUE, kurs INTEGER CHECK (kurs BETWEEN 1 AND 4));
+INSERT INTO guruhlar VALUES (1,'KI-21',2),(2,'KI-22',2),(3,'DI-21',3);
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, passport TEXT UNIQUE, guruh_id INTEGER REFERENCES guruhlar(id), stipendiya INTEGER DEFAULT 0 CHECK (stipendiya >= 0));
+INSERT INTO talabalar VALUES (1,'Aliyev Aziz','AD1234567',1,850000),(2,'Karimova Malika','AD7654321',2,0);
+  </script>
+  <script type="text/plain" class="kod">
+PRAGMA foreign_keys = ON;   -- SQLite'da FK tekshiruvini yoqish
+-- INSERT INTO talabalar VALUES (2, 'Tursunov Jasur', 'AB1112223', 1, 0);
+-- INSERT INTO talabalar (fio, passport) VALUES (NULL, 'AC5556667');
+-- INSERT INTO talabalar (fio, passport) VALUES ('Rahimov Otabek', 'AD1234567');
+-- INSERT INTO talabalar (fio, guruh_id) VALUES ('Saidova Nilufar', 99);
+-- INSERT INTO talabalar (fio, stipendiya) VALUES ('Ergashev Bobur', -500000);
+-- INSERT INTO guruhlar VALUES (4, 'KI-23', 7);
+INSERT INTO talabalar (fio, passport, guruh_id) VALUES ('Halol Talaba', 'AF1010101', 3);
+SELECT * FROM talabalar;
+  </script></div>
+  <div class="callout warn"><span class="ct">SQLite xususiyati</span><p>SQLite tarixiy sabablarga ko‘ra tashqi kalitlarni <b>sukut bo‘yicha tekshirmaydi</b> — har bir ulanishda <code>PRAGMA foreign_keys = ON;</code> yozish kerak. MySQL (InnoDB) va PostgreSQL’da FK doim yoqilgan. Bu darslikdagi topshiriqlarda kerak bo‘lsa, bu buyruq bazaga oldindan yozilgan.</p></div>
+
+  <h3>Tashqi kalit «ota» yozuv o‘chirilganda nima qiladi?</h3>
+  <p>Guruh tarqatib yuborilsa, undagi talabalar bilan nima bo‘ladi? Buni <b>havola harakatlari</b> belgilaydi:</p>
+  <div class="table-wrap"><div class="cap">7.5-jadval. ON DELETE / ON UPDATE harakatlari</div>
+  <table><thead><tr><th>Harakat</th><th>Ota yozuv o‘chirilsa…</th><th>Qachon qo‘llanadi</th></tr></thead><tbody>
+    <tr><td><code>NO ACTION</code> / <code>RESTRICT</code></td><td>O‘chirish rad etiladi (bolalari bor ekan)</td><td>Sukut bo‘yicha; muhim ma’lumotlar (to‘lovlar)</td></tr>
+    <tr><td><code>CASCADE</code></td><td>Bolalari ham birga o‘chiriladi</td><td>Talaba o‘chsa — uning baholari ham</td></tr>
+    <tr><td><code>SET NULL</code></td><td>Bolalardagi FK qiymati NULL bo‘ladi</td><td>Guruh yopilsa — talabalar «guruhsiz» qoladi</td></tr>
+    <tr><td><code>SET DEFAULT</code></td><td>FK sukut qiymatiga o‘tadi</td><td>«Taqsimlanmagan» degan maxsus guruhga</td></tr>
+  </tbody></table></div>
+  <pre class="code"><span class="code-cap">jadval darajasidagi cheklovlar</span><span class="tk">CREATE TABLE</span> baholar (
+    talaba_id <span class="tb">INTEGER</span> <span class="tk">NOT NULL</span>,
+    fan_id    <span class="tb">INTEGER</span> <span class="tk">NOT NULL</span>,
+    ball      <span class="tb">INTEGER</span> <span class="tk">NOT NULL</span>,
+    <span class="tk">CONSTRAINT</span> pk_baho  <span class="tk">PRIMARY KEY</span> (talaba_id, fan_id),          <span class="tc">-- tarkibli kalit</span>
+    <span class="tk">CONSTRAINT</span> chk_ball <span class="tk">CHECK</span> (ball <span class="tk">BETWEEN</span> <span class="tn">0</span> <span class="tk">AND</span> <span class="tn">100</span>),
+    <span class="tk">CONSTRAINT</span> fk_talaba <span class="tk">FOREIGN KEY</span> (talaba_id) <span class="tk">REFERENCES</span> talabalar(id) <span class="tk">ON DELETE CASCADE</span>,
+    <span class="tk">CONSTRAINT</span> fk_fan    <span class="tk">FOREIGN KEY</span> (fan_id)    <span class="tk">REFERENCES</span> fanlar(id)
+);</pre>
+
+  <div class="w-sql" data-title="3-topshiriq. Baholar jadvaliga qo‘riqchilar" data-tekshir="SELECT talaba_id, fan_id, ball FROM baholar ORDER BY talaba_id, fan_id" data-desc="baholar jadvalini yarating: talaba_id INTEGER, fan_id INTEGER, ball INTEGER. Qoidalar: (talaba_id, fan_id) juftligi — birlamchi kalit (bir fandan bitta baho); ball bo‘sh bo‘lmaydi va 0–100 oralig‘ida. Pastdagi «sinov» qatorlarini o‘zgartirmang: INSERT OR IGNORE qoidani buzgan satrni jimgina tashlab yuboradi. To‘g‘ri jadvalda faqat 3 ta halol satr qoladi." data-rows="16">
+  <script type="text/plain" class="baza">
+CREATE TABLE fanlar (id INTEGER PRIMARY KEY, nomi TEXT NOT NULL);
+INSERT INTO fanlar VALUES (1,'Ma’lumotlar bazasi'),(2,'Dasturlash'),(3,'Oliy matematika');
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE baholar (
+    talaba_id INTEGER,
+    fan_id    INTEGER,
+    ball      INTEGER
+    -- cheklovlarni qo‘shing
+);
+-- sinov (o‘zgartirmang):
+INSERT OR IGNORE INTO baholar VALUES (1, 1, 86);
+INSERT OR IGNORE INTO baholar VALUES (1, 1, 100);   -- ikkinchi baho, takror
+INSERT OR IGNORE INTO baholar VALUES (1, 2, 150);   -- 150 ball
+INSERT OR IGNORE INTO baholar VALUES (2, 1, NULL);  -- bo‘sh ball
+INSERT OR IGNORE INTO baholar VALUES (2, 3, -5);    -- manfiy ball
+INSERT OR IGNORE INTO baholar VALUES (2, 1, 71);
+INSERT OR IGNORE INTO baholar VALUES (3, 2, 0);
+SELECT * FROM baholar;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE baholar (
+    talaba_id INTEGER,
+    fan_id    INTEGER,
+    ball      INTEGER NOT NULL CHECK (ball BETWEEN 0 AND 100),
+    PRIMARY KEY (talaba_id, fan_id)
+);
+INSERT OR IGNORE INTO baholar VALUES (1, 1, 86);
+INSERT OR IGNORE INTO baholar VALUES (1, 1, 100);
+INSERT OR IGNORE INTO baholar VALUES (1, 2, 150);
+INSERT OR IGNORE INTO baholar VALUES (2, 1, NULL);
+INSERT OR IGNORE INTO baholar VALUES (2, 3, -5);
+INSERT OR IGNORE INTO baholar VALUES (2, 1, 71);
+INSERT OR IGNORE INTO baholar VALUES (3, 2, 0);
+SELECT * FROM baholar;
+  </script></div>
+
+  <div class="w-sql" data-title="4-topshiriq. Talaba chetlatilsa — baholari ham" data-tekshir="SELECT talaba_id, fan_id, ball FROM baholar ORDER BY talaba_id, fan_id" data-desc="baholar jadvalini shunday yarating: talaba_id → talabalar(id) ga tashqi kalit, talaba o‘chirilsa, uning baholari ham avtomatik o‘chsin (CASCADE); fan_id → fanlar(id) ga oddiy tashqi kalit. FK tekshiruvi bazada yoqilgan. Sinov qatorlari 2-talabani o‘chiradi." data-rows="14">
+  <script type="text/plain" class="baza">
+PRAGMA foreign_keys = ON;
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL);
+INSERT INTO talabalar VALUES (1,'Aliyev Aziz'),(2,'Karimova Malika'),(3,'Tursunov Jasur');
+CREATE TABLE fanlar (id INTEGER PRIMARY KEY, nomi TEXT NOT NULL);
+INSERT INTO fanlar VALUES (1,'Ma’lumotlar bazasi'),(2,'Dasturlash');
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE baholar (
+    talaba_id INTEGER,
+    fan_id    INTEGER,
+    ball      INTEGER
+);
+-- sinov (o‘zgartirmang):
+INSERT INTO baholar VALUES (1,1,86),(2,1,71),(2,2,90),(3,2,64);
+DELETE FROM talabalar WHERE id = 2;
+SELECT * FROM baholar;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE baholar (
+    talaba_id INTEGER REFERENCES talabalar(id) ON DELETE CASCADE,
+    fan_id    INTEGER REFERENCES fanlar(id),
+    ball      INTEGER
+);
+INSERT INTO baholar VALUES (1,1,86),(2,1,71),(2,2,90),(3,2,64);
+DELETE FROM talabalar WHERE id = 2;
+SELECT * FROM baholar;
+  </script></div>
+  <p>Agar <code>ON DELETE CASCADE</code> yozilmasa, ▶ bosganda <code>FOREIGN KEY constraint failed</code> xatosi chiqadi: SQLite Malikaning baholari «yetim» qolishiga yo‘l qo‘ymaydi. Bu ham to‘g‘ri xulq (RESTRICT) — qaysi biri kerakligini <b>biznes qoidasi</b> hal qiladi.</p>
+</section>
+
+<section class="sec" data-toc="MySQL asoslari" data-sub="7.4-mavzu">
+  <h2>My Sql ma’lumotlar bazasi tili asoslari</h2>
+  <p class="lead-p"><b>MySQL</b> (fan dasturida «My Sql») — dunyodagi eng mashhur ochiq kodli relyatsion MBBTlardan biri. Ko‘plab saytlar (WordPress bloglari, onlayn do‘konlar, universitet portallari) ma’lumotlarini aynan MySQL yoki uning «egizagi» MariaDB’da saqlaydi. U <b>mijoz–server</b> arxitekturasida ishlaydi: server (<code>mysqld</code>) alohida jarayon sifatida doim ishlab turadi, siz esa unga mijoz dasturi (<code>mysql</code> konsoli, MySQL Workbench, phpMyAdmin yoki o‘z dasturingiz) orqali ulanasiz.</p>
+
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">🐬 MySQL</h4><ul class="clean"><li>Alohida server, tarmoq orqali ko‘p foydalanuvchi</li><li>Foydalanuvchilar, parollar, <code>GRANT</code></li><li>Bitta serverda ko‘p baza: <code>CREATE DATABASE</code>, <code>USE</code></li><li>Qat’iy turlar, <code>AUTO_INCREMENT</code>, <code>ENUM</code></li><li>Saqlash dvigatellari: InnoDB (tranzaksiya, FK), MyISAM</li></ul></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">🪶 SQLite (bu darslikda)</h4><ul class="clean"><li>Server yo‘q — butun baza bitta fayl</li><li>Foydalanuvchi va <code>GRANT</code> yo‘q</li><li>Bitta fayl = bitta baza</li><li>Moslashuvchan turlar (tur «yaqinligi», affinity)</li><li>Telefonlarda, brauzerlarda, ilovalar ichida keng ishlatiladi</li></ul></div>
+  </div>
+  <div class="callout info"><span class="ct">SQLite’dagi eng yaqin muqobili</span><p>Bu sahifada haqiqiy MySQL serveri yo‘q (brauzer uni ishga tushira olmaydi). Shuning uchun MySQL buyruqlarini <b>statik kod</b> va pastdagi <b>konsol simulyatori</b> bilan ko‘ramiz, so‘ng ularni amalda SQLite’da mashq qilamiz. Standart SQL qismi (CREATE TABLE, cheklovlar, SELECT…) ikkalasida deyarli bir xil; farqlar asosan baza bilan ishlash buyruqlari va ma’lumot turlarida.</p></div>
+
+  <h3>MySQL bilan ishlashning birinchi 7 buyrug‘i</h3>
+  <pre class="code"><span class="code-cap">MySQL konsoli</span><span class="tc">$ mysql -u root -p                 -- serverga ulanish (parol so‘raladi)</span>
+<span class="tk">SHOW DATABASES</span>;                     <span class="tc">-- serverdagi bazalar ro‘yxati</span>
+<span class="tk">CREATE DATABASE</span> adu_dekanat
+  <span class="tk">CHARACTER SET</span> utf8mb4 <span class="tk">COLLATE</span> utf8mb4_unicode_ci;   <span class="tc">-- o‘zbekcha ‘ ’ uchun!</span>
+<span class="tk">USE</span> adu_dekanat;                     <span class="tc">-- shu baza bilan ishlaymiz</span>
+<span class="tk">CREATE TABLE</span> talabalar ( … ) <span class="tk">ENGINE</span>=InnoDB;
+<span class="tk">SHOW TABLES</span>;                        <span class="tc">-- joriy bazadagi jadvallar</span>
+<span class="tk">DESCRIBE</span> talabalar;                 <span class="tc">-- jadval tuzilishi</span></pre>
+
+  <h3>Simulyator: MySQL konsoli</h3>
+  <p>Bu — o‘quv simulyatori (haqiqiy server emas), lekin javoblari MySQL’ning odatdagi chiqishiga o‘xshatilgan. Pastdagi tugmalarni ketma-ket bosing yoki buyruqlarni o‘zingiz yozib Enter bosing. O‘z <code>CREATE TABLE</code> buyrug‘ingizni yozsangiz, <code>DESCRIBE</code> uni tahlil qilib ko‘rsatadi.</p>
+  <div class="card" id="m07-my">
+    <style>
+      #m07-my .m07-scr{background:#0B0F14;color:#D7E3D4;font:.84rem/1.5 var(--f-mono);border-radius:12px;padding:12px 14px;height:300px;overflow:auto;white-space:pre;border:1px solid var(--line)}
+      #m07-my .m07-scr .c{color:#F2C14E}
+      #m07-my .m07-scr .e{color:#FB7185}
+      #m07-my .m07-scr .o{color:#9FB4A0}
+      #m07-my .m07-in{display:flex;gap:8px;margin-top:8px;align-items:center}
+      #m07-my .m07-in span{font:700 .85rem var(--f-mono);color:var(--accent)}
+      #m07-my .m07-in input{flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:.86rem var(--f-mono)}
+      #m07-my .m07-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+      #m07-my .m07-chips button{font:.75rem var(--f-mono)}
+    </style>
+    <h4 style="margin-top:0">🐬 mysql&gt; — o‘quv konsoli <small style="color:var(--muted)">(simulyator)</small></h4>
+    <div class="m07-scr" aria-live="polite"></div>
+    <div class="m07-in"><span class="m07-pr">mysql&gt;</span><input type="text" aria-label="MySQL buyrug‘i" placeholder="SHOW DATABASES;" autocomplete="off" spellcheck="false"></div>
+    <div class="m07-chips"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m07-my'); if(!w) return;
+    var scr=w.querySelector('.m07-scr'), inp=w.querySelector('input'), pr=w.querySelector('.m07-pr');
+    var dbs={information_schema:{},mysql:{},performance_schema:{},sys:{}}, cur=null;
+    function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+    function out(t,c){ scr.insertAdjacentHTML('beforeend','<span class="'+(c||'o')+'">'+esc(t)+'</span>\n'); scr.scrollTop=scr.scrollHeight; }
+    function tbl(head,rows){ var wd=head.map(function(h,i){ return Math.max(String(h).length, Math.max.apply(null,rows.map(function(r){return String(r[i]).length;}).concat([0]))); });
+      var line='+'+wd.map(function(n){return '-'.repeat(n+2);}).join('+')+'+'; function row(r){ return '| '+r.map(function(x,i){ x=String(x); return x+' '.repeat(wd[i]-x.length); }).join(' | ')+' |'; }
+      return [line,row(head),line].concat(rows.map(row)).concat([line]).join('\n'); }
+    function split(s){ var a=[],d=0,b=''; for(var i=0;i<s.length;i++){ var ch=s[i]; if(ch==='(')d++; if(ch===')')d--; if(ch===','&&d===0){a.push(b);b='';} else b+=ch; } if(b.trim())a.push(b); return a.map(function(x){return x.trim();}); }
+    function parseCols(body){ var cols=[],pk=[],uq=[]; split(body).forEach(function(p){ var u=p.toUpperCase();
+        var m=u.match(/^PRIMARY\s+KEY\s*\(([^)]*)\)/); if(m){ pk=pk.concat(m[1].split(',').map(function(x){return x.trim().toLowerCase();})); return; }
+        m=u.match(/^UNIQUE\s*(KEY|INDEX)?\s*\w*\s*\(([^)]*)\)/); if(m){ uq=uq.concat(m[2].split(',').map(function(x){return x.trim().toLowerCase();})); return; }
+        if(/^(CONSTRAINT|FOREIGN|KEY|INDEX|CHECK)\b/.test(u)) return;
+        var t=p.match(/^`?(\w+)`?\s+([A-Za-z]+(\([^)]*\))?(\s+UNSIGNED)?)/); if(!t) return;
+        var dm=p.match(/DEFAULT\s+('[^']*'|[^\s,]+)/i);
+        cols.push({f:t[1],t:t[2].toLowerCase(),nn:/NOT\s+NULL|PRIMARY\s+KEY/i.test(p),pk:/PRIMARY\s+KEY/i.test(p),uq:/\bUNIQUE\b/i.test(p),df:dm?dm[1].replace(/'/g,''):'NULL',ai:/AUTO_INCREMENT/i.test(p)});
+      });
+      cols.forEach(function(c){ if(pk.indexOf(c.f.toLowerCase())>=0){c.pk=true;c.nn=true;} if(uq.indexOf(c.f.toLowerCase())>=0)c.uq=true; }); return cols; }
+    function run(q){
+      q=q.trim(); if(!q) return; out((cur?'mysql ['+cur+']> ':'mysql> ')+q,'c');
+      var s=q.replace(/;\s*$/,''), u=s.toUpperCase().replace(/\s+/g,' ');
+      var m;
+      if(u==='HELP'||u==='\\H'){ out('Simulyator tushunadi: SHOW DATABASES; CREATE DATABASE nom; USE nom; DROP DATABASE nom;\nCREATE TABLE nom (...); SHOW TABLES; DESCRIBE nom; DROP TABLE nom; SELECT VERSION(); SELECT DATABASE(); CLEAR'); return; }
+      if(u==='CLEAR'){ scr.innerHTML=''; return; }
+      if(!/;\s*$/.test(q)){ out('    -> (buyruq «;» bilan tugashi kerak — MySQL davomini kutyapti)','e'); return; }
+      if(u==='SHOW DATABASES'){ var k=Object.keys(dbs).sort(); out(tbl(['Database'],k.map(function(x){return [x];}))+'\n'+k.length+' rows in set (0.00 sec)'); return; }
+      if(u==='SELECT VERSION()'){ out(tbl(['VERSION()'],[['8.0.x (simulyator)']])+'\n1 row in set (0.00 sec)'); return; }
+      if(u==='SELECT DATABASE()'){ out(tbl(['DATABASE()'],[[cur||'NULL']])+'\n1 row in set (0.00 sec)'); return; }
+      if((m=s.match(/^CREATE\s+DATABASE\s+(IF\s+NOT\s+EXISTS\s+)?`?(\w+)`?/i))){ var n=m[2].toLowerCase(); if(dbs[n]&&!m[1]){ out("ERROR 1007 (HY000): Can't create database '"+n+"'; database exists",'e'); return; } dbs[n]=dbs[n]||{}; out('Query OK, 1 row affected (0.01 sec)'); return; }
+      if((m=s.match(/^DROP\s+DATABASE\s+`?(\w+)`?/i))){ var d=m[1].toLowerCase(); if(!dbs[d]){ out("ERROR 1008 (HY000): Can't drop database '"+d+"'; database doesn't exist",'e'); return; } delete dbs[d]; if(cur===d){cur=null;} pr.textContent='mysql>'; out('Query OK, 0 rows affected (0.02 sec)'); return; }
+      if((m=s.match(/^USE\s+`?(\w+)`?$/i))){ var d2=m[1].toLowerCase(); if(!dbs[d2]){ out("ERROR 1049 (42000): Unknown database '"+d2+"'",'e'); return; } cur=d2; pr.textContent='mysql ['+cur+']>'; out('Database changed'); return; }
+      if(/^(SHOW TABLES|DESCRIBE|DESC |CREATE TABLE|DROP TABLE)/.test(u) && !cur){ out('ERROR 1046 (3D000): No database selected  — avval USE baza_nomi;','e'); return; }
+      if(u==='SHOW TABLES'){ var t=Object.keys(dbs[cur]).sort(); if(!t.length){ out('Empty set (0.00 sec)'); return; } out(tbl(['Tables_in_'+cur],t.map(function(x){return [x];}))+'\n'+t.length+' rows in set (0.00 sec)'); return; }
+      if((m=s.match(/^CREATE\s+TABLE\s+(IF\s+NOT\s+EXISTS\s+)?`?(\w+)`?\s*\(([\s\S]*)\)\s*([\s\S]*)$/i))){ var tn=m[2].toLowerCase(); if(dbs[cur][tn]&&!m[1]){ out("ERROR 1050 (42S01): Table '"+tn+"' already exists",'e'); return; } var cols=parseCols(m[3]); if(!cols.length){ out('ERROR 1064 (42000): You have an error in your SQL syntax (ustunlar topilmadi)','e'); return; } dbs[cur][tn]=cols; out('Query OK, 0 rows affected (0.03 sec)'); return; }
+      if((m=s.match(/^(DESCRIBE|DESC)\s+`?(\w+)`?$/i))){ var c=dbs[cur][m[2].toLowerCase()]; if(!c){ out("ERROR 1146 (42S02): Table '"+cur+'.'+m[2]+"' doesn't exist",'e'); return; } out(tbl(['Field','Type','Null','Key','Default','Extra'],c.map(function(x){ return [x.f,x.t,x.nn?'NO':'YES',x.pk?'PRI':(x.uq?'UNI':''),x.df,x.ai?'auto_increment':'']; }))+'\n'+c.length+' rows in set (0.00 sec)'); return; }
+      if((m=s.match(/^DROP\s+TABLE\s+(IF\s+EXISTS\s+)?`?(\w+)`?$/i))){ var tn2=m[2].toLowerCase(); if(!dbs[cur][tn2]){ if(m[1]){ out('Query OK, 0 rows affected, 1 warning (0.00 sec)'); return; } out("ERROR 1051 (42S02): Unknown table '"+cur+'.'+tn2+"'",'e'); return; } delete dbs[cur][tn2]; out('Query OK, 0 rows affected (0.02 sec)'); return; }
+      out('ERROR 1064 (42000): You have an error in your SQL syntax… (simulyator bu buyruqni bilmaydi — HELP yozing)','e');
+    }
+    var CH=['SHOW DATABASES;','CREATE DATABASE adu_dekanat;','USE adu_dekanat;',
+      "CREATE TABLE talabalar (id INT AUTO_INCREMENT PRIMARY KEY, fio VARCHAR(100) NOT NULL, passport CHAR(9) UNIQUE, jins ENUM('E','A'), stipendiya DECIMAL(10,2) DEFAULT 0, tugilgan DATE) ENGINE=InnoDB;",
+      'SHOW TABLES;','DESCRIBE talabalar;','SHOW TABLES','DROP TABLE talabalar;','HELP'];
+    var cb=w.querySelector('.m07-chips');
+    CH.forEach(function(c){ var b=document.createElement('button'); b.type='button'; b.className='btn sm'; b.textContent=c.length>34?c.slice(0,32)+'…':c; b.title=c; b.addEventListener('click',function(){ run(c); }); cb.appendChild(b); });
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ run(inp.value); inp.value=''; } });
+    out('Welcome to the MySQL monitor (o‘quv simulyatori). HELP — buyruqlar ro‘yxati.','o');
+  })();
+  </script>
+
+  <h3>MySQL ma’lumot turlari va ularning SQLite’dagi o‘rni</h3>
+  <p>MySQL’da har bir ustun turi <b>qat’iy</b>: <code>INT</code> ustuniga matn yozib bo‘lmaydi, <code>VARCHAR(50)</code> ga 60 belgi sig‘maydi. SQLite esa <b>tur yaqinligi</b> (type affinity) tizimidan foydalanadi: ustun turi faqat «tavsiya», amalda 5 ta saqlash klassi bor — <code>NULL</code>, <code>INTEGER</code>, <code>REAL</code>, <code>TEXT</code>, <code>BLOB</code>. Shuning uchun SQLite <code>VARCHAR(100)</code> yoki <code>DATE</code> ni ham qabul qiladi, lekin ularni o‘zicha TEXT yoki NUMERIC deb tushunadi.</p>
+  <div class="table-wrap"><div class="cap">7.6-jadval. MySQL turlari va SQLite’dagi muqobillari</div>
+  <table><thead><tr><th>Ma’no</th><th>MySQL</th><th>SQLite (yaqinlik)</th><th>Izoh</th></tr></thead><tbody>
+    <tr><td>Butun son</td><td><code>TINYINT</code>, <code>INT</code>, <code>BIGINT</code></td><td><code>INTEGER</code></td><td>Yosh, kurs, id</td></tr>
+    <tr><td>Aniq kasr (pul)</td><td><code>DECIMAL(10,2)</code></td><td><code>NUMERIC</code> yoki tiyinda <code>INTEGER</code></td><td>Pul uchun FLOAT ishlatmang — yaxlitlash xatolari</td></tr>
+    <tr><td>Taqribiy kasr</td><td><code>FLOAT</code>, <code>DOUBLE</code></td><td><code>REAL</code></td><td>GPA, harorat</td></tr>
+    <tr><td>Matn</td><td><code>CHAR(n)</code>, <code>VARCHAR(n)</code>, <code>TEXT</code></td><td><code>TEXT</code></td><td>SQLite uzunlikni tekshirmaydi → <code>CHECK (length(x) &lt;= n)</code></td></tr>
+    <tr><td>Sana/vaqt</td><td><code>DATE</code>, <code>DATETIME</code>, <code>TIMESTAMP</code></td><td><code>TEXT</code> ('2026-11-28')</td><td>SQLite’da <code>date()</code>, <code>datetime()</code> funksiyalari</td></tr>
+    <tr><td>Ro‘yxatdan bittasi</td><td><code>ENUM('E','A')</code></td><td><code>TEXT CHECK (x IN ('E','A'))</code></td><td>Domen yaxlitligi</td></tr>
+    <tr><td>Mantiqiy</td><td><code>BOOLEAN</code> (= <code>TINYINT(1)</code>)</td><td><code>INTEGER</code> 0/1</td><td>TRUE/FALSE ham yoziladi</td></tr>
+    <tr><td>Avtomatik raqam</td><td><code>INT AUTO_INCREMENT PRIMARY KEY</code></td><td><code>INTEGER PRIMARY KEY [AUTOINCREMENT]</code></td><td>SQLite’da so‘z biroz boshqacha</td></tr>
+    <tr><td>Ikkilik ma’lumot</td><td><code>BLOB</code>, <code>LONGBLOB</code></td><td><code>BLOB</code></td><td>Rasm, fayl (odatda fayl yo‘li saqlanadi)</td></tr>
+  </tbody></table></div>
+  <div class="callout tip"><span class="ct">Maslahat: o‘zbek harflari</span><p>MySQL’da <code>utf8</code> aslida 3 baytli «qisqartirilgan» UTF-8 — u emoji va ba’zi belgilarni saqlay olmaydi. Har doim <b><code>utf8mb4</code></b> tanlang: «O‘g‘iloy», «ma’lumot» va 🕵️ ham muammosiz saqlanadi. SQLite’da bu muammo yo‘q — u matnni doim UTF-8 da saqlaydi.</p></div>
+
+  <div class="w-sql" data-title="5-topshiriq. MySQL’dan SQLite’ga «tarjima»" data-tekshir="SELECT fio, jins, stipendiya FROM xodimlar ORDER BY fio" data-desc="Dekanat MySQL’dagi jadvalni yubordi (izohda). Uni SQLite’ga o‘giring: xodimlar(id — avtomatik birlamchi kalit, fio — bo‘sh bo‘lmaydigan matn, jins — faqat 'E' yoki 'A', stipendiya — butun son, sukut 0). ENGINE va AUTO_INCREMENT SQLite’da xato beradi! Sinov qatorlarini o‘zgartirmang." data-rows="16">
+  <script type="text/plain" class="baza">
+-- bo‘sh baza
+  </script>
+  <script type="text/plain" class="kod">
+/* MySQL asl nusxasi:
+CREATE TABLE xodimlar (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  fio VARCHAR(100) NOT NULL,
+  jins ENUM('E','A'),
+  stipendiya INT DEFAULT 0
+) ENGINE=InnoDB;
+*/
+CREATE TABLE xodimlar (
+  -- SQLite variantini yozing
+);
+-- sinov (o‘zgartirmang):
+INSERT OR IGNORE INTO xodimlar (fio, jins) VALUES ('Aliyev Aziz', 'E');
+INSERT OR IGNORE INTO xodimlar (fio, jins, stipendiya) VALUES ('Karimova Malika', 'A', 850000);
+INSERT OR IGNORE INTO xodimlar (fio, jins) VALUES ('Noma’lum', 'X');
+INSERT OR IGNORE INTO xodimlar (fio, jins) VALUES (NULL, 'E');
+INSERT OR IGNORE INTO xodimlar (fio, jins) VALUES ('Tursunov Jasur', 'E');
+SELECT * FROM xodimlar;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE xodimlar (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  fio TEXT NOT NULL,
+  jins TEXT CHECK (jins IN ('E','A')),
+  stipendiya INTEGER DEFAULT 0
+);
+INSERT OR IGNORE INTO xodimlar (fio, jins) VALUES ('Aliyev Aziz', 'E');
+INSERT OR IGNORE INTO xodimlar (fio, jins, stipendiya) VALUES ('Karimova Malika', 'A', 850000);
+INSERT OR IGNORE INTO xodimlar (fio, jins) VALUES ('Noma’lum', 'X');
+INSERT OR IGNORE INTO xodimlar (fio, jins) VALUES (NULL, 'E');
+INSERT OR IGNORE INTO xodimlar (fio, jins) VALUES ('Tursunov Jasur', 'E');
+SELECT * FROM xodimlar;
+  </script></div>
+  <p>Kutilgan natija: <b>uchta</b> halol xodim, Jasurning stipendiyasi — 0 (DEFAULT). Tekshiruv <code>id</code> ni solishtirmaydi, chunki u tanlovingizga bog‘liq: <code>AUTOINCREMENT</code> bilan rad etilgan satrlar ham raqamni «yeb» qo‘yadi (Jasur 5-raqamni oladi), oddiy <code>INTEGER PRIMARY KEY</code> da esa 3-raqamni. <code>AUTOINCREMENT</code> raqamlar hech qachon qayta ishlatilmasligini kafolatlaydi — o‘chirilgan yozuvning raqami yangi yozuvga berilmaydi.</p>
+
+  <div class="callout note"><span class="ct">O‘rnatish (uyda)</span><p>MySQL’ni sinab ko‘rish uchun: rasmiy saytdan <b>MySQL Community Server</b> va <b>MySQL Workbench</b> (grafik muhit) yoki tayyor to‘plam <b>XAMPP</b> (MySQL o‘rniga MariaDB + phpMyAdmin) o‘rnatiladi. Konsolda ulanish: <code>mysql -u root -p</code>. Bu darsdagi barcha standart SQL buyruqlari u yerda ham ishlaydi.</p></div>
+</section>
+
+<section class="sec" data-toc="Yaratish operatorlari" data-sub="7.5-mavzu">
+  <h2>Ma’lumotlar bazalari yaratish operatorlari</h2>
+  <p class="lead-p">Endi tergovchining asosiy qurollari bilan to‘liq tanishamiz: bazani va jadvallarni <b>yaratish</b> (CREATE), <b>o‘zgartirish</b> (ALTER) va <b>yo‘q qilish</b> (DROP). Sarlavhadagi raqamlar — fan dasturidagi adabiyotlar ro‘yxatiga havolalar.</p>
+
+  <h3>1. Bazani yaratish</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">MySQL / PostgreSQL</h4><pre class="code"><span class="tk">CREATE DATABASE</span> adu_dekanat;
+<span class="tk">CREATE DATABASE IF NOT EXISTS</span> adu_dekanat;
+<span class="tk">DROP DATABASE</span> adu_dekanat;   <span class="tc">-- ⚠ hamma narsa o‘chadi!</span></pre></div>
+    <div class="card"><h4 style="margin-top:0">SQLite</h4><pre class="code"><span class="tc">$ sqlite3 adu_dekanat.db   -- fayl yo‘q bo‘lsa, yaratiladi</span>
+<span class="tk">ATTACH DATABASE</span> <span class="ts">'arxiv.db'</span> <span class="tk">AS</span> arxiv;  <span class="tc">-- ikkinchi baza</span>
+<span class="tc">-- o‘chirish = faylni o‘chirish</span></pre></div>
+  </div>
+
+  <h3>2. Jadvallarni yaratish tartibi muhim</h3>
+  <p>Tashqi kalit faqat <b>mavjud</b> jadvalga havola qilishi mumkin. Shuning uchun avval «ota» jadvallar (guruhlar, fanlar), keyin «bola» jadvallar (talabalar, baholar) yaratiladi. O‘chirishda esa aksincha: avval bolalar, keyin otalar. Bu — ER-diagrammani pastdan yuqoriga «o‘qish».</p>
+  <div class="w-order" data-title="Dekanat bazasini yaratish skripti" data-desc="FOREIGN KEY qoidalari buzilmasligi uchun buyruqlarni to‘g‘ri tartibga keltiring."><script type="application/json">
+  ["<code>CREATE TABLE fakultetlar (id INTEGER PRIMARY KEY, nomi TEXT NOT NULL);</code>","<code>CREATE TABLE guruhlar (id INTEGER PRIMARY KEY, nomi TEXT, fakultet_id INTEGER REFERENCES fakultetlar(id));</code>","<code>CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh_id INTEGER REFERENCES guruhlar(id));</code>","<code>CREATE TABLE baholar (talaba_id INTEGER REFERENCES talabalar(id), fan_id INTEGER, ball INTEGER);</code>"]
+  </script></div>
+
+  <h3>3. ALTER TABLE — sxemani o‘zgartirish</h3>
+  <p>Baza ishlab turibdi, unda minglab yozuv bor — va dekanat «talabaning telefon raqamini ham saqlaylik» dedi. Jadvalni o‘chirib qayta yaratmaymiz, uni <b>o‘zgartiramiz</b>:</p>
+  <div class="table-wrap"><div class="cap">7.7-jadval. ALTER TABLE imkoniyatlari</div>
+  <table><thead><tr><th>Amal</th><th>Sintaksis</th><th>SQLite</th><th>MySQL</th></tr></thead><tbody>
+    <tr><td>Ustun qo‘shish</td><td><code>ALTER TABLE t ADD COLUMN telefon TEXT;</code></td><td>✓</td><td>✓</td></tr>
+    <tr><td>Jadvalni qayta nomlash</td><td><code>ALTER TABLE t RENAME TO yangi;</code></td><td>✓</td><td>✓ (<code>RENAME TABLE</code> ham)</td></tr>
+    <tr><td>Ustunni qayta nomlash</td><td><code>ALTER TABLE t RENAME COLUMN a TO b;</code></td><td>✓</td><td>✓ (8.0+)</td></tr>
+    <tr><td>Ustunni o‘chirish</td><td><code>ALTER TABLE t DROP COLUMN telefon;</code></td><td>yangi versiyalarda ✓</td><td>✓</td></tr>
+    <tr><td>Ustun turini o‘zgartirish</td><td><code>ALTER TABLE t MODIFY fio VARCHAR(150);</code></td><td>✗ (jadvalni qayta qurish)</td><td>✓</td></tr>
+    <tr><td>Cheklov qo‘shish</td><td><code>ALTER TABLE t ADD CONSTRAINT … CHECK (…);</code></td><td>✗</td><td>✓</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">SQLite’dagi eng yaqin muqobili</span><p>SQLite’da ustun turini o‘zgartirish yoki cheklov qo‘shish uchun «12 qadamli» usul qo‘llanadi: yangi tuzilishli jadval yaratiladi → <code>INSERT INTO yangi SELECT … FROM eski</code> → eski jadval <code>DROP</code> → yangisi <code>RENAME</code>. Aynan shu usulni Boss topshiriqda ko‘rasiz.</p></div>
+
+  <div class="w-sql" data-title="6-topshiriq. Telefon va e-pochta ustunlari" data-tekshir="SELECT name, upper(type) FROM pragma_table_info('talabalar') ORDER BY cid" data-desc="talabalar jadvaliga ALTER TABLE bilan ikkita ustun qo‘shing: telefon (TEXT) va email (TEXT). Ustunlar aynan shu tartibda va shu nomlar bilan bo‘lsin." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh_id INTEGER);
+INSERT INTO talabalar VALUES (1,'Aliyev Aziz',1),(2,'Karimova Malika',2);
+  </script>
+  <script type="text/plain" class="kod">
+-- ALTER TABLE ...
+PRAGMA table_info('talabalar');
+  </script>
+  <script type="text/plain" class="yechim">
+ALTER TABLE talabalar ADD COLUMN telefon TEXT;
+ALTER TABLE talabalar ADD COLUMN email TEXT;
+PRAGMA table_info('talabalar');
+  </script></div>
+
+  <h3>4. CREATE TABLE … AS SELECT — dalillarning nusxasi</h3>
+  <p>Tergovda asl dalilga tegilmaydi — undan nusxa olinadi. SQL’da so‘rov natijasidan yangi jadval yaratish mumkin: <code>CREATE TABLE nusxa AS SELECT … FROM asl WHERE …;</code>. Yangi jadval ustun nomlari va ma’lumotlarni oladi, lekin <b>cheklovlarni (PRIMARY KEY, CHECK, FK) olmaydi</b> — buni unutmang.</p>
+  <div class="w-sql" data-title="7-topshiriq. Bitiruvchilar arxivi" data-tekshir="SELECT * FROM bitiruvchilar ORDER BY id" data-desc="4-kurs talabalaridan (kurs = 4) bitiruvchilar degan yangi jadval yarating: unda id, fio, guruh ustunlari bo‘lsin. Asl jadvalga tegmang." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT, kurs INTEGER, stipendiya INTEGER);
+INSERT INTO talabalar VALUES
+ (1,'Aliyev Aziz','KI-21',2,850000),(2,'Yusupova Dilnoza','DI-19',4,1100000),
+ (3,'Tursunov Jasur','KI-22',1,0),(4,'Saidova Nilufar','KI-19',4,850000),
+ (5,'Rahimov Otabek','DI-20',3,0),(6,'Sobirov Ulug‘bek','KI-19',4,0);
+  </script>
+  <script type="text/plain" class="kod">
+-- CREATE TABLE bitiruvchilar AS ...
+SELECT * FROM bitiruvchilar;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE bitiruvchilar AS
+SELECT id, fio, guruh FROM talabalar WHERE kurs = 4;
+SELECT * FROM bitiruvchilar;
+  </script></div>
+
+  <h3>5. DROP TABLE — yo‘q qilish</h3>
+  <p><code>DROP TABLE jadval;</code> jadvalni <b>tuzilishi va barcha ma’lumotlari bilan</b> o‘chiradi. Undan farqli, <code>DELETE FROM jadval;</code> faqat satrlarni o‘chiradi, jadval «qobig‘i» qoladi. MySQL’da yana <code>TRUNCATE TABLE</code> bor — barcha satrlarni tez o‘chiradi va avtomatik raqamlagichni boshidan boshlaydi. Mavjud bo‘lmagan jadval xato bermasligi uchun: <code>DROP TABLE IF EXISTS</code>.</p>
+  <div class="w-trials" data-title="Bashorat qiling, keyin tekshiring"><script type="application/json">
+  [{"t":"Ikki marta CREATE","task":"<p>Pastdagi laboratoriyada yozing:<br><code>CREATE TABLE t (a INTEGER);</code><br><code>CREATE TABLE t (a INTEGER);</code></p>","predict":{"q":"Nima bo‘ladi?","o":["Ikkinchi jadval birinchisini almashtiradi","Xato: table t already exists","Ikkita t jadvali paydo bo‘ladi","Hech narsa"],"a":1},"result":"<b>OperationalError: table t already exists</b>","why":"Bir bazada bir xil nomli ikki jadval bo‘lmaydi. Ikkinchisiga <code>IF NOT EXISTS</code> qo‘shilsa, xato o‘rniga jimgina o‘tkazib yuboriladi.","more":"Skriptlarni qayta-qayta ishga tushirish kerak bo‘lsa, <code>CREATE TABLE IF NOT EXISTS</code> — eng xavfsiz yo‘l."},
+   {"t":"SQLite va VARCHAR(3)","task":"<p>Yozing:<br><code>CREATE TABLE k (kod VARCHAR(3));</code><br><code>INSERT INTO k VALUES ('ANDIJON');</code><br><code>SELECT kod, length(kod) FROM k;</code></p>","predict":{"q":"Natija?","o":["Xato: matn juda uzun","AND | 3","ANDIJON | 7","NULL"],"a":2},"result":"<code>ANDIJON | 7</code>","why":"SQLite <code>VARCHAR(n)</code> dagi uzunlikni tekshirmaydi — u faqat TEXT yaqinligini beradi. MySQL qat’iy rejimda xato beradi.","more":"SQLite’da uzunlikni cheklash: <code>kod TEXT CHECK (length(kod) &lt;= 3)</code>."},
+   {"t":"CREATE … AS SELECT va kalit","task":"<p>Yozing:<br><code>CREATE TABLE a (id INTEGER PRIMARY KEY, x TEXT);</code><br><code>INSERT INTO a VALUES (1,'p');</code><br><code>CREATE TABLE b AS SELECT * FROM a;</code><br><code>INSERT INTO b VALUES (1,'q');</code><br><code>SELECT * FROM b;</code></p>","predict":{"q":"b jadvalida nechta satr bo‘ladi?","o":["1 ta — takror id rad etiladi","2 ta","Xato: b yaratilmaydi","0 ta"],"a":1},"result":"2 ta satr: <code>1 | p</code> va <code>1 | q</code>","why":"Nusxa jadval PRIMARY KEY’ni meros qilib olmaydi — endi unda id takrorlanishi mumkin.","more":"Arxiv jadvallariga ham cheklovlarni qo‘lda qo‘shing yoki avval CREATE TABLE, keyin INSERT … SELECT qiling."},
+   {"t":"Tashqi kalitli jadvalni o‘chirish","task":"<p>Yozing:<br><code>PRAGMA foreign_keys = ON;</code><br><code>CREATE TABLE g (id INTEGER PRIMARY KEY);</code><br><code>CREATE TABLE s (gid INTEGER REFERENCES g(id));</code><br><code>INSERT INTO g VALUES (1);</code><br><code>INSERT INTO s VALUES (1);</code><br><code>DROP TABLE g;</code></p>","predict":{"q":"Nima bo‘ladi?","o":["g o‘chadi, s qoladi","Xato: FOREIGN KEY constraint failed","Ikkala jadval o‘chadi","s dagi satr NULL bo‘ladi"],"a":1},"result":"<b>FOREIGN KEY constraint failed</b>","why":"FK yoqilgan bo‘lsa, havola qilingan satrlari bor «ota» jadvalni o‘chirib bo‘lmaydi. Avval bola jadvalni o‘chirish kerak.","more":"To‘g‘ri tartib: <code>DROP TABLE s; DROP TABLE g;</code>"}]
+  </script></div>
+  <div class="w-sql" data-title="Laboratoriya: o‘zingiz sinang" data-desc="Yuqoridagi sinovlarni shu yerda bajaring. Bu bo‘sh baza — xohlagancha jadval yaratib, o‘chiring." data-rows="7">
+  <script type="text/plain" class="kod">
+CREATE TABLE t (a INTEGER);
+SELECT name FROM sqlite_master;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato kod</th><th>Nima bo‘ladi</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>fio TEXT NOT NULL,</code> <code>)</code> — oxirgi ustundan keyin vergul</td><td>syntax error near ")"</td><td>Oxirgi ta’rifdan keyin vergul qo‘yilmaydi</td></tr>
+    <tr><td><code>fio = "Aziz"</code></td><td>SQLite’da ustun nomi deb tushunilishi mumkin, boshqa MBBTda xato</td><td>Matn — bittalik qo‘shtirnoqda: <code>'Aziz'</code></td></tr>
+    <tr><td>Bola jadval ota jadvaldan oldin yaratilgan</td><td>MySQL’da: Failed to open the referenced table</td><td>Avval ota, keyin bola jadval</td></tr>
+    <tr><td><code>CHECK (ball &gt; 0 AND ball &lt; 100)</code></td><td>0 va 100 ball rad etiladi</td><td><code>CHECK (ball BETWEEN 0 AND 100)</code> — chegaralar kiradi</td></tr>
+    <tr><td>SQLite’da <code>PRAGMA foreign_keys</code> yo‘q</td><td>FK yozilgan, lekin «yetim» satrlar bemalol kiradi</td><td>Ulanish boshida <code>PRAGMA foreign_keys = ON;</code></td></tr>
+    <tr><td><code>id INT AUTO_INCREMENT</code> SQLite’da</td><td>syntax error</td><td><code>id INTEGER PRIMARY KEY</code></td></tr>
+    <tr><td><code>DROP TABLE</code> o‘rniga <code>DELETE</code> (yoki aksincha)</td><td>Jadval qoladi / hamma narsa yo‘qoladi</td><td>DELETE — satrlar, DROP — butun jadval</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: buzilgan skript" data-tekshir="SELECT (SELECT count(*) FROM kurslar), (SELECT count(*) FROM yozilishlar), (SELECT count(*) FROM pragma_foreign_key_list('yozilishlar'))" data-desc="Kutubxona kurslariga yozilish bazasi. Skriptda 4 ta xato bor: tartib, vergul, qo‘shtirnoq va kalit so‘z. Tuzating — natijada 2 ta kurs, 2 ta yozilish va 1 ta tashqi kalit bo‘lishi kerak." data-rows="14">
+  <script type="text/plain" class="kod">
+CREATE TABLE yozilishlar (
+  id INTEGER PRIMARY KEY,
+  kurs_id INTEGER REFERENCES kurslar(id),
+  talaba TEXT NOT NULL
+);
+CREATE TABLE kurslar (
+  id INTEGER PRIMARY KEY,
+  nomi TEXT NOT NULL,
+  joylar INTEGER CHEK (joylar > 0),
+);
+INSERT INTO kurslar VALUES (1, "SQL asoslari", 20), (2, 'Python', 15);
+INSERT INTO yozilishlar (kurs_id, talaba) VALUES (1, 'Aziz'), (2, 'Malika');
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE kurslar (
+  id INTEGER PRIMARY KEY,
+  nomi TEXT NOT NULL,
+  joylar INTEGER CHECK (joylar > 0)
+);
+CREATE TABLE yozilishlar (
+  id INTEGER PRIMARY KEY,
+  kurs_id INTEGER REFERENCES kurslar(id),
+  talaba TEXT NOT NULL
+);
+INSERT INTO kurslar VALUES (1, 'SQL asoslari', 20), (2, 'Python', 15);
+INSERT INTO yozilishlar (kurs_id, talaba) VALUES (1, 'Aziz'), (2, 'Malika');
+  </script></div>
+  <p style="color:var(--muted);font-size:.92rem">Eslatma: SQLite FK tekshiruvi o‘chiq bo‘lganda jadvallar tartibi xato bermaydi — lekin MySQL va PostgreSQL’da beradi. Shuning uchun tartibni baribir to‘g‘rilang: bu yaxshi odat.</p>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: «Talabalar turar joyi» bazasi</h3>
+    <p>ADU yotoqxonasi uchun baza yarating (SQLite). Uchta jadval: <span class="xp">+60 XP</span></p>
+    <ul class="checklist">
+      <li><code>xonalar</code>: <code>id</code> — birlamchi kalit; <code>raqam</code> — bo‘sh emas va takrorlanmaydi (TEXT); <code>sigim</code> — 1 dan 6 gacha (INTEGER).</li>
+      <li><code>yashovchilar</code>: <code>id</code> — birlamchi kalit; <code>fio</code> — bo‘sh emas; <code>passport</code> — takrorlanmaydi; <code>kurs</code> — 1–4.</li>
+      <li><code>joylashuv</code>: <code>yashovchi_id</code> → yashovchilar(id), <code>xona_id</code> → xonalar(id) (ikkala FK ham), <code>sana</code> — sukut bo‘yicha <code>'2026-09-01'</code>; bitta yashovchi faqat bitta xonada: <code>yashovchi_id</code> — birlamchi kalit.</li>
+    </ul>
+    <p>Sinov qatorlari yolg‘on dalillarni ham o‘z ichiga oladi — to‘g‘ri sxemada ular rad etiladi. Tekshiruv uchala jadvaldagi halol satrlarni, tashqi kalitlar sonini va sukut sanasini solishtiradi.</p>
+    <div class="w-sql" data-title="Boss: yotoqxona bazasi" data-tekshir="SELECT (SELECT group_concat(raqam || ':' || sigim, ',') FROM (SELECT * FROM xonalar ORDER BY id)), (SELECT group_concat(fio, ',') FROM (SELECT * FROM yashovchilar ORDER BY id)), (SELECT group_concat(yashovchi_id || '-' || xona_id || '-' || sana, ',') FROM (SELECT * FROM joylashuv ORDER BY yashovchi_id)), (SELECT count(*) FROM pragma_foreign_key_list('joylashuv'))" data-rows="22">
+    <script type="text/plain" class="baza">
+PRAGMA foreign_keys = ON;
+    </script>
+    <script type="text/plain" class="kod">
+-- 1) xonalar
+
+
+-- 2) yashovchilar
+
+
+-- 3) joylashuv
+
+
+-- sinov (o‘zgartirmang):
+INSERT OR IGNORE INTO xonalar (id, raqam, sigim) VALUES (1, '101', 4), (2, '102', 3), (3, '101', 2), (4, '103', 9), (5, NULL, 2);
+INSERT OR IGNORE INTO yashovchilar (id, fio, passport, kurs) VALUES (1, 'Aliyev Aziz', 'AD1234567', 2), (2, 'Tursunov Jasur', 'AB1112223', 1), (3, NULL, 'AC0000001', 3), (4, 'Rahimov Otabek', 'AD1234567', 2), (5, 'Sobirov Ulug‘bek', 'AE5554443', 5);
+INSERT OR IGNORE INTO joylashuv (yashovchi_id, xona_id) VALUES (1, 1), (2, 2), (1, 2);
+SELECT * FROM joylashuv;
+    </script>
+    <script type="text/plain" class="yechim">
+CREATE TABLE xonalar (
+  id INTEGER PRIMARY KEY,
+  raqam TEXT NOT NULL UNIQUE,
+  sigim INTEGER CHECK (sigim BETWEEN 1 AND 6)
+);
+CREATE TABLE yashovchilar (
+  id INTEGER PRIMARY KEY,
+  fio TEXT NOT NULL,
+  passport TEXT UNIQUE,
+  kurs INTEGER CHECK (kurs BETWEEN 1 AND 4)
+);
+CREATE TABLE joylashuv (
+  yashovchi_id INTEGER PRIMARY KEY REFERENCES yashovchilar(id),
+  xona_id INTEGER REFERENCES xonalar(id),
+  sana TEXT DEFAULT '2026-09-01'
+);
+INSERT OR IGNORE INTO xonalar (id, raqam, sigim) VALUES (1, '101', 4), (2, '102', 3), (3, '101', 2), (4, '103', 9), (5, NULL, 2);
+INSERT OR IGNORE INTO yashovchilar (id, fio, passport, kurs) VALUES (1, 'Aliyev Aziz', 'AD1234567', 2), (2, 'Tursunov Jasur', 'AB1112223', 1), (3, NULL, 'AC0000001', 3), (4, 'Rahimov Otabek', 'AD1234567', 2), (5, 'Sobirov Ulug‘bek', 'AE5554443', 5);
+INSERT OR IGNORE INTO joylashuv (yashovchi_id, xona_id) VALUES (1, 1), (2, 2), (1, 2);
+SELECT * FROM joylashuv;
+    </script></div>
+    <p><b>Qo‘shimcha savol (og‘zaki):</b> agar yotoqxonada yashovchini xonadan chiqarib, boshqa xonaga ko‘chirish kerak bo‘lsa, qaysi jadvalda nima o‘zgaradi? Nega <code>joylashuv</code> uchun alohida jadval kerak, <code>yashovchilar</code> ga <code>xona_id</code> ustunini qo‘shish yetarli emasmi? (Ishora: ko‘chish tarixi.)</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>SQL — deklarativ til; 4 oila: <b>DDL</b> (CREATE, ALTER, DROP), <b>DML</b> (SELECT, INSERT, UPDATE, DELETE), <b>DCL</b> (GRANT, REVOKE), <b>TCL</b> (COMMIT, ROLLBACK).</li>
+    <li>Sxema — bazaning chizmasi; u ma’lumotlar lug‘atida saqlanadi (<code>sqlite_master</code>, <code>information_schema</code>).</li>
+    <li>6 qo‘riqchi: NOT NULL, UNIQUE, PRIMARY KEY, FOREIGN KEY, CHECK, DEFAULT.</li>
+    <li>Yaxlitlik: obyekt (PK), havola (FK), domen (tur, CHECK).</li>
+    <li>MySQL: CREATE DATABASE → USE → CREATE TABLE … ENGINE=InnoDB; utf8mb4; SHOW TABLES; DESCRIBE.</li>
+    <li>Avval ota jadval, keyin bola; DROP — teskari tartibda.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">🏦</span><b>Payme / Click</b>Hisobda manfiy qoldiq bo‘lmasligi — <code>CHECK (balans &gt;= 0)</code>; har to‘lov mavjud kartaga bog‘langan — FK.</div>
+    <div><span class="e">🪪</span><b>my.gov.uz</b>JSHSHIR (PINFL) takrorlanmaydi — <code>UNIQUE</code>; fuqaro ismi majburiy — <code>NOT NULL</code>.</div>
+    <div><span class="e">🛒</span><b>Uzum Market</b>Buyurtma holati faqat belgilangan ro‘yxatdan: <code>CHECK (holat IN ('yangi','yo‘lda','yetkazildi'))</code>.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"PRIMARY KEY ustunida NULL qiymat bo‘lishi mumkin.","a":false,"e":"Birlamchi kalit = UNIQUE + NOT NULL. (SQLite’da tarixiy istisno bor, lekin standart va boshqa MBBTlarda — yo‘q.)"},
+   {"s":"Bitta jadvalda bir nechta UNIQUE ustun bo‘lishi mumkin.","a":true,"e":"Masalan, passport ham, email ham UNIQUE bo‘lishi mumkin. PRIMARY KEY esa bitta (lekin tarkibli bo‘lishi mumkin)."},
+   {"s":"<code>DROP TABLE</code> va <code>DELETE FROM</code> bir xil ish qiladi.","a":false,"e":"DELETE — satrlarni o‘chiradi, jadval qoladi. DROP — jadvalni butunlay yo‘q qiladi."},
+   {"s":"<code>CREATE TABLE b AS SELECT * FROM a</code> a jadvalidagi PRIMARY KEY’ni ham ko‘chiradi.","a":false,"e":"Faqat ustun nomlari (va taxminiy turlar) hamda ma’lumotlar ko‘chadi; cheklovlar ko‘chmaydi."},
+   {"s":"MySQL’da o‘zbekcha matnlar uchun <code>utf8mb4</code> kodirovkasini tanlash tavsiya etiladi.","a":true,"e":"utf8mb4 — to‘liq UTF-8: barcha belgilar va emoji’lar saqlanadi."},
+   {"s":"<code>ON DELETE CASCADE</code> — ota yozuv o‘chirilsa, unga bog‘langan bola yozuvlar ham o‘chiriladi.","a":true,"e":"Masalan, talaba o‘chirilsa, uning baholari ham avtomatik o‘chadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="7-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Qaysi operatorlar DDL guruhiga kiradi?","o":["CREATE, ALTER, DROP","SELECT, INSERT, UPDATE","GRANT, REVOKE","COMMIT, ROLLBACK"],"a":0,"e":"DDL — ma’lumotlarni tavsiflash (tuzilish) tili."},
+   {"q":"SQL deklarativ til ekani nimani anglatadi?","o":["Siz nima kerakligini yozasiz, uni qanday topishni MBBT hal qiladi","Har bir qadamni sikl bilan yozish kerak","SQL faqat e’lon qilish uchun ishlatiladi","SQL kompilyatsiya qilinmaydi"],"a":0,"e":"So‘rov natijani tavsiflaydi; bajarish rejasini MBBT optimallashtiruvchisi tanlaydi."},
+   {"q":"Ikki talabada bir xil pasport raqami bo‘lmasligini qaysi cheklov ta’minlaydi?","o":["UNIQUE","NOT NULL","DEFAULT","CHECK"],"a":0,"e":"UNIQUE — qiymatlar takrorlanmasligi."},
+   {"q":"Havola (referensial) yaxlitligini qaysi cheklov ta’minlaydi?","o":["FOREIGN KEY","PRIMARY KEY","CHECK","DEFAULT"],"a":0,"e":"FK mavjud bo‘lmagan yozuvga havolani taqiqlaydi."},
+   {"q":"<code>ball INTEGER CHECK (ball BETWEEN 0 AND 100)</code> bo‘lsa, qaysi qiymat rad etiladi?","o":["101","100","0","55"],"a":0,"e":"BETWEEN chegaralarni ham o‘z ichiga oladi: 0 va 100 qabul qilinadi."},
+   {"q":"SQLite’da jadvallar ro‘yxatini qaysi so‘rov beradi?","o":["SELECT name FROM sqlite_master WHERE type='table';","SHOW TABLES;","DESCRIBE tables;","SELECT * FROM information_schema;"],"a":0,"e":"SHOW TABLES — MySQL buyrug‘i; SQLite’da lug‘at — sqlite_master."},
+   {"q":"MySQL’da yangi bazani tanlash (u bilan ishlashni boshlash) buyrug‘i qaysi?","o":["USE adu_dekanat;","OPEN adu_dekanat;","SELECT DATABASE adu_dekanat;","CONNECT TABLE adu_dekanat;"],"a":0,"e":"USE — joriy bazani tanlaydi."},
+   {"q":"MySQL’dagi <code>ENUM('E','A')</code> ning SQLite’dagi eng yaqin muqobili qaysi?","o":["TEXT CHECK (jins IN ('E','A'))","TEXT UNIQUE","INTEGER DEFAULT 'E'","BLOB"],"a":0,"e":"Ruxsat etilgan qiymatlar ro‘yxati CHECK … IN orqali yoziladi."},
+   {"q":"Jadvalga yangi ustun qo‘shish buyrug‘i qaysi?","o":["ALTER TABLE talabalar ADD COLUMN telefon TEXT;","UPDATE talabalar ADD telefon TEXT;","INSERT COLUMN telefon INTO talabalar;","CREATE COLUMN telefon ON talabalar;"],"a":0,"e":"Tuzilish o‘zgarishi — DDL: ALTER TABLE … ADD COLUMN."},
+   {"q":"guruhlar (ota) va talabalar (bola, FK) jadvallari qaysi tartibda o‘chiriladi?","o":["Avval talabalar, keyin guruhlar","Avval guruhlar, keyin talabalar","Tartib ahamiyatsiz","Ikkalasini bitta DROP bilan"],"a":0,"e":"Bolalar havolasi bor ekan, ota jadvalni o‘chirib bo‘lmaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>SQL nima va u nima uchun «deklarativ» til deyiladi?</summary><p>Relyatsion bazalar bilan ishlashning standart tili. Unda natija tavsiflanadi («nima kerak»), uni olish algoritmini MBBT o‘zi tanlaydi.</p></details>
+    <details class="qa"><summary>SQL operatorlari qanday guruhlarga bo‘linadi? Har biriga misol keltiring.</summary><p>DDL (CREATE, ALTER, DROP), DML (SELECT, INSERT, UPDATE, DELETE), DCL (GRANT, REVOKE), TCL (COMMIT, ROLLBACK, SAVEPOINT).</p></details>
+    <details class="qa"><summary>Ma’lumotlar bazasi sxemasi va bazaning holati (instance) farqi nimada?</summary><p>Sxema — tuzilish tavsifi (jadvallar, ustunlar, cheklovlar), kam o‘zgaradi. Holat — muayyan paytdagi ma’lumotlar to‘plami, doim o‘zgaradi.</p></details>
+    <details class="qa"><summary>Ma’lumotlar lug‘ati nima? SQLite va MySQL’da u qanday ataladi?</summary><p>Baza obyektlari haqidagi metama’lumotlarni saqlovchi tizim jadvallari. SQLite — <code>sqlite_master</code>, MySQL — <code>information_schema</code> (va SHOW, DESCRIBE buyruqlari).</p></details>
+    <details class="qa"><summary>Ustun darajasidagi va jadval darajasidagi cheklovlar qanday farqlanadi?</summary><p>Ustun darajasidagisi ustun ta’rifida yoziladi va faqat shu ustunga tegishli. Jadval darajasidagisi barcha ustunlardan keyin yoziladi va bir nechta ustunni qamrashi mumkin (tarkibli PRIMARY KEY, FOREIGN KEY (a, b)).</p></details>
+    <details class="qa"><summary>Yaxlitlikning uch turini va ularni ta’minlovchi cheklovlarni ayting.</summary><p>Obyekt yaxlitligi — PRIMARY KEY; havola yaxlitligi — FOREIGN KEY; domen yaxlitligi — ma’lumot turi, CHECK, NOT NULL, DEFAULT.</p></details>
+    <details class="qa"><summary>ON DELETE CASCADE, SET NULL va RESTRICT farqini misolda tushuntiring.</summary><p>Guruh o‘chirilsa: CASCADE — talabalari ham o‘chadi; SET NULL — talabalar qoladi, guruh_id NULL bo‘ladi; RESTRICT — talabasi bor guruhni o‘chirishga ruxsat berilmaydi.</p></details>
+    <details class="qa"><summary>MySQL va SQLite’ning arxitektura va turlar bo‘yicha asosiy farqlari qanday?</summary><p>MySQL — mijoz–server, foydalanuvchilar va huquqlar, qat’iy turlar, AUTO_INCREMENT, ENUM. SQLite — serversiz bitta fayl, tur yaqinligi (5 saqlash klassi), INTEGER PRIMARY KEY.</p></details>
+    <details class="qa"><summary>Nega MySQL’da utf8 o‘rniga utf8mb4 tanlash kerak?</summary><p>MySQL’dagi «utf8» — 3 baytli qisqartirilgan variant, ba’zi belgilarni (emoji va h.k.) saqlay olmaydi. utf8mb4 — to‘liq UTF-8.</p></details>
+    <details class="qa"><summary>DROP TABLE, DELETE FROM va TRUNCATE TABLE ning farqi nimada?</summary><p>DROP — jadvalni tuzilishi bilan o‘chiradi (DDL). DELETE — satrlarni (shart bilan ham) o‘chiradi (DML). TRUNCATE — barcha satrlarni tez o‘chiradi, jadval qoladi (MySQL, PostgreSQL).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Amaliyotda ma’lumotlar bazasini qurishda ma’lumotlar modelini yaratish»</b> (6 soat).</p>
+  <p>Variantingiz bo‘yicha predmet sohasining ma’lumotlar modelini yaratib, uni SQL’da quring:</p>
+  <ol class="num-list">
+    <li>Kamida 4 ta mohiyat va ular orasidagi bog‘lanishlarni (1:N, M:N) ko‘rsatuvchi ER-diagramma chizing (qo‘lda yoki draw.io’da).</li>
+    <li>Diagrammani jadvallarga o‘tkazing: har bir ustunning turi va cheklovlarini yozing (kamida bitta CHECK, UNIQUE, DEFAULT, tarkibli PRIMARY KEY va 3 ta FOREIGN KEY bo‘lsin).</li>
+    <li>CREATE skriptini SQLite’da (shu sahifadagi laboratoriyada yoki DB Browser for SQLite dasturida) ishga tushiring, har jadvalga 3–5 tadan satr qo‘shing va kamida 3 ta cheklov ishlashini (rad etilgan INSERT) ko‘rsating.</li>
+    <li>Xuddi shu skriptning MySQL varianti: <code>CREATE DATABASE … utf8mb4</code>, <code>AUTO_INCREMENT</code>, <code>ENUM</code>/<code>DECIMAL</code> kabi turlar bilan.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq (predmet sohasi)"><script type="application/json">
+  ["Universitet kutubxonasi: kitoblar, mualliflar, o‘quvchilar, ijara (berilgan/qaytarilgan sana).","Poliklinika: shifokorlar, bemorlar, qabulga yozilish, tashxislar.","Avtobus parki (Andijon shahar yo‘nalishlari): avtobuslar, haydovchilar, yo‘nalishlar, reyslar.","Onlayn do‘kon (Uzum’ga o‘xshash): mahsulotlar, toifalar, mijozlar, buyurtmalar, buyurtma tarkibi.","Fitnes-klub: a’zolar, murabbiylar, mashg‘ulotlar, abonementlar.","Kinoteatr: filmlar, zallar, seanslar, chiptalar (joy raqami takrorlanmasin).","Futbol turniri: jamoalar, o‘yinchilar, o‘yinlar, gollar.","Mehmonxona: xonalar, mehmonlar, bron qilish, to‘lovlar.","Avtosalon: avtomobillar, modellar, mijozlar, sotuvlar, kredit.","O‘quv markazi: kurslar, o‘qituvchilar, guruhlar, tinglovchilar, davomat.","Yetkazib berish xizmati: kuryerlar, mijozlar, buyurtmalar, manzillar, holatlar tarixi.","Talabalar turar joyi: binolar, xonalar, yashovchilar, joylashuv tarixi, to‘lovlar."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>ER-diagramma to‘liq: mohiyatlar, atributlar, bog‘lanish turlari to‘g‘ri</td><td>1</td></tr>
+    <tr><td>SQLite skripti xatosiz ishlaydi, jadvallar to‘g‘ri tartibda yaratiladi</td><td>1</td></tr>
+    <tr><td>Cheklovlar mazmunli tanlangan (PK, FK, UNIQUE, CHECK, DEFAULT, NOT NULL) va ishlashi ko‘rsatilgan</td><td>2</td></tr>
+    <tr><td>MySQL varianti va SQLite bilan farqlar izohlangan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>SQL</b>Relyatsion bazalarning standart, deklarativ tili: «nima», «qanday» emas.</div>
+    <div><b>4 oila</b>DDL — tuzilish, DML — ma’lumot, DCL — huquq, TCL — tranzaksiya.</div>
+    <div><b>Sxema va lug‘at</b>Sxema — chizma; u sqlite_master / information_schema’da saqlanadi.</div>
+    <div><b>6 qo‘riqchi</b>NOT NULL, UNIQUE, PRIMARY KEY, FOREIGN KEY, CHECK, DEFAULT.</div>
+    <div><b>Yaxlitlik</b>Obyekt (PK), havola (FK, CASCADE/SET NULL/RESTRICT), domen (tur, CHECK).</div>
+    <div><b>MySQL</b>Mijoz–server; CREATE DATABASE, USE, SHOW, DESCRIBE; utf8mb4; qat’iy turlar.</div>
+    <div><b>CREATE / ALTER / DROP</b>Avval ota, keyin bola; ALTER — o‘zgartirish; DROP — teskari tartibda.</div>
+    <div><b>Keyingi ish</b>Qo‘riqchilar o‘rnatildi — 8-ma’ruzada SELECT, INSERT, UPDATE, DELETE bilan dalillarni tergov qilamiz.</div>
+  </div>
+</section>

@@ -1,0 +1,528 @@
+<!--meta
+{
+  "lead": "Ish №03. Kontrakt bo‘yicha qarzdorlar ro‘yxatida ikkita bir xil «Aziz Karimov, KI-24» turibdi. Qaysi biri qarzdor? Ikkalasimi? Yoki bu bitta odamning ikki nusxasimi? Bu jumboqni yechish uchun relyatsion modelning «qonunlari»ni bilish kerak: munosabat, kortej, atribut, domen, kalitlar va yaxlitlik qoidalari. Bugun Edgar Codd yaratgan modelning ichiga kirib, har bir jadval qaysi qoidalarga bo‘ysunishi shartligini tergov qilamiz.",
+  "goals": [
+    "munosabat, kortej, atribut, domen, daraja va kardinallik tushunchalarini jadvaldagi muqobillari bilan bog‘lay olasiz",
+    "ustun uchun to‘g‘ri ma’lumot toifasini (INTEGER, REAL, DECIMAL, TEXT, DATE, BOOLEAN, BLOB) tanlay olasiz va NULL ning ma’nosini tushuntira olasiz",
+    "munosabatlarning to‘rtta fundamental xususiyatini sanab, ularning buzilishini aniqlay olasiz",
+    "superkalit, potensial, birlamchi, muqobil va tashqi kalitlarni farqlay olasiz",
+    "mohiyat va havola yaxlitligi qoidalarini SQL misolida ko‘rsata olasiz",
+    "1:1, 1:N va M:N munosabatlarni jadvallarda ifodalay olasiz"
+  ],
+  "z": "Har bir qatorning o‘z ID’si bor",
+  "pyto": "Tergovchi, relyatsion modelning eng oltin qoidasi: <b>har bir qatorni bir ma’noda topa olish kerak</b>. Ikki egizakni ajrata olmasangiz — bazangizda kalit yo‘q."
+}
+-->
+<div class="hook"><b class="q">Ish №03: «Egizak yozuvlar»</b><p>Buxgalteriya kontrakt qarzdorlari ro‘yxatini chiqardi: «Aziz Karimov, KI-24, 3 200 000 so‘m» — ikki marta. Dekanat bitta Aziz Karimovni taniydi. Kutubxonachi esa: «Bizda KI-24 da ikkita Aziz Karimov bor, biri Asakadan, biri Xonobodan», deydi. Kim haq? Jadvalda ularni farqlaydigan hech narsa yo‘q — na pasport raqami, na talaba ID si. Relyatsion modelda bunday holat <b>ruxsat etilmaydi</b>: munosabatda ikkita bir xil kortej bo‘lishi mumkin emas. Bugun bu qoida va uning «qurollari» — kalitlar bilan tanishamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Relyatsion modelning rasmiy tili — «tergov protokoli». Har bir atamani yod oling.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Munosabat (relation)","d":"Relyatsion modeldagi jadval: bir xil tuzilishdagi kortejlar to‘plami. Ruschada «отношение»."},
+   {"t":"Kortej (tuple)","d":"Munosabatning bitta elementi — jadvalning qatori (yozuv)."},
+   {"t":"Atribut (attribute)","d":"Munosabatning nomlangan ustuni: <code>ism</code>, <code>guruh</code>."},
+   {"t":"Domen (domain)","d":"Atribut qabul qilishi mumkin bo‘lgan qiymatlar to‘plami: baho — 0..100 dagi butun sonlar; jins — {erkak, ayol}."},
+   {"t":"Daraja (degree)","d":"Munosabatdagi atributlar soni (ustunlar soni)."},
+   {"t":"Kardinallik (cardinality)","d":"Munosabatdagi kortejlar soni (qatorlar soni). Vaqt o‘tishi bilan o‘zgaradi."},
+   {"t":"Potensial kalit (candidate key)","d":"Kortejni yagona aniqlaydigan va ortiqcha atributi bo‘lmagan (minimal) atributlar to‘plami."},
+   {"t":"Birlamchi kalit (primary key)","d":"Potensial kalitlardan tanlab olingan asosiy kalit. NULL bo‘lishi va takrorlanishi mumkin emas."},
+   {"t":"Tashqi kalit (foreign key)","d":"Boshqa munosabatning birlamchi kalitiga havola qiluvchi atribut: <code>baholar.talaba_id → talabalar.id</code>."},
+   {"t":"NULL","d":"«Qiymat noma’lum yoki mavjud emas» belgisi. 0 ham, bo‘sh satr ham emas!"}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Asosiy tushunchalar" data-sub="3.1-mavzu">
+  <h2>Relyatsion MB asosiy baza tushunchalari</h2>
+  <p class="lead-p">1970-yilda Edgar Codd ma’lumotlarni matematikadagi <b>munosabat</b> (relation) tushunchasi asosida tashkil etishni taklif qildi. «Relyatsion» so‘zi aynan shundan — «jadvallar o‘zaro bog‘langani uchun» emas, balki har bir jadval matematik <b>munosabat</b> bo‘lgani uchun.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Munosabat</strong> — D<sub>1</sub>, D<sub>2</sub>, …, D<sub>n</sub> domenlar ustida aniqlangan, bir xil sarlavhaga (atributlar to‘plamiga) ega kortejlar to‘plami. Sodda qilib aytganda: <b>nomlangan ustunlari va takrorlanmaydigan qatorlari bo‘lgan jadval</b>. <strong>Relyatsion MB</strong> — munosabatlar majmui sifatida tashkil etilgan baza.</p></div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 760 270" role="img" aria-label="Munosabatning tarkibiy qismlari">
+      <g font-family="Fira Code, monospace" font-size="13">
+        <text x="150" y="22" fill="#F3EAD8" font-family="Special Elite, serif" font-size="15">TALABALAR munosabati</text>
+        <rect x="150" y="34" width="460" height="34" fill="rgba(242,193,78,.2)" stroke="#F2C14E"/>
+        <text x="165" y="56" fill="#F2C14E" font-weight="700">id</text><text x="225" y="56" fill="#F2C14E" font-weight="700">ism</text><text x="400" y="56" fill="#F2C14E" font-weight="700">guruh</text><text x="490" y="56" fill="#F2C14E" font-weight="700">baho_orta</text>
+        <rect x="150" y="68" width="460" height="120" fill="rgba(255,255,255,.03)" stroke="#8F826C"/>
+        <text x="165" y="92" fill="#F3EAD8">1</text><text x="225" y="92" fill="#F3EAD8">Aziz Karimov</text><text x="400" y="92" fill="#F3EAD8">KI-24</text><text x="490" y="92" fill="#F3EAD8">88.5</text>
+        <rect x="153" y="102" width="454" height="26" fill="rgba(226,85,79,.16)" stroke="#E2554F" stroke-dasharray="4 3"/>
+        <text x="165" y="120" fill="#F3EAD8">2</text><text x="225" y="120" fill="#F3EAD8">Malika Yusupova</text><text x="400" y="120" fill="#F3EAD8">KI-24</text><text x="490" y="120" fill="#F3EAD8">94.0</text>
+        <text x="165" y="148" fill="#F3EAD8">3</text><text x="225" y="148" fill="#F3EAD8">Jasur Tursunov</text><text x="400" y="148" fill="#F3EAD8">KI-25</text><text x="490" y="148" fill="#F3EAD8">71.2</text>
+        <text x="165" y="176" fill="#F3EAD8">4</text><text x="225" y="176" fill="#F3EAD8">Dilnoza Ergasheva</text><text x="400" y="176" fill="#F3EAD8">MT-24</text><text x="490" y="176" fill="#F3EAD8">83.0</text>
+        <rect x="388" y="36" width="80" height="150" fill="none" stroke="#60A5FA" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="15" y="56" fill="#F2C14E">sarlavha</text><text x="15" y="72" fill="#F2C14E" font-size="11">(sxema)</text><line x1="85" y1="52" x2="148" y2="52" stroke="#F2C14E"/>
+        <text x="15" y="120" fill="#E2554F">kortej</text><line x1="70" y1="116" x2="150" y2="116" stroke="#E2554F"/>
+        <text x="15" y="160" fill="#C9BBA0">tana</text><text x="15" y="176" fill="#C9BBA0" font-size="11">(kortejlar)</text><line x1="75" y1="160" x2="148" y2="150" stroke="#C9BBA0"/>
+        <text x="428" y="212" fill="#60A5FA" text-anchor="middle">atribut «guruh»</text>
+        <text x="428" y="230" fill="#60A5FA" text-anchor="middle" font-size="11">domen: {KI-24, KI-25, MT-24, …}</text>
+        <text x="630" y="80" fill="#34D399">daraja = 4</text><text x="630" y="100" fill="#34D399" font-size="11">(4 ta atribut)</text>
+        <text x="630" y="140" fill="#34D399">kardinallik = 4</text><text x="630" y="160" fill="#34D399" font-size="11">(4 ta kortej)</text>
+        <text x="150" y="258" fill="#C9BBA0" font-size="11">Sxema yozuvi: TALABALAR(id, ism, guruh, baho_orta) — tagiga chizilgan atribut kalit bo‘ladi</text>
+      </g>
+    </svg>
+    <figcaption><b>3.1-rasm.</b> Munosabat: sarlavha, kortejlar, atribut, domen, daraja va kardinallik</figcaption>
+  </figure>
+
+  <div class="table-wrap"><div class="cap">3.1-jadval. Bir tushuncha — uch xil nom</div>
+  <table><thead><tr><th>Rasmiy (relyatsion nazariya)</th><th>SQL / amaliyot</th><th>Fayl tizimi</th></tr></thead><tbody>
+    <tr><td>Munosabat (relation)</td><td>Jadval (table)</td><td>Fayl</td></tr>
+    <tr><td>Kortej (tuple)</td><td>Qator (row)</td><td>Yozuv (record)</td></tr>
+    <tr><td>Atribut (attribute)</td><td>Ustun (column)</td><td>Maydon (field)</td></tr>
+    <tr><td>Domen (domain)</td><td>Ma’lumot turi + cheklovlar</td><td>Maydon formati</td></tr>
+    <tr><td>Daraja (degree)</td><td>Ustunlar soni</td><td>Maydonlar soni</td></tr>
+    <tr><td>Kardinallik (cardinality)</td><td>Qatorlar soni</td><td>Yozuvlar soni</td></tr>
+    <tr><td>Munosabat sxemasi</td><td><code>CREATE TABLE</code> tavsifi</td><td>Yozuv formati</td></tr>
+  </tbody></table></div>
+
+  <p>Jadvalning darajasi va kardinalligini SQL bilan ham aniqlash mumkin. Quyidagi skriptni bajaring: birinchi so‘rov kardinallikni (<code>COUNT(*)</code>), ikkinchisi darajani (ustunlar soni) hisoblaydi.</p>
+  <div class="w-sql" data-title="Daraja va kardinallikni o‘lchash" data-desc="Bajarilganda faqat oxirgi so‘rov natijasi ko‘rinadi. Birinchi qatorni alohida bajarish uchun ikkinchisini o‘chirib turing." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, ism TEXT, guruh TEXT, baho_orta REAL);
+INSERT INTO talabalar VALUES (1,'Aziz Karimov','KI-24',88.5),(2,'Malika Yusupova','KI-24',94.0),(3,'Jasur Tursunov','KI-25',71.2),(4,'Dilnoza Ergasheva','MT-24',83.0);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT COUNT(*) AS kardinallik FROM talabalar;
+SELECT COUNT(*) AS daraja FROM pragma_table_info('talabalar');
+  </script></div>
+  <div class="w-tf" data-title="Tez tekshiruv: 3.1-mavzu"><script type="application/json">
+  [{"s":"Kortej — jadvalning ustuni.","a":false,"e":"Kortej — qator. Ustun — atribut."},
+   {"s":"Munosabat darajasi jadvalga yangi qator qo‘shilganda o‘zgaradi.","a":false,"e":"Qator qo‘shilganda kardinallik o‘zgaradi. Daraja (ustunlar soni) faqat sxema o‘zgarganda o‘zgaradi."},
+   {"s":"Domen — atribut qabul qila oladigan qiymatlar to‘plami.","a":true,"e":"Masalan, «baho» uchun 0 dan 100 gacha butun sonlar."},
+   {"s":"«Relyatsion» nomi jadvallar bir-biriga bog‘langani uchun berilgan.","a":false,"e":"Nom matematikadagi «munosabat» (relation) tushunchasidan kelib chiqqan: har bir jadval — munosabat."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ma’lumot toifalari" data-sub="3.2-mavzu">
+  <h2>Ma’lumotlarning toifalari</h2>
+  <p class="lead-p">Dalillar xonasida qurol bir javonda, hujjatlar boshqasida saqlanadi. Bazada ham har bir atribut uchun <b>toifa</b> (ma’lumot turi) tanlanadi: u qanday qiymat saqlash mumkinligini, qancha joy egallashini va qanday amallar bajarish mumkinligini belgilaydi.</p>
+
+  <div class="table-wrap"><div class="cap">3.2-jadval. Asosiy ma’lumot toifalari (standart SQL, MySQL va SQLite)</div>
+  <table><thead><tr><th>Toifa guruhi</th><th>Standart SQL / MySQL</th><th>SQLite</th><th>Qachon ishlatiladi</th></tr></thead><tbody>
+    <tr><td>Butun son</td><td><code>INTEGER</code>, <code>SMALLINT</code>, <code>BIGINT</code></td><td><code>INTEGER</code></td><td>ID, soni, yil, so‘mdagi narx</td></tr>
+    <tr><td>Aniq kasr son</td><td><code>DECIMAL(10,2)</code>, <code>NUMERIC</code></td><td><code>NUMERIC</code> (aslida REAL/INTEGER saqlaydi)</td><td>pul (tiyinlar bilan), kurslar</td></tr>
+    <tr><td>Taqribiy kasr son</td><td><code>FLOAT</code>, <code>DOUBLE</code>, <code>REAL</code></td><td><code>REAL</code></td><td>o‘lchovlar, GPA, koordinatalar</td></tr>
+    <tr><td>Belgili satr</td><td><code>CHAR(n)</code>, <code>VARCHAR(n)</code>, <code>TEXT</code></td><td><code>TEXT</code></td><td>ism, manzil, telefon, pasport</td></tr>
+    <tr><td>Sana va vaqt</td><td><code>DATE</code>, <code>TIME</code>, <code>DATETIME</code>, <code>TIMESTAMP</code></td><td>yo‘q — <code>TEXT</code> ('2026-11-28') yoki son</td><td>tug‘ilgan sana, buyurtma vaqti</td></tr>
+    <tr><td>Mantiqiy</td><td><code>BOOLEAN</code> (MySQL’da <code>TINYINT(1)</code>)</td><td><code>INTEGER</code> 0/1</td><td>to‘landimi? faolmi?</td></tr>
+    <tr><td>Ikkilik</td><td><code>BLOB</code>, <code>VARBINARY</code></td><td><code>BLOB</code></td><td>kichik rasmlar, fayllar (ko‘pincha faylning <b>yo‘li</b> saqlanadi)</td></tr>
+  </tbody></table></div>
+
+  <div class="callout warn"><span class="ct">Diqqat: telefon raqami — son emas!</span><p>Telefon, pasport, pochta indeksi, karta raqami raqamlardan iborat bo‘lsa ham <b>TEXT</b> sifatida saqlanadi. Sabablari: ular bilan arifmetika qilinmaydi; boshidagi <code>+</code> yoki <code>0</code> yo‘qolishi mumkin; uzun raqamlar butun son chegarasidan oshadi. Oddiy qoida: <i>«Bu qiymatni ikkiga bo‘lish mantiqiymi?»</i> Agar yo‘q bo‘lsa — matn.</p></div>
+
+  <p>Ustunlarga toifa tanlab, tergovchi ekspertizasidan o‘tkazing:</p>
+  <div class="card" id="m03-tur">
+    <style>
+      #m03-tur .m03t-r{display:grid;grid-template-columns:1.3fr 1fr 1.6fr;gap:8px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line)}
+      @media (max-width:640px){#m03-tur .m03t-r{grid-template-columns:1fr}}
+      #m03-tur select{font:inherit;padding:5px 8px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text)}
+      #m03-tur .m03t-f{font:600 .9rem var(--f-mono)}
+      #m03-tur .m03t-e{font-size:.86rem;color:var(--text-2)}
+      #m03-tur .m03t-e.ok{color:var(--ok)} #m03-tur .m03t-e.no{color:var(--bad)}
+      #m03-tur .m03t-s{margin-top:10px;font-weight:700}
+    </style>
+    <h4 style="margin-top:0">🧪 Toifa ekspertizasi</h4>
+    <div class="m03t-list"></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm primary m03t-go" type="button">🔎 Tekshirish</button></div>
+    <div class="m03t-s"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m03-tur'); if(!w) return;
+    var T=['INTEGER','DECIMAL','REAL','TEXT','DATE','BOOLEAN','BLOB'];
+    var D=[
+      ['telefon (+998901234567)','TEXT','Boshida «+» bor, arifmetika qilinmaydi — matn.'],
+      ['kontrakt_summa (so‘m, tiyinsiz)','INTEGER','So‘mda butun son; pul uchun REAL (taqribiy) xavfli.'],
+      ['valyuta_kursi (12 845.37)','DECIMAL','Pul va kurslarda yaxlitlash xatosi bo‘lmasligi uchun aniq DECIMAL.'],
+      ['tugilgan_sana','DATE','Sana toifasi: sanalarni solishtirish va yoshni hisoblash oson.'],
+      ['stipendiya_oladimi','BOOLEAN','Faqat ha/yo‘q — mantiqiy (SQLite’da 0/1).'],
+      ['pasport (AD1234567)','TEXT','Harf va raqam aralash — matn.'],
+      ['gpa (3.67)','REAL','O‘lchov xarakteridagi kasr — REAL (yoki DECIMAL(3,2)).'],
+      ['kurs (1–4)','INTEGER','Kichik butun son.'],
+      ['profil_rasmi','BLOB','Ikkilik ma’lumot. Amalda ko‘pincha rasm faylda, bazada esa uning yo‘li (TEXT) saqlanadi.']
+    ];
+    var L=w.querySelector('.m03t-list');
+    D.forEach(function(d,i){ var r=document.createElement('div'); r.className='m03t-r';
+      r.innerHTML='<span class="m03t-f">'+d[0]+'</span><select aria-label="'+d[0]+'"><option value="">— toifa —</option>'+T.map(function(t){return '<option>'+t+'</option>';}).join('')+'</select><span class="m03t-e"></span>'; L.appendChild(r); });
+    w.querySelector('.m03t-go').addEventListener('click',function(){
+      var ok=0; L.querySelectorAll('.m03t-r').forEach(function(r,i){
+        var v=r.querySelector('select').value, e=r.querySelector('.m03t-e'), d=D[i], good=v===d[1]||(d[1]==='REAL'&&v==='DECIMAL');
+        if(good){ ok++; e.className='m03t-e ok'; e.textContent='✔ '+d[2]; }
+        else { e.className='m03t-e no'; e.textContent=v?'✕ '+v+' mos emas. To‘g‘risi: '+d[1]+'. '+d[2]:'Toifa tanlanmagan'; }
+      });
+      w.querySelector('.m03t-s').innerHTML=ok+' / '+D.length+(ok===D.length?' — a’lo, ekspert darajasi! 🕵️':' — qizil izohlarni o‘qing va qayta urinib ko‘ring.');
+    });
+  })();
+  </script>
+
+  <h3>SQLite’ning o‘ziga xosligi: toifa yaqinligi</h3>
+  <p>Ko‘p MBBTlarda (MySQL, PostgreSQL) ustun toifasi qat’iy: <code>INTEGER</code> ustunga matn yozib bo‘lmaydi. SQLite esa <b>moslashuvchan</b>: ustun toifasi faqat «yaqinlik» (type affinity) beradi, har bir <b>qiymat</b>ning o‘z turi bo‘ladi. Buni <code>typeof()</code> funksiyasi ko‘rsatadi:</p>
+  <div class="w-sql" data-title="typeof(): qiymat qanday saqlandi?" data-desc="Bajaring va telefon ustuniga e’tibor bering: TEXT ustunga son ko‘rinishida yozilgan qiymat ham matn bo‘lib saqlandi. Keyin INSERT ga ('abc') kabi qiymatlar qo‘shib sinab ko‘ring." data-rows="6">
+  <script type="text/plain" class="kod">
+CREATE TABLE sinov (son INTEGER, kasr REAL, matn TEXT, telefon TEXT);
+INSERT INTO sinov VALUES (42, 3.5, 'Andijon', 998901234567);
+INSERT INTO sinov VALUES ('17', '2', 2026, '+998935551122');
+SELECT son, typeof(son), kasr, typeof(kasr), matn, typeof(matn), telefon, typeof(telefon) FROM sinov;
+  </script></div>
+  <div class="callout note"><span class="ct">SQLite va MySQL farqi</span><p>MySQL’da <code>VARCHAR(50)</code> 50 belgidan uzun satrni qabul qilmaydi (yoki qirqadi), SQLite’da esa <code>VARCHAR(50)</code> shunchaki TEXT yaqinligi — uzunlik tekshirilmaydi. SQLite 3.37 versiyasidan boshlab qat’iy jadvallar ham bor: <code>CREATE TABLE … (…) STRICT;</code>. Shuning uchun SQLite’da domen cheklovlarini <code>CHECK</code> bilan aniq yozish odat.</p></div>
+
+  <h3>NULL — «noma’lum» belgisi</h3>
+  <p><code>NULL</code> — qiymat emas, balki <b>qiymat yo‘qligi</b> belgisi. Talabaning e-pochtasi hali kiritilmagan bo‘lsa, u <code>NULL</code>. U <code>0</code> ham, <code>''</code> (bo‘sh satr) ham emas. Eng muhim tuzoq: <code>NULL = NULL</code> natijasi <b>rost emas</b>, balki yana NULL (noma’lum). Shuning uchun NULL faqat <code>IS NULL</code> / <code>IS NOT NULL</code> bilan tekshiriladi.</p>
+  <div class="w-sql" data-title="Mini-topshiriq: e-pochtasi yo‘q talabalar" data-desc="Dekanat barcha talabalarga xat yubormoqchi. E-pochtasi kiritilmagan (NULL) talabalarning ism ustunini chiqaring. «= NULL» ishlamasligini avval o‘zingiz sinab ko‘ring!" data-rows="3">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, guruh TEXT, email TEXT);
+INSERT INTO talabalar VALUES (1,'Aziz Karimov','KI-24','aziz@mail.uz'),(2,'Malika Yusupova','KI-24',NULL),(3,'Jasur Tursunov','KI-25',''),(4,'Dilnoza Ergasheva','MT-24',NULL),(5,'Bobur Aliyev','KI-25','bobur@inbox.uz'),(6,'Sevara Qodirova','MT-24',NULL);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism FROM talabalar WHERE email = NULL;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ism FROM talabalar WHERE email IS NULL;
+  </script></div>
+  <div class="callout tip"><span class="ct">Tergov eslatmasi</span><p>Jasur Tursunovning e-pochtasi <code>''</code> — bo‘sh satr. U NULL emas, shuning uchun <code>IS NULL</code> uni topmaydi. Bu «qiymat bor, lekin bo‘sh» degani. Ma’lumot kiritish qoidalarini bir xil qilish (masalan, bo‘sh satr o‘rniga doim NULL) — MB loyihachisining vazifasi.</p></div>
+</section>
+
+<section class="sec" data-toc="Fundamental xususiyatlar" data-sub="3.3-mavzu">
+  <h2>Munosabatlarning fundamental xususiyatlari</h2>
+  <p class="lead-p">Har qanday jadval ham munosabat emas. Excel’dagi jadvalda birlashtirilgan kataklar, takror qatorlar, bitta katakda uchta telefon bo‘lishi mumkin. Relyatsion munosabat esa to‘rtta qat’iy qonunga bo‘ysunadi.</p>
+  <div class="grid c2">
+    <div class="feature"><div class="ic">1</div><h4>Takror kortejlar yo‘q</h4><p>Munosabat — to‘plam, to‘plamda bir xil element ikki marta bo‘lmaydi. Natijada har bir munosabatda kamida bitta <b>kalit</b> mavjud bo‘ladi.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Kortejlar tartiblanmagan</h4><p>«Birinchi qator», «oxirgi qator» degan tushuncha yo‘q. Tartib faqat so‘rovda <code>ORDER BY</code> bilan beriladi.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Atributlar tartiblanmagan</h4><p>Ustunlarga o‘rni bo‘yicha emas, <b>nomi</b> bo‘yicha murojaat qilinadi. Har bir atribut nomi munosabat ichida yagona.</p></div>
+    <div class="feature"><div class="ic">4</div><h4>Qiymatlar atomar</h4><p>Har bir katakda bitta bo‘linmas qiymat: «+998901…, +998935…» kabi ro‘yxat yoki ichki jadval bo‘lmaydi. Bu — <b>birinchi normal forma</b> (6-ma’ruza).</p></div>
+  </div>
+
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--bad)">✕ Munosabat emas</h4>
+      <div class="table-wrap"><table><thead><tr><th>ism</th><th>telefonlar</th></tr></thead><tbody><tr><td>Aziz</td><td>+99890…, +99893…</td></tr><tr><td>Aziz</td><td>+99890…, +99893…</td></tr></tbody></table></div>
+      <p style="margin:0">Takror kortej va atomar bo‘lmagan qiymat.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--ok)">✓ Munosabat</h4>
+      <div class="table-wrap"><table><thead><tr><th>talaba_id</th><th>telefon</th></tr></thead><tbody><tr><td>1</td><td>+998901234567</td></tr><tr><td>1</td><td>+998935551122</td></tr></tbody></table></div>
+      <p style="margin:0">Har katakda bitta qiymat; juftlik (talaba_id, telefon) takrorlanmaydi.</p></div>
+  </div>
+
+  <p>Endi «gumonli jadvallar»ni tergov qiling: har biri qaysi xususiyatni buzganini aniqlang.</p>
+  <div class="card" id="m03-xus">
+    <style>
+      #m03-xus .m03x-c{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:var(--surface)}
+      #m03-xus .m03x-c table{width:auto;border-collapse:collapse;font:500 .84rem var(--f-mono);margin:6px 0}
+      #m03-xus .m03x-c td,#m03-xus .m03x-c th{border:1px solid var(--line);padding:4px 10px}
+      #m03-xus .m03x-o{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+      #m03-xus .m03x-o button.ok{background:rgba(52,211,153,.2);border-color:var(--ok)}
+      #m03-xus .m03x-o button.no{background:rgba(251,113,133,.18);border-color:var(--bad)}
+      #m03-xus .m03x-e{font-size:.88rem;margin-top:6px;color:var(--text-2)}
+    </style>
+    <h4 style="margin-top:0">🕵️ Gumonli jadvallar</h4>
+    <div class="m03x-list"></div>
+    <div class="m03x-s" style="font-weight:700"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m03-xus'); if(!w) return;
+    var O=['Takror kortej','Atomar emas','Ustun nomi takror','Hech narsa buzilmagan'];
+    var C=[
+      ['<tr><th>id</th><th>ism</th><th>fanlar</th></tr><tr><td>1</td><td>Aziz</td><td>MB, Dasturlash, Fizika</td></tr><tr><td>2</td><td>Malika</td><td>MB</td></tr>',1,'«fanlar» katagida bir nechta qiymat — atomarlik buzilgan. To‘g‘risi: har fan uchun alohida qator (alohida jadval).'],
+      ['<tr><th>ism</th><th>guruh</th><th>shahar</th></tr><tr><td>Aziz Karimov</td><td>KI-24</td><td>Asaka</td></tr><tr><td>Aziz Karimov</td><td>KI-24</td><td>Asaka</td></tr>',0,'Ikki qator butunlay bir xil — munosabat to‘plam bo‘lgani uchun bunday bo‘lishi mumkin emas. Yechim: kalit (id yoki pasport) qo‘shish.'],
+      ['<tr><th>id</th><th>telefon</th><th>telefon</th></tr><tr><td>1</td><td>+99890…</td><td>+99893…</td></tr>',2,'Bitta munosabatda ikkita «telefon» nomli atribut bo‘lmaydi — ustunlarga nomi bilan murojaat qilinadi.'],
+      ['<tr><th>guruh</th><th>id</th><th>ism</th></tr><tr><td>KI-25</td><td>3</td><td>Jasur</td></tr><tr><td>KI-24</td><td>1</td><td>Aziz</td></tr>',3,'Ustunlar va qatorlar «g‘alati» tartibda, lekin munosabatda tartib ahamiyatsiz. Hamma qoida bajarilgan.']
+    ];
+    var L=w.querySelector('.m03x-list'), sc=0, done=[];
+    C.forEach(function(c,i){
+      var d=document.createElement('div'); d.className='m03x-c';
+      d.innerHTML='<b>Dalil '+(i+1)+'</b><div class="table-wrap"><table>'+c[0]+'</table></div><div class="m03x-o">'+O.map(function(o,j){return '<button class="btn sm" type="button" data-j="'+j+'">'+o+'</button>';}).join('')+'</div><div class="m03x-e"></div>';
+      L.appendChild(d);
+      d.querySelectorAll('button').forEach(function(b){ b.addEventListener('click',function(){
+        if(done[i]) return; var j=+b.dataset.j; done[i]=true;
+        b.className='btn sm '+(j===c[1]?'ok':'no'); if(j!==c[1]) d.querySelectorAll('button')[c[1]].className='btn sm ok';
+        if(j===c[1]) sc++;
+        d.querySelector('.m03x-e').textContent=(j===c[1]?'✔ To‘g‘ri. ':'✕ Noto‘g‘ri. ')+c[2];
+        w.querySelector('.m03x-s').textContent='Natija: '+sc+' / '+C.length;
+      });});
+    });
+  })();
+  </script>
+  <p>SQL amalda «takror qatorlar»ga yo‘l qo‘yadi (kalit e’lon qilinmagan bo‘lsa) — shuning uchun jadvalga albatta birlamchi kalit beriladi. So‘rov natijasidagi takrorlarni esa <code>DISTINCT</code> olib tashlaydi:</p>
+  <div class="w-sql" data-title="Takror kortejlarni ko‘rish va yo‘qotish" data-desc="Bajaring: Aziz ikki marta chiqadi. Keyin SELECT dan keyin DISTINCT so‘zini qo‘shib qayta bajaring." data-rows="3">
+  <script type="text/plain" class="baza">
+CREATE TABLE qarzdorlar (ism TEXT, guruh TEXT, summa INTEGER);
+INSERT INTO qarzdorlar VALUES ('Aziz Karimov','KI-24',3200000),('Aziz Karimov','KI-24',3200000),('Jasur Tursunov','KI-25',1600000),('Sevara Qodirova','MT-24',800000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism, guruh, summa FROM qarzdorlar;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Relyatsion model" data-sub="3.4-mavzu">
+  <h2>Ma’lumotlarning relyatsion modeli</h2>
+  <p class="lead-p">Har qanday ma’lumotlar modeli uch qismdan iborat: <b>tuzilma</b> (ma’lumot qanday ko‘rinishda), <b>yaxlitlik</b> (qanday qoidalarga bo‘ysunadi) va <b>manipulyatsiya</b> (u ustida qanday amallar bajariladi). Relyatsion modelda ular quyidagicha:</p>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">🧱</div><h4>Tuzilma</h4><p>Domenlar va munosabatlar. Boshqa hech narsa yo‘q: hatto aloqalar ham jadvaldagi qiymatlar bilan ifodalanadi.</p></div>
+    <div class="feature"><div class="ic">⚖️</div><h4>Yaxlitlik</h4><p>Mohiyat yaxlitligi, havola yaxlitligi, domen cheklovlari.</p></div>
+    <div class="feature"><div class="ic">🛠</div><h4>Manipulyatsiya</h4><p>Relyatsion algebra va relyatsion hisoblash (4-ma’ruza) — amalda SQL tili.</p></div>
+  </div>
+
+  <h3>Kalitlar oilasi</h3>
+  <div class="table-wrap"><div class="cap">3.3-jadval. Kalit turlari</div>
+  <table><thead><tr><th>Kalit</th><th>Ta’rifi</th><th>TALABALAR(id, pasport, email, ism, guruh) misolida</th></tr></thead><tbody>
+    <tr><td>Superkalit</td><td>Kortejni yagona aniqlaydigan har qanday atributlar to‘plami (ortiqchasi bo‘lishi mumkin)</td><td>{id}, {id, ism}, {pasport, guruh}, …</td></tr>
+    <tr><td>Potensial kalit</td><td>Minimal superkalit: birorta atributini olib tashlasak, yagonalik yo‘qoladi</td><td>{id}, {pasport}, {email}</td></tr>
+    <tr><td>Birlamchi kalit (PK)</td><td>Potensial kalitlardan tanlangan asosiysi; NULL va takror bo‘lmaydi</td><td>{id}</td></tr>
+    <tr><td>Muqobil kalit</td><td>Tanlanmay qolgan potensial kalitlar (SQL’da <code>UNIQUE</code>)</td><td>{pasport}, {email}</td></tr>
+    <tr><td>Tashqi kalit (FK)</td><td>Boshqa (yoki o‘sha) munosabatning PK siga havola</td><td><code>baholar.talaba_id → talabalar.id</code></td></tr>
+    <tr><td>Tarkibiy kalit</td><td>Bir nechta atributdan iborat kalit</td><td><code>baholar(talaba_id, fan_kod)</code></td></tr>
+    <tr><td>Surrogat va tabiiy kalit</td><td>Surrogat — sun’iy raqam (id); tabiiy — real hayotdagi identifikator (pasport, JShShIR)</td><td>id — surrogat; pasport — tabiiy</td></tr>
+  </tbody></table></div>
+
+  <p>Potensial kalitni topish — tergovchining asosiy mahorati. Quyidagi «kalit detektori»da ustunlarni belgilang: vidjet tanlangan to‘plam qatorlarni yagona aniqlaydimi (superkalit) va u minimalmi (potensial kalit) — tekshiradi. <b>Diqqat:</b> bitta jadval namunasi faqat <i>rad etishi</i> mumkin; haqiqiy kalitni predmet soha qoidalari belgilaydi.</p>
+  <div class="card" id="m03-kal">
+    <style>
+      #m03-kal table{border-collapse:collapse;font:500 .84rem var(--f-mono);width:100%}
+      #m03-kal th,#m03-kal td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+      #m03-kal th label{display:flex;gap:6px;align-items:center;cursor:pointer}
+      #m03-kal th.on,#m03-kal td.on{background:rgba(var(--accent-rgb),.16)}
+      #m03-kal tr.dup td{background:rgba(251,113,133,.16)}
+      #m03-kal .m03k-v{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:.93rem}
+    </style>
+    <h4 style="margin-top:0">🔑 Kalit detektori</h4>
+    <div class="table-wrap"><table><thead><tr class="m03k-h"></tr></thead><tbody class="m03k-b"></tbody></table></div>
+    <div class="m03k-v">Ustun(lar)ni belgilang…</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m03-kal'); if(!w) return;
+    var H=['id','pasport','ism','guruh','shahar','email'];
+    var R=[[1,'AD1234567','Aziz Karimov','KI-24','Asaka','aziz@mail.uz'],[2,'AB7654321','Malika Yusupova','KI-24','Andijon','malika@mail.uz'],[3,'AC1112233','Aziz Karimov','KI-24','Xonobod','aziz.k@inbox.uz'],[4,'AD9988776','Jasur Tursunov','KI-25','Asaka','jasur@mail.uz'],[5,'AE5566778','Malika Yusupova','MT-24','Asaka','malika.y@mail.uz']];
+    var hr=w.querySelector('.m03k-h'), tb=w.querySelector('.m03k-b'), sel=[];
+    H.forEach(function(h,i){ var th=document.createElement('th'); th.innerHTML='<label><input type="checkbox" data-i="'+i+'"> '+h+'</label>'; hr.appendChild(th); });
+    R.forEach(function(r){ var tr=document.createElement('tr'); tr.innerHTML=r.map(function(v){return '<td>'+v+'</td>';}).join(''); tb.appendChild(tr); });
+    function uniq(cols){ var s={}, dup=[]; R.forEach(function(r,k){ var key=cols.map(function(c){return r[c];}).join('|'); if(s[key]!==undefined){dup.push(k,s[key]);} else s[key]=k; }); return dup; }
+    function upd(){
+      sel=[]; hr.querySelectorAll('input').forEach(function(c){ if(c.checked) sel.push(+c.dataset.i); });
+      hr.querySelectorAll('th').forEach(function(th,i){ th.className=sel.indexOf(i)>=0?'on':''; });
+      tb.querySelectorAll('tr').forEach(function(tr){ tr.className=''; tr.querySelectorAll('td').forEach(function(td,i){ td.className=sel.indexOf(i)>=0?'on':''; }); });
+      var v=w.querySelector('.m03k-v');
+      if(!sel.length){ v.textContent='Ustun(lar)ni belgilang…'; return; }
+      var dup=uniq(sel), nom='{'+sel.map(function(i){return H[i];}).join(', ')+'}';
+      if(dup.length){ dup.forEach(function(k){ tb.querySelectorAll('tr')[k].className='dup'; }); v.innerHTML='❌ '+nom+' — <b>superkalit emas</b>: qizil qatorlar bir xil qiymatga ega. Bu to‘plam «egizaklar»ni ajrata olmaydi.'; return; }
+      var ortiqcha=sel.filter(function(c){ return uniq(sel.filter(function(x){return x!==c;})).length===0 && sel.length>1; });
+      if(ortiqcha.length) v.innerHTML='🟡 '+nom+' — <b>superkalit</b>, lekin minimal emas: <code>'+ortiqcha.map(function(i){return H[i];}).join(', ')+'</code> ni olib tashlasangiz ham yagonalik saqlanadi. Potensial kalit emas.';
+      else v.innerHTML='✅ '+nom+' — bu namunada <b>potensial kalit</b> bo‘la oladi (yagona va minimal). '+(sel.length===1&&(H[sel[0]]==='id'||H[sel[0]]==='pasport'||H[sel[0]]==='email')?'Predmet soha qoidalari ham buni tasdiqlaydi.':'Lekin predmet soha bo‘yicha o‘ylang: yangi talaba qo‘shilsa ham yagonalik saqlanadimi?');
+    }
+    hr.addEventListener('change',upd);
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Ish №03 yechimi</span><p>{ism, guruh} — kalit emas: KI-24 da ikkita Aziz Karimov bor. Hatto {ism, guruh, shahar} namunada yagona ko‘rinsa ham, ertaga Asakadan uchinchi Aziz kelishi mumkin. Shuning uchun haqiqiy tergovchi <b>pasport</b> yoki maxsus <b>talaba ID</b> (surrogat kalit) talab qiladi.</p></div>
+
+  <h3>Yaxlitlik qoidalari</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">🪪 Mohiyat yaxlitligi</h4><p style="margin:0">Birlamchi kalit atributlari <b>NULL bo‘lishi mumkin emas</b>. Aks holda kortejni aniqlab bo‘lmaydi: «ID si noma’lum talaba» — dalilsiz gumonlanuvchi.</p></div>
+    <div class="card"><h4 style="margin-top:0">🔗 Havola yaxlitligi</h4><p style="margin:0">Tashqi kalit qiymati yo bog‘langan jadvaldagi <b>mavjud</b> PK qiymatiga teng, yoki NULL bo‘lishi kerak. Mavjud bo‘lmagan talabaga baho qo‘yib bo‘lmaydi.</p></div>
+  </div>
+  <p>SQLite’da tashqi kalitlar tekshiruvi sukut bo‘yicha o‘chiq; uni <code>PRAGMA foreign_keys = ON;</code> bilan yoqish kerak (MySQL InnoDB’da u doim yoqilgan). Skriptni bajaring, so‘ng oxirgi qatordagi <code>--</code> izoh belgisini o‘chirib, yana bajaring:</p>
+  <div class="w-sql" data-title="Havola yaxlitligi: FOREIGN KEY" data-desc="99-talaba mavjud emas — MBBT bunday bahoni qabul qilmaydi (FOREIGN KEY constraint failed). ON DELETE CASCADE: talaba o‘chirilsa, uning baholari ham o‘chadi — DELETE qatorini ham sinab ko‘ring." data-rows="14">
+  <script type="text/plain" class="kod">
+PRAGMA foreign_keys = ON;
+CREATE TABLE talabalar (
+  id INTEGER PRIMARY KEY,
+  ism TEXT NOT NULL,
+  pasport TEXT UNIQUE
+);
+CREATE TABLE baholar (
+  talaba_id INTEGER NOT NULL REFERENCES talabalar(id) ON DELETE CASCADE,
+  fan TEXT NOT NULL,
+  ball INTEGER CHECK (ball BETWEEN 0 AND 100),
+  PRIMARY KEY (talaba_id, fan)
+);
+INSERT INTO talabalar VALUES (1,'Aziz Karimov','AD1234567'), (2,'Malika Yusupova','AB7654321');
+INSERT INTO baholar VALUES (1,'MB',91), (1,'Fizika',78), (2,'MB',97);
+-- DELETE FROM talabalar WHERE id = 1;
+SELECT * FROM baholar;
+-- INSERT INTO baholar VALUES (99,'MB',50);
+  </script></div>
+  <div class="callout note"><span class="ct">SQLite’ning tarixiy «xatosi»</span><p>Standart bo‘yicha PK hech qachon NULL bo‘lmaydi. SQLite’da esa <code>INTEGER PRIMARY KEY</code> bo‘lmagan birlamchi kalit (masalan, <code>TEXT PRIMARY KEY</code>) eski versiyalar bilan moslik uchun NULL qabul qilib yuboradi. Shuning uchun SQLite’da PK ustunlariga <code>NOT NULL</code> ni ham yozib qo‘yish yaxshi odat.</p></div>
+
+  <h3>Munosabatlar orasidagi aloqalar</h3>
+  <div class="table-wrap"><div class="cap">3.4-jadval. Aloqa turlari va ularni jadvallarda ifodalash</div>
+  <table><thead><tr><th>Aloqa</th><th>Misol</th><th>Qanday amalga oshiriladi</th></tr></thead><tbody>
+    <tr><td><b>1:1</b> (birga-bir)</td><td>Talaba — talaba guvohnomasi</td><td>FK + <code>UNIQUE</code> (yoki ikkala jadval PK si bir xil)</td></tr>
+    <tr><td><b>1:N</b> (birga-ko‘p)</td><td>Guruh — talabalar</td><td>«Ko‘p» tomonida FK: <code>talabalar.guruh_id → guruhlar.id</code></td></tr>
+    <tr><td><b>M:N</b> (ko‘pga-ko‘p)</td><td>Talabalar — fanlar</td><td>Oraliq jadval: <code>baholar(talaba_id, fan_id)</code>, ikkala FK birgalikda PK</td></tr>
+  </tbody></table></div>
+  <figure class="fig">
+    <svg viewBox="0 0 760 170" role="img" aria-label="1:N va M:N aloqalar">
+      <g font-family="Fira Code, monospace" font-size="12">
+        <rect x="10" y="40" width="150" height="80" rx="8" fill="rgba(242,193,78,.1)" stroke="#F2C14E"/><text x="20" y="60" fill="#F2C14E" font-weight="700">guruhlar</text><text x="20" y="82" fill="#F3EAD8">🔑 id</text><text x="20" y="102" fill="#C9BBA0">nomi</text>
+        <rect x="230" y="40" width="160" height="80" rx="8" fill="rgba(242,193,78,.1)" stroke="#F2C14E"/><text x="240" y="60" fill="#F2C14E" font-weight="700">talabalar</text><text x="240" y="82" fill="#F3EAD8">🔑 id</text><text x="240" y="102" fill="#60A5FA">↗ guruh_id (FK)</text>
+        <line x1="160" y1="78" x2="230" y2="98" stroke="#60A5FA" stroke-width="2"/><text x="170" y="70" fill="#60A5FA">1</text><text x="215" y="92" fill="#60A5FA">N</text>
+        <rect x="430" y="40" width="160" height="80" rx="8" fill="rgba(226,85,79,.12)" stroke="#E2554F"/><text x="440" y="60" fill="#E2554F" font-weight="700">baholar</text><text x="440" y="82" fill="#60A5FA">🔑↗ talaba_id</text><text x="440" y="102" fill="#60A5FA">🔑↗ fan_id</text>
+        <rect x="630" y="40" width="120" height="80" rx="8" fill="rgba(242,193,78,.1)" stroke="#F2C14E"/><text x="640" y="60" fill="#F2C14E" font-weight="700">fanlar</text><text x="640" y="82" fill="#F3EAD8">🔑 id</text><text x="640" y="102" fill="#C9BBA0">nomi</text>
+        <line x1="390" y1="78" x2="430" y2="78" stroke="#60A5FA" stroke-width="2"/><line x1="590" y1="98" x2="630" y2="78" stroke="#60A5FA" stroke-width="2"/>
+        <text x="80" y="150" fill="#C9BBA0">1:N — FK «ko‘p» tomonida</text><text x="470" y="150" fill="#C9BBA0">M:N — oraliq jadval orqali ikkita 1:N</text>
+      </g>
+    </svg>
+    <figcaption><b>3.2-rasm.</b> 1:N aloqa (guruh → talabalar) va M:N aloqa (talabalar ↔ fanlar, «baholar» oraliq jadvali orqali)</figcaption>
+  </figure>
+
+  <h3>Tergov topshiriqlari</h3>
+  <p>Quyidagi bazada tashqi kalitlar tekshiruvi <b>yoqilmagan</b> edi — shuning uchun unga «yetim» yozuvlar kirib qolgan. Ularni toping.</p>
+  <div class="w-sql" data-title="Topshiriq 1: yetim baholar" data-desc="baholar jadvalidagi, talabalar jadvalida mavjud bo‘lmagan talaba_id ga tegishli barcha qatorlarni (barcha ustunlar) chiqaring. Maslahat: WHERE talaba_id NOT IN (SELECT id FROM talabalar)" data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, ism TEXT, guruh TEXT);
+CREATE TABLE baholar (talaba_id INTEGER, fan TEXT, ball INTEGER);
+INSERT INTO talabalar VALUES (1,'Aziz Karimov','KI-24'),(2,'Malika Yusupova','KI-24'),(3,'Jasur Tursunov','KI-25');
+INSERT INTO baholar VALUES (1,'MB',91),(2,'MB',97),(7,'MB',55),(3,'Fizika',66),(9,'Fizika',100),(2,'Fizika',80),(7,'Fizika',58);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT * FROM baholar
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT * FROM baholar WHERE talaba_id NOT IN (SELECT id FROM talabalar);
+  </script></div>
+  <div class="w-sql" data-title="Topshiriq 2: son bo‘lib qolgan telefonlar" data-desc="Kimdir telefon raqamlarini son sifatida kiritgan — ularning boshidagi «+» yo‘qolgan. typeof(telefon) = 'integer' bo‘lgan mijozlarning ism va telefon ustunlarini chiqaring." data-rows="3">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT, telefon);
+INSERT INTO mijozlar VALUES (1,'Aziz Karimov','+998901234567'),(2,'Malika Yusupova',NULL),(3,'Jasur Tursunov','+998977004411'),(4,'Dilnoza Ergasheva','+998998887766'),(5,'Bobur Aliyev','+998912223344');
+UPDATE mijozlar SET telefon = 998935551122 WHERE id = 2;
+INSERT INTO mijozlar (ism, telefon) VALUES ('Sevara Qodirova', 998946667788), ('Otabek Rahimov', '+998931112233');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism, telefon, typeof(telefon) FROM mijozlar;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ism, telefon FROM mijozlar WHERE typeof(telefon) = 'integer';
+  </script></div>
+  <div class="callout info"><span class="ct">Nega bu xato yuz berdi?</span><p>Bu bazada <code>telefon</code> ustuni <b>toifasiz</b> yaratilgan: <code>telefon</code> (hech qanday toifa yozilmagan). Bunday ustun qiymatni qanday berilgan bo‘lsa, shunday saqlaydi — son kelsa son, matn kelsa matn. Agar ustun <code>telefon TEXT</code> deb e’lon qilinganda, SQLite kiritilgan sonni avtomatik matnga aylantirar edi (lekin «+» baribir qaytmasdi!). Xulosa: toifani albatta yozing va formatni <code>CHECK (telefon LIKE '+998%')</code> bilan nazorat qiling.</p></div>
+
+  <h3>Codd qoidalari haqida</h3>
+  <p>1985-yilda Codd MBBT «haqiqatan relyatsion» bo‘lishi uchun 12 ta (0-qoida bilan 13 ta) qoidani e’lon qildi. Ulardan eng muhimlari: barcha ma’lumot faqat jadvallardagi qiymatlar sifatida ifodalanadi (<b>axborot qoidasi</b>); har bir qiymatga «jadval nomi + kalit qiymati + ustun nomi» orqali murojaat qilish mumkin (<b>kafolatlangan murojaat</b>); NULL tizimli qo‘llab-quvvatlanadi; katalog ham jadvallarda saqlanadi; fizik va mantiqiy mustaqillik ta’minlanadi. Hech bir tijoriy MBBT barcha qoidalarni to‘liq bajarmaydi, lekin ular «relyatsionlik o‘lchovi» bo‘lib qolmoqda.</p>
+  <div class="w-match" data-title="Aloqa va uni amalga oshirish"><script type="application/json">
+  [["Guruh — talabalar","1:N — talabalar jadvalida guruh_id"],["Talabalar — fanlar","M:N — oraliq jadval"],["Talaba — talaba guvohnomasi","1:1 — FK + UNIQUE"],["Kortejni aniqlovchi asosiy kalit","Birlamchi kalit"],["Tanlanmagan potensial kalit","Muqobil kalit (UNIQUE)"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Jadvalga birlamchi kalit berilmagan</td><td>Takror qatorlar, «egizaklar»ni ajratib bo‘lmaydi</td><td>Har jadvalda PK (ko‘pincha <code>id INTEGER PRIMARY KEY</code>)</td></tr>
+    <tr><td>Telefon, pasport — <code>INTEGER</code></td><td>«+» va boshidagi 0 yo‘qoladi</td><td><code>TEXT</code> + <code>CHECK</code> bilan format</td></tr>
+    <tr><td><code>WHERE email = NULL</code></td><td>Hech qachon qator topilmaydi</td><td><code>WHERE email IS NULL</code></td></tr>
+    <tr><td>Bitta katakda bir nechta qiymat («MB, Fizika»)</td><td>Qidirish, sanash, yangilash qiyin; 1NF buzilgan</td><td>Alohida jadval (har qiymat — alohida qator)</td></tr>
+    <tr><td>M:N aloqani bitta FK bilan ifodalash</td><td>Talaba faqat bitta fan o‘qiy oladigan bo‘lib qoladi</td><td>Oraliq jadval</td></tr>
+    <tr><td>SQLite’da <code>PRAGMA foreign_keys = ON</code> unutilgan</td><td>Tashqi kalitlar tekshirilmaydi — yetim yozuvlar</td><td>Har ulanishda pragmani yoqish</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: noto‘g‘ri jadval sxemasi" data-desc="Loyihachi buyurtmalar jadvalini yaratmoqchi edi, lekin skript ishlamayapti va unda mantiqiy xatolar ham bor. Talablar: id — birlamchi kalit; mijoz — bo‘sh bo‘lmasin; telefon — matn; summa — manfiy bo‘lmasin. Oxirgi SELECT 2 ta qator qaytarishi kerak." data-rows="10" data-tekshir="SELECT id, mijoz, telefon, typeof(telefon), summa FROM buyurtmalar ORDER BY id">
+  <script type="text/plain" class="kod">
+CREATE TABLE buyurtmalar (
+  id INTEGER PRIMARY KEY
+  mijoz TEXT NOT NULL,
+  telefon INTEGER,
+  summa INTEGER CHECK (summa >= 0),
+);
+INSERT INTO buyurtmalar VALUES (1, 'Aziz Karimov', '+998901234567', 45000);
+INSERT INTO buyurtmalar VALUES (2, 'Malika Yusupova', '+998935551122', 189000);
+SELECT * FROM buyurtmalar;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE buyurtmalar (
+  id INTEGER PRIMARY KEY,
+  mijoz TEXT NOT NULL,
+  telefon TEXT,
+  summa INTEGER CHECK (summa >= 0)
+);
+INSERT INTO buyurtmalar VALUES (1, 'Aziz Karimov', '+998901234567', 45000);
+INSERT INTO buyurtmalar VALUES (2, 'Malika Yusupova', '+998935551122', 189000);
+SELECT * FROM buyurtmalar;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Munosabat = jadval, kortej = qator, atribut = ustun, domen = ruxsat etilgan qiymatlar; daraja — ustunlar, kardinallik — qatorlar soni.</li>
+    <li>Toifalar: INTEGER, DECIMAL, REAL, TEXT, DATE, BOOLEAN, BLOB. Telefon va pasport — TEXT. NULL — «noma’lum», faqat IS NULL bilan.</li>
+    <li>4 xususiyat: takror kortej yo‘q; kortejlar va atributlar tartiblanmagan; qiymatlar atomar.</li>
+    <li>Kalitlar: superkalit ⊇ potensial (minimal) → birlamchi + muqobil; tashqi kalit — havola.</li>
+    <li>Yaxlitlik: PK NULL emas (mohiyat); FK mavjud PK ga yoki NULL ga teng (havola).</li>
+    <li>Aloqalar: 1:1 (FK+UNIQUE), 1:N (FK «ko‘p» tomonda), M:N (oraliq jadval).</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">🪪</span><b>JShShIR</b>Fuqaroning shaxsiy identifikatsiya raqami — davlat bazalaridagi tabiiy kalit.</div>
+    <div><span class="e">🧾</span><b>Chek raqami</b>Har bir chekning yagona raqami — surrogat kalit; chekdagi tovarlar — oraliq jadval.</div>
+    <div><span class="e">🎫</span><b>Metro kartasi</b>Karta — yo‘lovchi (1:1), karta — safarlar (1:N).</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Potensial kalit har doim bitta atributdan iborat bo‘ladi.","a":false,"e":"Tarkibiy bo‘lishi mumkin: (talaba_id, fan_id)."},
+   {"s":"Tashqi kalit qiymati NULL bo‘lishi mumkin.","a":true,"e":"Havola yaxlitligi FK ga mavjud PK qiymati yoki NULL ruxsat beradi (NOT NULL qo‘yilmagan bo‘lsa)."},
+   {"s":"Munosabatda qatorlar tartibi muhim: birinchi qator eng muhim yozuv.","a":false,"e":"Kortejlar tartiblanmagan; tartib faqat ORDER BY bilan."},
+   {"s":"<code>NULL = NULL</code> ifodasi rost (true) qiymat beradi.","a":false,"e":"Natija NULL (noma’lum). Shuning uchun IS NULL ishlatiladi."},
+   {"s":"M:N aloqa oraliq jadval orqali ikkita 1:N aloqaga ajratiladi.","a":true,"e":"Masalan, talabalar —1:N— baholar —N:1— fanlar."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="3-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Relyatsion modelni kim va qachon taklif qilgan?","o":["E. Codd, 1970","P. Chen, 1976","Ch. Bachman, 1960-yillar","ANSI/SPARC, 1975"],"a":0,"e":"Codd, IBM, 1970-yil maqolasi."},
+   {"q":"Munosabatning kardinalligi nima?","o":["Kortejlar soni","Atributlar soni","Kalitlar soni","Domenlar soni"],"a":0,"e":"Daraja — atributlar, kardinallik — kortejlar soni."},
+   {"q":"Domen nima?","o":["Atribut qabul qila oladigan qiymatlar to‘plami","Jadval nomi","Birlamchi kalit","Jadvalning bitta qatori"],"a":0,"e":"Masalan, baho: 0..100 butun sonlar."},
+   {"q":"Telefon raqami uchun eng to‘g‘ri toifa qaysi?","o":["TEXT (VARCHAR)","INTEGER","REAL","BOOLEAN"],"a":0,"e":"Arifmetika qilinmaydi, «+» va boshidagi nol saqlanishi kerak."},
+   {"q":"Qaysi biri munosabatning fundamental xususiyati EMAS?","o":["Qatorlar alifbo tartibida saqlanadi","Takror kortejlar yo‘q","Qiymatlar atomar","Atributlar tartiblanmagan"],"a":0,"e":"Kortejlar tartiblanmagan; hech qanday tartib kafolatlanmaydi."},
+   {"q":"NULL qiymatli qatorlarni qanday topish kerak?","o":["<code>WHERE x IS NULL</code>","<code>WHERE x = NULL</code>","<code>WHERE x = 0</code>","<code>WHERE x = ''</code>"],"a":0,"e":"Taqqoslash NULL bilan noma’lum natija beradi."},
+   {"q":"Minimal superkalit qanday ataladi?","o":["Potensial kalit","Tashqi kalit","Surrogat kalit","Indeks"],"a":0,"e":"Birorta atributi olib tashlansa, yagonalik yo‘qoladi."},
+   {"q":"Mohiyat yaxlitligi qoidasi nimani talab qiladi?","o":["PK atributlari NULL bo‘lmasligini","FK doim NULL bo‘lishini","Har jadvalda 2 ta kalit bo‘lishini","Barcha ustunlar TEXT bo‘lishini"],"a":0,"e":"Kalitsiz kortejni aniqlab bo‘lmaydi."},
+   {"q":"«Guruh — talabalar» aloqasida tashqi kalit qaysi jadvalga qo‘yiladi?","o":["talabalar (guruh_id)","guruhlar (talaba_id)","Ikkalasiga ham","Alohida oraliq jadvalga"],"a":0,"e":"1:N da FK «ko‘p» tomonida."},
+   {"q":"SQLite’da tashqi kalitlar tekshiruvini qanday yoqish mumkin?","o":["<code>PRAGMA foreign_keys = ON;</code>","<code>SET FK = 1;</code>","<code>ENABLE FOREIGN KEY;</code>","Sukut bo‘yicha doim yoqilgan"],"a":0,"e":"SQLite’da sukut bo‘yicha o‘chiq; har ulanishda yoqiladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Munosabat, kortej, atribut va domen tushunchalarini ta’riflang.</summary><p>Munosabat — bir xil sarlavhali kortejlar to‘plami (jadval); kortej — qator; atribut — nomlangan ustun; domen — atribut qabul qila oladigan qiymatlar to‘plami.</p></details>
+    <details class="qa"><summary>Munosabatning darajasi va kardinalligi nima? Qaysi biri tez-tez o‘zgaradi?</summary><p>Daraja — atributlar soni, kardinallik — kortejlar soni. Kardinallik har INSERT/DELETE da o‘zgaradi, daraja faqat sxema o‘zgarganda.</p></details>
+    <details class="qa"><summary>Asosiy ma’lumot toifalarini sanang va har biriga misol keltiring.</summary><p>INTEGER (yosh), DECIMAL (kurs), REAL (GPA), TEXT (ism, telefon), DATE (tug‘ilgan sana), BOOLEAN (to‘landimi), BLOB (rasm).</p></details>
+    <details class="qa"><summary>NULL nima va u 0 yoki bo‘sh satrdan nimasi bilan farq qiladi?</summary><p>NULL — qiymat noma’lum yoki mavjud emasligi belgisi. 0 va '' — aniq qiymatlar. NULL bilan taqqoslash noma’lum natija beradi, shuning uchun IS NULL ishlatiladi.</p></details>
+    <details class="qa"><summary>Munosabatlarning to‘rt fundamental xususiyati qaysilar?</summary><p>Takror kortejlar yo‘q; kortejlar tartiblanmagan; atributlar tartiblanmagan (nomi bilan murojaat); barcha qiymatlar atomar.</p></details>
+    <details class="qa"><summary>Superkalit, potensial va birlamchi kalitlarning farqi nimada?</summary><p>Superkalit — yagonalikni ta’minlovchi har qanday to‘plam; potensial — minimal superkalit; birlamchi — potensial kalitlardan tanlangani.</p></details>
+    <details class="qa"><summary>Tashqi kalit nima? Misol keltiring.</summary><p>Boshqa jadvalning PK siga havola qiluvchi atribut: <code>baholar.talaba_id → talabalar.id</code>.</p></details>
+    <details class="qa"><summary>Mohiyat va havola yaxlitligi qoidalarini tushuntiring.</summary><p>Mohiyat: PK NULL bo‘lmaydi. Havola: FK qiymati bog‘langan jadvaldagi mavjud PK ga teng yoki NULL.</p></details>
+    <details class="qa"><summary>M:N aloqa relyatsion bazada qanday amalga oshiriladi?</summary><p>Oraliq jadval orqali: u ikkala jadvalning PK lariga FK saqlaydi, ularning juftligi esa odatda oraliq jadvalning PK si bo‘ladi.</p></details>
+    <details class="qa"><summary>Relyatsion model qanday uch qismdan iborat?</summary><p>Tuzilma (domenlar, munosabatlar), yaxlitlik (mohiyat, havola, domen cheklovlari), manipulyatsiya (relyatsion algebra va hisoblash, SQL).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzulari: <b>«Relyatsion ma’lumot modeli»</b> (6 soat) va <b>«Ma’lumotlar bazasida munosabatlar bilan ishlash»</b> (6 soat). Variantingiz bo‘yicha:</p>
+  <ol class="num-list">
+    <li>3–4 ta munosabat sxemasini yozing: <code>NOMI(<u>kalit</u>, atribut1, …)</code>; har bir atribut uchun toifa va domenni (cheklovni) ko‘rsating.</li>
+    <li>Har bir munosabat uchun barcha potensial kalitlarni, tanlangan birlamchi kalitni va tashqi kalitlarni aniqlang.</li>
+    <li>Aloqalarni (1:1, 1:N, M:N) sxemada ko‘rsating; M:N uchun oraliq jadval tuzing.</li>
+    <li>Sxemangizni shu darsdagi SQL oynalaridan birida <code>CREATE TABLE</code> bilan yarating, har jadvalga 3–5 tadan qator qo‘shing va <code>PRAGMA foreign_keys = ON</code> bilan havola yaxlitligi buzilishini namoyish eting (ekran rasmi).</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Kutubxona: kitoblar, mualliflar, kitobxonlar, ijaralar","Poliklinika: bemorlar, shifokorlar, qabullar, tashxislar","Avtomaktab: o‘quvchilar, instruktorlar, avtomobillar, mashg‘ulotlar","Internet-do‘kon: mijozlar, tovarlar, buyurtmalar, buyurtma tarkibi","Aviakompaniya: reyslar, samolyotlar, yo‘lovchilar, chiptalar","Mehmonxona: xonalar, mehmonlar, bronlar, to‘lovlar","Universitet: talabalar, guruhlar, fanlar, baholar","Futbol ligasi: jamoalar, o‘yinchilar, o‘yinlar, gollar","Kinoteatr: filmlar, zallar, seanslar, chiptalar","Ijara xizmati: avtomobillar, mijozlar, shartnomalar, jarimalar","Restoran: taomlar, ofitsiantlar, stollar, buyurtmalar","Ombor: tovarlar, yetkazib beruvchilar, kirim, chiqim"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Sxemalar to‘g‘ri yozilgan, toifa va domenlar asoslangan</td><td>1</td></tr>
+    <tr><td>Kalitlar (potensial, birlamchi, tashqi) to‘g‘ri aniqlangan</td><td>2</td></tr>
+    <tr><td>Aloqalar va oraliq jadval to‘g‘ri</td><td>1</td></tr>
+    <tr><td>SQL’da yaratilgan, havola yaxlitligi namoyish etilgan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Munosabat</b>Jadval = munosabat, qator = kortej, ustun = atribut, ruxsat etilgan qiymatlar = domen.</div>
+    <div><b>Daraja va kardinallik</b>Ustunlar soni va qatorlar soni.</div>
+    <div><b>Toifalar</b>Har ustun uchun to‘g‘ri toifa; telefon — TEXT; pul — DECIMAL yoki INTEGER (so‘m).</div>
+    <div><b>NULL</b>«Noma’lum» belgisi; faqat IS NULL / IS NOT NULL bilan.</div>
+    <div><b>4 qonun</b>Takrorsiz, tartibsiz kortejlar, nomli atributlar, atomar qiymatlar.</div>
+    <div><b>Kalitlar</b>Superkalit → potensial → birlamchi / muqobil; tashqi kalit — havola.</div>
+    <div><b>Yaxlitlik</b>PK NULL emas; FK — mavjud PK yoki NULL. SQLite’da PRAGMA foreign_keys = ON.</div>
+    <div><b>Aloqalar</b>1:1, 1:N (FK «ko‘p»da), M:N (oraliq jadval).</div>
+  </div>
+</section>

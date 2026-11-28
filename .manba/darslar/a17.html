@@ -1,0 +1,646 @@
+<!--meta
+{
+  "lead": "<b>17-amaliy ish: «Bufer ichidagi iz».</b> Hisobotda «Otabek Yo‘ldoshev-Abdurahmonov» o‘rniga «Otabek Yo‘ldoshev» chiqdi — familiyaning oxiri qayoqqadir yo‘qolgan. Boshqa qatorda esa bo‘sh joy o‘rniga eski ism turibdi. Aybdor — C++ dasturidagi ODBC buferlari. Bugun 14-ma’ruzadagi ODBC zanjirini amalda mustahkamlaymiz: deskriptorlarni RAII bilan boshqaramiz, katalog funksiyalari bilan bazani «tintuv» qilamiz, natijani universal chiqaramiz, buferlar va indikatorlarni to‘g‘ri tanlaymiz, tranzaksiyani SQLEndTran bilan yakunlaymiz.",
+  "goals": [
+    "ODBC deskriptorlarini RAII klasslari bilan o‘rab, oqishsiz dastur tuza olasiz",
+    "qaytish kodlarini tekshiruvchi va SQLGetDiagRec’dan istisno yasovchi yordamchi funksiya yoza olasiz",
+    "SQLBindCol buferi va indikatorini to‘g‘ri o‘lchamda tanlab, kesilish (01004) va NULL holatlarini qayta ishlay olasiz",
+    "SQLNumResultCols, SQLDescribeCol va SQLGetData bilan istalgan SELECT natijasini chiqara olasiz",
+    "tayyorlangan so‘rovni bog‘langan bufer orqali ko‘p marta bajarib, SQLEndTran bilan tranzaksiyani boshqara olasiz"
+  ],
+  "z": "Bufer — dalil qutisi",
+  "pyto": "Bog‘lash (bind) — bu qiymatni emas, <b>bufer manzilini</b> berish. Shu sababli buferni bog‘lagandan keyin uning ichini o‘zgartirsangiz, keyingi SQLExecute yangi qiymat bilan ishlaydi. Bu ham kuch, ham tuzoq."
+}
+-->
+<div class="hook"><b class="q">Nega familiya yarmidan kesildi?</b><p>Dasturchi ism ustuni uchun <code>char ism[20]</code> bufer ajratgan. «Otabek Yo‘ldoshev-Abdurahmonov» esa UTF-8 da 30 baytdan oshadi. ODBC drayveri sig‘ganini yozdi, oxiriga <code>\0</code> qo‘ydi va <code>SQL_SUCCESS_WITH_INFO</code> qaytardi — ogohlantirish berdi, lekin dastur uni tekshirmadi. Bugungi tergov — kichik buferlar, unutilgan indikatorlar va yopilmagan deskriptorlar haqida.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"BufferLength","d":"SQLBindCol/SQLGetData ga beriladigan bufer o‘lchami <b>baytlarda</b>, satr uchun yakunlovchi <code>\\0</code> ham shunga kiradi."},
+   {"t":"StrLen_or_Ind (indikator)","d":"Drayver yozadigan SQLLEN: qaytarilishi mumkin bo‘lgan ma’lumot uzunligi (baytda, \\0 siz) yoki SQL_NULL_DATA (−1)."},
+   {"t":"01004","d":"SQLSTATE: String data, right truncated — satr buferga sig‘madi va kesildi. Funksiya SQL_SUCCESS_WITH_INFO qaytaradi."},
+   {"t":"22002","d":"SQLSTATE: Indicator variable required but not supplied — NULL qiymat keldi, lekin indikator berilmagan."},
+   {"t":"Katalog funksiyalari","d":"Baza tuzilishini so‘rovchi ODBC funksiyalari: SQLTables (jadvallar), SQLColumns (ustunlar), SQLPrimaryKeys, SQLStatistics. Natijani oddiy SELECT kabi fetch qilinadi."},
+   {"t":"SQLDescribeCol","d":"Natija ustunining nomi, SQL turi, o‘lchami va NULL bo‘la olishini qaytaradi — universal chiqarish uchun kerak."},
+   {"t":"SQLEndTran","d":"Autocommit o‘chirilganda tranzaksiyani yakunlaydi: SQL_COMMIT yoki SQL_ROLLBACK."},
+   {"t":"RAII o‘rami","d":"Deskriptorni konstruktorda ajratib, destruktorda bo‘shatuvchi C++ klassi. Obyektlar teskari tartibda yo‘q qilinadi — ODBC talabiga aynan mos."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>14-ma’ruzadagi asosiy zanjir: <b>ENV → DBC → (ulanish) → STMT → so‘rov → bind/fetch → bo‘shatish teskari tartibda</b>. Bugungi ishda unga to‘rt «asbob» qo‘shamiz:</p>
+  <div class="grid c2">
+    <div class="feature"><div class="ic">1</div><h4>RAII va istisnolar</h4><p>Har deskriptor — obyekt; har xato — <code>std::runtime_error</code> (SQLSTATE bilan). Xato qayerda bo‘lmasin, deskriptorlar o‘zi bo‘shaydi.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Katalog funksiyalari</h4><p><code>SQLTables</code>, <code>SQLColumns</code> — bazada qanday jadval va ustunlar borligini dasturdan bilish.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Universal natija</h4><p><code>SQLNumResultCols</code> + <code>SQLDescribeCol</code> + <code>SQLGetData</code> — ustunlar oldindan noma’lum bo‘lsa ham.</p></div>
+    <div class="feature"><div class="ic">4</div><h4>Tranzaksiya</h4><p><code>SQL_ATTR_AUTOCOMMIT = OFF</code> → amallar → <code>SQLEndTran(COMMIT/ROLLBACK)</code>.</p></div>
+  </div>
+  <div class="table-wrap"><div class="cap">17.1-jadval. Bufer va indikator: drayver nima yozadi?</div>
+  <table><thead><tr><th>Holat</th><th>Bufer</th><th>Indikator</th><th>Qaytish kodi / SQLSTATE</th></tr></thead><tbody>
+    <tr><td>Qiymat sig‘di</td><td>To‘liq qiymat + <code>\0</code></td><td>Uzunlik (bayt)</td><td>SQL_SUCCESS</td></tr>
+    <tr><td>Qiymat sig‘madi</td><td>BufferLength−1 bayt + <code>\0</code></td><td><b>To‘liq</b> uzunlik (kesilgunga qadar)</td><td>SQL_SUCCESS_WITH_INFO, 01004</td></tr>
+    <tr><td>Qiymat NULL, indikator bor</td><td>O‘zgarmaydi (eski qiymat qoladi!)</td><td>SQL_NULL_DATA (−1)</td><td>SQL_SUCCESS</td></tr>
+    <tr><td>Qiymat NULL, indikator yo‘q</td><td>—</td><td>—</td><td>SQL_ERROR, 22002</td></tr>
+  </tbody></table></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Kesilish (01004) bo‘lganda indikatorga buferga yozilgan qisqartirilgan uzunlik yoziladi.","a":false,"e":"Indikatorga ma’lumotning to‘liq uzunligi yoziladi — shu orqali kerakli bufer o‘lchamini bilib olasiz."},
+   {"s":"NULL qatordan keyin bog‘langan buferda oldingi qatorning qiymati qolishi mumkin.","a":true,"e":"NULL bo‘lsa drayver buferga tegmaydi, faqat indikatorga −1 yozadi. Shuning uchun avval indikatorni tekshiring."},
+   {"s":"SQLTables natijasi oddiy natija to‘plami sifatida SQLFetch bilan o‘qiladi.","a":true,"e":"Katalog funksiyalari ham operator (STMT) ustida natija to‘plami yaratadi: TABLE_CAT, TABLE_SCHEM, TABLE_NAME, TABLE_TYPE, REMARKS."},
+   {"s":"Autocommit o‘chirilgan bo‘lsa, SQLEndTran chaqirilmaguncha o‘zgarishlar boshqa ulanishlarga ko‘rinmasligi mumkin.","a":true,"e":"Tranzaksiya tasdiqlanmagan — izolyatsiya darajasiga qarab boshqalar uni ko‘rmaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="ODBC va C++" data-sub="17-amaliy">
+  <h2>Ma’lumotlar bazasiga murojaatni tashkil etishda ODBC va C++dan foydalanish</h2>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">🎯 Ishning maqsadi</h4><p style="margin:0">ODBC API yordamida C++ da ishonchli (xatolarga chidamli, oqishsiz) dastur tuzish: RAII o‘ramlari, katalog funksiyalari, universal natija chiqarish, bufer/indikatorlarni to‘g‘ri tanlash va tranzaksiyani boshqarish.</p></div>
+    <div class="card"><h4 style="margin-top:0">🧰 Jihozlar va dasturlar</h4><ul class="clean"><li>Visual Studio yoki MinGW-w64 (<code>-lodbc32</code>); Linux’da unixODBC (<code>-lodbc</code>)</li><li>MySQL Connector/ODBC yoki SQLite ODBC drayveri, sozlangan DSN (14-amaliy ish)</li><li>Ixtiyoriy: <code>isql</code> (unixODBC) yoki ODBC Test vositasi</li><li>Shu sahifa — tushunchalarni Python’da simulyatsiya qilish uchun</li></ul></div>
+  </div>
+
+  <h3>Namunaviy topshiriq: «odbc_tergov.cpp»</h3>
+  <p><b>Shart:</b> dastur DSN orqali ulanadi, bazadagi jadvallar ro‘yxatini chiqaradi, bitta tayyorlangan so‘rov bilan bir nechta tuman bo‘yicha ishlar sonini sanaydi, ixtiyoriy SELECT natijasini universal chiqaradi va ikki bog‘liq o‘zgarishni tranzaksiyada bajaradi.</p>
+  <ol class="steps">
+    <li><div class="st-title">Deskriptorlarni RAII bilan o‘rang</div><p><code>Handle</code> klassi konstruktorda <code>SQLAllocHandle</code>, destruktorda <code>SQLFreeHandle</code> chaqiradi. <code>Ulanish</code> klassi destruktorda avval <code>SQLDisconnect</code> qiladi. C++ obyektlarni yaratilishiga <b>teskari</b> tartibda yo‘q qiladi: STMT → DBC → ENV — ODBC aynan shuni talab qiladi.</p></li>
+    <li><div class="st-title">Har chaqiriqni tekshiring</div><p><code>tekshir(rc, tur, h, "qayer")</code>: muvaffaqiyat bo‘lmasa, <code>SQLGetDiagRec</code> dan SQLSTATE va matnni olib, istisno tashlaydi. <code>main</code> da bitta <code>try/catch</code> yetadi.</p></li>
+    <li><div class="st-title">Bazani «tintuv» qiling</div><p><code>SQLTables(st, …, "TABLE")</code> — natijaning 3-ustuni TABLE_NAME. Shu yo‘l bilan dastur noma’lum bazada ham orientir oladi.</p></li>
+    <li><div class="st-title">Bir marta tayyorlang, ko‘p marta bajaring</div><p><code>SQLPrepare</code> + <code>SQLBindParameter</code> buferga. Siklda faqat bufer ichini o‘zgartirib, <code>SQLExecute</code> chaqiring; har natijadan keyin <code>SQLCloseCursor</code>.</p></li>
+    <li><div class="st-title">Universal chiqarish va tranzaksiya</div><p><code>SQLNumResultCols</code> → har ustun uchun <code>SQLDescribeCol</code> (nom) → har qatorda <code>SQLGetData</code> (matn sifatida). Keyin autocommit’ni o‘chirib, ikki UPDATE va <code>SQLEndTran</code>.</p></li>
+  </ol>
+  <pre class="code"><span class="code-cap">odbc_tergov.cpp · RAII + ODBC</span><span class="tk">#include</span> &lt;windows.h&gt;
+<span class="tk">#include</span> &lt;sql.h&gt;
+<span class="tk">#include</span> &lt;sqlext.h&gt;
+<span class="tk">#include</span> &lt;iostream&gt;
+<span class="tk">#include</span> &lt;stdexcept&gt;
+<span class="tk">#include</span> &lt;string&gt;
+<span class="tk">#include</span> &lt;cstring&gt;
+
+<span class="tk">void</span> tekshir(SQLRETURN rc, SQLSMALLINT tur, SQLHANDLE h, <span class="tk">const char</span>* qayer) {
+    <span class="tk">if</span> (SQL_SUCCEEDED(rc)) <span class="tk">return</span>;
+    SQLCHAR st[<span class="tn">6</span>] = <span class="ts">""</span>, msg[<span class="tn">512</span>] = <span class="ts">""</span>;  SQLINTEGER nat = <span class="tn">0</span>;  SQLSMALLINT len = <span class="tn">0</span>;
+    SQLGetDiagRecA(tur, h, <span class="tn">1</span>, st, &amp;nat, msg, <span class="tk">sizeof</span> msg, &amp;len);
+    <span class="tk">throw</span> std::runtime_error(std::string(qayer) + <span class="ts">": ["</span> + (<span class="tk">char</span>*)st + <span class="ts">"] "</span> + (<span class="tk">char</span>*)msg);
+}
+
+<span class="tk">class</span> Handle {                                  <span class="tc">// RAII: ajratish ↔ bo‘shatish</span>
+    SQLSMALLINT tur_;  SQLHANDLE h_ = SQL_NULL_HANDLE;
+<span class="tk">public</span>:
+    Handle(SQLSMALLINT tur, SQLHANDLE ota) : tur_(tur) {
+        <span class="tk">if</span> (!SQL_SUCCEEDED(SQLAllocHandle(tur, ota, &amp;h_)))
+            <span class="tk">throw</span> std::runtime_error(<span class="ts">"SQLAllocHandle muvaffaqiyatsiz"</span>);
+    }
+    ~Handle() { <span class="tk">if</span> (h_) SQLFreeHandle(tur_, h_); }
+    Handle(<span class="tk">const</span> Handle&amp;) = <span class="tk">delete</span>;  Handle&amp; <span class="tk">operator</span>=(<span class="tk">const</span> Handle&amp;) = <span class="tk">delete</span>;
+    SQLHANDLE operator()() <span class="tk">const</span> { <span class="tk">return</span> h_; }
+};
+
+<span class="tk">struct</span> Ulanish {                                  <span class="tc">// destruktorda SQLDisconnect</span>
+    SQLHDBC dbc;
+    Ulanish(SQLHDBC d, <span class="tk">const char</span>* satr) : dbc(d) {
+        tekshir(SQLDriverConnectA(dbc, NULL, (SQLCHAR*)satr, SQL_NTS, NULL, <span class="tn">0</span>, NULL, SQL_DRIVER_NOPROMPT),
+                SQL_HANDLE_DBC, dbc, <span class="ts">"Ulanish"</span>);
+    }
+    ~Ulanish() { SQLDisconnect(dbc); }
+};
+
+<span class="tk">void</span> chop_et(SQLHSTMT st) {                       <span class="tc">// universal natija</span>
+    SQLSMALLINT n = <span class="tn">0</span>;  SQLNumResultCols(st, &amp;n);
+    <span class="tk">for</span> (SQLUSMALLINT i = <span class="tn">1</span>; i &lt;= n; i++) {
+        SQLCHAR nom[<span class="tn">64</span>];  SQLSMALLINT nl, tur, kasr, nullable;  SQLULEN olcham;
+        SQLDescribeColA(st, i, nom, <span class="tk">sizeof</span> nom, &amp;nl, &amp;tur, &amp;olcham, &amp;kasr, &amp;nullable);
+        std::cout &lt;&lt; (i &gt; <span class="tn">1</span> ? <span class="ts">" | "</span> : <span class="ts">""</span>) &lt;&lt; nom;
+    }
+    std::cout &lt;&lt; <span class="ts">"\n"</span>;
+    <span class="tk">while</span> (SQL_SUCCEEDED(SQLFetch(st))) {
+        <span class="tk">for</span> (SQLUSMALLINT i = <span class="tn">1</span>; i &lt;= n; i++) {
+            <span class="tk">char</span> buf[<span class="tn">256</span>];  SQLLEN ind;
+            SQLGetData(st, i, SQL_C_CHAR, buf, <span class="tk">sizeof</span> buf, &amp;ind);
+            std::cout &lt;&lt; (i &gt; <span class="tn">1</span> ? <span class="ts">" | "</span> : <span class="ts">""</span>) &lt;&lt; (ind == SQL_NULL_DATA ? <span class="ts">"NULL"</span> : buf);
+        }
+        std::cout &lt;&lt; <span class="ts">"\n"</span>;
+    }
+    SQLCloseCursor(st);
+}
+
+<span class="tk">int</span> main() {
+    <span class="tk">try</span> {
+        Handle env(SQL_HANDLE_ENV, SQL_NULL_HANDLE);
+        SQLSetEnvAttr(env(), SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, <span class="tn">0</span>);
+        Handle dbc(SQL_HANDLE_DBC, env());
+        Ulanish ul(dbc(), <span class="ts">"DSN=AgentlikDSN;UID=detektiv;PWD=…;"</span>);   <span class="tc">// parolni sozlamadan oling</span>
+        Handle st(SQL_HANDLE_STMT, dbc());
+
+        <span class="tc">// 1) katalog: jadvallar ro‘yxati</span>
+        tekshir(SQLTablesA(st(), NULL, <span class="tn">0</span>, NULL, <span class="tn">0</span>, NULL, <span class="tn">0</span>, (SQLCHAR*)<span class="ts">"TABLE"</span>, SQL_NTS), SQL_HANDLE_STMT, st(), <span class="ts">"SQLTables"</span>);
+        <span class="tk">char</span> jadval[<span class="tn">129</span>];  SQLLEN jInd;
+        SQLBindCol(st(), <span class="tn">3</span>, SQL_C_CHAR, jadval, <span class="tk">sizeof</span> jadval, &amp;jInd);   <span class="tc">// 3 = TABLE_NAME</span>
+        <span class="tk">while</span> (SQL_SUCCEEDED(SQLFetch(st()))) std::cout &lt;&lt; <span class="ts">"jadval: "</span> &lt;&lt; jadval &lt;&lt; <span class="ts">"\n"</span>;
+        SQLCloseCursor(st());  SQLFreeStmt(st(), SQL_UNBIND);
+
+        <span class="tc">// 2) bir marta tayyorlash — ko‘p marta bajarish</span>
+        tekshir(SQLPrepareA(st(), (SQLCHAR*)<span class="ts">"SELECT COUNT(*) FROM ishlar WHERE tuman = ?"</span>, SQL_NTS), SQL_HANDLE_STMT, st(), <span class="ts">"Prepare"</span>);
+        <span class="tk">char</span> tuman[<span class="tn">31</span>];  SQLLEN tInd = SQL_NTS;
+        SQLBindParameter(st(), <span class="tn">1</span>, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, <span class="tn">30</span>, <span class="tn">0</span>, tuman, <span class="tk">sizeof</span> tuman, &amp;tInd);
+        <span class="tk">for</span> (<span class="tk">const char</span>* t : {<span class="ts">"Asaka"</span>, <span class="ts">"Xonobod"</span>, <span class="ts">"Andijon"</span>}) {
+            strcpy_s(tuman, t);                                       <span class="tc">// faqat bufer ichi o‘zgaradi!</span>
+            tekshir(SQLExecute(st()), SQL_HANDLE_STMT, st(), <span class="ts">"Execute"</span>);
+            SQLINTEGER n = <span class="tn">0</span>;  SQLLEN nInd;
+            SQLFetch(st());  SQLGetData(st(), <span class="tn">1</span>, SQL_C_SLONG, &amp;n, <span class="tn">0</span>, &amp;nInd);
+            std::cout &lt;&lt; t &lt;&lt; <span class="ts">": "</span> &lt;&lt; n &lt;&lt; <span class="ts">"\n"</span>;
+            SQLCloseCursor(st());
+        }
+        SQLFreeStmt(st(), SQL_RESET_PARAMS);
+
+        <span class="tc">// 3) universal chiqarish</span>
+        tekshir(SQLExecDirectA(st(), (SQLCHAR*)<span class="ts">"SELECT id, nom, holat FROM ishlar ORDER BY id"</span>, SQL_NTS), SQL_HANDLE_STMT, st(), <span class="ts">"Select"</span>);
+        chop_et(st());
+
+        <span class="tc">// 4) tranzaksiya</span>
+        SQLSetConnectAttr(dbc(), SQL_ATTR_AUTOCOMMIT, (SQLPOINTER)SQL_AUTOCOMMIT_OFF, SQL_IS_UINTEGER);
+        <span class="tk">try</span> {
+            tekshir(SQLExecDirectA(st(), (SQLCHAR*)<span class="ts">"UPDATE dalillar SET joy = 'ekspertiza' WHERE id = 17"</span>, SQL_NTS), SQL_HANDLE_STMT, st(), <span class="ts">"1-UPDATE"</span>);
+            tekshir(SQLExecDirectA(st(), (SQLCHAR*)<span class="ts">"UPDATE joylar SET band = band + 1 WHERE nom = 'ekspertiza'"</span>, SQL_NTS), SQL_HANDLE_STMT, st(), <span class="ts">"2-UPDATE"</span>);
+            SQLEndTran(SQL_HANDLE_DBC, dbc(), SQL_COMMIT);
+        } <span class="tk">catch</span> (...) {
+            SQLEndTran(SQL_HANDLE_DBC, dbc(), SQL_ROLLBACK);
+            <span class="tk">throw</span>;                                                  <span class="tc">// tashqi catch’ga</span>
+        }
+    }                                                               <span class="tc">// st, ul, dbc, env — teskari tartibda yo‘qoladi</span>
+    <span class="tk">catch</span> (std::exception&amp; e) {
+        std::cerr &lt;&lt; <span class="ts">"XATO "</span> &lt;&lt; e.what() &lt;&lt; <span class="ts">"\n"</span>;
+        <span class="tk">return</span> <span class="tn">1</span>;
+    }
+}</pre>
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>yig‘ish va natija</span></div><pre>&gt; g++ -std=c++17 odbc_tergov.cpp -o odbc_tergov.exe -lodbc32
+&gt; odbc_tergov.exe
+jadval: dalillar
+jadval: gumonlanuvchilar
+jadval: ishlar
+jadval: joylar
+Asaka: 2
+Xonobod: 1
+Andijon: 1
+id | nom | holat
+1 | Bozordagi o‘g‘rilik | ochiq
+2 | Yo‘qolgan noutbuk | yopilgan
+3 | Soxta chek | ochiq
+4 | Tungi qo‘ng‘iroq | ochiq</pre></div>
+  <div class="callout info"><span class="ct">Diqqat: A va W funksiyalar</span><p>Kod soddaroq bo‘lishi uchun ANSI (<code>…A</code>, <code>SQL_C_CHAR</code>) funksiyalardan foydalandik. O‘zbekcha ‘ ’ belgilari Windows’ning ANSI kod sahifasida to‘g‘ri chiqmasligi mumkin — haqiqiy loyihada 14-ma’ruzadagidek <code>…W</code> funksiyalar, <code>SQLWCHAR</code> va <code>SQL_C_WCHAR</code> ishlating.</p></div>
+
+  <h3>Laboratoriya: bufer va indikator simulyatori</h3>
+  <p>Quyida <code>SQLBindCol(st, 2, TUR, ism, BufferLength, &amp;ind)</code> bilan bog‘langan ustun va beshta qator. BufferLength’ni o‘zgartiring, C turini almashtiring, indikatorni olib tashlab ko‘ring. Har qator uchun drayver nima yozishini va qanday kod qaytarishini kuzating. Vazifa: <b>barcha qatorlar SQL_SUCCESS bo‘ladigan eng kichik bufer</b>ni toping.</p>
+  <div class="card" id="a17-bufer">
+    <style>
+      #a17-bufer .a17-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+      #a17-bufer input[type=range]{width:220px;accent-color:#F2C14E}
+      #a17-bufer select{padding:6px 8px;border-radius:9px;background:var(--bg);color:var(--text);border:1px solid var(--line-2)}
+      #a17-bufer .a17-sig{font:600 .85rem var(--f-mono);padding:8px 12px;border-radius:10px;background:#05080F;color:#CFFFE3;margin:10px 0;white-space:pre-wrap}
+      #a17-bufer table{font-size:.84rem}
+      #a17-bufer td.ok{color:var(--ok)}#a17-bufer td.w{color:var(--warn)}#a17-bufer td.e{color:var(--bad)}
+      #a17-bufer .a17-b{font-family:var(--f-mono);white-space:pre}
+      #a17-bufer .a17-old{opacity:.55;text-decoration:line-through}
+      #a17-bufer .a17-x{margin-top:8px;font-size:.9rem}
+    </style>
+    <h4 style="margin-top:0">🧫 Bufer laboratoriyasi</h4>
+    <div class="a17-ctl">
+      <label>BufferLength: <b class="a17-n">20</b> bayt <input type="range" class="a17-r" min="2" max="64" value="20"></label>
+      <label>C turi: <select class="a17-t"><option value="c">SQL_C_CHAR (UTF-8)</option><option value="w">SQL_C_WCHAR (UTF-16)</option></select></label>
+      <label><input type="checkbox" class="a17-i" checked> indikator berilgan (&amp;ind)</label>
+    </div>
+    <div class="a17-sig"></div>
+    <div class="table-wrap"><table><thead><tr><th>#</th><th>Bazadagi qiymat</th><th>Kerakli bayt</th><th>Buferda</th><th>ind</th><th>SQLFetch</th></tr></thead><tbody class="a17-tb"></tbody></table></div>
+    <div class="a17-x"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a17-bufer'); if(!w) return;
+    var QATOR=['Aziz Karimov','Malika Tursunova',null,'Otabek Yo‘ldoshev-Abdurahmonov','Li'];
+    var enc=new TextEncoder(),dec=new TextDecoder('utf-8');
+    function Q(s){return w.querySelector(s);}
+    function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+    function bayt(v,t){return t==='c'?enc.encode(v).length:v.length*2;}
+    function kes(v,t,n){
+      if(t==='c'){var b=enc.encode(v),m=Math.max(n-1,0);return dec.decode(b.slice(0,m));}
+      var k=Math.max(Math.floor((n-2)/2),0);return v.slice(0,k);
+    }
+    function chiz(){
+      var n=+Q('.a17-r').value,t=Q('.a17-t').value,ind=Q('.a17-i').checked,term=t==='c'?1:2;
+      Q('.a17-n').textContent=n;
+      Q('.a17-sig').textContent=(t==='c'?'char ism['+n+'];':'SQLWCHAR ism['+Math.floor(n/2)+'];   // '+n+' bayt')+'  SQLLEN ind;\nSQLBindCol(st, 2, '+(t==='c'?'SQL_C_CHAR':'SQL_C_WCHAR')+', ism, '+n+', '+(ind?'&ind':'NULL')+');';
+      var buf='',h='',kerak=0,yomon=0,xato=false;
+      QATOR.forEach(function(v,i){
+        var b,iv,rc,cl,yangi;
+        if(xato){h+='<tr><td>'+(i+1)+'</td><td>'+(v===null?'<i>NULL</i>':esc(v))+'</td><td>—</td><td>—</td><td>—</td><td class="e">o‘qilmadi (sikl to‘xtadi)</td></tr>';return;}
+        if(v===null){
+          if(!ind){b='—';iv='—';rc='SQL_ERROR · 22002';cl='e';xato=true;}
+          else{b='<span class="a17-old">'+esc(buf||'(bo‘sh)')+'</span> (o‘zgarmadi)';iv='−1 (SQL_NULL_DATA)';rc='SQL_SUCCESS';cl='ok';}
+          h+='<tr><td>'+(i+1)+'</td><td><i>NULL</i></td><td>—</td><td class="a17-b">'+b+'</td><td>'+iv+'</td><td class="'+cl+'">'+rc+'</td></tr>';return;}
+        var L=bayt(v,t);kerak=Math.max(kerak,L+term);
+        if(L+term<=n){yangi=v;rc='SQL_SUCCESS';cl='ok';}
+        else{yangi=kes(v,t,n);rc='SQL_SUCCESS_WITH_INFO · 01004';cl='w';yomon++;}
+        buf=yangi;
+        h+='<tr><td>'+(i+1)+'</td><td>'+esc(v)+'</td><td>'+L+' + '+term+'</td><td class="a17-b">«'+esc(yangi)+'»</td><td>'+(ind?L:'—')+'</td><td class="'+cl+'">'+rc+'</td></tr>';
+      });
+      Q('.a17-tb').innerHTML=h;
+      var x='Eng uzun qiymat uchun kerak: '+kerak+' bayt. ';
+      if(xato)x+='⛔ NULL qatorda 22002 — indikator berilmagani uchun fetch xato bilan to‘xtadi. ';
+      if(yomon)x+='⚠ '+yomon+' ta qator kesildi (01004). Indikatordagi to‘liq uzunlikka qarab buferni kattalashtiring.';
+      else if(!xato)x+='✅ Barcha qatorlar to‘liq sig‘di.'+(n===kerak?' Bu — eng kichik yetarli bufer! 🎯':'');
+      if(t==='c')x+=' (UTF-8 da ‘ belgisi 3 bayt; kesish ko‘p baytli belgi o‘rtasiga tushsa, «�» chiqishi mumkin.)';
+      Q('.a17-x').textContent=x;
+    }
+    w.querySelectorAll('input,select').forEach(function(e){e.addEventListener('input',chiz);e.addEventListener('change',chiz);});
+    chiz();
+  })();
+  </script>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="ODBC buferlari tuzoqlari"><script type="application/json">
+  [{"t":"Bog‘langan parametr va bufer","task":"<pre class=\"code\">char t[31] = \"Asaka\";\nSQLBindParameter(st, 1, …, t, sizeof t, &amp;tInd);\nstrcpy_s(t, \"Xonobod\");\nSQLExecute(st);</pre>","predict":{"q":"So‘rov qaysi tuman bilan bajariladi?","o":["Asaka — bog‘langan paytdagi qiymat","Xonobod — bajarish paytidagi bufer ichi","Xato: qayta bog‘lash kerak","Bo‘sh satr"],"a":1},"result":"<b>Xonobod</b>","why":"SQLBindParameter qiymatni emas, bufer manzilini eslab qoladi; drayver qiymatni SQLExecute paytida o‘qiydi (kechiktirilgan bufer).","more":"Shu sababli siklda faqat bufer ichini o‘zgartirish yetarli. Lekin bufer bajarishgacha «tirik» bo‘lishi shart — lokal o‘zgaruvchi funksiyadan chiqib ketsa, xavfli."},
+   {"t":"Kesilgan satr va indikator","task":"<pre class=\"code\">char ism[10]; SQLLEN ind;\nSQLBindCol(st, 1, SQL_C_CHAR, ism, sizeof ism, &amp;ind);\nSQLFetch(st);   // qiymat: \"Malika Tursunova\" (16 bayt)</pre>","predict":{"q":"ind va ism nima bo‘ladi?","o":["ind = 9, ism = \"Malika Tu\"","ind = 16, ism = \"Malika Tu\"","ind = 10, ism = \"Malika Tur\"","SQL_ERROR"],"a":1},"result":"<code>ind = 16</code>, <code>ism = \"Malika Tu\"</code> (9 belgi + \\0), rc = SQL_SUCCESS_WITH_INFO (01004)","why":"Buferga BufferLength−1 bayt va \\0 yoziladi; indikator esa to‘liq uzunlikni ko‘rsatadi.","more":"Kerakli bufer = ind + 1. SQLDescribeCol’dagi ustun o‘lchamidan ham foydalaning."},
+   {"t":"Katalog natijasidagi ustun","task":"<pre class=\"code\">SQLTables(st, NULL, 0, NULL, 0, NULL, 0, (SQLCHAR*)\"TABLE\", SQL_NTS);\nSQLBindCol(st, 1, SQL_C_CHAR, nom, sizeof nom, &amp;ind);\n// fetch siklida nom ni chiqaramiz</pre>","predict":{"q":"nom ga nima tushadi?","o":["Jadval nomlari","Katalog (TABLE_CAT) — baza nomi yoki NULL","Ustun nomlari","Jadval turi «TABLE»"],"a":1},"result":"TABLE_CAT — katalog/baza nomi (yoki NULL)","why":"SQLTables natijasining ustunlari: 1 TABLE_CAT, 2 TABLE_SCHEM, 3 TABLE_NAME, 4 TABLE_TYPE, 5 REMARKS.","more":"Jadval nomi uchun 3-ustunni bog‘lang."},
+   {"t":"Commit unutildi","task":"<pre class=\"code\">SQLSetConnectAttr(dbc, SQL_ATTR_AUTOCOMMIT, (SQLPOINTER)SQL_AUTOCOMMIT_OFF, SQL_IS_UINTEGER);\nSQLExecDirect(st, (SQLCHAR*)\"DELETE FROM dalillar WHERE id = 5\", SQL_NTS);\nSQLDisconnect(dbc);</pre>","predict":{"q":"Nima bo‘ladi?","o":["Yozuv o‘chadi, ulanish yopiladi","SQLDisconnect SQL_ERROR (25000) qaytaradi — ochiq tranzaksiya bor","Yozuv o‘chadi, keyin qaytadi","Dastur qulaydi"],"a":1},"result":"<code>SQL_ERROR</code>, SQLSTATE <b>25000</b> — Invalid transaction state","why":"Qo‘lda tasdiqlash rejimida tugallanmagan tranzaksiya bilan uzilishga ODBC yo‘l qo‘ymaydi.","more":"Avval <code>SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT)</code> yoki <code>SQL_ROLLBACK</code>."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">C++ ODBC kodini brauzerda ishga tushirib bo‘lmaydi, shuning uchun ODBC mexanizmlarini Python’da <b>simulyatsiya</b> qilamiz: bu dasturingizdagi tekshiruv mantiqining aynan o‘zi. SQL qismlari — SQLite konsolida. Taklifsiz <code>input()</code>.</p>
+
+  <div class="w-py" data-title="1. SQL_SUCCEEDED makrosi" data-desc="Qaytish kodlari END gacha kiritiladi (butun son). Har biri uchun «KOD NOMI +» (muvaffaqiyat: SQL_SUCCESS yoki SQL_SUCCESS_WITH_INFO) yoki «KOD NOMI -» chiqaring. Nomlar: 0 SQL_SUCCESS, 1 SQL_SUCCESS_WITH_INFO, 2 SQL_STILL_EXECUTING, 99 SQL_NEED_DATA, 100 SQL_NO_DATA, -1 SQL_ERROR, -2 SQL_INVALID_HANDLE; boshqasi NOMA’LUM." data-stdin="0\n100\n-1\n1\n7\nEND">
+  <script type="text/plain" class="kod">
+NOMLAR = {0: "SQL_SUCCESS", 1: "SQL_SUCCESS_WITH_INFO"}   # qolganini to‘ldiring
+while True:
+    s = input()
+    if s == "END":
+        break
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0\n100\n-1\n1\n7\nEND","out":"0 SQL_SUCCESS +\n100 SQL_NO_DATA -\n-1 SQL_ERROR -\n1 SQL_SUCCESS_WITH_INFO +\n7 NOMA’LUM -","nom":"aralash kodlar"},{"in":"-2\n99\n2\nEND","out":"-2 SQL_INVALID_HANDLE -\n99 SQL_NEED_DATA -\n2 SQL_STILL_EXECUTING -","nom":"kam uchraydiganlar"}]</script>
+  <script type="text/plain" class="yechim">
+NOMLAR = {0: "SQL_SUCCESS", 1: "SQL_SUCCESS_WITH_INFO", 2: "SQL_STILL_EXECUTING", 99: "SQL_NEED_DATA",
+          100: "SQL_NO_DATA", -1: "SQL_ERROR", -2: "SQL_INVALID_HANDLE"}
+while True:
+    s = input()
+    if s == "END":
+        break
+    kod = int(s)
+    belgi = "+" if kod in (0, 1) else "-"
+    print(kod, NOMLAR.get(kod, "NOMA’LUM"), belgi)
+  </script></div>
+
+  <div class="w-py" data-title="2. SQLSTATE klassifikatori" data-desc="SQLSTATE kodlari END gacha kiritiladi. Birinchi ikki belgi (sinf) bo‘yicha «KOD: toifa» chiqaring: 00 muvaffaqiyat, 01 ogohlantirish, 07 dinamik SQL xatosi, 08 ulanish xatosi, 22 ma’lumot xatosi, 23 yaxlitlik cheklovi, 25 tranzaksiya holati, 28 avtorizatsiya, 40 tranzaksiya bekor qilindi, 42 sintaksis yoki ruxsat, HY umumiy xato, IM drayverlar menejeri; boshqasi — boshqa." data-stdin="08001\n01004\n42S02\nIM002\n23000\nZZ999\nEND">
+  <script type="text/plain" class="kod">
+TOIFA = {"00": "muvaffaqiyat", "01": "ogohlantirish"}   # to‘ldiring
+while True:
+    kod = input()
+    if kod == "END":
+        break
+  </script>
+  <script type="application/json" class="testlar">[{"in":"08001\n01004\n42S02\nIM002\n23000\nZZ999\nEND","out":"08001: ulanish xatosi\n01004: ogohlantirish\n42S02: sintaksis yoki ruxsat\nIM002: drayverlar menejeri\n23000: yaxlitlik cheklovi\nZZ999: boshqa","nom":"asosiy sinflar"},{"in":"28000\n25000\nHY010\n22002\n40001\n07002\nEND","out":"28000: avtorizatsiya\n25000: tranzaksiya holati\nHY010: umumiy xato\n22002: ma’lumot xatosi\n40001: tranzaksiya bekor qilindi\n07002: dinamik SQL xatosi","nom":"qolgan sinflar"}]</script>
+  <script type="text/plain" class="yechim">
+TOIFA = {"00": "muvaffaqiyat", "01": "ogohlantirish", "07": "dinamik SQL xatosi", "08": "ulanish xatosi",
+         "22": "ma’lumot xatosi", "23": "yaxlitlik cheklovi", "25": "tranzaksiya holati", "28": "avtorizatsiya",
+         "40": "tranzaksiya bekor qilindi", "42": "sintaksis yoki ruxsat", "HY": "umumiy xato", "IM": "drayverlar menejeri"}
+while True:
+    kod = input()
+    if kod == "END":
+        break
+    print(f"{kod}: {TOIFA.get(kod[:2], 'boshqa')}")
+  </script></div>
+
+  <div class="w-py" data-title="3. SQLBindCol simulyatsiyasi" data-desc="Birinchi qatorda BufferLength (bayt, \0 ham kiradi), keyin END gacha ustun qiymatlari (lotin harflari, 1 belgi = 1 bayt; NULL so‘zi — SQL NULL). Har qator: NULL bo‘lsa «NULL (ind=-1)»; sig‘sa «qiymat (ind=uzunlik)»; sig‘masa «kesilgan_qiymat (ind=to‘liq_uzunlik) 01004»." data-stdin="8\nAziz\nNULL\nMalika Tursunova\nOtabek\nEND">
+  <script type="text/plain" class="kod">
+n = int(input())
+while True:
+    v = input()
+    if v == "END":
+        break
+  </script>
+  <script type="application/json" class="testlar">[{"in":"8\nAziz\nNULL\nMalika Tursunova\nOtabek\nEND","out":"Aziz (ind=4)\nNULL (ind=-1)\nMalika  (ind=16) 01004\nOtabek (ind=6)","nom":"aralash"},{"in":"5\nJasur\nLi\nEND","out":"Jasu (ind=5) 01004\nLi (ind=2)","nom":"chegara: 5 bayt"},{"in":"6\nJasur\nEND","out":"Jasur (ind=5)","nom":"aynan sig‘adi"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+while True:
+    v = input()
+    if v == "END":
+        break
+    if v == "NULL":
+        print("NULL (ind=-1)")
+    elif len(v) <= n - 1:
+        print(f"{v} (ind={len(v)})")
+    else:
+        print(f"{v[:n - 1]} (ind={len(v)}) 01004")
+  </script></div>
+
+  <div class="w-py" data-title="4. SQLTables egizagi" data-desc="Jadval nomi naqshi kiritiladi (SQL LIKE kabi: % — istalgan qism). Mos jadvallar uchun alifbo tartibida «nom: U ustun, Q qator» chiqaring (sqlite_master va PRAGMA/description dan foydalaning). Mos jadval bo‘lmasa — «Jadval topilmadi»." data-stdin="%">
+  <script type="text/plain" class="kod">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT, tuman TEXT, holat TEXT);
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, ish_id INTEGER, turi TEXT);
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT, tuman TEXT, yosh INTEGER, ish_id INTEGER);
+INSERT INTO ishlar VALUES (1,'Soxta chek','Xonobod','ochiq'),(2,'Tungi qo‘ng‘iroq','Asaka','ochiq');
+INSERT INTO dalillar VALUES (1,1,'chek'),(2,1,'video'),(3,2,'audio');
+""")
+naqsh = input()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"%","out":"dalillar: 3 ustun, 3 qator\ngumonlanuvchilar: 5 ustun, 0 qator\nishlar: 4 ustun, 2 qator","nom":"hammasi"},{"in":"d%","out":"dalillar: 3 ustun, 3 qator","nom":"d bilan boshlanadi"},{"in":"%lar","out":"dalillar: 3 ustun, 3 qator\ngumonlanuvchilar: 5 ustun, 0 qator\nishlar: 4 ustun, 2 qator","nom":"…lar"},{"in":"x%","out":"Jadval topilmadi","nom":"yo‘q"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT, tuman TEXT, holat TEXT);
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, ish_id INTEGER, turi TEXT);
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT, tuman TEXT, yosh INTEGER, ish_id INTEGER);
+INSERT INTO ishlar VALUES (1,'Soxta chek','Xonobod','ochiq'),(2,'Tungi qo‘ng‘iroq','Asaka','ochiq');
+INSERT INTO dalillar VALUES (1,1,'chek'),(2,1,'video'),(3,2,'audio');
+""")
+naqsh = input()
+nomlar = [r[0] for r in db.execute(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE ? ORDER BY name", (naqsh,))]
+if not nomlar:
+    print("Jadval topilmadi")
+for nom in nomlar:
+    ustun = len(db.execute(f'SELECT * FROM "{nom}" LIMIT 0').description)
+    qator = db.execute(f'SELECT COUNT(*) FROM "{nom}"').fetchone()[0]
+    print(f"{nom}: {ustun} ustun, {qator} qator")
+  </script></div>
+
+  <div class="w-py" data-title="5. Bir marta tayyorlash — ko‘p marta bajarish" data-desc="Tumanlar END gacha kiritiladi. Bitta parametrli so‘rov matni bilan har tuman uchun ochiq ishlar sonini «Tuman: N» deb chiqaring. Oxirida «Bajarildi: K marta, so‘rov matni: 1 ta»." data-stdin="Asaka\nXonobod\nAndijon\nEND">
+  <script type="text/plain" class="kod">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT, tuman TEXT, holat TEXT);
+INSERT INTO ishlar VALUES (1,'Bozordagi o‘g‘rilik','Asaka','ochiq'),(2,'Yo‘qolgan noutbuk','Andijon','yopilgan'),
+ (3,'Soxta chek','Xonobod','ochiq'),(4,'Tungi qo‘ng‘iroq','Asaka','ochiq'),(5,'Buzilgan qulf','Asaka','yopilgan');
+""")
+SQL = "SELECT COUNT(*) FROM ishlar WHERE tuman = ? AND holat = 'ochiq'"   # SQLPrepare — bir marta
+  </script>
+  <script type="application/json" class="testlar">[{"in":"Asaka\nXonobod\nAndijon\nEND","out":"Asaka: 2\nXonobod: 1\nAndijon: 0\nBajarildi: 3 marta, so‘rov matni: 1 ta","nom":"uch tuman"},{"in":"END","out":"Bajarildi: 0 marta, so‘rov matni: 1 ta","nom":"bo‘sh ro‘yxat"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT, tuman TEXT, holat TEXT);
+INSERT INTO ishlar VALUES (1,'Bozordagi o‘g‘rilik','Asaka','ochiq'),(2,'Yo‘qolgan noutbuk','Andijon','yopilgan'),
+ (3,'Soxta chek','Xonobod','ochiq'),(4,'Tungi qo‘ng‘iroq','Asaka','ochiq'),(5,'Buzilgan qulf','Asaka','yopilgan');
+""")
+SQL = "SELECT COUNT(*) FROM ishlar WHERE tuman = ? AND holat = 'ochiq'"
+k = 0
+while True:
+    tuman = input()
+    if tuman == "END":
+        break
+    n = db.execute(SQL, (tuman,)).fetchone()[0]     # SQLExecute + SQLFetch + SQLGetData
+    print(f"{tuman}: {n}")
+    k += 1
+print(f"Bajarildi: {k} marta, so‘rov matni: 1 ta")
+  </script></div>
+
+  <div class="w-py" data-title="6. SQLEndTran: dalilni ko‘chirish" data-desc="Buyruqlar END gacha: «dalil_id joy». Har ko‘chirish — bitta tranzaksiya: dalillar.joy yangilanadi, eski joyda band 1 ga kamayadi, yangisida 1 ga oshadi. Sig‘im oshsa (CHECK buziladi) — ROLLBACK. Chiqish: «COMMIT: dalil N → joy» yoki «ROLLBACK: joy to‘la». Oxirida joylar nom bo‘yicha: «joy band/sigim»." data-stdin="1 ekspertiza\n2 ekspertiza\n3 ombor\nEND">
+  <script type="text/plain" class="kod">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE joylar(nom TEXT PRIMARY KEY, sigim INTEGER, band INTEGER, CHECK (band BETWEEN 0 AND sigim));
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, joy TEXT REFERENCES joylar(nom));
+INSERT INTO joylar VALUES ('ombor', 10, 3), ('ekspertiza', 1, 0);
+INSERT INTO dalillar VALUES (1,'ombor'), (2,'ombor'), (3,'ombor');
+""")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"1 ekspertiza\n2 ekspertiza\n3 ombor\nEND","out":"COMMIT: dalil 1 → ekspertiza\nROLLBACK: ekspertiza to‘la\nCOMMIT: dalil 3 → ombor\nekspertiza 1/1\nombor 2/10","nom":"sig‘im to‘ldi"},{"in":"2 ekspertiza\n2 ombor\n1 ekspertiza\nEND","out":"COMMIT: dalil 2 → ekspertiza\nCOMMIT: dalil 2 → ombor\nCOMMIT: dalil 1 → ekspertiza\nekspertiza 1/1\nombor 2/10","nom":"bo‘shatib, qayta to‘ldirish"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE joylar(nom TEXT PRIMARY KEY, sigim INTEGER, band INTEGER, CHECK (band BETWEEN 0 AND sigim));
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, joy TEXT REFERENCES joylar(nom));
+INSERT INTO joylar VALUES ('ombor', 10, 3), ('ekspertiza', 1, 0);
+INSERT INTO dalillar VALUES (1,'ombor'), (2,'ombor'), (3,'ombor');
+""")
+while True:
+    satr = input()
+    if satr == "END":
+        break
+    did, joy = satr.split()
+    did = int(did)
+    eski = db.execute("SELECT joy FROM dalillar WHERE id = ?", (did,)).fetchone()[0]
+    try:
+        db.execute("UPDATE joylar SET band = band - 1 WHERE nom = ?", (eski,))
+        db.execute("UPDATE joylar SET band = band + 1 WHERE nom = ?", (joy,))
+        db.execute("UPDATE dalillar SET joy = ? WHERE id = ?", (joy, did))
+        db.commit()                                   # SQLEndTran(..., SQL_COMMIT)
+        print(f"COMMIT: dalil {did} → {joy}")
+    except sqlite3.IntegrityError:
+        db.rollback()                                 # SQLEndTran(..., SQL_ROLLBACK)
+        print(f"ROLLBACK: {joy} to‘la")
+for nom, sigim, band in db.execute("SELECT nom, sigim, band FROM joylar ORDER BY nom"):
+    print(f"{nom} {band}/{sigim}")
+  </script></div>
+
+  <div class="w-sql" data-title="7. Dastur yuboradigan hisobot so‘rovi" data-desc="Har tuman bo‘yicha ochiq ishlar soni (tuman, ochiq) — faqat kamida 2 ta ochiq ishi bor tumanlar, soni bo‘yicha kamayish, teng bo‘lsa tuman nomi bo‘yicha.">
+  <script type="text/plain" class="baza">
+CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT, tuman TEXT, holat TEXT);
+INSERT INTO ishlar VALUES (1,'Bozordagi o‘g‘rilik','Asaka','ochiq'),(2,'Yo‘qolgan noutbuk','Andijon','yopilgan'),(3,'Soxta chek','Xonobod','ochiq'),(4,'Tungi qo‘ng‘iroq','Asaka','ochiq'),(5,'Buzilgan qulf','Asaka','yopilgan'),(6,'Yo‘qolgan velosiped','Xonobod','ochiq'),(7,'Soxta pasport','Andijon','ochiq'),(8,'Kiberfiribgarlik','Asaka','ochiq');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT tuman, COUNT(*) AS ochiq
+FROM ishlar
+GROUP BY tuman;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT tuman, COUNT(*) AS ochiq
+FROM ishlar
+WHERE holat = 'ochiq'
+GROUP BY tuman
+HAVING COUNT(*) >= 2
+ORDER BY ochiq DESC, tuman;
+  </script></div>
+
+  <div class="w-sql" data-title="8. Katalog so‘rovi (SQLColumns egizagi)" data-desc="gumonlanuvchilar jadvalining ustunlari haqida: nomi (name), turi (type) va NOT NULL belgisi (notnull) — ustun tartibida (cid). Maslahat: pragma_table_info jadval funksiyasi; notnull so‘zini [notnull] ko‘rinishida yozing." data-tartib>
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER, ish_id INTEGER NOT NULL);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT *
+FROM pragma_table_info('gumonlanuvchilar');
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT name, type, [notnull]
+FROM pragma_table_info('gumonlanuvchilar')
+ORDER BY cid;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Bufer «taxminan» tanlangan (<code>char ism[20]</code>)</td><td>01004, kesilgan familiyalar</td><td><code>SQLDescribeCol</code> o‘lchami + 1; W-turda ×2</td></tr>
+    <tr><td>Indikator NULL bilan bog‘langan</td><td>NULL qatorda 22002, fetch to‘xtaydi</td><td>Har ustunga <code>SQLLEN</code> indikator</td></tr>
+    <tr><td>NULL qatorda buferni indikatorsiz o‘qish</td><td>Oldingi qatorning qiymati chiqadi</td><td>Avval <code>ind == SQL_NULL_DATA</code></td></tr>
+    <tr><td>Bog‘langan bufer — sikl ichidagi lokal o‘zgaruvchi</td><td>Aniqlanmagan xulq, «tasodifiy» qiymatlar</td><td>Bufer bajarish/fetch tugaguncha yashashi kerak</td></tr>
+    <tr><td><code>SQLCloseCursor</code> unutilgan</td><td>Keyingi Execute: 24000 (Invalid cursor state)</td><td>Har natijadan keyin kursorni yoping</td></tr>
+    <tr><td>Qo‘lda <code>SQLFreeHandle</code> + xato yo‘li</td><td>Istisnoda deskriptorlar oqadi</td><td>RAII o‘ramlari</td></tr>
+    <tr><td>Autocommit OFF, <code>SQLEndTran</code> yo‘q</td><td>25000, qulflar uzoq turadi</td><td>Har blok COMMIT yoki ROLLBACK bilan tugasin</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: «ODBC izi» — deskriptor oqishini aniqlash</h3>
+    <p>Dastur ODBC chaqiriqlari jurnalini yozib borgan. Jurnalni tahlil qilib, qoidabuzarliklar va oqib qolgan deskriptorlarni toping <span class="xp">+50 XP</span></p>
+    <ul>
+      <li><code>ALLOC ENV e</code>; <code>ALLOC DBC d e</code> (e — tirik ENV); <code>CONNECT d</code>; <code>ALLOC STMT s d</code>; <code>FREE STMT s</code>; <code>DISCONNECT d</code>; <code>FREE DBC d</code>; <code>FREE ENV e</code>; <code>END</code>.</li>
+      <li>Mavjud bo‘lmagan (yoki bo‘shatilgan) deskriptorga murojaat, ota deskriptor tirik bo‘lmasa — <code>N-qator: SQL_INVALID_HANDLE</code>.</li>
+      <li>Ulanmagan DBC’da STMT ajratish yoki ulanmaganni DISCONNECT qilish — <code>N-qator: 08003</code> (ulanish mavjud emas).</li>
+      <li>Ulangan DBC’ni FREE qilish yoki ichida tirik DBC bor ENV’ni FREE qilish — <code>N-qator: HY010</code> (ketma-ketlik xatosi); bunday buyruq bajarilmaydi.</li>
+      <li><code>DISCONNECT</code> shu ulanishdagi tirik STMT’larni avtomatik bo‘shatadi (ODBC 3.x xulqi).</li>
+      <li>END da: tirik deskriptorlar ajratilgan tartibda <code>Oqish: a, b, c</code>, yoki <code>Oqish yo‘q</code>. Muvaffaqiyatli qatorlar hech narsa chiqarmaydi.</li>
+    </ul>
+    <div class="w-py" data-title="ODBC izi" data-stdin="ALLOC ENV e1\nALLOC DBC d1 e1\nCONNECT d1\nALLOC STMT s1 d1\nFREE DBC d1\nFREE ENV e1\nEND" data-rows="18">
+    <script type="text/plain" class="kod">
+qator = 0
+while True:
+    s = input()
+    qator += 1
+    if s == "END":
+        break
+    q = s.split()
+    # deskriptorlar holatini saqlang: turi, otasi, tirikmi, ulanganmi
+    </script>
+    <script type="application/json" class="testlar">[{"in":"ALLOC ENV e1\nALLOC DBC d1 e1\nCONNECT d1\nALLOC STMT s1 d1\nFREE STMT s1\nDISCONNECT d1\nFREE DBC d1\nFREE ENV e1\nEND","out":"Oqish yo‘q","nom":"namunali tartib"},{"in":"ALLOC ENV e1\nALLOC DBC d1 e1\nCONNECT d1\nALLOC STMT s1 d1\nFREE DBC d1\nFREE ENV e1\nEND","out":"5-qator: HY010\n6-qator: HY010\nOqish: e1, d1, s1","nom":"teskari tartib buzilgan"},{"in":"ALLOC ENV e1\nALLOC DBC d1 e9\nALLOC DBC d1 e1\nALLOC STMT s1 d1\nCONNECT d1\nALLOC STMT s1 d1\nALLOC STMT s2 d1\nDISCONNECT d1\nFREE DBC d1\nEND","out":"2-qator: SQL_INVALID_HANDLE\n4-qator: 08003\nOqish: e1","nom":"DISCONNECT STMT’larni bo‘shatadi"},{"in":"ALLOC ENV e1\nALLOC DBC d1 e1\nDISCONNECT d1\nFREE STMT s5\nFREE DBC d1\nFREE DBC d1\nEND","out":"3-qator: 08003\n4-qator: SQL_INVALID_HANDLE\n6-qator: SQL_INVALID_HANDLE\nOqish: e1","nom":"ikki marta bo‘shatish"}]</script>
+    <script type="text/plain" class="yechim">
+h = {}                     # nom -> {"tur", "ota", "tirik", "ulangan"}
+tartib = []                # ajratilish tartibi
+qator = 0
+
+def tirik(nom, tur):
+    return nom in h and h[nom]["tirik"] and h[nom]["tur"] == tur
+
+def ajrat(nom, tur, ota):
+    h[nom] = {"tur": tur, "ota": ota, "tirik": True, "ulangan": False}
+    if nom in tartib:
+        tartib.remove(nom)
+    tartib.append(nom)
+
+while True:
+    s = input()
+    qator += 1
+    if s == "END":
+        break
+    q = s.split()
+    xato = None
+    if q[0] == "ALLOC" and q[1] == "ENV":
+        ajrat(q[2], "ENV", None)
+    elif q[0] == "ALLOC" and q[1] == "DBC":
+        if tirik(q[3], "ENV"):
+            ajrat(q[2], "DBC", q[3])
+        else:
+            xato = "SQL_INVALID_HANDLE"
+    elif q[0] == "ALLOC" and q[1] == "STMT":
+        if not tirik(q[3], "DBC"):
+            xato = "SQL_INVALID_HANDLE"
+        elif not h[q[3]]["ulangan"]:
+            xato = "08003"
+        else:
+            ajrat(q[2], "STMT", q[3])
+    elif q[0] == "CONNECT":
+        if tirik(q[1], "DBC"):
+            h[q[1]]["ulangan"] = True
+        else:
+            xato = "SQL_INVALID_HANDLE"
+    elif q[0] == "DISCONNECT":
+        if not tirik(q[1], "DBC"):
+            xato = "SQL_INVALID_HANDLE"
+        elif not h[q[1]]["ulangan"]:
+            xato = "08003"
+        else:
+            h[q[1]]["ulangan"] = False
+            for nom, d in h.items():
+                if d["tur"] == "STMT" and d["ota"] == q[1]:
+                    d["tirik"] = False
+    elif q[0] == "FREE":
+        tur, nom = q[1], q[2]
+        if not tirik(nom, tur):
+            xato = "SQL_INVALID_HANDLE"
+        elif tur == "DBC" and h[nom]["ulangan"]:
+            xato = "HY010"
+        elif tur == "ENV" and any(d["tirik"] and d["ota"] == nom for d in h.values()):
+            xato = "HY010"
+        else:
+            h[nom]["tirik"] = False
+    if xato:
+        print(f"{qator}-qator: {xato}")
+qolgan = [n for n in tartib if h[n]["tirik"]]
+print("Oqish: " + ", ".join(qolgan) if qolgan else "Oqish yo‘q")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Ustundagi eng uzun qiymat 30 bayt (SQL_C_CHAR). Eng kichik yetarli BufferLength?","o":["31","30","29","60"],"a":0,"e":"Yakunlovchi \\0 uchun yana 1 bayt."},
+   {"q":"Kesilish bo‘lganda indikatorga nima yoziladi?","o":["Ma’lumotning to‘liq uzunligi","Buferga yozilgan uzunlik","−1","0"],"a":0,"e":"Shu qiymat bilan kerakli bufer o‘lchamini aniqlash mumkin."},
+   {"q":"RAII o‘ramlari ODBC’da nega ayniqsa qulay?","o":["C++ obyektlarni teskari tartibda yo‘q qiladi — bu STMT → DBC → ENV talabiga mos","Ular SQL so‘rovni tezlashtiradi","Ular parolni shifrlaydi","Ular SQLSTATE’ni o‘zgartiradi"],"a":0,"e":"Istisno bo‘lsa ham hammasi to‘g‘ri tartibda bo‘shaydi."},
+   {"q":"SQLTables natijasida jadval nomi qaysi ustunda?","o":["3 (TABLE_NAME)","1 (TABLE_CAT)","2 (TABLE_SCHEM)","4 (TABLE_TYPE)"],"a":0,"e":"1 — katalog, 2 — sxema, 3 — nom, 4 — tur, 5 — izoh."},
+   {"q":"Autocommit o‘chirilgan rejimda o‘zgarishlarni tasdiqlovchi chaqiriq?","o":["SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT)","SQLCommit(dbc)","SQLExecDirect(st, \"COMMIT\") — yagona yo‘l","SQLFreeHandle(SQL_HANDLE_STMT, st)"],"a":0,"e":"ODBC’ning standart tranzaksiya funksiyasi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>ODBC deskriptorlarini RAII bilan o‘rashning afzalligi nimada?</summary><p>Ajratish va bo‘shatish juftligi kafolatlanadi; istisnoda ham destruktorlar chaqiriladi; obyektlar teskari tartibda yo‘q qilinadi (STMT → DBC → ENV).</p></details>
+    <details class="qa"><summary>tekshir() yordamchi funksiyasi nima qiladi?</summary><p>rc ni SQL_SUCCEEDED bilan tekshiradi; muvaffaqiyatsizlikda SQLGetDiagRec’dan SQLSTATE va matnni olib, joy nomi bilan istisno tashlaydi.</p></details>
+    <details class="qa"><summary>BufferLength va indikator qanday bog‘liq?</summary><p>BufferLength — bufer hajmi (\0 bilan); indikator — haqiqiy ma’lumot uzunligi yoki SQL_NULL_DATA. Indikator &gt;= BufferLength bo‘lsa (CHAR uchun), qiymat kesilgan.</p></details>
+    <details class="qa"><summary>01004 va 22002 SQLSTATE’lari nimani bildiradi?</summary><p>01004 — satr kesildi (ogohlantirish, SUCCESS_WITH_INFO); 22002 — NULL keldi, lekin indikator berilmagan (xato).</p></details>
+    <details class="qa"><summary>SQLBindCol va SQLGetData ni qachon tanlaysiz?</summary><p>BindCol — ustunlar ma’lum, tez, ko‘p qatorli o‘qish; GetData — universal chiqarish, katta matn/BLOB’ni qismlab o‘qish.</p></details>
+    <details class="qa"><summary>Katalog funksiyalari nima uchun kerak?</summary><p>Baza tuzilishini dasturdan bilish: SQLTables — jadvallar, SQLColumns — ustunlar, SQLPrimaryKeys — kalitlar. Universal vositalar va migratsiya dasturlarida ishlatiladi.</p></details>
+    <details class="qa"><summary>Bir marta tayyorlab, ko‘p marta bajarish qanday tashkil qilinadi?</summary><p>SQLPrepare + SQLBindParameter (bufer manzili); siklda bufer ichini o‘zgartirib SQLExecute, natijadan keyin SQLCloseCursor; oxirida SQLFreeStmt(SQL_RESET_PARAMS).</p></details>
+    <details class="qa"><summary>ODBC’da tranzaksiya qanday boshqariladi?</summary><p>SQLSetConnectAttr(SQL_ATTR_AUTOCOMMIT, SQL_AUTOCOMMIT_OFF) → amallar → SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT yoki SQL_ROLLBACK).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Ma’lumotlar bazasiga murojaatni tashkil etishda ODBC va C++dan foydalanish SQL so‘rovlardan foydalanish»</b> (6 soat). Namunaviy «odbc_tergov.cpp» asosida variantingiz bazasi uchun dastur yozing: RAII o‘ramlari, jadvallar ro‘yxati (SQLTables), variantdagi parametrli so‘rovni kamida 3 xil qiymat bilan bitta tayyorlangan operatorda bajarish, ixtiyoriy SELECT’ni universal chiqarish va bog‘liq amalni tranzaksiyada bajarish (ROLLBACK’ni ham ko‘rsating).</p>
+  <div class="w-variant" data-title="Individual topshiriq (parametrli so‘rov va bog‘liq amal)"><script type="application/json">
+  ["Kutubxona: muallif bo‘yicha kitoblar soni; kitob berish (nusxa −1, ijara +1).","Bank: mijoz bo‘yicha hisoblar soni; o‘tkazma (balans −/+).","Ombor: toifa bo‘yicha qoldiq; chiqim (qoldiq −, harakat +).","Mehmonxona: qavat bo‘yicha bo‘sh xonalar; bron (xona band, bron +).","Poliklinika: shifokor bo‘yicha qabullar; qabulni ko‘chirish (eski vaqt bo‘sh, yangisi band).","Universitet: guruh bo‘yicha talabalar; baho qo‘yish (baho +, reyting yangilanadi).","Kinoteatr: film bo‘yicha seanslar; chipta sotish (o‘rin −1, chipta +).","Avtosalon: model bo‘yicha avtomobillar; sotuv (avtomobil «sotilgan», sotuv +).","Pochta: shahar bo‘yicha posilkalar; posilkani filialga o‘tkazish (sig‘im tekshiruvi bilan).","Sport klubi: abonement turi bo‘yicha a’zolar; to‘lov (muddat +30 kun, to‘lov +).","Detektiv agentligi: tuman bo‘yicha ochiq ishlar; dalilni ko‘chirish (joylar sig‘imi bilan).","Kafe: toifa bo‘yicha taomlar; buyurtma (ingredient −, buyurtma +)."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>RAII o‘ramlari va tekshir() ishlatilgan, oqish yo‘q</td><td>1</td></tr>
+    <tr><td>SQLTables bilan jadvallar ro‘yxati chiqadi</td><td>1</td></tr>
+    <tr><td>Bitta tayyorlangan operator ≥3 qiymat bilan bajarilgan, buferlar to‘g‘ri o‘lchamda, NULL hisobga olingan</td><td>1</td></tr>
+    <tr><td>Universal chiqarish (SQLDescribeCol + SQLGetData) ishlaydi</td><td>1</td></tr>
+    <tr><td>Tranzaksiya: COMMIT va ROLLBACK holatlari isbotlangan</td><td>1</td></tr>
+  </tbody></table></div>
+  <h3>Hisobot shakli</h3>
+  <ul class="checklist">
+    <li data-pts="1">Titul va ishning maqsadi</li>
+    <li data-pts="2">Bufer laboratoriyasi: siz topgan eng kichik bufer (CHAR va WCHAR uchun) va izoh</li>
+    <li data-pts="3">C++ kodi (izohli), yig‘ish buyrug‘i va natija ekran rasmlari</li>
+    <li data-pts="2">8 ta mustaqil topshiriq va Boss level’ning 🧪 natijalari</li>
+    <li data-pts="2">Xulosa: dasturingizda qaysi SQLSTATE’larga duch keldingiz va qanday tuzatdingiz</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>RAII</b>Handle va Ulanish klasslari: ajratish/bo‘shatish juft, teskari tartib kafolatlangan.</div>
+    <div><b>tekshir()</b>SQL_SUCCEEDED bo‘lmasa — SQLGetDiagRec → istisno (SQLSTATE bilan).</div>
+    <div><b>Bufer</b>BufferLength = maksimal bayt + \0 (WCHAR’da ×2); kesilish — 01004.</div>
+    <div><b>Indikator</b>Har ustunga SQLLEN; NULL — SQL_NULL_DATA, aks holda 22002.</div>
+    <div><b>Katalog</b>SQLTables (3-ustun — nom), SQLColumns — bazani dasturdan «tintuv».</div>
+    <div><b>Universal natija</b>SQLNumResultCols + SQLDescribeCol + SQLGetData.</div>
+    <div><b>Qayta ishlatish</b>Prepare bir marta, bufer ichini almashtirib Execute; har safar SQLCloseCursor.</div>
+    <div><b>Tranzaksiya</b>AUTOCOMMIT OFF → SQLEndTran(COMMIT/ROLLBACK); uzilishdan oldin albatta.</div>
+  </div>
+</section>

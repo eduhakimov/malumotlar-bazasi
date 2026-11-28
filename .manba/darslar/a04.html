@@ -1,0 +1,561 @@
+<!--meta
+{
+  "lead": "Oddiy <code>SELECT … WHERE</code> — bu guvohga bitta savol berish. Haqiqiy tergov esa savollar zanjiri: «o‘rtachadan qimmat», «hech kim buyurtma qilmagan», «o‘z toifasidagi eng qimmat»… Bugun Uzum omboridagi sirli holatlarni <b>murakkab shartlar</b> va <b>qism so‘rovlar</b> (subquery) yordamida ochasiz. Barcha topshiriqlar shu sahifadagi SQLite’da avtomatik tekshiriladi.",
+  "goals": [
+    "AND, OR, NOT, IN, BETWEEN, LIKE, IS NULL operatorlarini ustuvorlikni hisobga olib birga qo‘llay olasiz",
+    "CASE ifodasi va hisoblanadigan ustunlar bilan natijani boyita olasiz",
+    "WHERE, SELECT va FROM qismlarida skalyar, ro‘yxatli va jadvalli qism so‘rovlar yoza olasiz",
+    "IN / NOT IN va EXISTS / NOT EXISTS farqini va NULL tuzog‘ini tushuntira olasiz",
+    "korrelyatsiyalangan qism so‘rov qanday bajarilishini qadamma-qadam kuzata olasiz",
+    "UPDATE va DELETE buyruqlarida qism so‘rovlardan foydalana olasiz"
+  ],
+  "z": "Savol ichida savol",
+  "pyto": "Qism so‘rovni har doim <b>ichkaridan</b> boshlab yozing: avval ichki so‘rovni alohida ishga tushirib, natijasini ko‘ring, keyin uni tashqi so‘rovga «joylang». Tergovchi ham avval dalilni tekshiradi, keyin xulosa chiqaradi."
+}
+-->
+<div class="hook"><b class="q">Ish №A4: «Ombordagi arvoh mahsulotlar»</b><p>Uzum Market’ning Andijondagi omborida g‘alati holat: ba’zi mahsulotlar oylab hech kim tomonidan buyurtma qilinmaydi, ba’zilari esa tez-tez bekor qilinadi. Ombor boshlig‘i so‘raydi: <i>«Qaysi mahsulotlar o‘rtacha narxdan qimmat-u, lekin hech kim olmayapti? Har toifadagi eng qimmat mahsulot qaysi? Qaysi mijoz bizda umuman xarid qilmagan?»</i> Bu savollarning har biri ichida <b>yana bitta savol</b> yashiringan. Ularni ochish uchun bitta qurol kerak — <b>qism so‘rov</b>.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Qism so‘rov (subquery)","d":"Boshqa so‘rov ichiga qavsda yozilgan <code>SELECT</code>. Ichki (inner) va tashqi (outer) so‘rov deb ham ataladi."},
+   {"t":"Skalyar qism so‘rov","d":"Bitta qiymat (1 qator, 1 ustun) qaytaradi: <code>(SELECT AVG(narx) FROM mahsulotlar)</code>. Oddiy son kabi ishlatiladi."},
+   {"t":"Ro‘yxatli qism so‘rov","d":"Bitta ustun, ko‘p qator qaytaradi; <code>IN</code> / <code>NOT IN</code> bilan ishlatiladi."},
+   {"t":"Korrelyatsiyalangan qism so‘rov","d":"Ichki so‘rov tashqi so‘rov ustuniga murojaat qiladi va <b>har bir tashqi qator uchun qayta</b> bajariladi."},
+   {"t":"EXISTS","d":"Ichki so‘rov kamida bitta qator qaytarsa TRUE. Qaysi ustunlar qaytishi ahamiyatsiz."},
+   {"t":"Hosila jadval (derived table)","d":"<code>FROM (SELECT …) AS t</code> — so‘rov natijasi vaqtinchalik jadval sifatida ishlatiladi."},
+   {"t":"CASE ifodasi","d":"SQL’dagi «if»: <code>CASE WHEN shart THEN qiymat … ELSE qiymat END</code>."},
+   {"t":"Ustuvorlik (precedence)","d":"Amallar tartibi: <code>NOT</code> → <code>AND</code> → <code>OR</code>. Shubha bo‘lsa — qavs qo‘ying."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>Ish bo‘yicha barcha topshiriqlarda bitta baza ishlatiladi. Har bir SQL maydonida <b>📋 Jadvallar</b> tugmasi uning tuzilishini ko‘rsatadi.</p>
+  <div class="grid c3">
+    <div class="table-wrap"><div class="cap">mahsulotlar</div><table><thead><tr><th>id</th><th>nomi</th><th>toifa</th><th>narx</th><th>qoldiq</th></tr></thead><tbody>
+      <tr><td>1</td><td>Samsung Galaxy A55</td><td>Elektronika</td><td>4 500 000</td><td>12</td></tr>
+      <tr><td>2</td><td>Xiaomi Redmi Note 13</td><td>Elektronika</td><td>2 900 000</td><td>0</td></tr>
+      <tr><td>3</td><td>JBL quloqchin</td><td>Elektronika</td><td>650 000</td><td>25</td></tr>
+      <tr><td>4</td><td>Artel muzlatkich</td><td>Maishiy texnika</td><td>5 200 000</td><td>4</td></tr>
+      <tr><td>5</td><td>Artel changyutgich</td><td>Maishiy texnika</td><td>1 300 000</td><td>9</td></tr>
+      <tr><td>6</td><td>Termos 1 l</td><td>Uy-ro‘zg‘or</td><td>120 000</td><td>40</td></tr>
+      <tr><td>7</td><td>Choynak to‘plami</td><td>Uy-ro‘zg‘or</td><td>210 000</td><td>15</td></tr>
+      <tr><td>8</td><td>Ryukzak</td><td>Aksessuarlar</td><td>340 000</td><td>0</td></tr>
+      <tr><td>9</td><td>Smart soat</td><td>Elektronika</td><td>890 000</td><td>7</td></tr>
+      <tr><td>10</td><td>Atir Oud</td><td>Go‘zallik</td><td>450 000</td><td>18</td></tr>
+    </tbody></table></div>
+    <div class="table-wrap"><div class="cap">mijozlar</div><table><thead><tr><th>id</th><th>ism</th><th>shahar</th></tr></thead><tbody>
+      <tr><td>1</td><td>Aziz</td><td>Andijon</td></tr><tr><td>2</td><td>Malika</td><td>Toshkent</td></tr><tr><td>3</td><td>Sardor</td><td>Andijon</td></tr>
+      <tr><td>4</td><td>Nodira</td><td>Namangan</td></tr><tr><td>5</td><td>Bekzod</td><td>Farg‘ona</td></tr><tr><td>6</td><td>Laylo</td><td>Toshkent</td></tr>
+    </tbody></table></div>
+    <div class="table-wrap"><div class="cap">buyurtmalar</div><table><thead><tr><th>id</th><th>mijoz_id</th><th>mahsulot_id</th><th>soni</th><th>holat</th></tr></thead><tbody>
+      <tr><td>101</td><td>1</td><td>1</td><td>1</td><td>yetkazildi</td></tr><tr><td>102</td><td>1</td><td>3</td><td>2</td><td>yetkazildi</td></tr>
+      <tr><td>103</td><td>2</td><td>4</td><td>1</td><td>yo‘lda</td></tr><tr><td>104</td><td>3</td><td>9</td><td>1</td><td>bekor</td></tr>
+      <tr><td>105</td><td>3</td><td>6</td><td>3</td><td>yetkazildi</td></tr><tr><td>106</td><td>4</td><td>1</td><td>1</td><td>yetkazildi</td></tr>
+      <tr><td>107</td><td>5</td><td>5</td><td>1</td><td>yo‘lda</td></tr><tr><td>108</td><td>2</td><td>10</td><td>2</td><td>yetkazildi</td></tr>
+      <tr><td>109</td><td>1</td><td>9</td><td>1</td><td>bekor</td></tr><tr><td>110</td><td>3</td><td>3</td><td>1</td><td>yo‘lda</td></tr>
+    </tbody></table></div>
+  </div>
+  <p><small>buyurtmalar jadvalida <code>sana</code> ustuni ham bor (2025-yil mart).</small></p>
+  <div class="table-wrap"><div class="cap">4.1-jadval. Qism so‘rov qayerda va qanday shaklda</div>
+  <table><thead><tr><th>Joyi</th><th>Shakli</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><code>WHERE</code></td><td>skalyar</td><td><code>WHERE narx &gt; (SELECT AVG(narx) FROM mahsulotlar)</code></td></tr>
+    <tr><td><code>WHERE</code></td><td>ro‘yxat</td><td><code>WHERE id IN (SELECT mahsulot_id FROM buyurtmalar)</code></td></tr>
+    <tr><td><code>WHERE</code></td><td>mavjudlik</td><td><code>WHERE EXISTS (SELECT 1 FROM … WHERE …)</code></td></tr>
+    <tr><td><code>SELECT</code></td><td>skalyar (ko‘pincha korrelyatsiyalangan)</td><td><code>SELECT ism, (SELECT COUNT(*) FROM buyurtmalar b WHERE b.mijoz_id = m.id)</code></td></tr>
+    <tr><td><code>FROM</code></td><td>jadval</td><td><code>FROM (SELECT …) AS t</code></td></tr>
+  </tbody></table></div>
+  <div class="w-tf" data-title="Isinish"><script type="application/json">
+  [{"s":"<code>a OR b AND c</code> ifodasi <code>(a OR b) AND c</code> kabi hisoblanadi.","a":false,"e":"AND ustuvor: <code>a OR (b AND c)</code>."},
+   {"s":"<code>BETWEEN 100 AND 200</code> chegaralarni ham o‘z ichiga oladi.","a":true,"e":"<code>x &gt;= 100 AND x &lt;= 200</code> bilan bir xil."},
+   {"s":"<code>WHERE x = NULL</code> NULL qiymatli qatorlarni topadi.","a":false,"e":"NULL bilan taqqoslash natijasi noma’lum (UNKNOWN). To‘g‘risi: <code>x IS NULL</code>."},
+   {"s":"Qism so‘rov albatta qavs ichida yoziladi.","a":true,"e":"<code>(SELECT …)</code>."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Murakkab so‘rovlar" data-sub="4.1-mavzu">
+  <h2>Murakkab so‘rovlar yaratish</h2>
+  <p class="lead-p">«Murakkab so‘rov» — bir nechta shart, hisoblangan ustun, shartli ifoda va saralash birgalikda ishlatilgan so‘rov. Uni bir urinishda yozish shart emas: tergovchi kabi <b>qatlamma-qatlam</b> quring.</p>
+
+  <h3>Namunaviy topshiriq. «Arzon elektronika — omborda borlari»</h3>
+  <p><b>Shart:</b> Elektronika toifasidagi, narxi 500 000 dan 3 000 000 so‘mgacha (chegaralar bilan) bo‘lgan va omborda mavjud (qoldiq &gt; 0) mahsulotlarning nomi va narxini narx bo‘yicha o‘sish tartibida chiqaring.</p>
+  <ol class="steps">
+    <li><div class="st-title">Manba va ustunlar</div><p><code>SELECT nomi, narx FROM mahsulotlar</code> — avval hammasini ko‘ring.</p></li>
+    <li><div class="st-title">Birinchi shart</div><p><code>WHERE toifa = 'Elektronika'</code> — 4 ta qator qoladi.</p></li>
+    <li><div class="st-title">Diapazon</div><p><code>AND narx BETWEEN 500000 AND 3000000</code> — Samsung (4,5 mln) tushib qoladi.</p></li>
+    <li><div class="st-title">Mavjudlik</div><p><code>AND qoldiq &gt; 0</code> — Redmi (qoldiq 0) tushib qoladi.</p></li>
+    <li><div class="st-title">Saralash</div><p><code>ORDER BY narx</code>. Natija: JBL quloqchin, Smart soat.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna: qatlamma-qatlam qurilgan so‘rov" data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
+INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT nomi, narx
+FROM mahsulotlar
+WHERE toifa = 'Elektronika'
+  AND narx BETWEEN 500000 AND 3000000
+  AND qoldiq > 0
+ORDER BY narx;
+  </script></div>
+
+  <h3>CASE: so‘rov ichidagi «if»</h3>
+  <p><code>CASE</code> yangi, hisoblanadigan ustun yaratadi. Shartlar yuqoridan pastga tekshiriladi va birinchi to‘g‘ri kelgani olinadi — xuddi Python’dagi <code>if…elif…else</code>.</p>
+  <pre class="code"><span class="code-cap">CASE sintaksisi</span>SELECT nomi,
+       CASE WHEN qoldiq = 0  THEN 'tugagan'
+            WHEN qoldiq &lt; 10 THEN 'kam qoldi'
+            ELSE 'yetarli'
+       END AS holat
+FROM mahsulotlar;</pre>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Murakkab shartlar tuzoqlari"><script type="application/json">
+  [{"t":"Qavssiz OR","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE toifa = 'Elektronika' OR toifa = 'Maishiy texnika'\n  AND narx &lt; 1000000;</pre><p>Maqsad: ikki toifadagi 1 mln dan arzon mahsulotlar.</p>","predict":{"q":"Nechta qator chiqadi?","o":["2","4","6","0"],"a":1},"result":"4 ta: Samsung, Redmi, JBL, Smart soat","why":"AND birinchi bajariladi: <code>toifa='Elektronika' OR (toifa='Maishiy texnika' AND narx&lt;1000000)</code>. Natijada <b>barcha</b> elektronika chiqdi.","more":"To‘g‘ri: <code>WHERE toifa IN ('Elektronika','Maishiy texnika') AND narx &lt; 1000000</code> → 2 ta (JBL, Smart soat)."},
+   {"t":"LIKE va katta-kichik harf","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar WHERE nomi LIKE 'artel%';</pre>","predict":{"q":"Natija?","o":["Bo‘sh — «Artel» katta harf bilan","2 ta Artel mahsuloti","Xato","Barcha mahsulotlar"],"a":1},"result":"2 ta qator","why":"SQLite’da <code>LIKE</code> lotin harflari uchun katta-kichik harfni farqlamaydi. MySQL’da ham odatiy sozlamada farqlamaydi, PostgreSQL’da esa farqlaydi (u yerda <code>ILIKE</code> bor).","more":"<code>%</code> — istalgan uzunlikdagi belgilar, <code>_</code> — aynan bitta belgi."},
+   {"t":"NULL bilan taqqoslash","task":"<p>Agar biror mahsulotning narxi kiritilmagan (<code>NULL</code>) bo‘lsa, <code>WHERE narx &lt;&gt; 100</code> uni topadimi?</p>","predict":{"q":"Javob?","o":["Ha","Yo‘q","Xato beradi","Faqat MySQL’da"],"a":1},"result":"Yo‘q","why":"NULL bilan istalgan taqqoslash UNKNOWN beradi, WHERE esa faqat TRUE qatorlarni o‘tkazadi.","more":"NULL qatorlarni ham olish uchun: <code>WHERE narx &lt;&gt; 100 OR narx IS NULL</code>."}]
+  </script></div>
+
+  <h3>Mustaqil topshiriqlar (4.1)</h3>
+  <p class="lead-p">Har bir so‘rovni yozib, <b>🧪 Tekshirish</b>ni bosing. Natija jadvali kutilgan jadval bilan solishtiriladi (ustun nomlari emas, qiymatlar). Agar shartda saralash so‘ralgan bo‘lsa, tartib ham tekshiriladi.</p>
+
+  <div class="w-sql" data-title="1. Ikki toifa, bitta narx chegarasi" data-desc="Elektronika yoki Maishiy texnika toifasidagi, narxi 1 000 000 so‘mdan arzon mahsulotlarning nomi va narxini chiqaring. Qavs yoki IN dan foydalaning." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
+INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT nomi, narx
+FROM mahsulotlar
+WHERE
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT nomi, narx FROM mahsulotlar
+WHERE toifa IN ('Elektronika','Maishiy texnika') AND narx < 1000000;
+  </script></div>
+
+  <div class="w-sql" data-title="2. Nom bo‘yicha qidiruv (LIKE)" data-desc="Nomi «Artel» bilan boshlanadigan yoki nomida «soat» so‘zi bo‘lgan mahsulotlarning id va nomini chiqaring." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
+INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT id, nomi FROM mahsulotlar
+WHERE
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT id, nomi FROM mahsulotlar
+WHERE nomi LIKE 'Artel%' OR nomi LIKE '%soat%';
+  </script></div>
+
+  <div class="w-sql" data-title="3. Narx segmenti (CASE)" data-desc="Har bir mahsulot uchun nomi va segmentini chiqaring: narx ≥ 3 000 000 — 'qimmat', ≥ 500 000 — 'o‘rta', qolganlari — 'arzon'. Narx bo‘yicha kamayish tartibida saralang." data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
+INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT nomi,
+       CASE WHEN
+       END AS segment
+FROM mahsulotlar
+ORDER BY narx DESC;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT nomi,
+       CASE WHEN narx >= 3000000 THEN 'qimmat'
+            WHEN narx >= 500000 THEN 'o‘rta'
+            ELSE 'arzon'
+       END AS segment
+FROM mahsulotlar
+ORDER BY narx DESC;
+  </script></div>
+
+  <div class="w-sql" data-title="4. Ombordagi eng qimmat zaxira" data-desc="Omborda bor (qoldiq &gt; 0) mahsulotlar uchun zaxira qiymatini (narx × qoldiq) hisoblang. Nomi va qiymatini kamayish tartibida, faqat dastlabki 3 tasini chiqaring (LIMIT)." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
+INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT nomi, narx * qoldiq AS qiymat
+FROM mahsulotlar
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT nomi, narx * qoldiq AS qiymat
+FROM mahsulotlar
+WHERE qoldiq > 0
+ORDER BY qiymat DESC
+LIMIT 3;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Qism so‘rovlari" data-sub="4.2-mavzu">
+  <h2>Qism so‘rovlari bilan ishlash</h2>
+  <p class="lead-p">Qism so‘rov — «savol ichidagi savol». Ma’lumotlar bazasi uchun bu tabiiy: 4-ma’ruzadagi <b>yopiqlik xossasi</b>ni eslang — har bir so‘rov natijasi yana jadval, demak uni boshqa so‘rov ichida ishlatish mumkin.</p>
+
+  <h3>Namunaviy topshiriq 1. «O‘rtachadan qimmat»</h3>
+  <ol class="steps">
+    <li><div class="st-title">Ichki savol</div><p>O‘rtacha narx qancha? <code>SELECT AVG(narx) FROM mahsulotlar</code> → 1 656 000. Avval shuni alohida ishga tushiring.</p></li>
+    <li><div class="st-title">Tashqi savol</div><p>Narxi shundan katta mahsulotlar: <code>WHERE narx &gt; 1656000</code>.</p></li>
+    <li><div class="st-title">Birlashtirish</div><p>Raqam o‘rniga ichki so‘rovni qavsda qo‘yamiz. Endi narxlar o‘zgarsa ham so‘rov to‘g‘ri ishlaydi — «qattiq yozilgan» son yo‘q.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 1: skalyar qism so‘rov" data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
+INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT nomi, narx
+FROM mahsulotlar
+WHERE narx > (SELECT AVG(narx) FROM mahsulotlar);
+  </script></div>
+
+  <h3>Namunaviy topshiriq 2. «Arvoh mahsulotlar»: IN va EXISTS</h3>
+  <p><b>Shart:</b> hech qachon buyurtma qilinmagan mahsulotlar. Ikki usul bor — ikkalasini ham ishga tushiring va natijalar bir xilligiga ishonch hosil qiling.</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">NOT IN — «ro‘yxatda yo‘q»</h4><pre class="code">SELECT nomi FROM mahsulotlar
+WHERE id NOT IN (
+  SELECT mahsulot_id FROM buyurtmalar);</pre><p style="margin:0">Ichki so‘rov <b>bir marta</b> bajariladi va ro‘yxat beradi.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">NOT EXISTS — «izi yo‘q»</h4><pre class="code">SELECT nomi FROM mahsulotlar m
+WHERE NOT EXISTS (
+  SELECT 1 FROM buyurtmalar b
+  WHERE b.mahsulot_id = m.id);</pre><p style="margin:0">Korrelyatsiyalangan: har bir mahsulot uchun «izi bormi?» deb so‘raydi.</p></div>
+  </div>
+  <div class="w-sql" data-title="Namuna 2: ikki usulni solishtiring" data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
+INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
+CREATE TABLE buyurtmalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER, mahsulot_id INTEGER, soni INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES (101,1,1,1,'2025-03-02','yetkazildi'),(102,1,3,2,'2025-03-02','yetkazildi'),(103,2,4,1,'2025-03-05','yo‘lda'),(104,3,9,1,'2025-03-07','bekor'),(105,3,6,3,'2025-03-08','yetkazildi'),(106,4,1,1,'2025-03-10','yetkazildi'),(107,5,5,1,'2025-03-11','yo‘lda'),(108,2,10,2,'2025-03-12','yetkazildi'),(109,1,9,1,'2025-03-15','bekor'),(110,3,3,1,'2025-03-16','yo‘lda');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT nomi FROM mahsulotlar
+WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar);
+  </script></div>
+
+  <h3>Laboratoriya: korrelyatsiyalangan qism so‘rov «rentgeni»</h3>
+  <p>Korrelyatsiyalangan qism so‘rov qanday ishlaydi? Ma’lumotlar bazasi tashqi jadvalning <b>har bir qatori</b> uchun ichki so‘rovni o‘sha qator qiymati bilan qayta bajaradi. Quyidagi «rentgen» buni qadamma-qadam ko‘rsatadi. Rejimni tanlab, <b>Keyingi qadam</b>ni bosing va «ichki so‘rov necha marta bajarildi» hisoblagichini kuzating.</p>
+  <div class="card" id="a04-xr">
+    <style>
+      #a04-xr .a04-m{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+      #a04-xr .a04-m button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+      #a04-xr .a04-q{font:500 .86rem var(--f-mono);background:var(--code-bg);color:#E2E8F0;border-radius:10px;padding:8px 12px;white-space:pre-wrap;margin-bottom:10px}
+      #a04-xr .a04-q b{color:#F2C14E}
+      #a04-xr table{font-size:.86rem}
+      #a04-xr tr.a04-cur td{background:rgba(242,193,78,.22)}
+      #a04-xr td.a04-y{color:#34D399;font-weight:700}
+      #a04-xr td.a04-n{color:#FB7185}
+      #a04-xr .a04-in{margin:10px 0;padding:10px 12px;border-radius:10px;border:1px dashed var(--line-2);font:500 .88rem var(--f-mono);white-space:pre-wrap;min-height:44px}
+      #a04-xr .a04-c{font:700 .9rem var(--f-mono);color:var(--accent)}
+    </style>
+    <h4 style="margin-top:0">🩻 Qism so‘rov rentgeni</h4>
+    <div class="a04-m"><button type="button" class="btn sm on" data-m="kor">Korrelyatsiyalangan: toifadagi eng qimmat</button><button type="button" class="btn sm" data-m="odd">Oddiy: o‘rtachadan qimmat</button></div>
+    <div class="a04-q"></div>
+    <div class="row"><button type="button" class="btn sm primary a04-nx">Keyingi qadam ▶</button><button type="button" class="btn sm a04-all">Oxirigacha ⏭</button><button type="button" class="btn sm a04-rs">↺ Boshidan</button><span class="a04-c"></span></div>
+    <div class="a04-in">Tashqi so‘rov hali boshlanmadi…</div>
+    <div class="a04-t"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a04-xr'); if(!w) return;
+    var M=[[1,'Samsung Galaxy A55','Elektronika',4500000],[2,'Xiaomi Redmi Note 13','Elektronika',2900000],[3,'JBL quloqchin','Elektronika',650000],[4,'Artel muzlatkich','Maishiy texnika',5200000],[5,'Artel changyutgich','Maishiy texnika',1300000],[6,'Termos 1 l','Uy-ro‘zg‘or',120000],[7,'Choynak to‘plami','Uy-ro‘zg‘or',210000],[8,'Ryukzak','Aksessuarlar',340000],[9,'Smart soat','Elektronika',890000],[10,'Atir Oud','Go‘zallik',450000]];
+    var mode='kor',i=-1,runs=0,res=[],avg=null;
+    function q(c){return w.querySelector(c);}
+    function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
+    function sql(){return mode==='kor'?'SELECT nomi, narx FROM mahsulotlar <b>m</b>\nWHERE narx = (SELECT MAX(narx) FROM mahsulotlar\n              WHERE toifa = <b>m.toifa</b>);   -- tashqi qatorga murojaat!':'SELECT nomi, narx FROM mahsulotlar\nWHERE narx > (SELECT AVG(narx) FROM mahsulotlar);   -- tashqiga bog‘liq emas';}
+    function tab(){var h='<div class="table-wrap"><table><thead><tr><th>id</th><th>nomi</th><th>toifa</th><th>narx</th><th>ichki natija</th><th>shart</th></tr></thead><tbody>';
+      M.forEach(function(r,k){var x=res[k];h+='<tr'+(k===i?' class="a04-cur"':'')+'><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+fmt(r[3])+'</td><td>'+(x?fmt(x[0]):'')+'</td><td class="'+(x?(x[1]?'a04-y':'a04-n'):'')+'">'+(x?(x[1]?'✓ olinadi':'✕'):'')+'</td></tr>';});
+      q('.a04-t').innerHTML=h+'</tbody></table></div>';
+      q('.a04-c').textContent='Ichki so‘rov bajarildi: '+runs+' marta · natijada: '+res.filter(function(x){return x&&x[1];}).length+' qator';}
+    function step(){
+      if(i>=M.length-1){q('.a04-in').textContent='✅ Tashqi so‘rov tugadi. '+(mode==='kor'?'Ichki so‘rov '+runs+' marta bajarildi — har bir tashqi qator uchun bir marta. Katta jadvallarda bu sekin bo‘lishi mumkin; optimizator ko‘pincha uni JOIN ga aylantiradi.':'Ichki so‘rov atigi '+runs+' marta bajarildi: natija barcha qatorlar uchun bir xil, shuning uchun MBBT uni bir marta hisoblab, eslab qoladi.');return false;}
+      i++;var r=M[i],v,s;
+      if(mode==='kor'){v=Math.max.apply(null,M.filter(function(x){return x[2]===r[2];}).map(function(x){return x[3];}));runs++;s=r[3]===v;
+        q('.a04-in').textContent=(i+1)+'-qator: m.toifa = \''+r[2]+'\'\n→ SELECT MAX(narx) FROM mahsulotlar WHERE toifa = \''+r[2]+'\'  = '+fmt(v)+'\n→ '+fmt(r[3])+' = '+fmt(v)+' ? '+(s?'HA — qator natijaga qo‘shiladi':'YO‘Q');}
+      else{if(avg===null){avg=M.reduce(function(a,x){return a+x[3];},0)/M.length;runs++;}v=avg;s=r[3]>v;
+        q('.a04-in').textContent=(i+1)+'-qator: ichki natija tayyor (keshdan) = '+fmt(v)+'\n→ '+fmt(r[3])+' > '+fmt(v)+' ? '+(s?'HA':'YO‘Q');}
+      res[i]=[v,s];tab();return true;
+    }
+    function reset(){i=-1;runs=0;res=[];avg=null;q('.a04-q').innerHTML=sql();q('.a04-in').textContent='Tashqi so‘rov hali boshlanmadi. «Keyingi qadam» ni bosing.';tab();}
+    q('.a04-nx').addEventListener('click',step);
+    q('.a04-all').addEventListener('click',function(){while(step()){} });
+    q('.a04-rs').addEventListener('click',reset);
+    [].forEach.call(w.querySelectorAll('.a04-m button'),function(b){b.addEventListener('click',function(){[].forEach.call(w.querySelectorAll('.a04-m button'),function(x){x.classList.remove('on');});b.classList.add('on');mode=b.getAttribute('data-m');reset();});});
+    reset();
+  })();
+  </script>
+
+  <h3>Sinov ishlari</h3>
+  <div class="w-trials" data-title="Qism so‘rovlar tuzoqlari"><script type="application/json">
+  [{"t":"NOT IN va NULL","task":"<p><code>buyurtmalar</code> jadvaliga <code>mahsulot_id</code> si <code>NULL</code> bo‘lgan bitta «buzuq» qator qo‘shildi. Endi <code>SELECT nomi FROM mahsulotlar WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar)</code> nima qaytaradi?</p>","predict":{"q":"Natija?","o":["Avvalgidek 3 ta mahsulot","Bo‘sh natija (0 qator)","Barcha 10 ta mahsulot","Xato"],"a":1},"result":"0 ta qator!","why":"<code>id NOT IN (1, 3, NULL, …)</code> ⇔ <code>id &lt;&gt; 1 AND id &lt;&gt; 3 AND id &lt;&gt; NULL …</code>. <code>id &lt;&gt; NULL</code> — UNKNOWN, butun ifoda hech qachon TRUE bo‘lmaydi.","more":"Himoya: <code>NOT EXISTS</code> ishlating yoki ichki so‘rovga <code>WHERE mahsulot_id IS NOT NULL</code> qo‘shing."},
+   {"t":"Skalyar so‘rov ko‘p qator qaytarsa","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE narx = (SELECT narx FROM mahsulotlar\n              WHERE toifa = 'Elektronika');</pre>","predict":{"q":"SQLite’da nima bo‘ladi?","o":["Xato: qism so‘rov bir nechta qator qaytardi","Ichki so‘rovning faqat birinchi qatori olinadi","Barcha elektronika chiqadi","Bo‘sh natija"],"a":1},"result":"SQLite birinchi qatorni oladi (Samsung)","why":"SQLite skalyar qism so‘rovda ortiqcha qatorlarni jimgina tashlab yuboradi. MySQL, PostgreSQL va Oracle esa xato beradi («subquery returns more than 1 row»).","more":"Ko‘p qiymat bo‘lsa — <code>IN</code> ishlating. Bu SQLite va boshqa MBBT orasidagi muhim farq!"},
+   {"t":"ANY / ALL","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE narx &gt; ALL (SELECT narx FROM mahsulotlar\n                  WHERE toifa = 'Uy-ro‘zg‘or');</pre>","predict":{"q":"SQLite’da natija?","o":["Narxi 210 000 dan katta mahsulotlar","Sintaksis xatosi","Bo‘sh natija","Barcha mahsulotlar"],"a":1},"result":"Sintaksis xatosi","why":"<code>ALL</code> va <code>ANY</code> (<code>SOME</code>) standart SQL’da, MySQL, PostgreSQL, Oracle’da bor, lekin SQLite ularni qo‘llab-quvvatlamaydi.","more":"Ekvivalent: <code>&gt; ALL (…)</code> → <code>&gt; (SELECT MAX(…))</code>; <code>&gt; ANY (…)</code> → <code>&gt; (SELECT MIN(…))</code>."}]
+  </script></div>
+
+  <h3>Mustaqil topshiriqlar (4.2)</h3>
+  <div class="w-sql" data-title="5. O‘rtachadan qimmat elektronika" data-desc="Elektronika toifasidagi, narxi BARCHA mahsulotlarning o‘rtacha narxidan yuqori mahsulotlarning nomi va narxini chiqaring." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
+INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT nomi, narx FROM mahsulotlar
+WHERE toifa = 'Elektronika'
+  AND narx >
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT nomi, narx FROM mahsulotlar
+WHERE toifa = 'Elektronika'
+  AND narx > (SELECT AVG(narx) FROM mahsulotlar);
+  </script></div>
+
+  <div class="w-sql" data-title="6. Andijonliklarning buyurtmalari (IN)" data-desc="Andijonlik mijozlar bergan buyurtmalarning id, mahsulot_id va holatini chiqaring. JOIN ishlatmang — qism so‘rov bilan yeching." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, shahar TEXT);
+INSERT INTO mijozlar VALUES (1,'Aziz','Andijon'),(2,'Malika','Toshkent'),(3,'Sardor','Andijon'),(4,'Nodira','Namangan'),(5,'Bekzod','Farg‘ona'),(6,'Laylo','Toshkent');
+CREATE TABLE buyurtmalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER, mahsulot_id INTEGER, soni INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES (101,1,1,1,'2025-03-02','yetkazildi'),(102,1,3,2,'2025-03-02','yetkazildi'),(103,2,4,1,'2025-03-05','yo‘lda'),(104,3,9,1,'2025-03-07','bekor'),(105,3,6,3,'2025-03-08','yetkazildi'),(106,4,1,1,'2025-03-10','yetkazildi'),(107,5,5,1,'2025-03-11','yo‘lda'),(108,2,10,2,'2025-03-12','yetkazildi'),(109,1,9,1,'2025-03-15','bekor'),(110,3,3,1,'2025-03-16','yo‘lda');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT id, mahsulot_id, holat FROM buyurtmalar
+WHERE mijoz_id IN (
+
+);
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT id, mahsulot_id, holat FROM buyurtmalar
+WHERE mijoz_id IN (SELECT id FROM mijozlar WHERE shahar = 'Andijon');
+  </script></div>
+
+  <div class="w-sql" data-title="7. Xarid qilmagan mijozlar (NOT EXISTS)" data-desc="Bitta ham buyurtma bermagan mijozlarning ismi va shahrini chiqaring. NOT EXISTS dan foydalaning." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, shahar TEXT);
+INSERT INTO mijozlar VALUES (1,'Aziz','Andijon'),(2,'Malika','Toshkent'),(3,'Sardor','Andijon'),(4,'Nodira','Namangan'),(5,'Bekzod','Farg‘ona'),(6,'Laylo','Toshkent');
+CREATE TABLE buyurtmalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER, mahsulot_id INTEGER, soni INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES (101,1,1,1,'2025-03-02','yetkazildi'),(102,1,3,2,'2025-03-02','yetkazildi'),(103,2,4,1,'2025-03-05','yo‘lda'),(104,3,9,1,'2025-03-07','bekor'),(105,3,6,3,'2025-03-08','yetkazildi'),(106,4,1,1,'2025-03-10','yetkazildi'),(107,5,5,1,'2025-03-11','yo‘lda'),(108,2,10,2,'2025-03-12','yetkazildi'),(109,1,9,1,'2025-03-15','bekor'),(110,3,3,1,'2025-03-16','yo‘lda');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism, shahar FROM mijozlar m
+WHERE NOT EXISTS (
+  SELECT 1 FROM buyurtmalar b
+  WHERE
+);
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ism, shahar FROM mijozlar m
+WHERE NOT EXISTS (SELECT 1 FROM buyurtmalar b WHERE b.mijoz_id = m.id);
+  </script></div>
+
+  <div class="w-sql" data-title="8. Toifasidagi eng qimmat (korrelyatsiyalangan)" data-desc="Har bir toifadagi eng qimmat mahsulotning toifasi, nomi va narxini chiqaring. Rentgendagi so‘rovni eslang." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
+INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT toifa, nomi, narx FROM mahsulotlar m
+WHERE
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT toifa, nomi, narx FROM mahsulotlar m
+WHERE narx = (SELECT MAX(narx) FROM mahsulotlar WHERE toifa = m.toifa);
+  </script></div>
+
+  <div class="w-sql" data-title="9. Har bir mijoz nechta buyurtma bergan (SELECT ichida)" data-desc="Barcha mijozlarning ismi va buyurtmalari sonini chiqaring (buyurtmasi yo‘q mijozda 0). Qism so‘rovni SELECT ro‘yxatida yozing. Mijoz id bo‘yicha saralang." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, shahar TEXT);
+INSERT INTO mijozlar VALUES (1,'Aziz','Andijon'),(2,'Malika','Toshkent'),(3,'Sardor','Andijon'),(4,'Nodira','Namangan'),(5,'Bekzod','Farg‘ona'),(6,'Laylo','Toshkent');
+CREATE TABLE buyurtmalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER, mahsulot_id INTEGER, soni INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES (101,1,1,1,'2025-03-02','yetkazildi'),(102,1,3,2,'2025-03-02','yetkazildi'),(103,2,4,1,'2025-03-05','yo‘lda'),(104,3,9,1,'2025-03-07','bekor'),(105,3,6,3,'2025-03-08','yetkazildi'),(106,4,1,1,'2025-03-10','yetkazildi'),(107,5,5,1,'2025-03-11','yo‘lda'),(108,2,10,2,'2025-03-12','yetkazildi'),(109,1,9,1,'2025-03-15','bekor'),(110,3,3,1,'2025-03-16','yo‘lda');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT m.ism,
+       (SELECT ...) AS buyurtmalar_soni
+FROM mijozlar m
+ORDER BY m.id;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT m.ism,
+       (SELECT COUNT(*) FROM buyurtmalar b WHERE b.mijoz_id = m.id) AS buyurtmalar_soni
+FROM mijozlar m
+ORDER BY m.id;
+  </script></div>
+
+  <div class="w-sql" data-title="10. Bekor qilinganlarni omborga qaytarish (UPDATE)" data-desc="Bekor qilingan buyurtmalardagi mahsulotlar soni omborga qaytishi kerak: har bir bunday mahsulotning qoldig‘iga uning bekor qilingan buyurtmalaridagi soni yig‘indisini qo‘shing. Boshqa mahsulotlar o‘zgarmasin." data-tekshir="SELECT id, qoldiq FROM mahsulotlar ORDER BY id" data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
+INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
+CREATE TABLE buyurtmalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER, mahsulot_id INTEGER, soni INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES (101,1,1,1,'2025-03-02','yetkazildi'),(102,1,3,2,'2025-03-02','yetkazildi'),(103,2,4,1,'2025-03-05','yo‘lda'),(104,3,9,1,'2025-03-07','bekor'),(105,3,6,3,'2025-03-08','yetkazildi'),(106,4,1,1,'2025-03-10','yetkazildi'),(107,5,5,1,'2025-03-11','yo‘lda'),(108,2,10,2,'2025-03-12','yetkazildi'),(109,1,9,1,'2025-03-15','bekor'),(110,3,3,1,'2025-03-16','yo‘lda');
+  </script>
+  <script type="text/plain" class="kod">
+UPDATE mahsulotlar
+SET qoldiq = qoldiq + (SELECT ...)
+WHERE id IN (SELECT ...);
+  </script>
+  <script type="text/plain" class="yechim">
+UPDATE mahsulotlar
+SET qoldiq = qoldiq + (SELECT SUM(soni) FROM buyurtmalar b
+                       WHERE b.mahsulot_id = mahsulotlar.id AND b.holat = 'bekor')
+WHERE id IN (SELECT mahsulot_id FROM buyurtmalar WHERE holat = 'bekor');
+  </script></div>
+
+  <div class="w-sql" data-title="11. Nofaol mijozlarni o‘chirish (DELETE)" data-desc="Hech qachon buyurtma bermagan mijozlarni mijozlar jadvalidan o‘chiring." data-tekshir="SELECT id, ism FROM mijozlar ORDER BY id" data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, shahar TEXT);
+INSERT INTO mijozlar VALUES (1,'Aziz','Andijon'),(2,'Malika','Toshkent'),(3,'Sardor','Andijon'),(4,'Nodira','Namangan'),(5,'Bekzod','Farg‘ona'),(6,'Laylo','Toshkent');
+CREATE TABLE buyurtmalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER, mahsulot_id INTEGER, soni INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES (101,1,1,1,'2025-03-02','yetkazildi'),(102,1,3,2,'2025-03-02','yetkazildi'),(103,2,4,1,'2025-03-05','yo‘lda'),(104,3,9,1,'2025-03-07','bekor'),(105,3,6,3,'2025-03-08','yetkazildi'),(106,4,1,1,'2025-03-10','yetkazildi'),(107,5,5,1,'2025-03-11','yo‘lda'),(108,2,10,2,'2025-03-12','yetkazildi'),(109,1,9,1,'2025-03-15','bekor'),(110,3,3,1,'2025-03-16','yo‘lda');
+  </script>
+  <script type="text/plain" class="kod">
+DELETE FROM mijozlar
+WHERE
+  </script>
+  <script type="text/plain" class="yechim">
+DELETE FROM mijozlar
+WHERE id NOT IN (SELECT mijoz_id FROM buyurtmalar);
+  </script></div>
+
+  <h3>Hosila jadval: FROM ichidagi so‘rov</h3>
+  <p>Qism so‘rov natijasini jadval sifatida ishlatib, unga yana filtr qo‘yish mumkin. Masalan, avval har bir buyurtmaning summasini hisoblab, keyin faqat 2 mln dan kattalarini olamiz. Hosila jadvalga albatta nom (<code>AS t</code>) bering.</p>
+  <div class="w-sql" data-title="Hosila jadval namunasi" data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
+INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
+CREATE TABLE buyurtmalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER, mahsulot_id INTEGER, soni INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES (101,1,1,1,'2025-03-02','yetkazildi'),(102,1,3,2,'2025-03-02','yetkazildi'),(103,2,4,1,'2025-03-05','yo‘lda'),(104,3,9,1,'2025-03-07','bekor'),(105,3,6,3,'2025-03-08','yetkazildi'),(106,4,1,1,'2025-03-10','yetkazildi'),(107,5,5,1,'2025-03-11','yo‘lda'),(108,2,10,2,'2025-03-12','yetkazildi'),(109,1,9,1,'2025-03-15','bekor'),(110,3,3,1,'2025-03-16','yo‘lda');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT t.id, t.summa
+FROM (SELECT b.id,
+             b.soni * (SELECT narx FROM mahsulotlar m WHERE m.id = b.mahsulot_id) AS summa
+      FROM buyurtmalar b) AS t
+WHERE t.summa > 2000000
+ORDER BY t.summa DESC;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibat</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>a OR b AND c</code> qavssiz</td><td>Shart boshqacha guruhlanadi, ortiqcha qatorlar</td><td><code>(a OR b) AND c</code> yoki <code>IN</code></td></tr>
+    <tr><td><code>WHERE x = NULL</code></td><td>Hech narsa topilmaydi</td><td><code>WHERE x IS NULL</code></td></tr>
+    <tr><td><code>NOT IN</code> ichida NULL</td><td>Natija butunlay bo‘sh</td><td><code>NOT EXISTS</code> yoki <code>IS NOT NULL</code> filtri</td></tr>
+    <tr><td><code>= (SELECT …)</code> ko‘p qator qaytaradi</td><td>MySQL/PostgreSQL’da xato, SQLite’da jimgina birinchi qator</td><td><code>IN (SELECT …)</code></td></tr>
+    <tr><td>Hosila jadvalga nom bermaslik</td><td>MySQL va PostgreSQL’da xato (eski versiyalarida)</td><td><code>FROM (SELECT …) AS t</code></td></tr>
+    <tr><td>Korrelyatsiyada taxallusni unutish</td><td><code>WHERE toifa = toifa</code> — doim TRUE</td><td><code>WHERE toifa = m.toifa</code></td></tr>
+    <tr><td>Narxni qo‘lda yozish (<code>&gt; 1656000</code>)</td><td>Ma’lumot o‘zgarsa, so‘rov eskiradi</td><td>Skalyar qism so‘rov</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: yo‘qolgan taxallus" data-desc="So‘rov har bir toifaning eng qimmat mahsulotini topishi kerak edi, ammo faqat bitta qator (Artel muzlatkich) chiqmoqda. Nima yetishmayapti? To‘g‘ri natija — 5 qator." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
+INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT nomi, narx FROM mahsulotlar
+WHERE narx = (SELECT MAX(narx) FROM mahsulotlar WHERE toifa = toifa);
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT nomi, narx FROM mahsulotlar m
+WHERE narx = (SELECT MAX(narx) FROM mahsulotlar WHERE toifa = m.toifa);
+  </script></div>
+  <p><small>Izoh: buzuq so‘rov aslida faqat 1 ta qator (Artel muzlatkich) qaytaradi, chunki <code>toifa = toifa</code> ichki jadvalning o‘ziga ishora qiladi va «butun ombordagi eng qimmat» topiladi. Taxallus (<code>m</code>) qo‘yib, tashqi qatorga murojaat qiling.</small></p>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Sinov">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Ish yopiladi: «Kim olmagan, lekin olishi kerak edi?»</h3>
+    <p>Ombor boshlig‘i oxirgi savolni berdi: <i>«Menga shunday mahsulotlar kerakki: (1) kamida bitta mijoz ularni buyurtma qilgan; (2) birorta ham <b>Andijonlik</b> mijoz ularni buyurtma qilmagan; (3) narxi barcha mahsulotlarning o‘rtacha narxidan yuqori. Nomi va narxini chiqaring.»</i> Uchta qism so‘rovni bitta <code>WHERE</code> da birlashtiring. JOIN ishlatmang. <span class="xp">+50 XP</span></p>
+    <div class="w-sql" data-title="Boss: uch qism so‘rovli tergov" data-rows="10">
+    <script type="text/plain" class="baza">
+CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
+INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
+CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, shahar TEXT);
+INSERT INTO mijozlar VALUES (1,'Aziz','Andijon'),(2,'Malika','Toshkent'),(3,'Sardor','Andijon'),(4,'Nodira','Namangan'),(5,'Bekzod','Farg‘ona'),(6,'Laylo','Toshkent');
+CREATE TABLE buyurtmalar(id INTEGER PRIMARY KEY, mijoz_id INTEGER, mahsulot_id INTEGER, soni INTEGER, sana TEXT, holat TEXT);
+INSERT INTO buyurtmalar VALUES (101,1,1,1,'2025-03-02','yetkazildi'),(102,1,3,2,'2025-03-02','yetkazildi'),(103,2,4,1,'2025-03-05','yo‘lda'),(104,3,9,1,'2025-03-07','bekor'),(105,3,6,3,'2025-03-08','yetkazildi'),(106,4,1,1,'2025-03-10','yetkazildi'),(107,5,5,1,'2025-03-11','yo‘lda'),(108,2,10,2,'2025-03-12','yetkazildi'),(109,1,9,1,'2025-03-15','bekor'),(110,3,3,1,'2025-03-16','yo‘lda');
+    </script>
+    <script type="text/plain" class="kod">
+SELECT nomi, narx FROM mahsulotlar
+WHERE id IN (...)          -- (1) kimdir buyurtma qilgan
+  AND id NOT IN (...)      -- (2) andijonliklar buyurtma qilmagan
+  AND narx > (...);        -- (3) o‘rtachadan qimmat
+    </script>
+    <script type="text/plain" class="yechim">
+SELECT nomi, narx FROM mahsulotlar
+WHERE id IN (SELECT mahsulot_id FROM buyurtmalar)
+  AND id NOT IN (SELECT mahsulot_id FROM buyurtmalar
+                 WHERE mijoz_id IN (SELECT id FROM mijozlar WHERE shahar = 'Andijon'))
+  AND narx > (SELECT AVG(narx) FROM mahsulotlar);
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Ustuvorlik: NOT → AND → OR. Shubha bo‘lsa — qavs.</li>
+    <li>Skalyar qism so‘rov — bitta qiymat; ro‘yxatli — IN; mavjudlik — EXISTS.</li>
+    <li>Korrelyatsiyalangan qism so‘rov tashqi qatorga murojaat qiladi va har qator uchun qayta bajariladi.</li>
+    <li>NOT IN + NULL = bo‘sh natija; xavfsiz yo‘l — NOT EXISTS.</li>
+    <li>SQLite: ALL/ANY yo‘q (MAX/MIN bilan almashtiring), skalyar so‘rovda ortiqcha qatorlar jimgina tashlanadi.</li>
+  </ol></div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Qaysi qism so‘rov har bir tashqi qator uchun qayta bajariladi?","o":["Korrelyatsiyalangan","Skalyar, tashqi qatorga bog‘liq bo‘lmagan","FROM dagi hosila jadval","Barchasi bir marta bajariladi"],"a":0,"e":"U tashqi qator ustuniga (masalan, m.toifa) murojaat qiladi."},
+   {"q":"<code>EXISTS (SELECT 1 FROM …)</code> da «1» nimani bildiradi?","o":["Ahamiyatsiz — faqat qator borligi tekshiriladi","Faqat bitta qatorni qaytaradi","Birinchi ustunni","TRUE qiymatini"],"a":0,"e":"EXISTS ustunlarga qaramaydi; <code>SELECT *</code> yoki <code>SELECT 1</code> farqsiz."},
+   {"q":"Hech qachon buyurtma qilinmagan mahsulotlarni topishning NULL’ga chidamli usuli?","o":["NOT EXISTS","NOT IN","= NULL","!= ALL"],"a":0,"e":"NOT EXISTS NULL qiymatlardan ta’sirlanmaydi."},
+   {"q":"<code>narx &gt; ALL (SELECT narx …)</code> ning SQLite’dagi ekvivalenti?","o":["<code>narx &gt; (SELECT MAX(narx) …)</code>","<code>narx &gt; (SELECT MIN(narx) …)</code>","<code>narx IN (SELECT narx …)</code>","<code>narx &gt; (SELECT AVG(narx) …)</code>"],"a":0,"e":"Hammasidan katta = eng kattasidan katta."},
+   {"q":"<code>CASE</code> ifodasida bir nechta shart to‘g‘ri bo‘lsa, qaysi qiymat olinadi?","o":["Birinchi to‘g‘ri kelgan WHEN qiymati","Oxirgi to‘g‘ri kelgani","Hammasi vergul bilan","ELSE qiymati"],"a":0,"e":"WHEN lar yuqoridan pastga tekshiriladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Murakkab so‘rov deganda nimani tushunasiz?</summary><p>Bir nechta mantiqiy shart, hisoblangan ustunlar, CASE, saralash, cheklash va qism so‘rovlar birga ishlatilgan so‘rov.</p></details>
+    <details class="qa"><summary>AND, OR, NOT ning ustuvorlik tartibi qanday?</summary><p>NOT, keyin AND, keyin OR. Boshqa tartib kerak bo‘lsa — qavs.</p></details>
+    <details class="qa"><summary>BETWEEN, IN, LIKE operatorlariga misol keltiring.</summary><p><code>narx BETWEEN 100 AND 200</code>; <code>toifa IN ('A','B')</code>; <code>nomi LIKE 'Art%'</code>.</p></details>
+    <details class="qa"><summary>Qism so‘rov nima va u qayerlarda yozilishi mumkin?</summary><p>Boshqa so‘rov ichidagi SELECT; WHERE (skalyar, IN, EXISTS), SELECT ro‘yxati, FROM (hosila jadval), shuningdek UPDATE/DELETE shartlarida.</p></details>
+    <details class="qa"><summary>Korrelyatsiyalangan va oddiy qism so‘rovning farqi nimada?</summary><p>Oddiy ichki so‘rov tashqiga bog‘liq emas va bir marta bajariladi; korrelyatsiyalangan tashqi qatorga murojaat qiladi va har qator uchun qayta bajariladi.</p></details>
+    <details class="qa"><summary>IN va EXISTS qachon bir xil, qachon farqli natija beradi?</summary><p>Odatda bir xil; lekin NOT IN ichki natijada NULL bo‘lsa, bo‘sh natija beradi, NOT EXISTS esa to‘g‘ri ishlaydi.</p></details>
+    <details class="qa"><summary>Hosila jadval nima?</summary><p>FROM qismida qavs ichida yozilgan so‘rov; unga taxallus beriladi va oddiy jadval kabi ishlatiladi.</p></details>
+    <details class="qa"><summary>SQLite qism so‘rovlarda boshqa MBBT’lardan qanday farq qiladi?</summary><p>ALL/ANY yo‘q; skalyar qism so‘rov ko‘p qator qaytarsa xato bermay birinchisini oladi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Relyatsion ma’lumot modeli»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Variantingizdagi predmet sohasi uchun 3 ta bog‘langan jadval yarating (birlamchi va tashqi kalitlar bilan) va har biriga 8–12 qator ma’lumot kiriting.</li>
+    <li>Relyatsion modelning qaysi tushunchalari (relyatsiya, kortej, domen, kalit, yopiqlik) sizning so‘rovlaringizda qanday namoyon bo‘lishini qisqacha yozing.</li>
+    <li>Variant savollariga murakkab shartli va qism so‘rovli SQL yozing; har birida qism so‘rov turini (skalyar / ro‘yxat / EXISTS / korrelyatsiyalangan / hosila jadval) ko‘rsating.</li>
+    <li>Bitta savolni ikki usulda (IN va EXISTS) yozib, natijalarni solishtiring; NULL tuzog‘ini o‘z ma’lumotlaringizda namoyish qiling.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Kutubxona: o‘rtacha sahifadan qalin kitoblar; hech qachon berilmagan kitoblar; har bir muallifning eng yangi kitobi.","Poliklinika: hech qachon qabulga kelmagan bemorlar; har bir bo‘limning eng tajribali shifokori; o‘rtachadan ko‘p qabul qilgan shifokorlar.","Universitet: o‘rtacha balldan yuqori talabalar; birorta ham «2» olmagan talabalar; har bir fanning eng yuqori bahosi egasi.","Taksi: o‘rtacha masofadan uzoq safarlar; hech qachon bekor qilmagan yo‘lovchilar; har bir tumanning eng ko‘p ishlagan haydovchisi.","Kinoteatr: hech qachon sotilmagan seanslar; har bir janrning eng uzun filmi; o‘rtacha narxdan qimmat chiptalar.","Mehmonxona: bo‘sh qolgan xonalar; har bir qavatdagi eng qimmat xona; 3 kundan ko‘p yashagan mehmonlar.","Futbol: gol urmagan o‘yinchilar; har bir jamoaning eng yosh o‘yinchisi; o‘rtachadan ko‘p gol urgan hujumchilar.","Avtosalon: sotilmagan modellar; har bir brendning eng arzon modeli; o‘rtacha narxdan qimmat sotuvlar.","Onlayn kurslar: hech kim yozilmagan kurslar; har bir yo‘nalishning eng mashhur kursi; barcha topshiriqni bajarganlar.","Sport zali: abonementi tugagan a’zolar; har bir trenerning eng faol mijozi; o‘rtachadan ko‘p qatnashganlar.","Restoran: hech qachon buyurtma qilinmagan taomlar; har bir toifaning eng qimmat taomi; o‘rtacha chekdan katta buyurtmalar.","Logistika: yetkazilmagan yuklar; har bir omborning eng og‘ir yuki; o‘rtacha muddatdan kech yetkazilganlar."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Jadvallar to‘g‘ri yaratilgan, kalitlar va ma’lumotlar yetarli</td><td>1</td></tr>
+    <tr><td>Relyatsion model tushunchalari to‘g‘ri izohlangan</td><td>1</td></tr>
+    <tr><td>Barcha savollar uchun so‘rovlar to‘g‘ri, qism so‘rov turlari ko‘rsatilgan</td><td>2</td></tr>
+    <tr><td>IN/EXISTS solishtirish va NULL tuzog‘i namoyishi</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Qatlamma-qatlam</b>Murakkab so‘rovni sharti bo‘yicha bosqichma-bosqich quring.</div>
+    <div><b>Ustuvorlik</b>NOT → AND → OR; qavs — eng yaxshi do‘st.</div>
+    <div><b>CASE</b>So‘rov ichidagi «if…elif…else».</div>
+    <div><b>Skalyar</b>Bitta qiymat: <code>&gt; (SELECT AVG(…))</code>.</div>
+    <div><b>IN / EXISTS</b>Ro‘yxatda bormi / izi bormi; NOT IN + NULL — tuzoq.</div>
+    <div><b>Korrelyatsiya</b>Tashqi qatorga murojaat; har qator uchun qayta bajariladi.</div>
+    <div><b>Hosila jadval</b><code>FROM (SELECT …) AS t</code> — yopiqlik xossasining amaliy ko‘rinishi.</div>
+    <div><b>DML + qism so‘rov</b>UPDATE va DELETE ham qism so‘rov bilan «aqlli» bo‘ladi.</div>
+  </div>
+</section>

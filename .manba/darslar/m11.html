@@ -1,0 +1,606 @@
+<!--meta
+{
+  "lead": "«Shifo» klinikasining bazasida uch kunda uchta «jinoyat»: narx ustuniga <i>«bepul»</i> degan so‘z yozilgan, bitta telefon raqami ikki bemorga berilgan, kimdir esa <code>WHERE</code>’siz UPDATE bilan barcha bemorlarning shifokorini almashtirib yuborgan. Bugun ma’lumotlar bazasi administratori (DBA) ko‘zi bilan qaraymiz: <b>to‘g‘ri ma’lumot turi</b>, <b>puxta jadval</b>, <b>cheklovlar</b> va <b>xavfsiz o‘zgartirish</b> — bazani himoya qiluvchi to‘rt qatlam. Bularning hammasini shu sahifadagi SQLite’da sinaysiz, foydalanuvchi huquqlarini esa simulyatorda boshqarasiz.",
+  "goals": [
+    "SQL’ning asosiy ma’lumot turlarini (butun, o‘nlik, haqiqiy, satr, sana, mantiqiy, ikkilik) farqlab, har bir maydon uchun mosini tanlay olasiz",
+    "SQLite’ning dinamik turlash (type affinity) xususiyatini va undan kelib chiqadigan xavfni tushuntira olasiz",
+    "CREATE TABLE, ALTER TABLE, DROP TABLE va CREATE TABLE … AS SELECT bilan jadvallarni boshqara olasiz",
+    "NOT NULL, UNIQUE, PRIMARY KEY, FOREIGN KEY, CHECK va DEFAULT cheklovlari bilan ma’lumotlar yaxlitligini ta’minlay olasiz",
+    "INSERT, UPDATE, DELETE va UPSERT amallarini xavfsiz bajarish tartibini qo‘llay olasiz",
+    "GRANT / REVOKE, eng kam imtiyoz prinsipi va SQL injection’dan himoyalanish g‘oyasini tushuntira olasiz"
+  ],
+  "z": "To‘rt qatlamli himoya",
+  "pyto": "DBA’ning oltin qoidasi: <b>bazaga hech kimga ishonmang — hatto o‘zingizga ham</b>. Turi, cheklovi, huquqi va zaxirasi bo‘lmagan jadval — eshigi ochiq qolgan seyf. Bugungi har bir SQL oynada avval jinoyatni takrorlang, keyin himoyani o‘rnating."
+}
+-->
+<div class="hook"><b class="q">Ish №11: «Ichki odam». Bazani kim buzdi?</b><p>«Shifo» klinikasining ro‘yxatga olish bo‘limida yangi xodim ishga keldi. Uch kun ichida: <b>1)</b> xizmatlar jadvalida narx o‘rniga «bepul» degan matn paydo bo‘ldi va kassa dasturi «qulab tushdi»; <b>2)</b> ikki bemorga bitta telefon raqami yozildi — SMS-eslatmalar begona odamga ketdi; <b>3)</b> <code>UPDATE bemor SET shifokor_id = 7;</code> — <code>WHERE</code> unutildi va 3 412 bemorning hammasi bitta shifokorga «yozilib» qoldi. Xodim yovuz emas edi — shunchaki baza unga <b>hamma narsaga ruxsat bergan</b>. Bugun himoyani to‘rt qatlamda quramiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"MB administratori (DBA)","d":"Bazani o‘rnatish, sozlash, foydalanuvchi va huquqlarni boshqarish, zaxira nusxa olish, unumdorlik va xavfsizlik uchun javobgar mutaxassis (Database Administrator)."},
+   {"t":"Ma’lumot turi (data type)","d":"Ustunda qanday qiymat saqlanishini belgilaydi: <code>INTEGER</code>, <code>DECIMAL(10,2)</code>, <code>VARCHAR(50)</code>, <code>DATE</code>…"},
+   {"t":"Type affinity","d":"SQLite xususiyati: ustun turi — «tavsiya», qat’iy talab emas. INTEGER ustuniga matn ham yozilishi mumkin."},
+   {"t":"Cheklov (constraint)","d":"Jadvalga yoziladigan qiymatlarga qo‘yilgan qoida: NOT NULL, UNIQUE, PRIMARY KEY, FOREIGN KEY, CHECK, DEFAULT."},
+   {"t":"Yaxlitlik (integrity)","d":"Bazadagi ma’lumotlarning to‘g‘ri, izchil va o‘zaro mos bo‘lishi. Cheklovlar uning qo‘riqchisi."},
+   {"t":"GRANT / REVOKE","d":"Foydalanuvchiga huquq berish va qaytib olish buyruqlari (DCL — Data Control Language): <code>GRANT SELECT ON bemor TO kassir;</code>"},
+   {"t":"Eng kam imtiyoz prinsipi","d":"Har bir foydalanuvchiga faqat o‘z ishi uchun <b>zarur bo‘lgan minimal</b> huquq beriladi (principle of least privilege)."},
+   {"t":"Rol (role)","d":"Huquqlar to‘plami. Huquq rolga beriladi, rol esa foydalanuvchilarga: «shifokor», «registrator», «kassir»."},
+   {"t":"SQL injection","d":"Foydalanuvchi kiritgan matn SQL so‘rovga to‘g‘ridan-to‘g‘ri ulanib, so‘rov ma’nosini o‘zgartirib yuborishi. Himoyasi — parametrli so‘rovlar."},
+   {"t":"Zaxira nusxa (backup)","d":"Bazaning ma’lum vaqtdagi nusxasi. Xato yoki hujumdan keyin tiklash uchun. «Tekshirilmagan backup — backup emas»."}
+  ]
+  </script></div>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">🛡</div><h4>1-qatlam: tur</h4><p>Noto‘g‘ri <b>shakldagi</b> qiymat kirmasin: narx — son, sana — sana.</p></div>
+    <div class="feature"><div class="ic">🧱</div><h4>2–3-qatlam: jadval va cheklov</h4><p>Noto‘g‘ri <b>mazmundagi</b> qiymat kirmasin: takror telefon, manfiy yosh, mavjud bo‘lmagan shifokor.</p></div>
+    <div class="feature"><div class="ic">🔐</div><h4>4-qatlam: huquq va xavfsiz DML</h4><p>Kim nimani o‘zgartira oladi va o‘zgartirish qanday xavfsiz bajariladi.</p></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Ma’lumotlar turlari" data-sub="11.1-mavzu">
+  <h2>SQL tilida ma’lumotlar turlari</h2>
+  <p class="lead-p">Payme ilovasida balansingiz «45 000,50» emas, «45000.499999» bo‘lib ko‘rinsa, ilovaga ishonarmidingiz? Ma’lumot turi — himoyaning birinchi qatlami: u ustunga <b>qanday shakldagi</b> qiymat yozilishini va u bilan qanday amallar bajarilishini belgilaydi.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Ma’lumot turi</strong> (data type) — ustunda saqlanadigan qiymatlar to‘plami, ularning xotirada egallaydigan joyi va ular ustida ruxsat etilgan amallarni belgilovchi xususiyat. Tur jadval yaratilayotganda har bir ustun uchun ko‘rsatiladi: <code>narx DECIMAL(12,2)</code>.</p></div>
+  <div class="table-wrap"><div class="cap">11.1-jadval. Asosiy SQL turlari va ularning MBBT’lardagi ko‘rinishi</div>
+  <table><thead><tr><th>Guruh</th><th>Standart SQL</th><th>MySQL</th><th>PostgreSQL</th><th>Oracle</th><th>Qachon?</th></tr></thead><tbody>
+    <tr><td>Butun son</td><td><code>SMALLINT</code>, <code>INTEGER</code>, <code>BIGINT</code></td><td><code>TINYINT</code>…<code>BIGINT</code></td><td><code>smallint</code>, <code>integer</code>, <code>bigint</code></td><td><code>NUMBER(10)</code></td><td>id, yosh, soni, kurs</td></tr>
+    <tr><td>Aniq o‘nlik</td><td><code>DECIMAL(p,s)</code>, <code>NUMERIC</code></td><td><code>DECIMAL(12,2)</code></td><td><code>numeric(12,2)</code></td><td><code>NUMBER(12,2)</code></td><td><b>pul</b>, kurs, GPA</td></tr>
+    <tr><td>Taqribiy son</td><td><code>REAL</code>, <code>FLOAT</code>, <code>DOUBLE PRECISION</code></td><td><code>FLOAT</code>, <code>DOUBLE</code></td><td><code>real</code>, <code>double precision</code></td><td><code>BINARY_DOUBLE</code></td><td>o‘lchovlar, koordinata, harorat</td></tr>
+    <tr><td>Satr</td><td><code>CHAR(n)</code>, <code>VARCHAR(n)</code></td><td><code>VARCHAR(n)</code>, <code>TEXT</code></td><td><code>varchar(n)</code>, <code>text</code></td><td><code>VARCHAR2(n)</code>, <code>CLOB</code></td><td>ism, telefon, pasport seriyasi</td></tr>
+    <tr><td>Sana/vaqt</td><td><code>DATE</code>, <code>TIME</code>, <code>TIMESTAMP</code></td><td><code>DATE</code>, <code>DATETIME</code>, <code>TIMESTAMP</code></td><td><code>date</code>, <code>timestamp</code>, <code>timestamptz</code></td><td><code>DATE</code>, <code>TIMESTAMP</code></td><td>tug‘ilgan sana, qabul vaqti</td></tr>
+    <tr><td>Mantiqiy</td><td><code>BOOLEAN</code></td><td><code>BOOLEAN</code> (= <code>TINYINT(1)</code>)</td><td><code>boolean</code></td><td>23ai’gacha yo‘q, odatda <code>NUMBER(1)</code></td><td>faolmi, to‘landimi</td></tr>
+    <tr><td>Ikkilik</td><td><code>BLOB</code>, <code>BINARY</code></td><td><code>BLOB</code>, <code>VARBINARY</code></td><td><code>bytea</code></td><td><code>BLOB</code>, <code>RAW</code></td><td>rasm, PDF, shifrlangan parol xeshi</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Diqqat: pul hech qachon FLOAT’da saqlanmaydi</span><p>Kompyuter haqiqiy sonlarni ikkilik kasr ko‘rinishida saqlaydi va 0.1 ni aniq ifodalay olmaydi. Natijada <code>0.1 + 0.2</code> 0.3 emas! Ming-minglab tranzaksiyada bu «tiyinlar» so‘mlarga aylanadi. Pul uchun — <code>DECIMAL</code> yoki so‘mni (tiyinni) butun son sifatida saqlang.</p></div>
+  <div class="w-sql" data-title="Dalil: 0.1 + 0.2 = ?" data-rows="4">
+  <script type="text/plain" class="baza"></script>
+  <script type="text/plain" class="kod">
+SELECT 0.1 + 0.2 AS float_natija,
+       0.1 + 0.2 = 0.3 AS tengmi,
+       (10 + 20) / 100.0 AS tiyinlarda_hisob;
+  </script></div>
+
+  <h3>Telefon raqami — son emasmi?</h3>
+  <p>Klassik tuzoq: «telefon raqamda faqat raqamlar bor, demak INTEGER». Lekin <code>+998</code> dagi «+», boshidagi nollar (<code>0712…</code>), uzunlik (12–13 xona) va eng muhimi — <b>telefon bilan arifmetik amal bajarilmaydi</b>. Ikki telefonni qo‘shish ma’nosiz. Qoida: <b>hisoblanadigan narsa — son, identifikator — satr</b>. Pasport seriyasi, JSHSHIR, pochta indeksi, karta raqami — hammasi satr.</p>
+  <div class="w-match" data-title="Maydon ↔ eng mos tur"><script type="application/json">
+  [["Xizmat narxi (so‘m, tiyin bilan)","DECIMAL(12,2)"],["Telefon raqami +998 90 123 45 67","VARCHAR(13)"],["Bemorning tug‘ilgan sanasi","DATE"],["Qabulga kelgan aniq vaqt","TIMESTAMP"],["Sug‘urtasi bormi (ha/yo‘q)","BOOLEAN"],["Rentgen surati","BLOB"],["Tana harorati (36.6)","REAL / FLOAT"]]
+  </script></div>
+
+  <h3>SQLite’ning o‘ziga xosligi: «tur — bu maslahat»</h3>
+  <p>Ko‘pchilik MBBT (MySQL qat’iy rejimda, PostgreSQL, Oracle) <code>INTEGER</code> ustunga matn yozishga urinsangiz xato beradi. SQLite esa <b>dinamik turlash</b> (type affinity) qo‘llaydi: qiymat 5 ta saqlash sinfidan biriga tushadi — <code>NULL</code>, <code>INTEGER</code>, <code>REAL</code>, <code>TEXT</code>, <code>BLOB</code> — ustun turi esa faqat «afzal ko‘riladigan» sinf. <code>'120000'</code> matni INTEGER ustunga son bo‘lib yoziladi, lekin <code>'bepul'</code>… ham yoziladi! Aynan shunday klinika kassasi qulagan edi. <code>typeof()</code> funksiyasi har bir qiymatning haqiqiy sinfini ko‘rsatadi:</p>
+  <div class="w-sql" data-title="Jinoyat №1: narx ustunida «bepul»" data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE xizmat (id INTEGER PRIMARY KEY, nom TEXT, narx INTEGER);
+INSERT INTO xizmat VALUES (1,'Terapevt ko‘rigi',120000),(2,'UZI',180000),(3,'Qon tahlili','85000'),(4,'Konsultatsiya','bepul'),(5,'EKG',95000.5);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT id, nom, narx, typeof(narx) AS haqiqiy_tur
+FROM xizmat;
+  </script></div>
+  <p>3-qatordagi <code>'85000'</code> matni avtomatik ravishda butun songa aylantirildi (affinity ishladi), 5-qatordagi <code>95000.5</code> esa butun songa aylanmaydi va <code>real</code> bo‘lib qoladi, 4-qatordagi <code>'bepul'</code> son bo‘la olmaydi va <code>text</code> bo‘lib qoldi. Endi tergovchi sifatida ishlang:</p>
+  <div class="w-sql" data-title="Topshiriq: «iflos» qatorlarni toping" data-desc="xizmat jadvalidan narxi butun son (integer) bo‘lmagan qatorlarning id, nom va narx ustunlarini chiqaring." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE xizmat (id INTEGER PRIMARY KEY, nom TEXT, narx INTEGER);
+INSERT INTO xizmat VALUES (1,'Terapevt ko‘rigi',120000),(2,'UZI',180000),(3,'Qon tahlili','85000'),(4,'Konsultatsiya','bepul'),(5,'EKG',95000.5),(6,'Massaj',NULL),(7,'Stomatolog','150 000');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT id, nom, narx
+FROM xizmat
+WHERE ...;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT id, nom, narx
+FROM xizmat
+WHERE typeof(narx) <> 'integer';
+  </script></div>
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>SQLite 3.37 (2021) dan boshlab <code>CREATE TABLE … STRICT</code> rejimi bor: unda turlar qat’iy tekshiriladi, xuddi boshqa MBBT’lardagidek. Eski versiyalarda esa xuddi shu himoyani <code>CHECK (typeof(narx) = 'integer')</code> cheklovi bilan qilamiz — 11.3-mavzuda.</p></div>
+</section>
+
+<section class="sec" data-toc="Jadvallar bilan ishlash" data-sub="11.2-mavzu">
+  <h2>Jadvallar bilan ishlash</h2>
+  <p class="lead-p">Jadval — bazaning «xonasi». DBA ularni yaratadi, tuzilishini o‘zgartiradi, nusxasini oladi, keraksizini o‘chiradi va eng muhimi — <b>xonaga kim kira olishini</b> belgilaydi. Bu buyruqlar DDL (Data Definition Language) va DCL (Data Control Language) guruhiga kiradi.</p>
+  <div class="table-wrap"><div class="cap">11.2-jadval. Jadvallar ustidagi asosiy buyruqlar</div>
+  <table><thead><tr><th>Buyruq</th><th>Vazifasi</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><code>CREATE TABLE</code></td><td>yangi jadval</td><td><code>CREATE TABLE IF NOT EXISTS bemor (…);</code></td></tr>
+    <tr><td><code>CREATE TABLE … AS SELECT</code></td><td>so‘rov natijasidan jadval (nusxa)</td><td><code>CREATE TABLE bemor_2025 AS SELECT * FROM bemor;</code></td></tr>
+    <tr><td><code>ALTER TABLE … ADD COLUMN</code></td><td>ustun qo‘shish</td><td><code>ALTER TABLE bemor ADD COLUMN email TEXT;</code></td></tr>
+    <tr><td><code>ALTER TABLE … RENAME</code></td><td>jadval yoki ustun nomini o‘zgartirish</td><td><code>ALTER TABLE bemor RENAME COLUMN tel TO telefon;</code></td></tr>
+    <tr><td><code>ALTER TABLE … DROP COLUMN</code></td><td>ustunni o‘chirish (SQLite 3.35+)</td><td><code>ALTER TABLE bemor DROP COLUMN faks;</code></td></tr>
+    <tr><td><code>DROP TABLE</code></td><td>jadvalni butunlay o‘chirish</td><td><code>DROP TABLE IF EXISTS vaqtincha;</code></td></tr>
+    <tr><td><code>TRUNCATE TABLE</code></td><td>barcha qatorlarni tez o‘chirish (MySQL, PostgreSQL, Oracle)</td><td>SQLite’da: <code>DELETE FROM jadval;</code></td></tr>
+  </tbody></table></div>
+  <p>Administrator bazani «ko‘r-ko‘rona» o‘zgartirmaydi — avval tuzilishini o‘rganadi. SQLite’da buning uchun <code>sqlite_master</code> jadvali va <code>PRAGMA table_info</code> bor (MySQL’da <code>SHOW TABLES</code>, <code>DESCRIBE bemor</code>; PostgreSQL’da <code>\dt</code>, <code>\d bemor</code>).</p>
+  <div class="w-sql" data-title="DBA ko‘zi bilan: tuzilishni o‘rganish va o‘zgartirish" data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT, tel TEXT, tug_sana TEXT, shifokor_id INTEGER);
+INSERT INTO bemor VALUES (1,'Aziz Karimov','+998901112233','2004-03-12',1),(2,'Malika Tursunova','+998935556677','1999-11-02',2),(3,'Jasur Aliyev','+998974448899','2006-07-21',1);
+  </script>
+  <script type="text/plain" class="kod">
+ALTER TABLE bemor ADD COLUMN email TEXT;
+ALTER TABLE bemor RENAME COLUMN tel TO telefon;
+CREATE TABLE bemor_zaxira AS SELECT * FROM bemor;
+SELECT name, sql FROM sqlite_master WHERE type = 'table';
+  </script></div>
+  <div class="w-sql" data-title="Topshiriq: zaxira nusxa" data-desc="Xavfli o‘zgartirishdan oldin DBA nusxa oladi. shifokor_id = 1 bo‘lgan bemorlarning to‘liq nusxasini bemor_s1 nomli yangi jadvalga saqlang (CREATE TABLE … AS SELECT)." data-rows="4" data-tekshir="SELECT id, fio, shifokor_id FROM bemor_s1 ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT, tel TEXT, shifokor_id INTEGER);
+INSERT INTO bemor VALUES (1,'Aziz Karimov','+998901112233',1),(2,'Malika Tursunova','+998935556677',2),(3,'Jasur Aliyev','+998974448899',1),(4,'Nodira Qodirova','+998991234567',3),(5,'Bekzod Sobirov','+998900001122',1);
+  </script>
+  <script type="text/plain" class="kod">
+-- bemor_s1 jadvalini yarating
+
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE bemor_s1 AS SELECT * FROM bemor WHERE shifokor_id = 1;
+  </script></div>
+
+  <h3>Jadvalga kim kira oladi? GRANT va REVOKE</h3>
+  <p>Ko‘p foydalanuvchili MBBT’larda (MySQL, PostgreSQL, Oracle, SQL Server) har bir ulanish ma’lum <b>foydalanuvchi</b> nomidan bo‘ladi va u faqat o‘ziga <b>berilgan huquqlar</b> doirasida ishlay oladi. Klinikadagi yangi xodimning muammosi — unga <code>ALL PRIVILEGES</code> berilgani edi. Eng kam imtiyoz prinsipi bo‘yicha registratorga <code>bemor</code> jadvalini o‘qish, qo‘shish va tahrirlash yetarli — o‘chirish va tashxislarni ko‘rish shart emas.</p>
+  <pre class="code"><span class="code-cap">MySQL 8 — foydalanuvchi, rol va huquqlar (kompyuterda)</span><span class="tk">CREATE USER</span> <span class="ts">'registrator'</span>@<span class="ts">'%'</span> <span class="tk">IDENTIFIED BY</span> <span class="ts">'Kuchli#Parol2026'</span>;
+<span class="tk">CREATE ROLE</span> r_qabulxona;
+<span class="tk">GRANT SELECT</span>, <span class="tk">INSERT</span>, <span class="tk">UPDATE ON</span> klinika.bemor <span class="tk">TO</span> r_qabulxona;
+<span class="tk">GRANT</span> r_qabulxona <span class="tk">TO</span> <span class="ts">'registrator'</span>@<span class="ts">'%'</span>;
+<span class="tk">SET DEFAULT ROLE</span> r_qabulxona <span class="tk">TO</span> <span class="ts">'registrator'</span>@<span class="ts">'%'</span>;
+
+<span class="tk">REVOKE UPDATE ON</span> klinika.bemor <span class="tk">FROM</span> r_qabulxona;   <span class="tc">-- huquqni qaytarib olish</span>
+<span class="tk">SHOW GRANTS FOR</span> <span class="ts">'registrator'</span>@<span class="ts">'%'</span>;            <span class="tc">-- kimda nima bor?</span></pre>
+  <p>Quyidagi simulyator MySQL serveriga o‘xshab ishlaydi. Avval turli foydalanuvchilar nomidan so‘rov bajarib ko‘ring — ba’zilari <code>ERROR 1142</code> oladi. So‘ng <b>root</b> sifatida GRANT/REVOKE qilib, «Ish topshirig‘i»ni bajaring.</p>
+  <div class="card" id="m11-grant">
+    <style>
+      #m11-grant .m11-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+      #m11-grant select{padding:6px 8px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font-family:var(--f-mono);font-size:.85rem}
+      #m11-grant table{width:100%;border-collapse:collapse;font:.82rem var(--f-mono)}
+      #m11-grant th,#m11-grant td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:center}
+      #m11-grant td:first-child,#m11-grant th:first-child{text-align:left}
+      #m11-grant .y{color:var(--ok);font-weight:700}#m11-grant .n{color:var(--muted)}
+      #m11-grant .m11-con{background:var(--code-bg);color:#E6E1D3;font:.82rem/1.55 var(--f-mono);border-radius:12px;padding:10px 12px;min-height:110px;max-height:220px;overflow:auto;white-space:pre-wrap}
+      #m11-grant .m11-con .e{color:#FB7185}#m11-grant .m11-con .o{color:#34D399}#m11-grant .m11-con .p{color:#F2C14E}
+      #m11-grant .m11-g{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+      @media (max-width:760px){#m11-grant .m11-g{grid-template-columns:1fr}}
+      #m11-grant .m11-task{border:1px dashed var(--accent);border-radius:12px;padding:8px 12px;margin-top:10px;font-size:.9rem}
+    </style>
+    <h4 style="margin-top:0">🔐 MySQL huquqlar simulyatori — klinika bazasi</h4>
+    <div class="m11-g">
+      <div>
+        <b>1) Foydalanuvchi nomidan so‘rov</b>
+        <div class="m11-row">
+          <select class="m11-u"></select>
+          <select class="m11-op"><option>SELECT</option><option>INSERT</option><option>UPDATE</option><option>DELETE</option></select>
+          <select class="m11-t"><option>bemor</option><option>tashxis</option><option>tolov</option></select>
+          <button class="btn sm primary m11-run" type="button">▶ Bajarish</button>
+        </div>
+        <b>2) root sifatida huquq berish / olish</b>
+        <div class="m11-row">
+          <select class="m11-gp"><option>SELECT</option><option>INSERT</option><option>UPDATE</option><option>DELETE</option></select>
+          <span>ON</span><select class="m11-gt"><option>bemor</option><option>tashxis</option><option>tolov</option></select>
+          <span>TO</span><select class="m11-gu"></select>
+        </div>
+        <div class="m11-row"><button class="btn sm m11-gr" type="button">GRANT</button><button class="btn sm m11-rv" type="button">REVOKE</button><button class="btn sm m11-rs" type="button">↺ Boshlang‘ich holat</button></div>
+        <div class="m11-con"><span class="p">mysql&gt;</span> -- konsol</div>
+      </div>
+      <div>
+        <b>Huquqlar matritsasi (SHOW GRANTS)</b>
+        <div class="m11-mx"></div>
+        <div class="m11-task"><b>🕵️ Ish topshirig‘i:</b> amaliyotchi talaba <code>amaliyotchi</code> hozir hech narsa qila olmaydi. Unga <b>faqat</b> <code>tashxis</code> jadvalini o‘qish huquqini bering. Registratordan esa <code>bemor</code> jadvalidagi <code>DELETE</code> huquqini oling (u ortiqcha!). <div class="m11-row"><button class="btn sm primary m11-chk" type="button">🧪 Tekshirish</button><span class="m11-res"></span></div></div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m11-grant'); if(!w) return;
+    var U=['root','shifokor','registrator','amaliyotchi'], T=['bemor','tashxis','tolov'], P=['SELECT','INSERT','UPDATE','DELETE'];
+    var G;
+    function init(){G={root:{},shifokor:{bemor:['SELECT'],tashxis:['SELECT','INSERT','UPDATE']},registrator:{bemor:['SELECT','INSERT','UPDATE','DELETE'],tolov:['SELECT','INSERT']},amaliyotchi:{}};T.forEach(function(t){G.root[t]=P.slice();});}
+    function q(s){return w.querySelector(s);}
+    function has(u,t,p){return (G[u][t]||[]).indexOf(p)>=0;}
+    function con(html){var c=q('.m11-con');c.innerHTML+='\n'+html;c.scrollTop=c.scrollHeight;}
+    function draw(){
+      var h='<table><thead><tr><th>foydalanuvchi</th>'+T.map(function(t){return '<th>'+t+'</th>';}).join('')+'</tr></thead><tbody>';
+      U.forEach(function(u){h+='<tr><td>'+u+'</td>'+T.map(function(t){var a=G[u][t]||[];return '<td class="'+(a.length?'y':'n')+'">'+(a.length===4?'ALL':(a.length?a.map(function(x){return x[0];}).join(''):'—'))+'</td>';}).join('')+'</tr>';});
+      q('.m11-mx').innerHTML=h+'</tbody></table><small style="color:var(--muted)">S — SELECT, I — INSERT, U — UPDATE, D — DELETE</small>';
+    }
+    ['.m11-u'].forEach(function(s){q(s).innerHTML=U.map(function(u){return '<option>'+u+'</option>';}).join('');});
+    q('.m11-gu').innerHTML=U.slice(1).map(function(u){return '<option>'+u+'</option>';}).join('');
+    var SQL={SELECT:'SELECT * FROM klinika.%t LIMIT 5;',INSERT:'INSERT INTO klinika.%t VALUES (…);',UPDATE:'UPDATE klinika.%t SET … WHERE id = 3;',DELETE:'DELETE FROM klinika.%t WHERE id = 3;'};
+    var RES={SELECT:'5 rows in set (0.00 sec)',INSERT:'Query OK, 1 row affected (0.01 sec)',UPDATE:'Query OK, 1 row affected (0.01 sec)',DELETE:'Query OK, 1 row affected (0.01 sec)'};
+    q('.m11-run').addEventListener('click',function(){
+      var u=q('.m11-u').value,p=q('.m11-op').value,t=q('.m11-t').value;
+      con('<span class="p">'+u+'@klinika&gt;</span> '+SQL[p].replace('%t',t));
+      if(has(u,t,p)) con('<span class="o">'+RES[p]+'</span>');
+      else con('<span class="e">ERROR 1142 (42000): '+p+' command denied to user \''+u+'\'@\'localhost\' for table \''+t+'\'</span>');
+    });
+    function gr(on){
+      var p=q('.m11-gp').value,t=q('.m11-gt').value,u=q('.m11-gu').value; G[u][t]=G[u][t]||[];
+      con('<span class="p">root@klinika&gt;</span> '+(on?'GRANT '+p+' ON klinika.'+t+' TO \''+u+'\'@\'localhost\';':'REVOKE '+p+' ON klinika.'+t+' FROM \''+u+'\'@\'localhost\';'));
+      var i=G[u][t].indexOf(p);
+      if(on){ if(i<0) G[u][t].push(p); con('<span class="o">Query OK, 0 rows affected (0.00 sec)</span>'); }
+      else { if(i<0){ con('<span class="e">ERROR 1147 (42000): There is no such grant defined for user \''+u+'\' on host \'localhost\' on table \''+t+'\'</span>'); } else { G[u][t].splice(i,1); con('<span class="o">Query OK, 0 rows affected (0.00 sec)</span>'); } }
+      G[u][t].sort(function(a,b){return P.indexOf(a)-P.indexOf(b);}); draw();
+    }
+    q('.m11-gr').addEventListener('click',function(){gr(true);});
+    q('.m11-rv').addEventListener('click',function(){gr(false);});
+    q('.m11-rs').addEventListener('click',function(){init();draw();q('.m11-con').innerHTML='<span class="p">mysql&gt;</span> -- konsol';q('.m11-res').textContent='';});
+    q('.m11-chk').addEventListener('click',function(){
+      var a=G.amaliyotchi, ok1=T.every(function(t){var x=a[t]||[];return t==='tashxis'?(x.length===1&&x[0]==='SELECT'):x.length===0;});
+      var ok2=!has('registrator','bemor','DELETE')&&has('registrator','bemor','SELECT')&&has('registrator','bemor','INSERT')&&has('registrator','bemor','UPDATE');
+      var r=q('.m11-res');
+      if(ok1&&ok2){r.innerHTML='<b style="color:var(--ok)">🎉 To‘g‘ri! Eng kam imtiyoz prinsipi bajarildi. +20 XP</b>'; if(window.KG&&window.KG.toast) window.KG.toast('🕵️ Huquqlar to‘g‘ri sozlandi!');}
+      else r.innerHTML='<b style="color:var(--bad)">Hali emas: '+(!ok1?'amaliyotchida faqat tashxis → SELECT bo‘lishi kerak. ':'')+(!ok2?'registratorda bemor uchun SELECT, INSERT, UPDATE qolsin, DELETE olinsin.':'')+'</b>';
+    });
+    init(); draw();
+  })();
+  </script>
+
+  <h3>SQLite’da huquqlar yo‘q — unda nima qilamiz?</h3>
+  <p>SQLite — bitta fayl ichidagi «o‘rnatilgan» (embedded) baza: unda server, foydalanuvchilar va <code>GRANT</code> yo‘q. Faylni o‘qiy olgan dastur hamma narsani o‘qiydi. Shuning uchun SQLite’ni operatsion tizimning fayl huquqlari, shifrlash (masalan, SQLCipher kengaytmasi) va dastur darajasidagi tekshiruvlar himoya qiladi. Ustunlarni yashirishning eng yaqin ekvivalenti esa — <b>ko‘rinish (VIEW)</b>: dastur jadvalga emas, faqat ruxsat etilgan ustunlarni ko‘rsatadigan VIEW’ga murojaat qiladi. Katta MBBT’larda xuddi shu usul GRANT bilan birga ishlatiladi: <code>GRANT SELECT ON v_bemor_ommaviy TO talaba;</code></p>
+  <div class="w-sql" data-title="Topshiriq: maxfiy ustunlarsiz ko‘rinish" data-desc="Talaba-amaliyotchilar uchun v_bemor_ommaviy ko‘rinishini yarating: faqat id, fio va tug‘ilgan yil (tug_sana’ning birinchi 4 belgisi, ustun nomi yil). Telefon va pasport ko‘rinmasin. Oxirida SELECT * FROM v_bemor_ommaviy;" data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT, telefon TEXT, pasport TEXT, tug_sana TEXT);
+INSERT INTO bemor VALUES (1,'Aziz Karimov','+998901112233','AB1234567','2004-03-12'),(2,'Malika Tursunova','+998935556677','AC7654321','1999-11-02'),(3,'Jasur Aliyev','+998974448899','AD1112223','2006-07-21');
+  </script>
+  <script type="text/plain" class="kod">
+CREATE VIEW v_bemor_ommaviy AS
+SELECT ...
+FROM bemor;
+
+SELECT * FROM v_bemor_ommaviy;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE VIEW v_bemor_ommaviy AS
+SELECT id, fio, substr(tug_sana, 1, 4) AS yil
+FROM bemor;
+
+SELECT * FROM v_bemor_ommaviy;
+  </script></div>
+  <div class="callout note"><span class="ct">Zaxira nusxa — DBA’ning sug‘urtasi</span><p>MySQL’da: <code>mysqldump -u root -p klinika &gt; klinika_2026-11-28.sql</code>, tiklash: <code>mysql -u root -p klinika &lt; klinika_2026-11-28.sql</code>. PostgreSQL’da: <code>pg_dump</code> / <code>pg_restore</code>. SQLite’da: <code>VACUUM INTO 'zaxira.db';</code> yoki konsolda <code>.backup zaxira.db</code>. «3-2-1» qoidasi: <b>3</b> nusxa, <b>2</b> xil tashuvchida, <b>1</b> tasi boshqa binoda (yoki bulutda). Va eng muhimi — zaxiradan tiklashni muntazam sinab ko‘ring.</p></div>
+</section>
+
+<section class="sec" data-toc="Jadval cheklovlari" data-sub="11.3-mavzu">
+  <h2>Jadvallar uchun cheklovlar</h2>
+  <p class="lead-p">Tur qiymatning <b>shaklini</b> tekshiradi, cheklov esa <b>mazmunini</b>: yosh 0 dan kichik bo‘lmasin, telefon takrorlanmasin, mavjud bo‘lmagan shifokorga bemor yozilmasin. Cheklovlar jadval tuzilishining bir qismi — ularni hech bir dastur, hech bir xodim chetlab o‘ta olmaydi.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Cheklov</strong> (constraint) — jadval yoki ustunga qo‘yiladigan, MBBT tomonidan har bir INSERT va UPDATE’da avtomatik tekshiriladigan yaxlitlik qoidasi. Qoida buzilsa, amal bajarilmaydi va xato qaytariladi.</p></div>
+  <div class="table-wrap"><div class="cap">11.3-jadval. Oltita asosiy cheklov</div>
+  <table><thead><tr><th>Cheklov</th><th>Nimani kafolatlaydi?</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><code>NOT NULL</code></td><td>qiymat bo‘sh bo‘lmaydi</td><td><code>fio TEXT NOT NULL</code></td></tr>
+    <tr><td><code>UNIQUE</code></td><td>ustunda takror yo‘q</td><td><code>telefon TEXT UNIQUE</code></td></tr>
+    <tr><td><code>PRIMARY KEY</code></td><td>har bir qatorning noyob identifikatori (UNIQUE + NOT NULL)</td><td><code>id INTEGER PRIMARY KEY</code></td></tr>
+    <tr><td><code>FOREIGN KEY</code></td><td>qiymat boshqa jadvalda mavjud (havola yaxlitligi)</td><td><code>REFERENCES shifokor(id) ON DELETE RESTRICT</code></td></tr>
+    <tr><td><code>CHECK</code></td><td>ixtiyoriy mantiqiy shart</td><td><code>CHECK (yosh BETWEEN 0 AND 120)</code></td></tr>
+    <tr><td><code>DEFAULT</code></td><td>qiymat berilmasa — sukut bo‘yicha qiymat</td><td><code>holat TEXT DEFAULT 'faol'</code></td></tr>
+  </tbody></table></div>
+  <pre class="code"><span class="code-cap">ustun va jadval darajasidagi cheklovlar</span><span class="tk">CREATE TABLE</span> bemor (
+  id          <span class="tk">INTEGER PRIMARY KEY</span>,
+  fio         <span class="tk">TEXT NOT NULL</span>,
+  telefon     <span class="tk">TEXT NOT NULL UNIQUE</span>,
+  tug_sana    <span class="tk">TEXT CHECK</span> (tug_sana <span class="tk">LIKE</span> <span class="ts">'____-__-__'</span>),
+  shifokor_id <span class="tk">INTEGER REFERENCES</span> shifokor(id) <span class="tk">ON DELETE RESTRICT</span>,
+  holat       <span class="tk">TEXT DEFAULT</span> <span class="ts">'faol'</span>,
+  <span class="tk">CONSTRAINT</span> ck_holat <span class="tk">CHECK</span> (holat <span class="tk">IN</span> (<span class="ts">'faol'</span>, <span class="ts">'arxiv'</span>))   <span class="tc">-- nomli, jadval darajasida</span>
+);</pre>
+  <p>Ko‘p ustunli qoidalar faqat <b>jadval darajasida</b> yoziladi: <code>PRIMARY KEY (talaba_id, fan_id)</code>, <code>UNIQUE (shifokor_id, qabul_vaqti)</code> — bir shifokorga bir vaqtda ikki qabul bo‘lmasin. Cheklovga <code>CONSTRAINT nom</code> bilan nom bersangiz, xato xabarida aynan qaysi qoida buzilgani ko‘rinadi.</p>
+  <p>Quyida klinikaning himoyalangan bazasi. Har bir INSERT’ni navbat bilan ishga tushirib ko‘ring (qolganlarini <code>--</code> bilan izohga oling) va qaysi cheklov «ushlaganini» xato xabaridan aniqlang.</p>
+  <div class="w-sql" data-bug data-title="Himoya sinovi: cheklovlar «jinoyatchini» ushlaydi" data-rows="12">
+  <script type="text/plain" class="baza">
+PRAGMA foreign_keys = ON;
+CREATE TABLE shifokor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL);
+INSERT INTO shifokor VALUES (1,'Dr. Rahimova'),(2,'Dr. Yusupov');
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, telefon TEXT NOT NULL UNIQUE, yosh INTEGER CHECK (yosh BETWEEN 0 AND 120), shifokor_id INTEGER REFERENCES shifokor(id), holat TEXT DEFAULT 'faol');
+INSERT INTO bemor (fio, telefon, yosh, shifokor_id) VALUES ('Aziz Karimov','+998901112233',21,1);
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO bemor (fio, telefon, yosh, shifokor_id) VALUES ('Malika', '+998901112233', 25, 2);
+-- INSERT INTO bemor (fio, telefon, yosh, shifokor_id) VALUES (NULL, '+998935556677', 30, 1);
+-- INSERT INTO bemor (fio, telefon, yosh, shifokor_id) VALUES ('Jasur', '+998974448899', 230, 1);
+-- INSERT INTO bemor (fio, telefon, yosh, shifokor_id) VALUES ('Nodira', '+998991234567', 40, 9);
+-- INSERT INTO bemor (fio, telefon, yosh, shifokor_id) VALUES ('Bekzod', '+998900001122', 19, 2);
+SELECT * FROM bemor;
+  </script></div>
+  <div class="callout warn"><span class="ct">SQLite tuzog‘i: FOREIGN KEY o‘chiq!</span><p>Orqaga moslik uchun SQLite’da tashqi kalitlar tekshiruvi sukut bo‘yicha <b>o‘chirilgan</b>. Har bir ulanishda <code>PRAGMA foreign_keys = ON;</code> bajarilishi kerak (yuqoridagi bazada biz shunday qildik). MySQL (InnoDB), PostgreSQL va Oracle’da FK doim ishlaydi.</p></div>
+
+  <h3>ON DELETE: «bosh» qator o‘chirilsa nima bo‘ladi?</h3>
+  <div class="table-wrap"><div class="cap">11.4-jadval. Tashqi kalit harakatlari</div>
+  <table><thead><tr><th>Harakat</th><th>Shifokor o‘chirilsa, uning bemorlari…</th><th>Qachon to‘g‘ri?</th></tr></thead><tbody>
+    <tr><td><code>RESTRICT</code> / <code>NO ACTION</code></td><td>o‘chirishga ruxsat berilmaydi (xato)</td><td>muhim bog‘liqlik: avval bemorlarni boshqa shifokorga o‘tkazing</td></tr>
+    <tr><td><code>CASCADE</code></td><td>ham o‘chib ketadi</td><td>«qism» yozuvlar: buyurtma o‘chsa — uning qatorlari</td></tr>
+    <tr><td><code>SET NULL</code></td><td>shifokor_id = NULL bo‘lib qoladi</td><td>bog‘liqlik ixtiyoriy bo‘lsa</td></tr>
+    <tr><td><code>SET DEFAULT</code></td><td>sukut bo‘yicha qiymatga o‘tadi</td><td>«navbatchi shifokor»ga biriktirish</td></tr>
+  </tbody></table></div>
+
+  <p>Endi o‘zingiz himoyani quring. Sinov qatorlari <code>INSERT OR IGNORE</code> bilan yoziladi: cheklovni buzgan qator xato chiqarmasdan <b>tashlab yuboriladi</b>, qolganlari kiritiladi. Cheklovlar to‘g‘ri bo‘lsa, jadvalda faqat «halol» qatorlar qoladi.</p>
+  <div class="w-sql" data-title="Topshiriq: xizmat jadvalini himoyalang" data-rows="14" data-desc="xizmat(id, nom, narx, davomiylik) jadvalini yarating: id — INTEGER PRIMARY KEY; nom — bo‘sh bo‘lmasin va takrorlanmasin; narx — butun son (typeof) va musbat; davomiylik (daqiqa) — 5 dan 240 gacha. Sinov qatorlarini o‘chirmang." data-tekshir="SELECT id, nom, narx, davomiylik FROM xizmat ORDER BY id">
+  <script type="text/plain" class="baza"></script>
+  <script type="text/plain" class="kod">
+CREATE TABLE xizmat (
+  id INTEGER PRIMARY KEY,
+  nom TEXT,
+  narx INTEGER,
+  davomiylik INTEGER
+);
+
+-- ↓ sinov (o‘chirmang)
+INSERT OR IGNORE INTO xizmat VALUES (1, 'Terapevt ko‘rigi', 120000, 20);
+INSERT OR IGNORE INTO xizmat VALUES (2, NULL, 50000, 15);
+INSERT OR IGNORE INTO xizmat VALUES (3, 'Terapevt ko‘rigi', 90000, 20);
+INSERT OR IGNORE INTO xizmat VALUES (4, 'Konsultatsiya', 'bepul', 30);
+INSERT OR IGNORE INTO xizmat VALUES (5, 'Massaj', -1000, 40);
+INSERT OR IGNORE INTO xizmat VALUES (6, 'MRT', 650000, 300);
+INSERT OR IGNORE INTO xizmat VALUES (7, 'UZI', 180000, 30);
+SELECT * FROM xizmat;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE xizmat (
+  id INTEGER PRIMARY KEY,
+  nom TEXT NOT NULL UNIQUE,
+  narx INTEGER CHECK (typeof(narx) = 'integer' AND narx > 0),
+  davomiylik INTEGER CHECK (davomiylik BETWEEN 5 AND 240)
+);
+INSERT OR IGNORE INTO xizmat VALUES (1, 'Terapevt ko‘rigi', 120000, 20);
+INSERT OR IGNORE INTO xizmat VALUES (2, NULL, 50000, 15);
+INSERT OR IGNORE INTO xizmat VALUES (3, 'Terapevt ko‘rigi', 90000, 20);
+INSERT OR IGNORE INTO xizmat VALUES (4, 'Konsultatsiya', 'bepul', 30);
+INSERT OR IGNORE INTO xizmat VALUES (5, 'Massaj', -1000, 40);
+INSERT OR IGNORE INTO xizmat VALUES (6, 'MRT', 650000, 300);
+INSERT OR IGNORE INTO xizmat VALUES (7, 'UZI', 180000, 30);
+SELECT * FROM xizmat;
+  </script></div>
+  <div class="w-tf" data-title="Tez tekshiruv: cheklovlar"><script type="application/json">
+  [{"s":"PRIMARY KEY ustunida NULL va takror qiymat bo‘lishi mumkin emas.","a":true,"e":"PRIMARY KEY = UNIQUE + NOT NULL (SQLite’da faqat INTEGER PRIMARY KEY uchun NULL avtomatik raqamga aylanadi)."},
+   {"s":"UNIQUE ustunda bir nechta NULL qiymat bo‘lishi mumkin.","a":true,"e":"SQL standartida NULL «noma’lum» — ikki NULL teng hisoblanmaydi. SQLite, PostgreSQL, MySQL shunday ishlaydi (SQL Server’da esa faqat bitta NULL)."},
+   {"s":"SQLite’da FOREIGN KEY har doim avtomatik tekshiriladi.","a":false,"e":"PRAGMA foreign_keys = ON yoqilishi kerak."},
+   {"s":"ON DELETE CASCADE bosh yozuv o‘chirilganda bog‘liq yozuvlarni ham o‘chiradi.","a":true,"e":"Masalan, buyurtma o‘chsa — uning barcha qatorlari ham."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Kiritish, o‘chirish, o‘zgartirish" data-sub="11.4-mavzu">
+  <h2>Maydon qiymatlarini kiritish, o‘chirish va o‘zgartirish</h2>
+  <p class="lead-p">DML (Data Manipulation Language) buyruqlari — <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> — bazadagi eng xavfli buyruqlar: bitta harf xatosi minglab qatorni buzadi. Klinika jinoyatining uchinchi qismi aynan shu yerda sodir bo‘lgan edi. Keling, buyruqlarni takrorlab, ularni <b>xavfsiz</b> bajarish tartibini o‘rganamiz.</p>
+  <div class="table-wrap"><div class="cap">11.5-jadval. DML buyruqlari va ularning shakllari</div>
+  <table><thead><tr><th>Amal</th><th>Sintaksis</th><th>Izoh</th></tr></thead><tbody>
+    <tr><td>Bitta qator</td><td><code>INSERT INTO bemor (fio, telefon) VALUES ('Aziz', '+998…');</code></td><td>ustunlar ro‘yxatini doim yozing</td></tr>
+    <tr><td>Bir nechta qator</td><td><code>INSERT INTO t (a, b) VALUES (1, 'x'), (2, 'y');</code></td><td>bitta buyruq — tezroq</td></tr>
+    <tr><td>So‘rovdan</td><td><code>INSERT INTO arxiv SELECT * FROM bemor WHERE holat = 'arxiv';</code></td><td>ko‘chirish, nusxalash</td></tr>
+    <tr><td>UPSERT</td><td><code>INSERT … ON CONFLICT (telefon) DO UPDATE SET fio = excluded.fio;</code></td><td>bor bo‘lsa yangilash, yo‘q bo‘lsa qo‘shish (MySQL: <code>ON DUPLICATE KEY UPDATE</code>)</td></tr>
+    <tr><td>O‘zgartirish</td><td><code>UPDATE xizmat SET narx = narx * 1.1 WHERE bo‘lim = 'UZI';</code></td><td><b>WHERE — majburiy odat</b></td></tr>
+    <tr><td>O‘chirish</td><td><code>DELETE FROM qabul WHERE sana &lt; '2024-01-01';</code></td><td>WHERE’siz — butun jadval bo‘shaydi</td></tr>
+  </tbody></table></div>
+
+  <h3>Xavfsiz o‘zgartirishning 4 qadami</h3>
+  <ol class="steps">
+    <li><div class="st-title">Avval SELECT</div><p>O‘zgartirmoqchi bo‘lgan qatorlarni aynan o‘sha <code>WHERE</code> bilan <code>SELECT</code> qilib ko‘ring. Nechta qator chiqdi? Kutganingizmi?</p></li>
+    <li><div class="st-title">Tranzaksiya oching</div><p><code>BEGIN;</code> — endi xato qilsangiz ham <code>ROLLBACK;</code> bilan qaytara olasiz (9-ma’ruza).</p></li>
+    <li><div class="st-title">SELECT → UPDATE/DELETE</div><p>So‘rovning <code>SELECT … FROM</code> qismini <code>UPDATE … SET</code> ga almashtiring, <b>WHERE qismiga tegmang</b>. «N ta qator o‘zgardi» soni 1-qadamdagidek bo‘lsin.</p></li>
+    <li><div class="st-title">Tekshiring va COMMIT</div><p>Natijani yana SELECT bilan ko‘ring, to‘g‘ri bo‘lsa — <code>COMMIT;</code>. MySQL’da qo‘shimcha himoya: <code>SET SQL_SAFE_UPDATES = 1;</code> — kalit ustunli WHERE (yoki LIMIT) bo‘lmagan UPDATE/DELETE’ni taqiqlaydi.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Jinoyatni qayta sahnalashtiramiz: tranzaksiya qutqaradi" data-rows="9" data-desc="Ishga tushiring: WHERE’siz UPDATE hammasini buzadi, lekin ROLLBACK uni bekor qiladi. Keyin ROLLBACK qatorini o‘chirib ko‘ring.">
+  <script type="text/plain" class="baza">
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT, shifokor_id INTEGER);
+INSERT INTO bemor VALUES (1,'Aziz Karimov',1),(2,'Malika Tursunova',2),(3,'Jasur Aliyev',3),(4,'Nodira Qodirova',2);
+  </script>
+  <script type="text/plain" class="kod">
+BEGIN;
+UPDATE bemor SET shifokor_id = 7;          -- WHERE unutildi!
+SELECT * FROM bemor;                       -- dahshat: hammasi 7
+ROLLBACK;                                  -- qutqaruv
+SELECT * FROM bemor;
+  </script></div>
+  <p>Endi «Shifo» klinikasi uchun uchta to‘g‘ri DML topshirig‘i. Har birida tekshiruv jadvalning <b>yakuniy holatini</b> solishtiradi.</p>
+  <div class="w-sql" data-title="Topshiriq: narxlarni indeksatsiya qilish" data-desc="Faqat «Diagnostika» bo‘limidagi xizmatlar narxini 10% ga oshiring (butun so‘mga yaxlitlang: CAST(narx * 1.1 AS INTEGER) yoki narx * 11 / 10). Boshqa bo‘limlarga tegmang." data-rows="4" data-tekshir="SELECT id, narx FROM xizmat ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE xizmat (id INTEGER PRIMARY KEY, nom TEXT, bolim TEXT, narx INTEGER);
+INSERT INTO xizmat VALUES (1,'Terapevt ko‘rigi','Ko‘rik',120000),(2,'UZI','Diagnostika',180000),(3,'EKG','Diagnostika',95000),(4,'Massaj','Davolash',70000),(5,'MRT','Diagnostika',650000);
+  </script>
+  <script type="text/plain" class="kod">
+UPDATE xizmat
+SET narx = ...
+WHERE ...;
+  </script>
+  <script type="text/plain" class="yechim">
+UPDATE xizmat
+SET narx = narx * 11 / 10
+WHERE bolim = 'Diagnostika';
+  </script></div>
+  <div class="w-sql" data-title="Topshiriq: eski qabullarni tozalash" data-desc="2024-yildan oldingi (sana &lt; '2024-01-01') va holati 'bekor' bo‘lgan qabullarni o‘chiring. Bajarilgan qabullar qolsin!" data-rows="4" data-tekshir="SELECT id FROM qabul ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE qabul (id INTEGER PRIMARY KEY, bemor_id INTEGER, sana TEXT, holat TEXT);
+INSERT INTO qabul VALUES (1,1,'2023-05-14','bajarildi'),(2,2,'2023-08-01','bekor'),(3,1,'2023-12-30','bekor'),(4,3,'2024-01-05','bekor'),(5,2,'2024-02-11','bajarildi'),(6,4,'2022-10-10','bekor');
+  </script>
+  <script type="text/plain" class="kod">
+DELETE FROM qabul
+WHERE ...;
+  </script>
+  <script type="text/plain" class="yechim">
+DELETE FROM qabul
+WHERE sana < '2024-01-01' AND holat = 'bekor';
+  </script></div>
+  <div class="w-sql" data-title="Topshiriq: UPSERT — telefon bo‘yicha" data-desc="Registratura ikki yozuv keltirdi. Telefon bazada bo‘lsa — fio’ni yangilang, bo‘lmasa — yangi bemor qo‘shing. Bitta INSERT … ON CONFLICT(telefon) DO UPDATE buyrug‘i bilan: ('Malika Tursunova (Karimova)', '+998935556677') va ('Sardor Usmonov', '+998977770000')." data-rows="6" data-tekshir="SELECT fio, telefon FROM bemor ORDER BY telefon">
+  <script type="text/plain" class="baza">
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, telefon TEXT NOT NULL UNIQUE);
+INSERT INTO bemor VALUES (1,'Aziz Karimov','+998901112233'),(2,'Malika Tursunova','+998935556677');
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO bemor (fio, telefon) VALUES
+  ('Malika Tursunova (Karimova)', '+998935556677'),
+  ('Sardor Usmonov', '+998977770000')
+ON CONFLICT ...;
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO bemor (fio, telefon) VALUES
+  ('Malika Tursunova (Karimova)', '+998935556677'),
+  ('Sardor Usmonov', '+998977770000')
+ON CONFLICT (telefon) DO UPDATE SET fio = excluded.fio;
+  </script></div>
+
+  <h3>SQL injection: eng mashhur hujum</h3>
+  <p>Agar dastur foydalanuvchi kiritgan matnni SQL so‘rovga <b>oddiy ulash</b> (konkatenatsiya) bilan qo‘shsa, hujumchi matn ichiga SQL kodini «yashirishi» mumkin. Pastdagi kirish oynasida parol maydoniga <code>' OR '1'='1</code> yozib ko‘ring, keyin himoyani yoqing.</p>
+  <div class="card" id="m11-inj">
+    <style>
+      #m11-inj .m11i-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+      #m11-inj input[type=text]{padding:7px 10px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font-family:var(--f-mono);min-width:200px}
+      #m11-inj pre{white-space:pre-wrap;margin:8px 0}
+      #m11-inj .m11i-res{font-weight:700;margin-top:6px}
+      #m11-inj .hl{background:rgba(251,113,133,.3);border-radius:4px}
+      #m11-inj .pm{background:rgba(52,211,153,.25);border-radius:4px}
+    </style>
+    <h4 style="margin-top:0">💉 Klinika shaxsiy kabineti — kirish</h4>
+    <div class="m11i-row"><span>Login:</span><input type="text" class="m11i-l" value="admin" aria-label="login"></div>
+    <div class="m11i-row"><span>Parol:</span><input type="text" class="m11i-p" value="" placeholder="parolni bilmaysiz…" aria-label="parol"></div>
+    <div class="m11i-row"><label><input type="checkbox" class="m11i-safe"> 🛡 Parametrli so‘rov (prepared statement) ishlatilsin</label><button class="btn sm primary m11i-go" type="button">Kirish</button><button class="btn sm m11i-ex" type="button">Hujum namunasini qo‘yish</button></div>
+    <pre class="code m11i-sql">…</pre>
+    <div class="m11i-res"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m11-inj'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+    var USERS={admin:'S3kr3t!2026',registrator:'qabul123'};
+    function go(){
+      var l=q('.m11i-l').value,p=q('.m11i-p').value,safe=q('.m11i-safe').checked,r=q('.m11i-res');
+      if(safe){
+        q('.m11i-sql').innerHTML="SELECT * FROM foydalanuvchi\nWHERE login = <span class='pm'>?</span> AND parol_xesh = <span class='pm'>sha256(?)</span>;\n-- parametrlar alohida yuboriladi: ["+esc(JSON.stringify(l))+", "+esc(JSON.stringify(p))+"]";
+        if(USERS[l]&&USERS[l]===p){r.style.color='var(--ok)';r.textContent='✅ Xush kelibsiz, '+l+'! (to‘g‘ri parol)';}
+        else {r.style.color='var(--ok)';r.textContent='🛡 Kirish rad etildi: login yoki parol noto‘g‘ri. Kiritilgan matn faqat MATN sifatida solishtirildi — SQL kodi ishlamadi.';}
+        return;
+      }
+      var sql="SELECT * FROM foydalanuvchi\nWHERE login = '"+l+"' AND parol = '"+p+"';";
+      var inj=/'\s*(or|OR|Or)\s+.*=|'\s*--|'\s*;/.test(l+"\u0000"+p);
+      q('.m11i-sql').innerHTML=esc("SELECT * FROM foydalanuvchi\nWHERE login = '").concat('<span class="'+(inj?'hl':'')+'">'+esc(l)+'</span>',esc("' AND parol = '"),'<span class="'+(inj?'hl':'')+'">'+esc(p)+'</span>',esc("';"));
+      if(inj){r.style.color='var(--bad)';r.innerHTML='🚨 BUZILDI! Shart doim rost bo‘lib qoldi va birinchi foydalanuvchi — <b>admin</b> nomidan kirildi. Qizil qism matn emas, SQL kodi sifatida bajarildi.';}
+      else if(USERS[l]&&USERS[l]===p){r.style.color='var(--ok)';r.textContent='✅ Xush kelibsiz, '+l+'!';}
+      else {r.style.color='var(--warn)';r.textContent='Kirish rad etildi: login yoki parol noto‘g‘ri.';}
+    }
+    q('.m11i-go').addEventListener('click',go);
+    q('.m11i-ex').addEventListener('click',function(){q('.m11i-l').value='admin';q('.m11i-p').value="' OR '1'='1";go();});
+    go();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Himoya qoidalari</span><p><b>1)</b> Har doim parametrli so‘rov: <code>cursor.execute("… WHERE login = ?", (login,))</code> — 14-amaliyotda C++/ODBC’da <code>SQLBindParameter</code> bilan xuddi shunday qilamiz. <b>2)</b> Parolni ochiq emas, xesh ko‘rinishida saqlang. <b>3)</b> Dastur bazaga <code>root</code> bilan emas, minimal huquqli foydalanuvchi bilan ulansin — injection bo‘lsa ham zarar cheklanadi.</p></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>narx FLOAT</code></td><td>yaxlitlash xatolari, tiyinlar «yo‘qoladi»</td><td><code>DECIMAL(12,2)</code> yoki tiyinda <code>INTEGER</code></td></tr>
+    <tr><td><code>telefon INTEGER</code></td><td>«+» va boshidagi nol yo‘qoladi</td><td><code>VARCHAR(13)</code> / <code>TEXT</code> + CHECK</td></tr>
+    <tr><td><code>UPDATE … SET …;</code> (WHERE’siz)</td><td>barcha qatorlar o‘zgaradi</td><td>avval SELECT, BEGIN … ROLLBACK/COMMIT</td></tr>
+    <tr><td>SQLite’da <code>PRAGMA foreign_keys</code> yoqilmagan</td><td>mavjud bo‘lmagan shifokorga bemor yoziladi</td><td>har ulanishda <code>PRAGMA foreign_keys = ON;</code></td></tr>
+    <tr><td><code>INSERT INTO bemor VALUES (…)</code> ustunlarsiz</td><td>yangi ustun qo‘shilgach so‘rov buziladi</td><td><code>INSERT INTO bemor (fio, telefon) VALUES …</code></td></tr>
+    <tr><td>Dastur bazaga <code>root</code> bilan ulanadi</td><td>injection yoki xato — butun server xavf ostida</td><td>alohida, minimal huquqli foydalanuvchi</td></tr>
+    <tr><td>So‘rovni satrlarni ulab yig‘ish</td><td>SQL injection</td><td>parametrli so‘rov (<code>?</code>)</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: jadval yaratilmayapti" data-rows="10" data-desc="Jadval ta’rifida 3 ta xato bor (vergul, cheklov sintaksisi, DEFAULT qiymati). Tuzating — oxirgi INSERT ham ishlashi va holat 'faol' bo‘lishi kerak." data-tekshir="SELECT id, fio, telefon, holat FROM bemor ORDER BY id">
+  <script type="text/plain" class="baza"></script>
+  <script type="text/plain" class="kod">
+CREATE TABLE bemor (
+  id INTEGER PRIMARY KEY,
+  fio TEXT NOT NULL
+  telefon TEXT UNIQUE NOT NULL,
+  yosh INTEGER CHECK yosh >= 0,
+  holat TEXT DEFAULT faol
+);
+INSERT INTO bemor (fio, telefon, yosh) VALUES ('Aziz Karimov', '+998901112233', 21);
+SELECT * FROM bemor;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE bemor (
+  id INTEGER PRIMARY KEY,
+  fio TEXT NOT NULL,
+  telefon TEXT UNIQUE NOT NULL,
+  yosh INTEGER CHECK (yosh >= 0),
+  holat TEXT DEFAULT 'faol'
+);
+INSERT INTO bemor (fio, telefon, yosh) VALUES ('Aziz Karimov', '+998901112233', 21);
+SELECT * FROM bemor;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Pul — DECIMAL; identifikator (telefon, pasport) — satr; hisoblanadigan narsa — son.</li>
+    <li>SQLite’da tur — «maslahat»; himoya: <code>CHECK (typeof(x) = 'integer')</code> yoki STRICT.</li>
+    <li>DDL: CREATE / ALTER / DROP; DCL: GRANT / REVOKE; nusxa: CREATE TABLE … AS SELECT.</li>
+    <li>6 cheklov: NOT NULL, UNIQUE, PRIMARY KEY, FOREIGN KEY, CHECK, DEFAULT; SQLite’da FK uchun PRAGMA.</li>
+    <li>Xavfsiz DML: SELECT → BEGIN → UPDATE/DELETE → tekshirish → COMMIT; parametrli so‘rovlar.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">🏦</span><b>Bank</b>Balans — DECIMAL, karta raqami — satr, kassirga faqat o‘z filiali hisoblarini ko‘rish huquqi.</div>
+    <div><span class="e">🛂</span><b>my.gov.uz</b>JSHSHIR — 14 belgili UNIQUE satr; har bir idora faqat o‘ziga kerakli ustunlarni ko‘radi (VIEW + GRANT).</div>
+    <div><span class="e">🛒</span><b>Uzum Market</b>Mahsulot o‘chirilsa uning rasmlari ham o‘chadi (CASCADE), lekin buyurtmalari qoladi (RESTRICT).</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"SQLite’da INTEGER ustunga 'bepul' matnini yozib bo‘lmaydi.","a":false,"e":"Type affinity tufayli yoziladi — CHECK yoki STRICT kerak."},
+   {"s":"REVOKE buyrug‘i foydalanuvchini o‘chiradi.","a":false,"e":"REVOKE faqat huquqni qaytarib oladi; foydalanuvchini o‘chirish — DROP USER."},
+   {"s":"CREATE TABLE … AS SELECT jadval nusxasini oladi, lekin cheklovlarni (PK, UNIQUE, CHECK) ko‘chirmaydi.","a":true,"e":"Faqat ustunlar va ma’lumot ko‘chadi. To‘liq zaxira uchun mysqldump, VACUUM INTO va h.k."},
+   {"s":"Parametrli so‘rov SQL injection’ning oldini oladi.","a":true,"e":"Qiymat SQL matnidan alohida yuboriladi va hech qachon kod sifatida talqin qilinmaydi."},
+   {"s":"MySQL’dagi SQL_SAFE_UPDATES kalit ustunli WHERE (yoki LIMIT) bo‘lmagan UPDATE’ni taqiqlaydi.","a":true,"e":"Bu — WHERE’ni unutishdan himoyalovchi sozlama (MySQL Workbench’da sukut bo‘yicha yoqilgan)."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="11-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Xizmat narxini (so‘m va tiyin) saqlash uchun eng to‘g‘ri tur qaysi?","o":["DECIMAL(12,2)","FLOAT","VARCHAR(20)","REAL"],"a":0,"e":"Aniq o‘nlik tur yaxlitlash xatosiz saqlaydi."},
+   {"q":"Telefon raqami uchun nega INTEGER emas, satr tanlanadi?","o":["U bilan arifmetik amal bajarilmaydi, «+» va boshidagi nollar saqlanishi kerak","INTEGER juda sekin","SQL’da INTEGER 9 xonadan oshmaydi","Telefon NULL bo‘lishi mumkin"],"a":0,"e":"Identifikatorlar — satr."},
+   {"q":"SQLite’da <code>SELECT typeof('85000')</code> natijasi?","o":["text","integer","real","numeric"],"a":0,"e":"Literal qo‘shtirnoqda — matn. Affinity faqat ustunga yozishda ishlaydi."},
+   {"q":"Mavjud jadvalga yangi ustun qo‘shadigan buyruq qaysi?","o":["ALTER TABLE bemor ADD COLUMN email TEXT;","UPDATE TABLE bemor ADD email;","INSERT COLUMN email INTO bemor;","CREATE COLUMN email ON bemor;"],"a":0,"e":"Tuzilishni ALTER TABLE o‘zgartiradi."},
+   {"q":"Foydalanuvchiga bemor jadvalini faqat o‘qish huquqini beradigan buyruq?","o":["GRANT SELECT ON bemor TO kassir;","ALLOW READ bemor FOR kassir;","REVOKE ALL ON bemor FROM kassir;","SET kassir = SELECT;"],"a":0,"e":"GRANT — huquq berish (DCL)."},
+   {"q":"Qaysi cheklov boshqa jadvaldagi mavjud qiymatga havolani kafolatlaydi?","o":["FOREIGN KEY","UNIQUE","CHECK","DEFAULT"],"a":0,"e":"Havola yaxlitligi — FOREIGN KEY."},
+   {"q":"Shifokor o‘chirilganda uning bemorlari ham o‘chishi uchun FK qanday yoziladi?","o":["REFERENCES shifokor(id) ON DELETE CASCADE","REFERENCES shifokor(id) ON DELETE RESTRICT","REFERENCES shifokor(id) ON DELETE SET NULL","REFERENCES shifokor(id) ON UPDATE CASCADE"],"a":0,"e":"CASCADE — bog‘liq qatorlarni ham o‘chiradi."},
+   {"q":"<code>UPDATE bemor SET shifokor_id = 7;</code> nima qiladi?","o":["Barcha bemorlarning shifokor_id ni 7 ga o‘zgartiradi","Faqat id = 7 bo‘lgan bemorni o‘zgartiradi","Xato beradi — WHERE majburiy","Hech narsa qilmaydi"],"a":0,"e":"WHERE bo‘lmasa — barcha qatorlar."},
+   {"q":"«Bor bo‘lsa yangilash, yo‘q bo‘lsa qo‘shish» amali qanday ataladi?","o":["UPSERT","MERGE JOIN","REPLACE VIEW","TRUNCATE"],"a":0,"e":"SQLite/PostgreSQL: INSERT … ON CONFLICT DO UPDATE; MySQL: ON DUPLICATE KEY UPDATE."},
+   {"q":"SQL injection’dan asosiy himoya?","o":["Parametrli (tayyorlangan) so‘rovlar","Jadval nomini murakkab qilish","Barcha ustunlarni TEXT qilish","SELECT * dan foydalanmaslik"],"a":0,"e":"Qiymatlar kod sifatida talqin qilinmaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>MB administratorining asosiy vazifalarini sanab bering.</summary><p>MBBT’ni o‘rnatish va sozlash, foydalanuvchi va huquqlarni boshqarish, zaxira nusxa olish va tiklash, unumdorlikni kuzatish va optimallashtirish, xavfsizlik (audit, shifrlash), tuzilish o‘zgarishlarini nazorat qilish.</p></details>
+    <details class="qa"><summary>DECIMAL va FLOAT turlarining farqi nimada?</summary><p>DECIMAL qiymatni o‘nlik raqamlar bilan aniq saqlaydi; FLOAT ikkilik kasr ko‘rinishida taqribiy saqlaydi (0.1 + 0.2 ≠ 0.3). Pul va aniq hisob uchun DECIMAL.</p></details>
+    <details class="qa"><summary>SQLite’dagi type affinity nima va u qanday xavf tug‘diradi?</summary><p>Ustun turi qat’iy emas, «afzal» saqlash sinfi. Natijada INTEGER ustunga matn yozilishi mumkin. Himoya: CHECK (typeof(x) = '…') yoki STRICT jadvallar.</p></details>
+    <details class="qa"><summary>DDL, DML va DCL guruhlariga qaysi buyruqlar kiradi?</summary><p>DDL — CREATE, ALTER, DROP, TRUNCATE; DML — SELECT, INSERT, UPDATE, DELETE; DCL — GRANT, REVOKE.</p></details>
+    <details class="qa"><summary>Eng kam imtiyoz prinsipini misol bilan tushuntiring.</summary><p>Kassir faqat to‘lovlar jadvalini o‘qish va qo‘shish huquqiga ega; tashxislarni ko‘ra olmaydi, hech narsani o‘chira olmaydi. Hisob buzilsa ham zarar minimal bo‘ladi.</p></details>
+    <details class="qa"><summary>SQLite’da GRANT bo‘lmasa, ma’lumotlar qanday himoyalanadi?</summary><p>Fayl darajasidagi OS huquqlari, shifrlash (SQLCipher), dastur darajasidagi tekshiruvlar, maxfiy ustunlarni yashiruvchi VIEW’lar.</p></details>
+    <details class="qa"><summary>PRIMARY KEY va UNIQUE farqi nimada?</summary><p>Jadvalda bitta PRIMARY KEY bo‘ladi va u NULL qabul qilmaydi; UNIQUE bir nechta bo‘lishi mumkin va (ko‘p MBBT’larda) NULL qabul qiladi.</p></details>
+    <details class="qa"><summary>ON DELETE CASCADE, RESTRICT va SET NULL qachon ishlatiladi?</summary><p>CASCADE — bog‘liq yozuv «qism» bo‘lsa (buyurtma qatorlari); RESTRICT — bog‘liq yozuvlar bor ekan o‘chirish taqiqlansin; SET NULL — bog‘liqlik ixtiyoriy bo‘lsa.</p></details>
+    <details class="qa"><summary>WHERE’siz UPDATE’dan qanday himoyalanish mumkin?</summary><p>Avval SELECT bilan tekshirish, tranzaksiya ichida bajarish, MySQL’da SQL_SAFE_UPDATES, minimal huquqlar, muntazam zaxira nusxa.</p></details>
+    <details class="qa"><summary>SQL injection qanday ishlaydi va undan qanday himoyalanamiz?</summary><p>Kiritilgan matn so‘rovga ulanib, uning mantiqini o‘zgartiradi (masalan, <code>' OR '1'='1</code>). Himoya — parametrli so‘rovlar, kiritishni tekshirish, minimal huquqli ulanish.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Ma’lumotlar bazasini administratorlash va xavfsizligini ta’minlashni loyixalash»</b> (6 soat). Variantingizdagi tashkilot uchun kichik «xavfsizlik loyihasi» tayyorlang.</p>
+  <ol class="num-list">
+    <li>Kamida 4 ta jadval tuzing: har bir ustun uchun turini asoslang (jadval ko‘rinishida: ustun — tur — nega).</li>
+    <li>Har bir jadvalga mos cheklovlarni qo‘ying (kamida: 2 ta CHECK, 1 ta UNIQUE, 2 ta FOREIGN KEY va ON DELETE harakatini asoslang).</li>
+    <li>3–4 ta rol aniqlang va <b>huquqlar matritsasini</b> tuzing (rol × jadval × SELECT/INSERT/UPDATE/DELETE). Uni MySQL’ning <code>CREATE ROLE</code> / <code>GRANT</code> buyruqlari bilan yozing.</li>
+    <li>Maxfiy ustunlarni yashiruvchi kamida 1 ta VIEW yarating; zaxira nusxa olish rejasini yozing (qachon, qayerga, kim tiklashni sinaydi).</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Xususiy klinika: bemor, shifokor, qabul, to‘lov; rollar — registrator, shifokor, kassir, bosh shifokor.","Maktab elektron kundaligi: o‘quvchi, o‘qituvchi, fan, baho; rollar — o‘qituvchi, sinf rahbari, ota-ona, direktor.","Onlayn do‘kon: mijoz, mahsulot, buyurtma, to‘lov; rollar — operator, omborchi, buxgalter, marketolog.","Bank filiali: mijoz, hisob, karta, tranzaksiya; rollar — operator, kassir, auditor, filial boshlig‘i.","Universitet dekanati: talaba, guruh, fan, baho; rollar — dekan, tyutor, o‘qituvchi, talaba.","Kutubxona: kitob, kitobxon, ijara, jarima; rollar — kutubxonachi, direktor, kitobxon (o‘zini ko‘rish).","Avtosalon: avtomobil, mijoz, shartnoma, test-drayv; rollar — sotuvchi, menejer, buxgalter.","Mehmonxona: xona, mehmon, bron, xizmat; rollar — resepshn, xonadon xizmati, menejer.","Fitnes klub: a’zo, murabbiy, abonement, tashrif; rollar — administrator, murabbiy, kassir.","Yetkazib berish xizmati: buyurtma, kuryer, manzil, to‘lov; rollar — dispetcher, kuryer, buxgalter.","Dorixona tarmog‘i: dori, filial, qoldiq, sotuv; rollar — farmatsevt, omborchi, tarmoq menejeri.","Ijtimoiy tarmoq (mini): foydalanuvchi, post, izoh, shikoyat; rollar — oddiy foydalanuvchi, moderator, administrator."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Turlar to‘g‘ri tanlangan va asoslangan</td><td>1</td></tr>
+    <tr><td>Cheklovlar to‘liq va xatosiz (SQL skript ishlaydi)</td><td>1</td></tr>
+    <tr><td>Huquqlar matritsasi eng kam imtiyoz prinsipiga mos, GRANT buyruqlari to‘g‘ri</td><td>2</td></tr>
+    <tr><td>VIEW va zaxira nusxa rejasi asosli</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Tur — 1-qatlam</b>Pul — DECIMAL, identifikator — satr, sana — DATE; FLOAT pul uchun emas.</div>
+    <div><b>SQLite affinity</b>Tur — maslahat; himoya: CHECK (typeof(…)) yoki STRICT.</div>
+    <div><b>Jadval boshqaruvi</b>CREATE, ALTER (ADD/RENAME/DROP COLUMN), DROP, CREATE TABLE … AS SELECT.</div>
+    <div><b>Cheklovlar</b>NOT NULL, UNIQUE, PK, FK (+ON DELETE), CHECK, DEFAULT — chetlab o‘tib bo‘lmaydigan qoidalar.</div>
+    <div><b>Huquqlar</b>GRANT/REVOKE, rollar, eng kam imtiyoz; SQLite’da — OS huquqlari va VIEW.</div>
+    <div><b>Xavfsiz DML</b>SELECT → BEGIN → UPDATE/DELETE → tekshirish → COMMIT; UPSERT; ustunlar ro‘yxati bilan INSERT.</div>
+    <div><b>Injection</b>So‘rovni ulab yig‘mang — parametrli so‘rov ishlating.</div>
+    <div><b>Zaxira</b>3-2-1 qoidasi va tiklashni muntazam sinash.</div>
+  </div>
+</section>

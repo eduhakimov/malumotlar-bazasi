@@ -1,0 +1,1036 @@
+<!--meta
+{
+  "lead": "Uzum’ning Andijondagi omboridan bir oyda to‘rtta qimmat buyurtma «g‘oyib bo‘ldi». Bizda faqat bitta dalil bor — <b>buyurtmalar</b> jadvali. Bu darsda SQL’ning eng ko‘p ishlatiladigan to‘rt buyrug‘i — <b>SELECT, INSERT, UPDATE, DELETE</b> — bilan tergov olib borasiz: dalillarni o‘qiysiz, hisob-kitob qilasiz, yozuv qo‘shasiz, o‘zgartirasiz, o‘chirasiz va oxirida bazani begona qo‘llardan himoya qilishni o‘rganasiz. Barcha so‘rovlar shu sahifadagi SQLite’da ishlaydi.",
+  "goals": [
+    "SELECT operatorining asosiy qismlari (FROM, WHERE, ORDER BY, LIMIT, DISTINCT) bilan jadvaldan kerakli satr va ustunlarni o‘qiy olasiz",
+    "WHERE shartlarida taqqoslash, AND/OR/NOT, BETWEEN, IN, LIKE va IS NULL dan to‘g‘ri foydalana olasiz",
+    "hisoblanuvchi ustunlar, taxalluslar (AS), CASE va agregat funksiyalar (COUNT, SUM, AVG, MIN, MAX) bilan natijaviy qiymatlar ola olasiz",
+    "INSERT INTO … VALUES va INSERT … SELECT bilan yozuv qo‘sha, DELETE bilan xavfsiz o‘chira olasiz",
+    "UPDATE … SET … WHERE bilan ma’lumotlarni aniq va xavfsiz o‘zgartira olasiz",
+    "GRANT/REVOKE, cheklovlar, zaxira nusxa va parametrli so‘rovlar orqali ma’lumotlarni himoyalash usullarini tushuntira olasiz",
+    "SELECT so‘rovining mantiqiy bajarilish tartibini (FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT) bilasiz"
+  ],
+  "z": "Har bir satr — dalil",
+  "pyto": "Stajyor, tergovning oltin qoidasi: <b>avval SELECT, keyin UPDATE/DELETE</b>. O‘zgartirishdan oldin aynan qaysi satrlarga tegishingizni SELECT bilan ko‘rib oling. «📋 Jadvallar» tugmasi ustun nomlarini eslatadi, «↺ Asl so‘rov» esa hammasini joyiga qaytaradi."
+}
+-->
+<div class="hook"><b class="q">📁 ISH № 08 — «Uzum’dagi g‘oyib buyurtmalar»</b><p>Oktabr oyida Andijon bo‘ylab yetkazilishi kerak bo‘lgan to‘rtta buyurtma mijozga yetib bormadi: tizimda ularning holati <code>g‘oyib</code>. Ombor mudiri qo‘lini yoyadi, kuryerlar bir-birini ko‘rsatadi. Tergovchi sifatida sizda hech qanday kamera yozuvi yo‘q — faqat <b>buyurtmalar</b> jadvali bor. Lekin to‘g‘ri berilgan savol (SQL so‘rov) jadvalni «gapirtiradi». Dars oxirida aybdorni topasiz — va bazani shunday himoyalaysizki, keyingi safar izlarni hech kim o‘chira olmaydi.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Tergovni boshlashdan oldin «jargon»ni o‘zlashtiring. Kartani bosing — orqa tomonida ta’rif.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"DML (Data Manipulation Language)","d":"Ma’lumotlarni boshqarish tili: <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>. Jadval tuzilishiga emas, ichidagi satrlarga ishlaydi."},
+   {"t":"So‘rov (query)","d":"Bazaga beriladigan savol yoki buyruq. SELECT so‘rovi natijasi — yangi, vaqtinchalik jadval (natijaviy to‘plam)."},
+   {"t":"Proyeksiya","d":"Jadvaldan faqat kerakli <b>ustunlarni</b> tanlash: <code>SELECT mijoz, narx</code>."},
+   {"t":"Seleksiya (filtr)","d":"Jadvaldan shartga mos <b>satrlarni</b> tanlash: <code>WHERE holat = 'g‘oyib'</code>."},
+   {"t":"Predikat","d":"Har bir satr uchun «rost / yolg‘on / noma’lum» qaytaruvchi shart: <code>narx &gt; 100000</code>."},
+   {"t":"NULL","d":"«Qiymat yo‘q / noma’lum» belgisi. 0 ham, bo‘sh satr ham emas. Faqat <code>IS NULL</code> bilan tekshiriladi."},
+   {"t":"Taxallus (alias)","d":"Ustun yoki jadvalga vaqtinchalik nom: <code>narx * soni AS summa</code>."},
+   {"t":"Agregat funksiya","d":"Ko‘p satrdan bitta qiymat hosil qiladi: <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>."},
+   {"t":"GRANT / REVOKE","d":"DCL buyruqlari: foydalanuvchiga huquq berish va qaytarib olish (MySQL, Oracle, PostgreSQL’da)."},
+   {"t":"SQL in’eksiya (injection)","d":"Foydalanuvchi kiritgan matn so‘rov ichiga «yopishtirilib», so‘rov ma’nosini o‘zgartiradigan hujum. Davosi — parametrli so‘rovlar."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ma’lumotlarni o‘qish" data-sub="8.1-mavzu">
+  <h2>Ma’lumotlarni o‘qish</h2>
+  <p class="lead-p">Tergovchi birinchi navbatda dalillarni <b>o‘qiydi</b>, hech narsaga tegmaydi. SQL’da o‘qish uchun bitta buyruq bor — <code>SELECT</code>. U jadvalni o‘zgartirmaydi: natija ekranda paydo bo‘ladi va so‘rov tugashi bilan yo‘qoladi.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>SELECT operatori</strong> — bir yoki bir nechta jadvaldan shartga mos satrlarni tanlab, natijaviy jadval qaytaruvchi so‘rov. Umumiy ko‘rinishi:<br><code>SELECT [DISTINCT] ustunlar FROM jadval [WHERE shart] [GROUP BY …] [HAVING …] [ORDER BY …] [LIMIT n];</code><br>Kvadrat qavsdagi qismlar ixtiyoriy, lekin yozilsa — aynan shu tartibda yoziladi.</p></div>
+
+  <h3>Dalillar xonasi: bizning jadval</h3>
+  <p>Butun dars davomida bitta jadval bilan ishlaymiz. Avval uni to‘liq ko‘rib chiqing: <code>*</code> belgisi «barcha ustunlar» degani.</p>
+  <div class="w-sql" data-title="Dalil № 1: butun jadval" data-desc="▶ Bajarish tugmasini bosing (yoki Ctrl+Enter). Birinchi marta SQL muhiti 5–15 soniyada yuklanadi." data-rows="2">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT * FROM buyurtmalar;
+  </script></div>
+
+  <div class="table-wrap"><div class="cap">8.1-jadval. buyurtmalar jadvalining tuzilishi</div>
+  <table><thead><tr><th>Ustun</th><th>Turi</th><th>Ma’nosi</th></tr></thead><tbody>
+    <tr><td><code>id</code></td><td>INTEGER, PRIMARY KEY</td><td>buyurtma raqami (takrorlanmaydi)</td></tr>
+    <tr><td><code>mijoz</code>, <code>shahar</code></td><td>TEXT</td><td>kim buyurtma bergan va qayerga</td></tr>
+    <tr><td><code>mahsulot</code>, <code>toifa</code></td><td>TEXT</td><td>nima buyurtma qilingan</td></tr>
+    <tr><td><code>narx</code>, <code>soni</code></td><td>INTEGER</td><td>bir dona narxi (so‘m) va soni</td></tr>
+    <tr><td><code>holat</code></td><td>TEXT</td><td>yetkazildi / yo‘lda / bekor / g‘oyib / NULL (noma’lum)</td></tr>
+    <tr><td><code>kuryer</code>, <code>sana</code></td><td>TEXT</td><td>yetkazuvchi va buyurtma sanasi (YYYY-MM-DD)</td></tr>
+  </tbody></table></div>
+
+  <h3>Proyeksiya va seleksiya: ustun va satr tanlash</h3>
+  <p>Jadvalni ikki «qaychi» bilan kesamiz: <b>SELECT ro‘yxati</b> ustunlarni (vertikal kesim), <b>WHERE</b> esa satrlarni (gorizontal kesim) tanlaydi. Bu m04 dagi relyatsion algebraning proyeksiya (π) va seleksiya (σ) amallarining SQL’dagi ko‘rinishi.</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">✂ Ustunlar (proyeksiya)</h4><pre class="code">SELECT mijoz, mahsulot, holat
+FROM buyurtmalar;</pre><p style="margin:0">12 ta satr, lekin faqat 3 ta ustun.</p></div>
+    <div class="card"><h4 style="margin-top:0">✂ Satrlar (seleksiya)</h4><pre class="code">SELECT *
+FROM buyurtmalar
+WHERE holat = 'g‘oyib';</pre><p style="margin:0">Barcha ustunlar, lekin faqat 4 ta satr.</p></div>
+  </div>
+
+  <div class="table-wrap"><div class="cap">8.2-jadval. WHERE shartida ishlatiladigan operatorlar</div>
+  <table><thead><tr><th>Operator</th><th>Misol</th><th>Ma’nosi</th></tr></thead><tbody>
+    <tr><td><code>= &lt;&gt; &lt; &gt; &lt;= &gt;=</code></td><td><code>narx &gt;= 100000</code></td><td>taqqoslash (<code>&lt;&gt;</code> — teng emas; <code>!=</code> ham ishlaydi)</td></tr>
+    <tr><td><code>AND</code>, <code>OR</code>, <code>NOT</code></td><td><code>shahar = 'Asaka' AND holat = 'g‘oyib'</code></td><td>shartlarni birlashtirish; AND ustuvorroq</td></tr>
+    <tr><td><code>BETWEEN a AND b</code></td><td><code>narx BETWEEN 50000 AND 150000</code></td><td>oraliq, <b>ikkala chegara ham kiradi</b></td></tr>
+    <tr><td><code>IN (…)</code></td><td><code>shahar IN ('Asaka','Xonobod')</code></td><td>ro‘yxatdagi qiymatlardan biri</td></tr>
+    <tr><td><code>LIKE</code></td><td><code>mahsulot LIKE 'Smart%'</code></td><td>andoza: <code>%</code> — istalgan uzunlikdagi matn, <code>_</code> — bitta belgi</td></tr>
+    <tr><td><code>IS NULL</code>, <code>IS NOT NULL</code></td><td><code>kuryer IS NULL</code></td><td>qiymati yo‘q satrlar</td></tr>
+  </tbody></table></div>
+
+  <div class="w-sql" data-title="Tergov laboratoriyasi" data-desc="Jadvaldagi har bir operatorni shu yerda sinang: shartni almashtirib, natijani kuzating. Masalan: narx BETWEEN 50000 AND 150000; shahar IN ('Asaka','Xonobod'); mahsulot LIKE '%soat%'." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT id, mijoz, shahar, mahsulot, narx
+FROM buyurtmalar
+WHERE shahar IN ('Asaka', 'Xonobod')
+  AND narx BETWEEN 50000 AND 200000;
+  </script></div>
+
+  <h3>DISTINCT, ORDER BY va LIMIT</h3>
+  <p><code>DISTINCT</code> takrorlanuvchi satrlarni olib tashlaydi («qaysi shaharlardan buyurtma bor?»). <code>ORDER BY</code> natijani saralaydi: <code>ASC</code> — o‘sish (sukut bo‘yicha), <code>DESC</code> — kamayish. <code>LIMIT n</code> faqat birinchi n ta satrni qoldiradi — Uzum’dagi «Eng qimmat 3 ta mahsulot» bloki aynan shunday ishlaydi.</p>
+  <pre class="code"><span class="code-cap">SQL</span><span class="tk">SELECT DISTINCT</span> shahar <span class="tk">FROM</span> buyurtmalar;                <span class="tc">-- 4 ta shahar</span>
+<span class="tk">SELECT</span> mijoz, narx <span class="tk">FROM</span> buyurtmalar
+<span class="tk">ORDER BY</span> narx <span class="tk">DESC</span>, mijoz <span class="tk">ASC</span>                     <span class="tc">-- avval narx, teng bo‘lsa ism</span>
+<span class="tk">LIMIT</span> <span class="tn">3</span>;                                          <span class="tc">-- top-3</span></pre>
+  <div class="callout info"><span class="ct">MySQL, Oracle, SQL Server</span><p><code>LIMIT</code> MySQL, PostgreSQL va SQLite’da ishlaydi. SQL Server’da <code>SELECT TOP 3 …</code>, Oracle 12c+ va SQL standartida <code>FETCH FIRST 3 ROWS ONLY</code> yoziladi. Mantiq bir xil, sintaksis — har xil «sheva».</p></div>
+
+  <div class="w-sql" data-title="Topshiriq 1: Andijondagi elektronika" data-desc="Andijonlik mijozlarning «Elektronika» toifasidagi buyurtmalarini chiqaring: mijoz, mahsulot, narx ustunlari, narx kamayish tartibida." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT mijoz, mahsulot, narx
+FROM buyurtmalar
+-- WHERE va ORDER BY ni yozing
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT mijoz, mahsulot, narx
+FROM buyurtmalar
+WHERE shahar = 'Andijon' AND toifa = 'Elektronika'
+ORDER BY narx DESC;
+  </script></div>
+
+  <div class="w-sql" data-title="Topshiriq 2: kuryersiz buyurtma" data-desc="Kuryer biriktirilmagan (kuryer qiymati yo‘q) buyurtmalarning id, mijoz va mahsulot ustunlarini chiqaring. Maslahat: = NULL ishlamaydi!" data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT id, mijoz, mahsulot
+FROM buyurtmalar
+WHERE kuryer = NULL;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT id, mijoz, mahsulot
+FROM buyurtmalar
+WHERE kuryer IS NULL;
+  </script></div>
+
+  <div class="w-sql" data-title="Topshiriq 3: «simsiz» izi" data-desc="Nomida «simsiz» so‘zi uchraydigan mahsulotlar buyurtmalarini toping: id, mijoz, mahsulot. LIKE va % dan foydalaning." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT id, mijoz, mahsulot
+FROM buyurtmalar
+WHERE ...;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT id, mijoz, mahsulot
+FROM buyurtmalar
+WHERE mahsulot LIKE '%simsiz%';
+  </script></div>
+  <div class="callout note"><span class="ct">Bilasizmi?</span><p>SQLite’da <code>LIKE</code> lotin harflari uchun katta-kichik harfni farqlamaydi: <code>'%simsiz%'</code> «Simsiz quloqchin»ni ham topadi. MySQL’da bu jadval kodirovkasiga (collation) bog‘liq, PostgreSQL’da esa <code>LIKE</code> harfga sezgir — u yerda <code>ILIKE</code> ishlatiladi.</p></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 8.1-mavzu"><script type="application/json">
+  [{"s":"<code>SELECT</code> so‘rovi jadvaldagi ma’lumotlarni o‘zgartiradi.","a":false,"e":"SELECT faqat o‘qiydi. O‘zgartirish — INSERT, UPDATE, DELETE."},
+   {"s":"<code>narx BETWEEN 50000 AND 100000</code> sharti 100000 ni ham o‘z ichiga oladi.","a":true,"e":"BETWEEN ikkala chegarani ham kiritadi: <code>narx &gt;= 50000 AND narx &lt;= 100000</code>."},
+   {"s":"<code>WHERE kuryer = NULL</code> kuryeri yo‘q satrlarni topadi.","a":false,"e":"NULL bilan har qanday taqqoslash «noma’lum» beradi. To‘g‘risi: <code>kuryer IS NULL</code>."},
+   {"s":"<code>ORDER BY</code> sukut bo‘yicha o‘sish (ASC) tartibida saralaydi.","a":true,"e":"Kamayish uchun <code>DESC</code> yoziladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Natijaviy qiymatlar" data-sub="8.2-mavzu">
+  <h2>Natijaviy qiymatlarni olish</h2>
+  <p class="lead-p">Dalillarni o‘qish yetmaydi — ulardan <b>xulosa</b> chiqarish kerak: «zarar qancha?», «kim eng ko‘p yetkazgan?». SELECT ro‘yxatida faqat ustun nomi emas, istalgan <b>ifoda</b> yozish mumkin; agregat funksiyalar esa ko‘p satrni bitta songa «siqadi».</p>
+
+  <h3>Hisoblanuvchi ustunlar va taxalluslar</h3>
+  <p>Jadvalda buyurtmaning umumiy summasi saqlanmaydi — u <code>narx * soni</code> dan hisoblanadi. Bunday ustunga <code>AS</code> bilan tushunarli nom beriladi. Matnlarni ulash uchun SQLite va PostgreSQL’da <code>||</code>, MySQL’da <code>CONCAT()</code> ishlatiladi.</p>
+  <div class="w-sql" data-title="Hisoblanuvchi ustunlar" data-desc="Bajaring. So‘ng 12% QQS’ni qo‘shib ko‘ring: narx * soni * 1.12 AS qqs_bilan." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT id,
+       mijoz || ' (' || shahar || ')' AS kim,
+       narx * soni AS summa,
+       UPPER(holat) AS holat_katta
+FROM buyurtmalar
+ORDER BY summa DESC;
+  </script></div>
+
+  <h3>CASE — so‘rov ichidagi «agar»</h3>
+  <p><code>CASE WHEN shart THEN qiymat … ELSE qiymat END</code> — dasturlashdagi <code>if…elif…else</code> ning SQL’dagi o‘xshashi. U har bir satr uchun alohida hisoblanadi. Masalan, buyurtmalarni summasiga qarab «yirik / o‘rta / mayda» deb belgilaymiz:</p>
+  <pre class="code"><span class="code-cap">CASE</span><span class="tk">SELECT</span> id, mahsulot, narx * soni <span class="tk">AS</span> summa,
+       <span class="tk">CASE WHEN</span> narx * soni &gt;= <span class="tn">300000</span> <span class="tk">THEN</span> <span class="ts">'yirik'</span>
+            <span class="tk">WHEN</span> narx * soni &gt;= <span class="tn">100000</span> <span class="tk">THEN</span> <span class="ts">'o‘rta'</span>
+            <span class="tk">ELSE</span> <span class="ts">'mayda'</span> <span class="tk">END AS</span> daraja
+<span class="tk">FROM</span> buyurtmalar;</pre>
+
+  <h3>Agregat funksiyalar va GROUP BY</h3>
+  <div class="table-wrap"><div class="cap">8.3-jadval. Agregat funksiyalar</div>
+  <table><thead><tr><th>Funksiya</th><th>Nima qaytaradi</th><th>NULL bilan</th></tr></thead><tbody>
+    <tr><td><code>COUNT(*)</code></td><td>satrlar soni</td><td>NULL satrlarni ham sanaydi</td></tr>
+    <tr><td><code>COUNT(ustun)</code></td><td>ustunda qiymati bor satrlar soni</td><td>NULL’larni tashlab ketadi</td></tr>
+    <tr><td><code>SUM(ifoda)</code>, <code>AVG(ifoda)</code></td><td>yig‘indi, o‘rtacha</td><td>NULL’lar hisobga olinmaydi</td></tr>
+    <tr><td><code>MIN(ifoda)</code>, <code>MAX(ifoda)</code></td><td>eng kichik / eng katta</td><td>NULL’lar hisobga olinmaydi</td></tr>
+  </tbody></table></div>
+  <p><code>GROUP BY</code> satrlarni guruhlarga ajratadi va agregat har bir guruh uchun alohida hisoblanadi. <code>HAVING</code> — guruhlar uchun filtr (<code>WHERE</code> esa alohida satrlar uchun). Bu mavzu 5-amaliy mashg‘ulotda chuqur o‘rganiladi; hozir tergov uchun yetarlicha ko‘ramiz.</p>
+
+  <div class="w-sql" data-title="Shaharlar bo‘yicha hisobot" data-desc="Bajaring, so‘ng HAVING COUNT(*) &gt;= 3 qatorini qo‘shib ko‘ring." data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT shahar,
+       COUNT(*)         AS buyurtma_soni,
+       SUM(narx * soni) AS jami,
+       MAX(narx)        AS eng_qimmat
+FROM buyurtmalar
+GROUP BY shahar
+ORDER BY jami DESC;
+  </script></div>
+
+  <h3>SELECT qanday «o‘ylaydi»: mantiqiy tartib</h3>
+  <p>Biz SELECT’ni <code>SELECT … FROM … WHERE …</code> deb yozamiz, lekin baza uni boshqa tartibda bajaradi: avval qaysi jadval (FROM), keyin qaysi satrlar (WHERE), so‘ng guruhlash, guruh filtri, va <b>faqat shundan keyin</b> ustunlar (SELECT), saralash va kesish. Shu sababli standart SQL’da <code>WHERE</code> ichida <code>AS</code> bilan berilgan taxallusni ishlatib bo‘lmaydi (MySQL va PostgreSQL xato beradi; SQLite nostandart kengaytma sifatida kechiradi — lekin bunga tayanmang), <code>ORDER BY</code> da esa mumkin. Quyidagi konveyerda har bir bosqichni qadamma-qadam kuzating.</p>
+
+  <div class="card" id="m08-kv">
+    <style>
+      #m08-kv{border:1px dashed var(--line-2)}
+      #m08-kv .m08-sql{font:600 .92rem/1.7 var(--f-mono);background:var(--code-bg);color:#E5E7EB;padding:10px 14px;border-radius:10px;overflow-x:auto;white-space:pre}
+      #m08-kv .m08-sql span{padding:1px 4px;border-radius:5px;transition:background .25s}
+      #m08-kv .m08-sql span.on{background:rgba(var(--accent-rgb),.35);color:#fff}
+      #m08-kv .m08-steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+      #m08-kv .m08-steps b{font:600 .78rem var(--f-mono);padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+      #m08-kv .m08-steps b.on{border-color:var(--accent);color:var(--accent)}
+      #m08-kv .m08-steps b.done{color:var(--text-2)}
+      #m08-kv table{width:100%;border-collapse:collapse;font:.86rem var(--f-mono)}
+      #m08-kv th,#m08-kv td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left}
+      #m08-kv tr.out td{color:var(--muted);text-decoration:line-through;opacity:.55}
+      #m08-kv tr.g1 td{background:rgba(96,165,250,.10)} #m08-kv tr.g2 td{background:rgba(52,211,153,.10)} #m08-kv tr.g3 td{background:rgba(251,191,36,.10)} #m08-kv tr.g4 td{background:rgba(251,113,133,.10)}
+      #m08-kv .m08-izoh{margin:10px 0 0;padding:10px 14px;border-left:3px solid var(--accent);background:var(--surface-2);border-radius:8px}
+      #m08-kv .m08-stamp{float:right;font:700 .75rem var(--f-mono);color:var(--accent-2);border:2px solid var(--accent-2);padding:2px 8px;transform:rotate(4deg);border-radius:4px}
+    </style>
+    <span class="m08-stamp">DALIL № 8-K</span>
+    <h4 style="margin-top:0">🔎 SELECT konveyeri: so‘rov ichkaridan</h4>
+    <div class="m08-sql"><span data-k="5">SELECT shahar, COUNT(*) AS soni, SUM(summa) AS jami</span>
+<span data-k="0">FROM b</span>
+<span data-k="1">WHERE holat &lt;&gt; 'bekor'</span>
+<span data-k="2">GROUP BY shahar</span>
+<span data-k="3">HAVING COUNT(*) &gt;= 2</span>
+<span data-k="4">ORDER BY jami DESC</span>
+<span data-k="6">LIMIT 1;</span></div>
+    <div class="m08-steps"></div>
+    <div class="m08-tab table-wrap"></div>
+    <div class="m08-izoh"></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm m08-orq" type="button">← Orqaga</button> <button class="btn sm primary m08-old" type="button">Keyingi bosqich →</button> <button class="btn sm m08-bosh" type="button">↺ Boshidan</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m08-kv'); if(!w) return;
+    var R=[[1,'Aziz','Andijon',249000,'yetkazildi'],[2,'Malika','Asaka',178000,'yetkazildi'],[3,'Jasur','Andijon',179000,'yo‘lda'],[4,'Dilnoza','Xonobod',159000,'bekor'],[5,'Bobur','Andijon',459000,'g‘oyib'],[6,'Sevara','Shahrixon',120000,'yetkazildi'],[7,'Otabek','Asaka',75000,'g‘oyib'],[9,'Ulug‘bek','Xonobod',198000,'g‘oyib']];
+    var nom=['1. FROM','2. WHERE','3. GROUP BY','4. HAVING','5. SELECT','6. ORDER BY','7. LIMIT'];
+    var kk=[0,1,2,3,5,4,6];
+    var izoh=['<b>FROM b</b> — baza jadvalni to‘liq oladi: 8 ta satr. Hali hech narsa tanlanmagan.',
+      '<b>WHERE</b> har bir satrni alohida tekshiradi. «bekor» holatdagi 4-buyurtma chiqib ketdi (ustidan chizilgan). Qoldi: 7 ta satr.',
+      '<b>GROUP BY shahar</b> satrlarni shaharlar bo‘yicha «papkalarga» ajratadi: Andijon (3), Asaka (2), Shahrixon (1), Xonobod (1). Endi har bir guruh — bitta natija satri bo‘ladi.',
+      '<b>HAVING</b> — guruhlar uchun WHERE. 2 tadan kam buyurtmasi bor guruhlar (Shahrixon, Xonobod) tashlandi.',
+      '<b>SELECT</b> endigina bajariladi: har guruhdan shahar, COUNT(*) va SUM(summa) hisoblanadi, taxalluslar (soni, jami) paydo bo‘ladi. Shuning uchun WHERE ichida «jami» degan nomni ishlatib bo‘lmaydi — u hali yo‘q edi!',
+      '<b>ORDER BY jami DESC</b> — taxallus endi mavjud, shu sababli ORDER BY’da ishlatish mumkin. Eng katta summa tepada.',
+      '<b>LIMIT 1</b> — faqat birinchi satr qoladi. Javob: eng ko‘p (bekor qilinmagan) buyurtma summasi — Andijonda.'];
+    var bos=0, st=w.querySelector('.m08-steps'), tb=w.querySelector('.m08-tab'), iz=w.querySelector('.m08-izoh');
+    nom.forEach(function(n){ var b=document.createElement('b'); b.textContent=n; st.appendChild(b); });
+    function f(n){ return n.toLocaleString('ru-RU').replace(/ /g,' '); }
+    function guruhlar(){ var g={},t=[]; R.forEach(function(r){ if(r[4]==='bekor') return; if(!g[r[2]]){g[r[2]]=[];t.push(r[2]);} g[r[2]].push(r); }); return t.map(function(s){ var a=g[s]; return [s,a.length,a.reduce(function(x,r){return x+r[3];},0)]; }); }
+    function jadval(h,rows,cls){ return '<table><thead><tr>'+h.map(function(x){return '<th>'+x+'</th>';}).join('')+'</tr></thead><tbody>'+rows.map(function(r,i){return '<tr class="'+(cls?cls[i]:'')+'">'+r.map(function(v){return '<td>'+(typeof v==='number'&&v>999?f(v):v)+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table>'; }
+    function chiz(){
+      st.querySelectorAll('b').forEach(function(b,i){ b.className=i===bos?'on':(i<bos?'done':''); });
+      w.querySelectorAll('.m08-sql span').forEach(function(s){ s.className=(+s.getAttribute('data-k')===kk[bos])?'on':''; });
+      var H=['id','mijoz','shahar','summa','holat'], gi={'Andijon':'g1','Asaka':'g2','Shahrixon':'g3','Xonobod':'g4'};
+      var h='';
+      if(bos===0) h=jadval(H,R);
+      else if(bos===1) h=jadval(H,R,R.map(function(r){return r[4]==='bekor'?'out':'';}));
+      else if(bos===2){ var rr=R.filter(function(r){return r[4]!=='bekor';}).sort(function(a,b){return a[2]<b[2]?-1:a[2]>b[2]?1:0;}); h=jadval(H,rr,rr.map(function(r){return gi[r[2]];})); }
+      else { var g=guruhlar();
+        if(bos===3) h=jadval(['guruh (shahar)','COUNT(*)','SUM(summa)'],g,g.map(function(x){return x[1]<2?'out':gi[x[0]];}));
+        else { g=g.filter(function(x){return x[1]>=2;});
+          if(bos>=5) g.sort(function(a,b){return b[2]-a[2];});
+          if(bos===6) g=g.slice(0,1);
+          h=jadval(['shahar','soni','jami'],g,g.map(function(x){return gi[x[0]];})); } }
+      tb.innerHTML=h; iz.innerHTML=izoh[bos];
+    }
+    w.querySelector('.m08-old').addEventListener('click',function(){ if(bos<6){bos++;chiz();} });
+    w.querySelector('.m08-orq').addEventListener('click',function(){ if(bos>0){bos--;chiz();} });
+    w.querySelector('.m08-bosh').addEventListener('click',function(){ bos=0; chiz(); });
+    chiz();
+  })();
+  </script>
+
+  <div class="w-sql" data-title="Topshiriq 4: yirik buyurtmalar" data-desc="Umumiy summasi (narx × soni) kamida 200 000 so‘m bo‘lgan buyurtmalarni chiqaring: id, mijoz va summa (taxallus aynan «summa»). Summa kamayish tartibida, teng bo‘lsa id o‘sish tartibida." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT id, mijoz, narx * soni AS summa
+FROM buyurtmalar
+WHERE summa >= 200000;   -- SQLite buni kechiradi, MySQL/PostgreSQL’da esa xato! Standart bo‘yicha qayta yozing va saralang
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT id, mijoz, narx * soni AS summa
+FROM buyurtmalar
+WHERE narx * soni >= 200000
+ORDER BY summa DESC, id;
+  </script></div>
+
+  <div class="w-sql" data-title="Topshiriq 5: zarar hajmi" data-desc="Holati «g‘oyib» bo‘lgan buyurtmalar sonini (soni) va umumiy zararini — SUM(narx * soni) — (zarar) bitta satrda chiqaring." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ...
+FROM buyurtmalar
+WHERE holat = 'g‘oyib';
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT COUNT(*) AS soni, SUM(narx * soni) AS zarar
+FROM buyurtmalar
+WHERE holat = 'g‘oyib';
+  </script></div>
+
+  <div class="boss">
+    <h3>Tergov burilishi: kuryerlar profili</h3>
+    <p>Har bir kuryer bo‘yicha: jami buyurtmalar soni (<code>jami</code>) va ulardan nechtasi «g‘oyib» bo‘lgani (<code>goyib</code>). Kuryeri yo‘q satrlarni hisobga olmang. Natijani kuryer ismi bo‘yicha alifbo tartibida chiqaring. Maslahat: <code>SUM(CASE WHEN … THEN 1 ELSE 0 END)</code>. <span class="xp">+40 XP</span></p>
+    <div class="w-sql" data-title="Boss: kuryerlar profili" data-rows="7">
+    <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+    </script>
+    <script type="text/plain" class="kod">
+SELECT kuryer,
+       COUNT(*) AS jami
+       -- goyib ustunini qo‘shing
+FROM buyurtmalar
+GROUP BY kuryer;
+    </script>
+    <script type="text/plain" class="yechim">
+SELECT kuryer,
+       COUNT(*) AS jami,
+       SUM(CASE WHEN holat = 'g‘oyib' THEN 1 ELSE 0 END) AS goyib
+FROM buyurtmalar
+WHERE kuryer IS NOT NULL
+GROUP BY kuryer
+ORDER BY kuryer;
+    </script></div>
+    <p style="margin-bottom:0">Natijaga qarang: g‘oyib buyurtmalarning <b>barchasi</b> bitta kuryerda. Bu hali isbot emas (balki uning hududi xavfliroqdir?), lekin tergov uchun kuchli yo‘nalish. Ma’lumot — dalil, xulosa esa tergovchining ishi.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Qo‘shish va o‘chirish" data-sub="8.3-mavzu">
+  <h2>Ma’lumotlarni qo‘shish, o‘chirish</h2>
+  <p class="lead-p">Yangi buyurtma tushdi — jadvalga satr <b>qo‘shiladi</b> (<code>INSERT</code>). Mijoz buyurtmani bekor qildi va saqlash muddati o‘tdi — satr <b>o‘chiriladi</b> (<code>DELETE</code>). Bu ikki buyruq jadval tuzilishini emas, uning <b>tarkibini</b> o‘zgartiradi.</p>
+
+  <h3>INSERT INTO: yangi dalil qo‘shish</h3>
+  <div class="table-wrap"><div class="cap">8.4-jadval. INSERT operatorining ko‘rinishlari</div>
+  <table><thead><tr><th>Ko‘rinish</th><th>Misol</th><th>Izoh</th></tr></thead><tbody>
+    <tr><td>Barcha ustunlarga</td><td><code>INSERT INTO t VALUES (13, 'Ali', …);</code></td><td>qiymatlar ustunlar tartibida, <b>hammasi</b> berilishi shart</td></tr>
+    <tr><td>Ustunlar ro‘yxati bilan</td><td><code>INSERT INTO t (mijoz, mahsulot, narx) VALUES ('Ali','Sumka',90000);</code></td><td>tavsiya etiladi; berilmagan ustunlar DEFAULT yoki NULL oladi</td></tr>
+    <tr><td>Bir nechta satr</td><td><code>INSERT INTO t (…) VALUES (…), (…), (…);</code></td><td>bitta buyruqda ko‘p satr — tezroq</td></tr>
+    <tr><td>Boshqa so‘rovdan</td><td><code>INSERT INTO arxiv SELECT * FROM t WHERE …;</code></td><td>natijaviy jadvalni ko‘chirib yozish</td></tr>
+  </tbody></table></div>
+  <div class="callout tip"><span class="ct">Maslahat</span><p>Har doim <b>ustunlar ro‘yxatini</b> yozing. Ertaga jadvalga yangi ustun qo‘shilsa, ro‘yxatsiz yozilgan <code>INSERT … VALUES</code> «ustunlar soni mos emas» xatosi bilan sinadi. <code>id INTEGER PRIMARY KEY</code> ustunini tashlab ketsangiz, SQLite unga avtomatik keyingi raqamni beradi (MySQL’da bu <code>AUTO_INCREMENT</code>).</p></div>
+
+  <div class="w-sql" data-title="INSERT tajribasi" data-desc="Bajaring: yangi satr id siz qo‘shiladi va 13-raqamni oladi, soni esa DEFAULT 1 bo‘ladi. So‘ng narx ga -5000 yozib ko‘ring — CHECK cheklovi qo‘riqchi kabi to‘xtatadi." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO buyurtmalar (mijoz, shahar, mahsulot, toifa, narx, holat, sana)
+VALUES ('Shoxrux Ahmedov', 'Andijon', 'Klaviatura', 'Elektronika', 139000, 'yangi', '2026-10-15');
+
+SELECT * FROM buyurtmalar WHERE id > 10;
+  </script></div>
+
+  <div class="w-sql" data-title="Topshiriq 6: yangi buyurtmalar" data-tekshir="SELECT * FROM buyurtmalar ORDER BY id" data-desc="Ikkita buyurtma qo‘shing (bitta INSERT bilan): 13 — 'Shoxrux Ahmedov', 'Andijon', 'Klaviatura', 'Elektronika', 139000, soni 1, 'yangi', kuryer 'Lola', '2026-10-15'; 14 — 'Zarina Hamidova', 'Asaka', 'Fen', 'Uy-ro‘zg‘or', 210000, soni 1, 'yangi', kuryeri yo‘q (NULL), '2026-10-15'." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO buyurtmalar (id, mijoz, shahar, mahsulot, toifa, narx, soni, holat, kuryer, sana)
+VALUES (13, ...);
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO buyurtmalar (id, mijoz, shahar, mahsulot, toifa, narx, soni, holat, kuryer, sana)
+VALUES (13, 'Shoxrux Ahmedov', 'Andijon', 'Klaviatura', 'Elektronika', 139000, 1, 'yangi', 'Lola', '2026-10-15'),
+       (14, 'Zarina Hamidova', 'Asaka', 'Fen', 'Uy-ro‘zg‘or', 210000, 1, 'yangi', NULL, '2026-10-15');
+  </script></div>
+
+  <h3>DELETE: dalilni yo‘q qilish (ehtiyot bo‘ling!)</h3>
+  <p><code>DELETE FROM jadval WHERE shart;</code> — shartga mos satrlarni o‘chiradi. <b>WHERE yozilmasa — jadvaldagi barcha satrlar o‘chadi</b>, jadvalning o‘zi (tuzilishi) esa qoladi. Shuning uchun professional tergovchilar qoidasi: avval xuddi shu WHERE bilan <code>SELECT</code> qiling, satrlar soni kutilganidek bo‘lsa, keyin <code>SELECT *</code> ni <code>DELETE</code> ga almashtiring.</p>
+  <div class="table-wrap"><div class="cap">8.5-jadval. «O‘chirish»ning uch darajasi</div>
+  <table><thead><tr><th>Buyruq</th><th>Nima o‘chadi</th><th>Qaytarish</th></tr></thead><tbody>
+    <tr><td><code>DELETE FROM t WHERE …</code></td><td>shartga mos satrlar</td><td>tranzaksiya ichida — ROLLBACK bilan mumkin</td></tr>
+    <tr><td><code>DELETE FROM t</code> / <code>TRUNCATE TABLE t</code></td><td>barcha satrlar (TRUNCATE — MySQL, Oracle, PostgreSQL’da, tezroq; SQLite’da yo‘q)</td><td>TRUNCATE ko‘p MBBTda qaytarilmaydi</td></tr>
+    <tr><td><code>DROP TABLE t</code></td><td>jadvalning o‘zi, tuzilishi bilan (bu DDL — 7-ma’ruza)</td><td>faqat zaxira nusxadan</td></tr>
+  </tbody></table></div>
+
+  <div class="w-sql" data-title="Topshiriq 7: bekor qilinganlarni tozalash" data-tekshir="SELECT id, holat FROM buyurtmalar ORDER BY id" data-desc="Holati «bekor» bo‘lgan buyurtmalarni o‘chiring. Boshqa satrlarga tegmang! Avval SELECT bilan tekshirib oling." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT * FROM buyurtmalar WHERE holat = 'bekor';
+-- tekshirgach, DELETE ga almashtiring
+  </script>
+  <script type="text/plain" class="yechim">
+DELETE FROM buyurtmalar WHERE holat = 'bekor';
+  </script></div>
+
+  <div class="w-trials" data-title="Bashorat qiling, keyin tekshiring"><script type="application/json">
+  [{"t":"WHERE siz DELETE","task":"<p>Pastdagi laboratoriyada yozing: <code>DELETE FROM buyurtmalar; SELECT COUNT(*) FROM buyurtmalar;</code></p>","predict":{"q":"Natija qanday?","o":["Xato: WHERE yo‘q","0 — barcha satrlar o‘chdi","12 — hech narsa o‘chmadi","Jadvalning o‘zi o‘chadi"],"a":1},"result":"<code>0</code>","why":"WHERE bo‘lmasa, shart barcha satrlar uchun «rost» hisoblanadi. Jadval tuzilishi qoladi, lekin bo‘m-bo‘sh.","more":"MySQL Workbench’da sukut bo‘yicha <code>SQL_SAFE_UPDATES</code> rejimi yoqilgan: kalit ustunsiz WHERE’siz DELETE/UPDATE’ni bajartirmaydi."},
+   {"t":"NULL va teng emas","task":"<p>Yozing: <code>SELECT COUNT(*) FROM buyurtmalar WHERE holat &lt;&gt; 'g‘oyib';</code></p>","predict":{"q":"12 ta satrdan 4 tasi g‘oyib. Natija?","o":["8","7","12","4"],"a":1},"result":"<code>7</code>","why":"10-buyurtmaning holati NULL. <code>NULL &lt;&gt; 'g‘oyib'</code> — «noma’lum», rost emas, shuning uchun bu satr ham tushib qoladi.","more":"NULL’larni ham qo‘shish uchun: <code>WHERE holat &lt;&gt; 'g‘oyib' OR holat IS NULL</code>."},
+   {"t":"INSERT … SELECT","task":"<p>Yozing: <code>CREATE TABLE arxiv AS SELECT * FROM buyurtmalar WHERE 0; INSERT INTO arxiv SELECT * FROM buyurtmalar WHERE holat = 'yetkazildi'; SELECT COUNT(*) FROM arxiv;</code></p>","predict":{"q":"arxiv jadvalida nechta satr bo‘ladi?","o":["0","4","12","Xato"],"a":1},"result":"<code>4</code>","why":"<code>WHERE 0</code> — tuzilishi bir xil, lekin bo‘sh jadval yaratish usuli. Keyin INSERT … SELECT 4 ta «yetkazildi» satrini ko‘chirdi.","more":"Bu — o‘chirishdan oldin arxivlashning klassik usuli."}]
+  </script></div>
+  <div class="w-sql" data-title="Laboratoriya: sinov ishlari uchun" data-desc="Yuqoridagi sinovlarni shu yerda bajaring. Baza har safar yangidan yaratiladi — qo‘rqmasdan o‘chiring!" data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+  </script>
+  <script type="text/plain" class="kod">
+DELETE FROM buyurtmalar;
+SELECT COUNT(*) FROM buyurtmalar;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="O‘zgartirish" data-sub="8.4-mavzu">
+  <h2>Ma’lumotlarni o‘zgartirish</h2>
+  <p class="lead-p">Kuryer buyurtmani yetkazdi — holat «yo‘lda» dan «yetkazildi» ga o‘zgaradi. Narxlar oshdi — ustun qiymati yangilanadi. Mavjud satrlarni o‘zgartirish uchun <code>UPDATE</code> ishlatiladi.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>UPDATE operatori</strong> — jadvaldagi shartga mos satrlarning ko‘rsatilgan ustunlariga yangi qiymat yozadi:<br><code>UPDATE jadval SET ustun1 = ifoda1, ustun2 = ifoda2 WHERE shart;</code><br>Ifodada ustunning eski qiymatidan foydalanish mumkin: <code>SET narx = narx * 1.1</code>. WHERE bo‘lmasa — <b>barcha</b> satrlar o‘zgaradi.</p></div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 190" role="img" aria-label="UPDATE qanday ishlaydi">
+      <g font-family="Fira Code, monospace" font-size="13">
+        <rect x="10" y="20" width="250" height="150" rx="12" fill="none" stroke="#8F826C" stroke-dasharray="5 4"/>
+        <text x="135" y="42" fill="#C9BBA0" text-anchor="middle">oldin</text>
+        <text x="25" y="72" fill="#F3EAD8">3 │ Powerbank │ yo‘lda</text>
+        <rect x="20" y="85" width="230" height="24" rx="6" fill="rgba(242,193,78,.18)" stroke="#F2C14E"/>
+        <text x="25" y="102" fill="#F3EAD8">5 │ Smart-soat │ g‘oyib</text>
+        <text x="25" y="132" fill="#F3EAD8">6 │ Choynak   │ yetkazildi</text>
+        <rect x="20" y="138" width="230" height="24" rx="6" fill="rgba(242,193,78,.18)" stroke="#F2C14E"/>
+        <text x="25" y="155" fill="#F3EAD8">7 │ USB kabel │ g‘oyib</text>
+        <text x="320" y="88" fill="#F2C14E" text-anchor="middle">WHERE holat='g‘oyib'</text>
+        <path d="M268 100 H372" stroke="#F2C14E" stroke-width="2" marker-end="url(#m08ar)"/>
+        <text x="320" y="122" fill="#E2554F" text-anchor="middle">SET holat='tergovda'</text>
+        <defs><marker id="m08ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F2C14E"/></marker></defs>
+        <rect x="380" y="20" width="250" height="150" rx="12" fill="none" stroke="#8F826C" stroke-dasharray="5 4"/>
+        <text x="505" y="42" fill="#C9BBA0" text-anchor="middle">keyin</text>
+        <text x="395" y="72" fill="#F3EAD8">3 │ Powerbank │ yo‘lda</text>
+        <text x="395" y="102" fill="#34D399">5 │ Smart-soat │ tergovda</text>
+        <text x="395" y="132" fill="#F3EAD8">6 │ Choynak   │ yetkazildi</text>
+        <text x="395" y="155" fill="#34D399">7 │ USB kabel │ tergovda</text>
+      </g>
+    </svg>
+    <figcaption><b>8.1-rasm.</b> UPDATE: WHERE satrlarni tanlaydi, SET ularning ustunlarini qayta yozadi; qolgan satrlar o‘zgarmaydi</figcaption>
+  </figure>
+
+  <div class="w-sql" data-title="UPDATE tajribasi" data-desc="Bajaring: Elektronika narxlari 10% ga oshadi. Natijani ko‘ring, so‘ng WHERE ni o‘chirib, nima bo‘lishini kuzating." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+  </script>
+  <script type="text/plain" class="kod">
+UPDATE buyurtmalar
+SET narx = narx * 110 / 100
+WHERE toifa = 'Elektronika';
+
+SELECT id, mahsulot, toifa, narx FROM buyurtmalar;
+  </script></div>
+
+  <h3>UPDATE’ning ilg‘or ko‘rinishlari</h3>
+  <ul>
+    <li><b>Bir nechta ustun:</b> <code>SET holat = 'yetkazildi', sana = '2026-10-20'</code> — vergul bilan.</li>
+    <li><b>CASE bilan:</b> <code>SET narx = CASE WHEN narx &gt; 300000 THEN narx * 95 / 100 ELSE narx END</code> — turli satrlarga turli qiymat.</li>
+    <li><b>Qism so‘rov bilan:</b> <code>WHERE kuryer IN (SELECT …)</code> — shart boshqa so‘rov natijasiga bog‘liq (4-amaliy mashg‘ulot).</li>
+    <li><b>Cheklovlar ishlaydi:</b> <code>SET narx = -1</code> CHECK (narx &gt; 0) tufayli rad etiladi — baza o‘zini o‘zi himoya qiladi.</li>
+  </ul>
+
+  <div class="w-sql" data-title="Topshiriq 8: tergov boshlandi" data-tekshir="SELECT id, holat FROM buyurtmalar ORDER BY id" data-desc="Kuryeri «Sardor» va holati «g‘oyib» bo‘lgan barcha buyurtmalarning holatini «tergovda» ga o‘zgartiring." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+  </script>
+  <script type="text/plain" class="kod">
+UPDATE buyurtmalar
+SET holat = ...
+WHERE ...;
+  </script>
+  <script type="text/plain" class="yechim">
+UPDATE buyurtmalar
+SET holat = 'tergovda'
+WHERE kuryer = 'Sardor' AND holat = 'g‘oyib';
+  </script></div>
+
+  <div class="w-sql" data-title="Topshiriq 9: kuryerni almashtirish" data-tekshir="SELECT id, kuryer, holat FROM buyurtmalar ORDER BY id" data-desc="Tergov vaqtida Sardorning hali yetkazilmagan («yo‘lda») buyurtmalari Lola ga o‘tkazilsin, kuryeri yo‘q buyurtmaga esa ham Lola biriktirilib, holati «yo‘lda» qilinsin. Ikki UPDATE yozing." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+  </script>
+  <script type="text/plain" class="kod">
+-- 1) Sardorning «yo‘lda» buyurtmalari → Lola
+-- 2) kuryeri NULL buyurtma → Lola, holat 'yo‘lda'
+  </script>
+  <script type="text/plain" class="yechim">
+UPDATE buyurtmalar SET kuryer = 'Lola'
+WHERE kuryer = 'Sardor' AND holat = 'yo‘lda';
+UPDATE buyurtmalar SET kuryer = 'Lola', holat = 'yo‘lda'
+WHERE kuryer IS NULL;
+  </script></div>
+
+  <div class="w-order" data-title="Xavfsiz UPDATE algoritmi" data-desc="Professional tergovchi ma’lumotni qanday o‘zgartiradi? Qadamlarni to‘g‘ri tartibga keltiring."><script type="application/json">
+  ["Zaxira nusxa oling yoki tranzaksiyani boshlang (BEGIN)","WHERE shartini SELECT bilan sinab, qaysi satrlar tanlanishini ko‘ring","Satrlar soni kutilganidek ekanini tekshiring","SELECT * ni UPDATE … SET ga almashtirib bajaring","Natijani yana SELECT bilan tekshiring","Hammasi to‘g‘ri bo‘lsa COMMIT, aks holda ROLLBACK"]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ma’lumotlarni himoyalash" data-sub="8.5-mavzu">
+  <h2>Ma’lumotlarni ximoyalash</h2>
+  <p class="lead-p">(Fan dasturidagi «ximoyalash» — hozirgi imloda «himoyalash».) Tergov davomida kimdir izlarni o‘chirishga urinishi mumkin. Ma’lumotlarni himoyalash — bu bir nechta qatlamli «qo‘riqlash tizimi»: kim nimani ko‘ra oladi, nima kiritish mumkin, xato bo‘lsa qanday tiklaymiz va hujumchi so‘rovni qanday «buzib» kirishi mumkin.</p>
+
+  <div class="grid c2">
+    <div class="feature"><div class="ic">🔑</div><h4>1. Kirish huquqlari</h4><p>Foydalanuvchilar va rollar: <code>GRANT</code>, <code>REVOKE</code>. Kuryer faqat o‘z buyurtmalarini ko‘rsin, o‘chira olmasin.</p></div>
+    <div class="feature"><div class="ic">🛡</div><h4>2. Yaxlitlik cheklovlari</h4><p><code>NOT NULL</code>, <code>CHECK</code>, <code>UNIQUE</code>, <code>FOREIGN KEY</code> — noto‘g‘ri ma’lumot bazaga umuman kirmaydi.</p></div>
+    <div class="feature"><div class="ic">💾</div><h4>3. Zaxira va tiklash</h4><p>Backup nusxalar, tranzaksiyalar (9-ma’ruza), jurnal (log) — xatodan keyin ham ma’lumot yo‘qolmaydi.</p></div>
+    <div class="feature"><div class="ic">🧱</div><h4>4. Ilova darajasi</h4><p>Parametrli so‘rovlar (SQL in’eksiyadan himoya), parollarni xeshlash, shifrlash.</p></div>
+  </div>
+
+  <h3>GRANT va REVOKE: kim nima qila oladi</h3>
+  <p>Server MBBTlarida (MySQL, Oracle, PostgreSQL, SQL Server) har bir ulanish ma’lum <b>foydalanuvchi</b> nomidan bo‘ladi, va har bir amal uchun <b>huquq</b> (privilege) tekshiriladi. Huquqlar DCL (Data Control Language) buyruqlari bilan boshqariladi:</p>
+  <pre class="code"><span class="code-cap">MySQL 8</span><span class="tc">-- 1) foydalanuvchi yaratish</span>
+<span class="tk">CREATE USER</span> <span class="ts">'kuryer_lola'</span>@<span class="ts">'%'</span> <span class="tk">IDENTIFIED BY</span> <span class="ts">'Kuchli#Parol2026'</span>;
+<span class="tc">-- 2) faqat o‘qish va holatni o‘zgartirish huquqi</span>
+<span class="tk">GRANT SELECT</span>, <span class="tk">UPDATE</span>(holat) <span class="tk">ON</span> uzum.buyurtmalar <span class="tk">TO</span> <span class="ts">'kuryer_lola'</span>@<span class="ts">'%'</span>;
+<span class="tc">-- 3) rol orqali boshqarish (ko‘p foydalanuvchi uchun qulay)</span>
+<span class="tk">CREATE ROLE</span> <span class="ts">'tergovchi'</span>;
+<span class="tk">GRANT SELECT ON</span> uzum.* <span class="tk">TO</span> <span class="ts">'tergovchi'</span>;
+<span class="tk">GRANT</span> <span class="ts">'tergovchi'</span> <span class="tk">TO</span> <span class="ts">'stajyor_aziz'</span>@<span class="ts">'localhost'</span>;
+<span class="tc">-- 4) huquqni qaytarib olish</span>
+<span class="tk">REVOKE UPDATE ON</span> uzum.buyurtmalar <span class="tk">FROM</span> <span class="ts">'kuryer_lola'</span>@<span class="ts">'%'</span>;
+<span class="tk">SHOW GRANTS FOR</span> <span class="ts">'kuryer_lola'</span>@<span class="ts">'%'</span>;</pre>
+  <div class="term">mysql&gt; DELETE FROM uzum.buyurtmalar WHERE id = 5;
+ERROR 1142 (42000): DELETE command denied to user 'kuryer_lola'@'localhost' for table 'buyurtmalar'</div>
+  <div class="callout warn"><span class="ct">SQLite’dagi eng yaqin muqobili</span><p>SQLite — <b>ichki (embedded)</b> baza: u alohida server emas, bitta fayl. Unda foydalanuvchi va GRANT/REVOKE yo‘q — himoya fayl tizimi huquqlari (faylni kim o‘qiy oladi) va ilova orqali amalga oshiriladi. Shu sababli brauzerdagi mashqlarda huquqlarni <b>cheklovlar</b>, <b>tasavvurlar (VIEW)</b> — 8–9-amaliy mashg‘ulotlarda — va <b>zaxira nusxa</b> orqali mashq qilamiz. «Faqat o‘qish» rejimini SQLite’da <code>PRAGMA query_only = 1;</code> bilan yoqish mumkin — sinab ko‘ring!</p></div>
+
+  <div class="w-sql" data-bug data-title="Faqat o‘qish rejimi (SQLite)" data-desc="Bajaring: PRAGMA query_only yoqilgach, DELETE xato beradi — xuddi GRANT SELECT olgan foydalanuvchidek. So‘ng birinchi qatorni o‘chirib, qayta bajaring." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+  </script>
+  <script type="text/plain" class="kod">
+PRAGMA query_only = 1;
+DELETE FROM buyurtmalar WHERE id = 5;
+SELECT COUNT(*) FROM buyurtmalar;
+  </script></div>
+
+  <h3>Zaxira nusxa: xatoga sug‘urta</h3>
+  <p>Eng yaxshi himoya ham inson xatosidan qutqarmaydi. Shu sababli muhim jadvallar muntazam nusxalanadi. Server darajasida bu maxsus utilitalar bilan qilinadi (MySQL: <code>mysqldump uzum &gt; uzum_2026-10-15.sql</code>; Oracle: RMAN, Data Pump; SQLite: <code>.backup</code> buyrug‘i yoki faylni nusxalash). Jadval darajasida esa xavfli amaldan oldin nusxa olish odat tusiga kirishi kerak:</p>
+  <pre class="code"><span class="code-cap">SQL</span><span class="tk">CREATE TABLE</span> buyurtmalar_zaxira <span class="tk">AS SELECT</span> * <span class="tk">FROM</span> buyurtmalar;   <span class="tc">-- nusxa</span>
+<span class="tc">-- … xavfli DELETE/UPDATE …</span>
+<span class="tc">-- xato bo‘lsa: DELETE FROM buyurtmalar; INSERT INTO buyurtmalar SELECT * FROM buyurtmalar_zaxira;</span></pre>
+
+  <div class="w-sql" data-title="Topshiriq 10: avval zaxira, keyin tozalash" data-tekshir="SELECT (SELECT COUNT(*) FROM buyurtmalar_zaxira) AS zaxirada, (SELECT COUNT(*) FROM buyurtmalar) AS asosiy, (SELECT COUNT(*) FROM buyurtmalar WHERE holat = 'yetkazildi') AS yetkazilgan" data-desc="1) buyurtmalar jadvalining to‘liq nusxasini buyurtmalar_zaxira nomi bilan yarating; 2) shundan keyin asosiy jadvaldan «yetkazildi» holatidagi buyurtmalarni o‘chiring." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+  </script>
+  <script type="text/plain" class="kod">
+-- 1) zaxira
+-- 2) tozalash
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE buyurtmalar_zaxira AS SELECT * FROM buyurtmalar;
+DELETE FROM buyurtmalar WHERE holat = 'yetkazildi';
+  </script></div>
+
+  <h3>SQL in’eksiya: so‘rovni «buzib» kirish</h3>
+  <p>Eng ko‘p uchraydigan hujumlardan biri. Dasturchi foydalanuvchi kiritgan matnni to‘g‘ridan-to‘g‘ri so‘rov satriga «yopishtirsa», hujumchi qo‘shtirnoqni yopib, o‘z SQL bo‘lagini qo‘shadi. Quyidagi o‘quv simulyatorida avval odatiy login va parolni kiriting, so‘ng parol maydoniga <code>' OR '1'='1</code> yozib ko‘ring. Keyin himoyani yoqing.</p>
+
+  <div class="card" id="m08-inj">
+    <style>
+      #m08-inj{border:1px dashed var(--line-2)}
+      #m08-inj .m08-f{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+      @media (max-width:640px){#m08-inj .m08-f{grid-template-columns:1fr}}
+      #m08-inj label{display:block;font:600 .8rem var(--f-mono);color:var(--muted);margin-bottom:4px}
+      #m08-inj input[type=text]{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:.95rem var(--f-mono)}
+      #m08-inj .m08-q{margin:10px 0;font:.88rem/1.6 var(--f-mono);background:var(--code-bg);color:#E5E7EB;padding:10px 14px;border-radius:10px;white-space:pre-wrap;word-break:break-all}
+      #m08-inj .m08-q .u{color:#FDE68A;background:rgba(253,230,138,.12);border-radius:4px}
+      #m08-inj .m08-q .h{color:#FB7185;background:rgba(251,113,133,.15);border-radius:4px}
+      #m08-inj .m08-r{padding:10px 14px;border-radius:10px;background:var(--surface-2);font-weight:600}
+      #m08-inj .m08-r.ok{border:1px solid var(--ok)} #m08-inj .m08-r.no{border:1px solid var(--bad)} #m08-inj .m08-r.hk{border:2px solid var(--bad);color:var(--bad)}
+      #m08-inj .m08-mode{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0}
+    </style>
+    <h4 style="margin-top:0">🧪 SQL in’eksiya simulyatori (o‘quv maqsadida)</h4>
+    <p style="margin-top:0;color:var(--text-2)">Bazada foydalanuvchilar: <code>admin</code> (paroli maxfiy) va <code>aziz</code> (paroli <code>aziz2007</code>).</p>
+    <div class="m08-f">
+      <div><label>login</label><input type="text" class="m08-l" value="aziz" aria-label="login"></div>
+      <div><label>parol</label><input type="text" class="m08-p" value="aziz2007" aria-label="parol"></div>
+    </div>
+    <div class="m08-mode">
+      <label style="font:inherit;color:var(--text)"><input type="radio" name="m08-rej" value="z" checked> Zaif kod (satrni yopishtirish)</label>
+      <label style="font:inherit;color:var(--text)"><input type="radio" name="m08-rej" value="p"> Himoyalangan kod (parametrli so‘rov)</label>
+    </div>
+    <div class="m08-q"></div>
+    <div class="m08-r">…</div>
+    <div class="row" style="margin-top:10px"><button class="btn sm m08-h1" type="button">Hujum 1: ' OR '1'='1</button> <button class="btn sm m08-h2" type="button">Hujum 2: admin'--</button> <button class="btn sm m08-h0" type="button">Odatiy kirish</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m08-inj'); if(!w) return;
+    var U={admin:'Qwerty#2026',aziz:'aziz2007'};
+    var L=w.querySelector('.m08-l'), P=w.querySelector('.m08-p'), Q=w.querySelector('.m08-q'), R=w.querySelector('.m08-r');
+    function e(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    function rej(){ return w.querySelector('input[name=m08-rej]:checked').value; }
+    function tahlil(){
+      var l=L.value, p=P.value;
+      if(rej()==='p'){
+        Q.innerHTML='-- Python: cur.execute(sql, (login, parol))\nSELECT * FROM users\nWHERE login = <span class="u">?</span> AND parol = <span class="u">?</span>;\n-- ? o‘rniga qiymat ALOHIDA uzatiladi: login = '+e(JSON.stringify(l))+', parol = '+e(JSON.stringify(p));
+        if(U.hasOwnProperty(l) && U[l]===p){ R.className='m08-r ok'; R.textContent='✅ Kirish muvaffaqiyatli: salom, '+l+'!'; }
+        else { R.className='m08-r no'; R.textContent='⛔ Login yoki parol noto‘g‘ri. Qo‘shtirnoq va SQL so‘zlari oddiy matn sifatida solishtirildi — hujum ishlamadi.'; }
+        return;
+      }
+      var q="SELECT * FROM users\nWHERE login = '"+l+"' AND parol = '"+p+"';";
+      var hl="SELECT * FROM users\nWHERE login = '<span class=\"u\">"+e(l)+"</span>' AND parol = '<span class=\"u\">"+e(p)+"</span>';";
+      var inj=(l+p).indexOf("'")>=0;
+      Q.innerHTML='-- zaif kod: sql = "... login = \'" + login + "\' AND parol = \'" + parol + "\'"\n'+hl.replace(/(--.*?)(<\/span>)/,'<span class="h">$1</span>$2');
+      if(!inj){ if(U.hasOwnProperty(l) && U[l]===p){ R.className='m08-r ok'; R.textContent='✅ Kirish muvaffaqiyatli: salom, '+l+'!'; } else { R.className='m08-r no'; R.textContent='⛔ Login yoki parol noto‘g‘ri.'; } return; }
+      var m=/^([^']*)'\s*--/.exec(l);
+      if(m){ if(U.hasOwnProperty(m[1])){ R.className='m08-r hk'; R.textContent='💀 BUZILDI! «--» dan keyingi qism (parol tekshiruvi) izohga aylandi. Hujumchi parolsiz «'+m[1]+'» bo‘lib kirdi.'; } else { R.className='m08-r no'; R.textContent='So‘rov ishladi, lekin «'+m[1]+'» degan foydalanuvchi yo‘q.'; } return; }
+      if(/'\s*or\s*'([^']*)'\s*=\s*'\1/i.test(p) || /'\s*or\s*'([^']*)'\s*=\s*'\1/i.test(l) || /'\s*or\s+1\s*=\s*1/i.test(l+p)){ R.className='m08-r hk'; R.textContent='💀 BUZILDI! Shart «… OR \'1\'=\'1\'» ga aylandi — har bir satr uchun rost. Baza birinchi foydalanuvchini (admin!) qaytardi.'; return; }
+      R.className='m08-r no'; R.textContent='⚠ Sintaksis xatosi: qo‘shtirnoq so‘rovni buzdi (near "'+e(p||l).slice(0,12)+'"). Hujumchi uchun bu ham foydali signal — kod zaif ekan!';
+    }
+    [L,P].forEach(function(x){ x.addEventListener('input',tahlil); });
+    w.querySelectorAll('input[name=m08-rej]').forEach(function(x){ x.addEventListener('change',tahlil); });
+    w.querySelector('.m08-h1').addEventListener('click',function(){ L.value='admin'; P.value="' OR '1'='1"; tahlil(); });
+    w.querySelector('.m08-h2').addEventListener('click',function(){ L.value="admin'--"; P.value='istalgan'; tahlil(); });
+    w.querySelector('.m08-h0').addEventListener('click',function(){ L.value='aziz'; P.value='aziz2007'; tahlil(); });
+    tahlil();
+  })();
+  </script>
+  <p>Simulyatordagi saboq: <b>foydalanuvchi kiritgan matnni hech qachon SQL satriga qo‘shmang</b>. Barcha tillarda parametrli (tayyorlangan, prepared) so‘rovlar bor — 13–15-ma’ruzalarda C++ va ODBC orqali ham xuddi shunday qilamiz:</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--bad)">✕ Zaif</h4><pre class="code">sql = <span class="ts">"SELECT * FROM users WHERE login='"</span> + login + <span class="ts">"'"</span>
+cur.execute(sql)</pre></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--ok)">✓ Xavfsiz</h4><pre class="code">sql = <span class="ts">"SELECT * FROM users WHERE login = ?"</span>
+cur.execute(sql, (login,))</pre></div>
+  </div>
+  <div class="callout info"><span class="ct">Yana ikki himoya qoidasi</span><p><b>1. Eng kam huquq tamoyili</b> (principle of least privilege): ilova bazaga <code>root</code> bilan emas, faqat kerakli huquqlari bor foydalanuvchi bilan ulanadi. In’eksiya bo‘lsa ham, zarar cheklangan bo‘ladi. <b>2. Parollar ochiq saqlanmaydi</b>: bazada parolning o‘zi emas, uning <b>xeshi</b> (bcrypt, Argon2) saqlanadi. Simulyatordagi ochiq parollar — faqat o‘quv uchun soddalashtirish.</p></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato so‘rov</th><th>Muammo</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>WHERE kuryer = NULL</code></td><td>hech narsa topmaydi — NULL bilan taqqoslash «noma’lum»</td><td><code>WHERE kuryer IS NULL</code></td></tr>
+    <tr><td><code>WHERE shahar = "Andijon"</code></td><td>standartda qo‘sh qo‘shtirnoq — <b>ustun nomi</b> uchun; ba’zi MBBTlarda xato</td><td><code>WHERE shahar = 'Andijon'</code></td></tr>
+    <tr><td><code>WHERE summa &gt; 100000</code> (summa — taxallus)</td><td>WHERE taxallus paydo bo‘lishidan oldin bajariladi: MySQL/PostgreSQL’da xato (SQLite kechiradi)</td><td><code>WHERE narx * soni &gt; 100000</code></td></tr>
+    <tr><td><code>WHERE holat = 'g‘oyib' OR holat = 'bekor' AND shahar = 'Asaka'</code></td><td>AND avval bajariladi — mantiq buziladi</td><td>qavs: <code>(… OR …) AND shahar = 'Asaka'</code></td></tr>
+    <tr><td><code>DELETE FROM buyurtmalar;</code></td><td>WHERE unutilgan — hamma satr o‘chdi</td><td>avval SELECT, keyin DELETE … WHERE</td></tr>
+    <tr><td><code>UPDATE … SET holat = 'yetkazildi'</code> (WHERE’siz)</td><td>barcha buyurtmalar «yetkazildi» bo‘lib qoldi</td><td><code>… WHERE id = 3</code></td></tr>
+    <tr><td><code>INSERT INTO t VALUES ('Ali', 90000)</code></td><td>ustunlar soni mos emas</td><td>ustunlar ro‘yxatini yozing</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-title="Bug hunt 🐞: noto‘g‘ri hisobot" data-desc="So‘rov Asaka va Xonobod shaharlaridagi narxi 100 000 dan kam buyurtmalarni (id, mijoz, narx) id tartibida chiqarishi kerak. Lekin ortiqcha satr chiqyapti. Xatoni toping." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, mijoz TEXT NOT NULL, shahar TEXT, mahsulot TEXT NOT NULL, toifa TEXT,
+  narx INTEGER CHECK (narx > 0), soni INTEGER DEFAULT 1, holat TEXT, kuryer TEXT, sana TEXT);
+INSERT INTO buyurtmalar VALUES
+(1,'Aziz Karimov','Andijon','Simsiz quloqchin','Elektronika',249000,1,'yetkazildi','Sardor','2026-10-02'),
+(2,'Malika Yusupova','Asaka','Termos 1 l','Uy-ro‘zg‘or',89000,2,'yetkazildi','Lola','2026-10-03'),
+(3,'Jasur Tursunov','Andijon','Powerbank 20000','Elektronika',179000,1,'yo‘lda','Sardor','2026-10-05'),
+(4,'Dilnoza Ergasheva','Xonobod','Ryukzak','Aksessuar',159000,1,'bekor','Lola','2026-10-05'),
+(5,'Bobur Aliyev','Andijon','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-07'),
+(6,'Sevara Qodirova','Shahrixon','Choynak','Uy-ro‘zg‘or',120000,1,'yetkazildi','Lola','2026-10-08'),
+(7,'Otabek Rahimov','Asaka','USB kabel','Elektronika',25000,3,'g‘oyib','Sardor','2026-10-09'),
+(8,'Nilufar Saidova','Andijon','Kitob «O‘tkan kunlar»','Kitob',65000,1,'yetkazildi','Lola','2026-10-10'),
+(9,'Ulug‘bek Sobirov','Xonobod','Simsiz sichqoncha','Elektronika',99000,2,'g‘oyib','Sardor','2026-10-11'),
+(10,'Madina Islomova','Andijon','Ko‘zgu','Uy-ro‘zg‘or',75000,1,NULL,NULL,'2026-10-12'),
+(11,'Aziz Karimov','Andijon','Futbolka','Kiyim',85000,2,'yo‘lda','Lola','2026-10-13'),
+(12,'Kamola Nazarova','Asaka','Smart-soat','Elektronika',459000,1,'g‘oyib','Sardor','2026-10-14');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT id, mijoz, narx
+FROM buyurtmalar
+WHERE shahar = 'Asaka' OR shahar = 'Xonobod' AND narx < 100000
+ORDER BY id;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT id, mijoz, narx
+FROM buyurtmalar
+WHERE (shahar = 'Asaka' OR shahar = 'Xonobod') AND narx < 100000
+ORDER BY id;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li><code>SELECT</code> — o‘qiydi; <code>INSERT</code> — qo‘shadi; <code>UPDATE</code> — o‘zgartiradi; <code>DELETE</code> — o‘chiradi. To‘rttasi — DML.</li>
+    <li>Yozilish tartibi: SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY → LIMIT. Bajarilish: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.</li>
+    <li>NULL — faqat <code>IS NULL</code> / <code>IS NOT NULL</code>; <code>BETWEEN</code> chegaralarni kiritadi; <code>LIKE</code>: <code>%</code> va <code>_</code>.</li>
+    <li>UPDATE va DELETE’da WHERE’ni unutmang; avval SELECT bilan tekshiring.</li>
+    <li>Himoya: GRANT/REVOKE, cheklovlar, zaxira nusxa, parametrli so‘rovlar.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">🛒</span><b>Uzum / Yandex Market</b>«Narx: arzondan qimmatga» — <code>ORDER BY narx</code>; «faqat Elektronika» — <code>WHERE toifa = …</code>; sahifalash — <code>LIMIT 20 OFFSET 40</code>.</div>
+    <div><span class="e">🎓</span><b>HEMIS (talaba portali)</b>Baho qo‘yish — INSERT, baho tuzatish — UPDATE, va faqat o‘qituvchida bunday huquq bor — GRANT.</div>
+    <div><span class="e">💳</span><b>Payme / Click</b>«Oxirgi 10 ta to‘lov» tarixi — <code>ORDER BY sana DESC LIMIT 10</code>; login formasi — parametrli so‘rov.</div>
+  </div>
+  <div class="w-match" data-title="Vazifa va SQL buyrug‘i"><script type="application/json">
+  [["Yangi buyurtma qo‘shish","<code>INSERT INTO … VALUES</code>"],["Bekor qilinganlarni olib tashlash","<code>DELETE FROM … WHERE</code>"],["Narxni 10% oshirish","<code>UPDATE … SET narx = narx * 1.1</code>"],["Takrorlanmas shaharlar ro‘yxati","<code>SELECT DISTINCT shahar</code>"],["Kuryerga faqat o‘qish huquqi","<code>GRANT SELECT ON … TO …</code>"],["Eng qimmat 3 ta buyurtma","<code>ORDER BY narx DESC LIMIT 3</code>"]]
+  </script></div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"<code>COUNT(*)</code> va <code>COUNT(kuryer)</code> har doim bir xil natija beradi.","a":false,"e":"<code>COUNT(kuryer)</code> NULL qiymatlarni sanamaydi. Bizning jadvalda: 12 va 11."},
+   {"s":"WHERE ichida SELECT’dagi taxallusni ishlatib bo‘ladi.","a":false,"e":"Standart bo‘yicha WHERE SELECT’dan oldin bajariladi — taxallus hali mavjud emas (MySQL, PostgreSQL xato beradi; SQLite istisno tariqasida ruxsat beradi). ORDER BY’da esa mumkin."},
+   {"s":"<code>DELETE FROM t</code> jadval tuzilishini ham o‘chiradi.","a":false,"e":"Faqat satrlarni. Tuzilishni <code>DROP TABLE</code> o‘chiradi."},
+   {"s":"Parametrli so‘rov SQL in’eksiyadan himoya qiladi.","a":true,"e":"Qiymat so‘rov matnidan alohida uzatiladi va hech qachon SQL kodi sifatida talqin qilinmaydi."},
+   {"s":"SQLite’da <code>GRANT</code> buyrug‘i bilan foydalanuvchiga huquq beriladi.","a":false,"e":"SQLite ichki (embedded) baza — unda foydalanuvchilar va GRANT yo‘q. Himoya fayl huquqlari va ilova orqali."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="8-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Qaysi buyruq jadvaldagi ma’lumotni o‘zgartirmaydi?","o":["SELECT","UPDATE","DELETE","INSERT"],"a":0,"e":"SELECT faqat o‘qiydi va natijaviy to‘plam qaytaradi."},
+   {"q":"SELECT so‘rovining qismlari mantiqan qaysi tartibda bajariladi?","o":["FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY","SELECT → FROM → WHERE → ORDER BY → GROUP BY","FROM → SELECT → WHERE → HAVING → GROUP BY","WHERE → FROM → SELECT → ORDER BY"],"a":0,"e":"Shu sabab taxalluslar WHERE’da emas, ORDER BY’da ishlaydi."},
+   {"q":"Kuryeri ko‘rsatilmagan buyurtmalarni qaysi shart topadi?","o":["<code>kuryer IS NULL</code>","<code>kuryer = NULL</code>","<code>kuryer = ''</code>","<code>kuryer = 0</code>"],"a":0,"e":"NULL faqat IS NULL bilan tekshiriladi."},
+   {"q":"<code>narx BETWEEN 100 AND 200</code> qaysi shartga teng?","o":["<code>narx &gt;= 100 AND narx &lt;= 200</code>","<code>narx &gt; 100 AND narx &lt; 200</code>","<code>narx &gt;= 100 OR narx &lt;= 200</code>","<code>narx IN (100, 200)</code>"],"a":0,"e":"BETWEEN ikkala chegarani ham kiritadi."},
+   {"q":"<code>LIKE 'A_iz%'</code> andozasiga qaysi qiymat mos keladi?","o":["Aziz Karimov","Aiz","Abdulaziz","AAziz"],"a":0,"e":"_ — aynan bitta belgi, % — istalgan sondagi belgi: A + z + iz + « Karimov»."},
+   {"q":"<code>SELECT COUNT(*) FROM t WHERE 1 = 0;</code> natijasi?","o":["0","NULL","Xato","Bo‘sh jadval (satr yo‘q)"],"a":0,"e":"Agregat GROUP BY’siz har doim bitta satr qaytaradi: hech satr mos kelmasa, COUNT = 0."},
+   {"q":"Yangi satr qo‘shishning tavsiya etilgan ko‘rinishi qaysi?","o":["<code>INSERT INTO t (a, b) VALUES (1, 2);</code>","<code>INSERT t SET 1, 2;</code>","<code>ADD INTO t VALUES (1, 2);</code>","<code>UPDATE t VALUES (1, 2);</code>"],"a":0,"e":"Ustunlar ro‘yxati bilan — jadval tuzilishi o‘zgarsa ham ishlayveradi."},
+   {"q":"<code>UPDATE buyurtmalar SET holat = 'yetkazildi';</code> nima qiladi?","o":["Barcha satrlarning holatini o‘zgartiradi","Faqat birinchi satrni o‘zgartiradi","Xato beradi — WHERE majburiy","Hech narsa qilmaydi"],"a":0,"e":"WHERE bo‘lmasa, UPDATE barcha satrlarga ta’sir qiladi."},
+   {"q":"MySQL’da foydalanuvchidan DELETE huquqini qaytarib olish buyrug‘i?","o":["<code>REVOKE DELETE ON db.t FROM 'u'@'%';</code>","<code>GRANT NOT DELETE …</code>","<code>DROP DELETE FROM 'u';</code>","<code>DENY USER 'u';</code>"],"a":0,"e":"REVOKE — GRANT’ning teskarisi."},
+   {"q":"Login formasini SQL in’eksiyadan himoyalashning to‘g‘ri usuli?","o":["Parametrli (prepared) so‘rovdan foydalanish","Parolni katta harfga o‘tkazish","Login maydonini uzunroq qilish","SELECT o‘rniga UPDATE ishlatish"],"a":0,"e":"Qiymatlar so‘rov matnidan alohida uzatiladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>DML tarkibiga qaysi buyruqlar kiradi va ular DDL’dan nimasi bilan farq qiladi?</summary><p>SELECT, INSERT, UPDATE, DELETE. DML jadvaldagi <b>ma’lumotlar</b> bilan ishlaydi, DDL (CREATE, ALTER, DROP) esa <b>tuzilish</b> (sxema) bilan.</p></details>
+    <details class="qa"><summary>SELECT operatorining umumiy ko‘rinishini yozing va har bir qismning vazifasini ayting.</summary><p><code>SELECT [DISTINCT] … FROM … WHERE … GROUP BY … HAVING … ORDER BY … LIMIT …</code>: ustunlar, manba jadval, satr filtri, guruhlash, guruh filtri, saralash, kesish.</p></details>
+    <details class="qa"><summary>Proyeksiya va seleksiya SQL’da qanday ifodalanadi?</summary><p>Proyeksiya — SELECT ro‘yxatidagi ustunlar; seleksiya — WHERE sharti.</p></details>
+    <details class="qa"><summary>Nima uchun WHERE ichida AS bilan berilgan taxallusni ishlatib bo‘lmaydi?</summary><p>Mantiqiy tartibda WHERE SELECT’dan oldin bajariladi, taxallus hali yaratilmagan bo‘ladi.</p></details>
+    <details class="qa"><summary>NULL qiymat nima va u bilan ishlashning qanday xususiyatlari bor?</summary><p>«Qiymat yo‘q/noma’lum». U bilan = yoki &lt;&gt; «noma’lum» beradi, shuning uchun IS NULL ishlatiladi; agregatlar (COUNT(*) dan tashqari) NULL’larni tashlab ketadi.</p></details>
+    <details class="qa"><summary>COUNT(*), SUM, AVG, MIN, MAX funksiyalarining farqi nimada?</summary><p>COUNT — sanaydi, SUM — yig‘adi, AVG — o‘rtachasini, MIN/MAX — eng kichik/kattasini topadi. Hammasi ko‘p satrdan bitta qiymat hosil qiladi.</p></details>
+    <details class="qa"><summary>INSERT operatorining qanday ko‘rinishlarini bilasiz?</summary><p>VALUES bilan (bitta yoki ko‘p satr), ustunlar ro‘yxati bilan/siz, va <code>INSERT … SELECT</code> (boshqa so‘rov natijasini qo‘shish).</p></details>
+    <details class="qa"><summary>DELETE, TRUNCATE va DROP TABLE ning farqi?</summary><p>DELETE — shartga mos satrlarni; TRUNCATE — barcha satrlarni tez (SQLite’da yo‘q); DROP TABLE — jadvalning o‘zini tuzilishi bilan o‘chiradi.</p></details>
+    <details class="qa"><summary>GRANT va REVOKE nima uchun kerak? SQLite’da ularning o‘rnini nima bosadi?</summary><p>Foydalanuvchilarga huquq berish/olish uchun. SQLite’da foydalanuvchilar yo‘q — fayl huquqlari, <code>PRAGMA query_only</code>, VIEW’lar va ilova darajasidagi tekshiruvlar.</p></details>
+    <details class="qa"><summary>SQL in’eksiya qanday ishlaydi va undan qanday himoyalaniladi?</summary><p>Kiritilgan matn so‘rov satriga qo‘shilib, qo‘shtirnoqni yopib, yangi shart yoki izoh (<code>--</code>) qo‘shadi. Himoya: parametrli so‘rovlar, eng kam huquq tamoyili, kiritishni tekshirish.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Relyatsion ma’lumot modeli»</b> (6 soat). Relyatsion model — jadvallar (munosabatlar), satrlar (kortejlar) va ustunlar (atributlar) — SELECT, INSERT, UPDATE, DELETE aynan shu model ustida ishlaydi. Mustaqil ishda modelni loyihalab, uni so‘rovlar bilan «jonlantirasiz».</p>
+  <ol class="num-list">
+    <li>Variantingiz bo‘yicha predmet sohasi uchun bitta asosiy jadvalni relyatsion model talablariga mos loyihalang: kamida 7 ta atribut, birlamchi kalit, har bir atributning domeni (turi va ruxsat etilgan qiymatlari), kamida 2 ta cheklov (NOT NULL, CHECK).</li>
+    <li>Jadvalni yarating va kamida 15 ta satr kiriting (bitta ko‘p satrli INSERT bilan).</li>
+    <li>Kamida 8 ta SELECT so‘rov yozing: WHERE (AND/OR, BETWEEN, IN, LIKE, IS NULL), ORDER BY + LIMIT, hisoblanuvchi ustun, CASE, va agregat bilan GROUP BY.</li>
+    <li>2 ta UPDATE va 1 ta DELETE yozing; har biridan oldin xuddi shu WHERE bilan SELECT natijasini ko‘rsating. Bitta zaxira jadval yarating.</li>
+    <li>Hisobotda relyatsion modelning 3 ta asosiy xususiyatini (satrlar tartibsizligi, takrorlanmasligi, atributlar atomarligi) jadvalingiz misolida tushuntiring.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq (predmet sohasi)"><script type="application/json">
+  ["ADU talabalari: talaba_id, FISh, guruh, kurs, GPA, stipendiya, telefon — stipendiya oluvchilar va GPA bo‘yicha reyting.","Uzum buyurtmalari: id, mijoz, mahsulot, toifa, narx, soni, holat — toifalar bo‘yicha savdo.","Payme to‘lovlari: id, karta, xizmat, summa, sana, holat — eng katta to‘lovlar va xizmatlar bo‘yicha jami.","Toshkent metrosi: bekat, liniya, ochilgan yil, chiqishlar soni, transfer — liniyalar bo‘yicha bekatlar soni.","Kutubxona: kitob, muallif, yil, janr, nusxa, ijarada — eng ko‘p nusxali janrlar.","Futbol: o‘yinchi, klub, pozitsiya, yosh, gol, assist — klublar bo‘yicha gollar.","Kinoteatr: film, janr, seans vaqti, zal, narx, sotilgan chipta — eng daromadli seanslar.","Dorixona: dori, ishlab chiqaruvchi, narx, qoldiq, yaroqlilik muddati — muddati yaqinlashganlar.","Avtosalon: model, rang, yil, narx, holat (sotildi/omborda) — narx bo‘yicha toifalash (CASE).","Mehmonxona: xona, turi, qavat, narx, band/bo‘sh, mijoz — bo‘sh xonalar va qavatlar bo‘yicha band xonalar.","my.gov.uz arizalari: ariza_id, xizmat, fuqaro, sana, holat, muddat — kechikkan arizalar.","Fitnes-klub: a’zo, abonement turi, boshlanish, tugash, to‘lov, murabbiy — murabbiylar bo‘yicha a’zolar soni."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Jadval relyatsion model talablariga mos (kalit, domenlar, cheklovlar), 15+ satr</td><td>1</td></tr>
+    <tr><td>8 ta SELECT so‘rov to‘g‘ri va turli imkoniyatlardan foydalanilgan</td><td>2</td></tr>
+    <tr><td>UPDATE/DELETE xavfsiz bajarilgan (oldindan SELECT, zaxira)</td><td>1</td></tr>
+    <tr><td>Hisobot: modelning xususiyatlari misollar bilan tushuntirilgan, natijalar skrinshotlari</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <p>📁 <b>ISH № 08 yopildi.</b> Bitta jadval va to‘rtta buyruq bilan siz zarar hajmini (1 191 000 so‘m) hisobladingiz, gumon yo‘nalishini topdingiz, dalillarni o‘zgartirdingiz va bazani himoyalashni o‘rgandingiz. Keyingi ishda (9-ma’ruza) bir nechta UPDATE’ni «hammasi yoki hech biri» qilib bog‘laydigan <b>tranzaksiyalar</b> bilan tanishasiz.</p>
+  <div class="takeaways">
+    <div><b>SELECT</b>O‘qiydi, o‘zgartirmaydi: ustunlar (proyeksiya) + WHERE (seleksiya).</div>
+    <div><b>Mantiqiy tartib</b>FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.</div>
+    <div><b>Filtrlar</b>=, &lt;&gt;, BETWEEN, IN, LIKE, IS NULL; AND ustuvorroq — qavs qo‘ying.</div>
+    <div><b>Natijaviy qiymatlar</b>Ifodalar, AS, CASE va COUNT/SUM/AVG/MIN/MAX.</div>
+    <div><b>INSERT</b>Ustunlar ro‘yxati bilan; ko‘p satrli va INSERT … SELECT.</div>
+    <div><b>UPDATE / DELETE</b>WHERE’siz — butun jadvalga ta’sir! Avval SELECT.</div>
+    <div><b>Himoya</b>GRANT/REVOKE, cheklovlar, zaxira, eng kam huquq.</div>
+    <div><b>In’eksiya</b>Kiritilgan matnni so‘rovga yopishtirmang — parametrli so‘rov.</div>
+  </div>
+</section>

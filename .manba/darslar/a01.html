@@ -1,0 +1,507 @@
+<!--meta
+{
+  "lead": "Amaliy ish №A1. Universitet kutubxonasidan bir yilda 40 dan ortiq kitob «izsiz» yo‘qoldi: daftarda kim olgani yozilgan, lekin qaytargani — yo‘q, mualliflar ro‘yxati esa boshqa daftarda. Siz — bosh tergovchi va bazaning loyihachisi. Bugun buyurtmachi matnidan mohiyat, atribut va aloqalarni «so‘roq qilib» ajratasiz, ER-diagramma chizasiz va uni brauzerdagi SQLite’da haqiqiy jadvallarga aylantirasiz. Har bir jadvalingizni avtomatik tekshiruv baholaydi.",
+  "goals": [
+    "MB loyihalash bosqichlarini (talablar → konseptual → mantiqiy → fizik) amalda bajara olasiz",
+    "buyurtmachi matnidan mohiyatlar, atributlar va aloqalarni ajrata olasiz",
+    "aloqa turini (1:1, 1:N, M:N) aniqlab, ER-diagrammani Chen va «qarg‘a oyog‘i» notatsiyalarida chiza olasiz",
+    "ER-diagrammani jadvallarga o‘gira olasiz: PK, FK, UNIQUE va oraliq jadval bilan",
+    "yaratilgan sxemani CREATE TABLE bilan amalga oshirib, avtomatik tekshiruvdan o‘tkaza olasiz"
+  ],
+  "z": "Matndan sxemaga",
+  "pyto": "Loyihachi tergovchining oltin qoidasi: <b>ot (nom) — mohiyat yoki atribut, fe’l — aloqa</b>. «Kitobxon kitob <i>oladi</i>» — ikki mohiyat va bitta aloqa. Har bir otga savol bering: «uning o‘z xususiyatlari bormi?» Bo‘lsa — mohiyat, bo‘lmasa — atribut."
+}
+-->
+<div class="hook"><b class="q">Ish №A1: «Qaytmagan kitoblar»</b><p>Kutubxona mudirasi tergovchiga uchta daftar berdi. Birinchisida — kitoblar va ularning mualliflari (bir kitobning uch muallifi bo‘lsa, kitob uch marta yozilgan). Ikkinchisida — kitobxonlar. Uchinchisida — «kim, qachon, qaysi kitobni oldi». Qaytarilganini esa kimdir qalam bilan o‘chirgan, kimdir yozmagan. Natija: 40 ta kitob «g‘oyib». Yechim — tartibli loyihalangan baza: har bir fakt bir joyda, har bir ijara aniq kitob nusxasiga va aniq kitobxonga bog‘langan. Bugun aynan shu bazani noldan loyihalaymiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Predmet soha","d":"Bazada aks ettiriladigan real dunyo bo‘lagi: kutubxona, poliklinika, taksi xizmati."},
+   {"t":"Konseptual model","d":"MBBTga bog‘liq bo‘lmagan, odam tushunadigan model — odatda ER-diagramma."},
+   {"t":"Mantiqiy model","d":"Konseptual modelning tanlangan ma’lumotlar modelidagi (masalan, relyatsion) ko‘rinishi: jadvallar, kalitlar."},
+   {"t":"Fizik model","d":"Aniq MBBTdagi amalga oshirish: toifalar, indekslar, CREATE TABLE skriptlari."},
+   {"t":"Kardinallik (aloqa turi)","d":"Bir mohiyatning bitta nusxasi boshqasining nechta nusxasi bilan bog‘lanishi: 1:1, 1:N, M:N."},
+   {"t":"Majburiylik (ishtirok)","d":"Aloqada qatnashish shartmi: har bir ijara albatta kitobxonga tegishli (majburiy), kitobxon esa hali kitob olmagan bo‘lishi mumkin (ixtiyoriy)."},
+   {"t":"Qarg‘a oyog‘i (Crow’s foot)","d":"ER notatsiyasi: chiziq uchidagi «panja» — ko‘p, ko‘ndalang chiziq — bitta, doiracha — nol (ixtiyoriy)."},
+   {"t":"Oraliq (assotsiativ) jadval","d":"M:N aloqani amalga oshiruvchi jadval: kitob_muallif(kitob_id, muallif_id)."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <div class="table-wrap"><div class="cap">A1.1-jadval. Loyihalash bosqichlari va ularning natijasi</div>
+  <table><thead><tr><th>Bosqich</th><th>Savol</th><th>Natija</th></tr></thead><tbody>
+    <tr><td>1. Talablarni yig‘ish</td><td>Tizim nima qilishi kerak? Qanday so‘rovlarga javob beradi?</td><td>Buyurtmachi matni, so‘rovlar ro‘yxati</td></tr>
+    <tr><td>2. Konseptual loyihalash</td><td>Qanday mohiyatlar va aloqalar bor?</td><td>ER-diagramma</td></tr>
+    <tr><td>3. Mantiqiy loyihalash</td><td>Qanday jadvallar, kalitlar kerak?</td><td>Munosabat sxemalari: <code>KITOB(<u>id</u>, nomi, …)</code></td></tr>
+    <tr><td>4. Fizik loyihalash</td><td>Qaysi MBBT, qanday toifalar va indekslar?</td><td><code>CREATE TABLE …</code> skripti</td></tr>
+  </tbody></table></div>
+  <div class="table-wrap"><div class="cap">A1.2-jadval. ER-diagrammani jadvallarga o‘girish qoidalari</div>
+  <table><thead><tr><th>ER elementi</th><th>Relyatsion bazada</th></tr></thead><tbody>
+    <tr><td>Mohiyat</td><td>Jadval; kalit atribut → <code>PRIMARY KEY</code></td></tr>
+    <tr><td>Oddiy atribut</td><td>Ustun</td></tr>
+    <tr><td>Ko‘p qiymatli atribut (bir nechta telefon)</td><td>Alohida jadval: <code>telefonlar(kitobxon_id, raqam)</code></td></tr>
+    <tr><td>1:N aloqa</td><td>«N» tomondagi jadvalga FK</td></tr>
+    <tr><td>1:1 aloqa</td><td>Bir tomonga FK + <code>UNIQUE</code></td></tr>
+    <tr><td>M:N aloqa</td><td>Oraliq jadval: ikkita FK, ular birgalikda PK; aloqa atributlari ham shu yerda</td></tr>
+  </tbody></table></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"ER-diagrammada kalit ustunlar (FK) albatta ko‘rsatiladi.","a":false,"e":"Konseptual ER-diagrammada FK yo‘q — aloqa romb yoki chiziq bilan ko‘rsatiladi. FK mantiqiy bosqichda paydo bo‘ladi."},
+   {"s":"1:N aloqada tashqi kalit «N» (ko‘p) tomondagi jadvalga qo‘yiladi.","a":true,"e":"Masalan, har bir ijara bitta kitobxonga tegishli → ijaralar.kitobxon_id."},
+   {"s":"M:N aloqani bitta tashqi kalit bilan ifodalash mumkin.","a":false,"e":"Oraliq jadval kerak — u M:N ni ikkita 1:N ga ajratadi."},
+   {"s":"Fizik loyihalash bosqichida aniq MBBT va ma’lumot toifalari tanlanadi.","a":true,"e":"Masalan, SQLite’da TEXT, MySQL’da VARCHAR(100)."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="MBni loyihalash" data-sub="1.1-mavzu">
+  <h2>Ma’lumotlar bazasini loyixalash</h2>
+  <p class="lead-p">Loyihalash buyurtmachining «oddiy tildagi» hikoyasidan boshlanadi. Tergovchi kabi har bir gapni so‘roq qilamiz: kim? nima? qachon? qancha?</p>
+
+  <h3>Namunaviy topshiriq. Kutubxona talablari</h3>
+  <div class="callout note"><span class="ct">Buyurtmachi matni</span><p>«Kutubxonada <b>kitoblar</b> bor: har birining nomi, nashr yili va ISBN raqami bor. Kitobning bir yoki bir nechta <b>muallifi</b> bo‘ladi, bir muallif ko‘p kitob yozgan bo‘lishi mumkin. Har bir kitob bitta <b>nashriyot</b>da chiqqan. <b>Kitobxon</b>lar — talabalar: ularning F.I.Sh., guruhi va telefoni saqlanadi; har kitobxonga bitta <b>kitobxon kartasi</b> beriladi. Kitobxon kitobni <b>ijaraga oladi</b>: olingan sana, qaytarish muddati va qaytarilgan sana yoziladi.»</p></div>
+  <ol class="steps">
+    <li><div class="st-title">Otlarni (nomlarni) belgilang</div><p>Kitob, nom, yil, ISBN, muallif, nashriyot, kitobxon, F.I.Sh., guruh, telefon, karta, sana… Bular — mohiyat yoki atribut nomzodlari.</p></li>
+    <li><div class="st-title">Mohiyatni atributdan ajrating</div><p>Savol: «Uning o‘z xususiyatlari bormi va u bir nechta boshqa obyekt bilan bog‘lanadimi?» <b>Muallif</b>ning ismi, tug‘ilgan yili bor va u ko‘p kitobga bog‘lanadi → mohiyat. <b>Yil</b>ning o‘z xususiyati yo‘q → kitobning atributi.</p></li>
+    <li><div class="st-title">Fe’llardan aloqalarni toping</div><p>«yozgan» (Muallif–Kitob), «chiqargan» (Nashriyot–Kitob), «beriladi» (Kitobxon–Karta), «ijaraga oladi» (Kitobxon–Kitob).</p></li>
+    <li><div class="st-title">Har aloqaning turini ikki tomondan so‘rang</div><p>«Bitta kitobning nechta muallifi bo‘lishi mumkin? — ko‘p. Bitta muallifning nechta kitobi? — ko‘p» → <b>M:N</b>. «Bitta kitob nechta nashriyotda? — bitta. Bitta nashriyot? — ko‘p kitob» → <b>1:N</b>.</p></li>
+    <li><div class="st-title">Aloqaning o‘z atributlarini aniqlang</div><p>«olingan sana», «muddat», «qaytarilgan sana» — na kitobga, na kitobxonga tegishli; ular <b>ijara</b> faktiga tegishli. Shuning uchun «ijara» alohida mohiyat (yoki M:N aloqaning atributlari) bo‘ladi.</p></li>
+  </ol>
+
+  <p>Endi o‘zingiz tergov qiling. Matndagi ajratilgan so‘zlarni bosib, har biriga rol bering: <b>M</b> — mohiyat, <b>A</b> — atribut, <b>L</b> — aloqa (har bosishda rol almashadi). So‘ng tekshiring.</p>
+  <div class="card" id="a01-mt">
+    <style>
+      #a01-mt .a01m-t{line-height:2.2;font-size:1.02rem}
+      #a01-mt .a01m-w{cursor:pointer;padding:2px 6px;border-radius:7px;border:1px dashed var(--line-2);white-space:nowrap;user-select:none}
+      #a01-mt .a01m-w[data-v="M"]{background:rgba(242,193,78,.25);border:1px solid #F2C14E}
+      #a01-mt .a01m-w[data-v="A"]{background:rgba(96,165,250,.22);border:1px solid #60A5FA}
+      #a01-mt .a01m-w[data-v="L"]{background:rgba(226,85,79,.22);border:1px solid #E2554F}
+      #a01-mt .a01m-w.bad{outline:2px solid var(--bad);outline-offset:1px}
+      #a01-mt .a01m-w.good{outline:2px solid var(--ok);outline-offset:1px}
+      #a01-mt .a01m-w sup{font:700 .65rem var(--f-mono);margin-left:3px}
+      #a01-mt .a01m-r{margin-top:10px;font-weight:600}
+      #a01-mt .a01m-lg span{display:inline-block;margin-right:12px;font-size:.88rem}
+    </style>
+    <h4 style="margin-top:0">🔦 Matnni so‘roq qilish</h4>
+    <div class="a01m-lg"><span>🟨 M — mohiyat</span><span>🟦 A — atribut</span><span>🟥 L — aloqa</span></div>
+    <p class="a01m-t">Fitnes-klubga <span class="a01m-w" data-k="M">a’zolar</span> yoziladi: ularning <span class="a01m-w" data-k="A">F.I.Sh.</span> va <span class="a01m-w" data-k="A">telefoni</span> saqlanadi. Har bir a’zo <span class="a01m-w" data-k="M">abonement</span> <span class="a01m-w" data-k="L">sotib oladi</span>; abonementning <span class="a01m-w" data-k="A">narxi</span> va <span class="a01m-w" data-k="A">muddati</span> bor. Klubda <span class="a01m-w" data-k="M">murabbiylar</span> ishlaydi, ular <span class="a01m-w" data-k="M">mashg‘ulotlar</span>ni <span class="a01m-w" data-k="L">o‘tkazadi</span>. A’zo mashg‘ulotga <span class="a01m-w" data-k="L">yoziladi</span>; mashg‘ulotning <span class="a01m-w" data-k="A">boshlanish vaqti</span> va <span class="a01m-w" data-k="M">zali</span> ko‘rsatiladi, zalning esa <span class="a01m-w" data-k="A">sig‘imi</span> bor.</p>
+    <div class="row"><button class="btn sm primary a01m-c" type="button">🔎 Tekshirish</button><button class="btn sm a01m-x" type="button">↺ Tozalash</button></div>
+    <div class="a01m-r"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a01-mt'); if(!w) return;
+    var W=w.querySelectorAll('.a01m-w'), cyc=['','M','A','L'];
+    function show(s){ var v=s.dataset.v||''; s.innerHTML=s.dataset.t+(v?'<sup>'+v+'</sup>':''); }
+    W.forEach(function(s){ s.dataset.t=s.textContent; s.setAttribute('role','button'); s.tabIndex=0;
+      function next(){ var v=s.dataset.v||''; s.dataset.v=cyc[(cyc.indexOf(v)+1)%4]; s.classList.remove('bad','good'); show(s); }
+      s.addEventListener('click',next); s.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); next(); } }); });
+    w.querySelector('.a01m-c').addEventListener('click',function(){
+      var ok=0; W.forEach(function(s){ var g=(s.dataset.v||'')===s.dataset.k; s.classList.toggle('good',g); s.classList.toggle('bad',!g); if(g) ok++; });
+      w.querySelector('.a01m-r').innerHTML=ok+' / '+W.length+' to‘g‘ri. '+(ok===W.length?'🎉 Ajoyib! Mohiyatlar: A’zo, Abonement, Murabbiy, Mashg‘ulot, Zal. «Zal»ga e’tibor bering: uning o‘z atributi (sig‘im) bo‘lgani uchun u mohiyat, mashg‘ulotning oddiy atributi emas.':'Qizil ramkadagilarni qayta ko‘rib chiqing. Maslahat: o‘z xususiyatlari bor ot — mohiyat; fe’l — aloqa.');
+    });
+    w.querySelector('.a01m-x').addEventListener('click',function(){ W.forEach(function(s){ s.dataset.v=''; s.classList.remove('bad','good'); show(s); }); w.querySelector('.a01m-r').textContent=''; });
+  })();
+  </script>
+
+  <h3>Natija: kutubxonaning mantiqiy modeli</h3>
+  <p>Namunaviy topshiriq tahlilidan quyidagi munosabat sxemalari kelib chiqadi (tagiga chizilgani — PK, ↗ — FK):</p>
+  <pre class="code"><span class="code-cap">mantiqiy model</span>NASHRIYOTLAR(<u>id</u>, nomi, shahar)
+KITOBLAR(<u>id</u>, nomi, yil, isbn UNIQUE, nashriyot_id ↗NASHRIYOTLAR)
+MUALLIFLAR(<u>id</u>, fio, tugilgan_yil)
+KITOB_MUALLIF(<u>kitob_id ↗KITOBLAR, muallif_id ↗MUALLIFLAR</u>)        <span class="tc">-- M:N</span>
+KITOBXONLAR(<u>id</u>, fio, guruh, telefon)
+KARTALAR(<u>id</u>, raqam, kitobxon_id ↗KITOBXONLAR UNIQUE)            <span class="tc">-- 1:1</span>
+IJARALAR(<u>id</u>, kitob_id ↗KITOBLAR, kitobxon_id ↗KITOBXONLAR,
+         olingan, muddat, qaytarilgan)                               <span class="tc">-- aloqa atributlari</span></pre>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Loyihachining qarorlari"><script type="application/json">
+  [{"t":"Muallifni kitob jadvaliga yozsak?","task":"<p>Loyihachi M:N o‘rniga <code>KITOBLAR(id, nomi, muallif)</code> qildi. «Algoritmlar» kitobining 3 ta muallifi bor.</p>","predict":{"q":"Nima bo‘ladi?","o":["Hammasi yaxshi","Kitob 3 marta takrorlanadi yoki mualliflar bitta katakka vergul bilan yoziladi","MBBT xato beradi","Mualliflar avtomatik alohida jadvalga o‘tadi"],"a":1},"result":"Ortiqchalik yoki atomarlik buzilishi","why":"Bitta ustun faqat bitta qiymat sig‘diradi. Yo kitob qatorlari takrorlanadi (nomi, yili ham takror — ziddiyat xavfi), yo «A, B, C» kabi atomar bo‘lmagan qiymat paydo bo‘ladi.","more":"To‘g‘ri yechim — <code>kitob_muallif</code> oraliq jadvali."},
+   {"t":"Qaytarilgan sana qayerda?","task":"<p>«qaytarilgan_sana» ni <code>KITOBLAR</code> jadvaliga qo‘yish taklif qilindi.</p>","predict":{"q":"Bu to‘g‘rimi?","o":["Ha, kitob qaytariladi-ku","Yo‘q: bitta kitob ko‘p marta ijaraga olinadi — har ijara o‘z sanasiga ega","Ha, faqat NULL bo‘lishi mumkin bo‘lsa","Farqi yo‘q"],"a":1},"result":"Atribut ijara faktiga tegishli","why":"Kitob 10 marta ijaraga olinsa, 10 xil qaytarilgan sana bo‘ladi. Kitob jadvalida faqat oxirgisi qoladi — tarix yo‘qoladi. Aynan shu xato «qaytmagan kitoblar» ishini keltirib chiqargan."},
+   {"t":"1:1 aloqada FK qayerda?","task":"<p>Kitobxon — Karta: har kitobxonda bittadan karta, har karta bitta kitobxonniki.</p>","predict":{"q":"Qanday amalga oshiriladi?","o":["kartalar.kitobxon_id — FK + UNIQUE","kartalar.kitobxon_id — oddiy FK","Oraliq jadval","Ikkala jadvalga ham FK"],"a":0},"result":"FK + UNIQUE","why":"UNIQUE bo‘lmasa, bitta kitobxonga bir nechta karta berib yuborish mumkin bo‘ladi — bu allaqachon 1:N.","more":"Ba’zan 1:1 aloqadagi ikki jadval bitta jadvalga birlashtiriladi."},
+   {"t":"Kitob yoki nusxa?","task":"<p>Kutubxonada «O‘tkan kunlar»ning 5 ta nusxasi bor. Ijarada qaysi nusxa berilgani muhim (inventar raqami).</p>","predict":{"q":"Modelga nima qo‘shish kerak?","o":["Hech narsa","NUSXALAR(inventar_raqam, kitob_id) mohiyati; ijara nusxaga bog‘lanadi","Kitoblar jadvaliga «soni» ustuni","Mualliflar jadvaliga nusxalar"],"a":1},"result":"Yangi mohiyat: nusxa","why":"«Kitob» — asar haqidagi ma’lumot (nom, muallif), «nusxa» — javondagi aniq jismoniy obyekt. Ular 1:N bog‘langan. Haqiqiy kutubxona tizimlari aynan shunday ishlaydi.","more":"Bu — talablarni aniqlashtirish naqadar muhimligiga misol."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="ER-diagramma qurish" data-sub="1.2-mavzu">
+  <h2>moxiyat – aloqa diagrammasini qurish</h2>
+  <p class="lead-p">ER-diagramma chizishning ikki mashhur usuli bor. <b>Chen notatsiyasi</b> (2-ma’ruzada ko‘rgansiz) tushunchalarni o‘rganish uchun qulay. Amaliyotda — MySQL Workbench, draw.io, dbdiagram.io kabi vositalarda — ko‘proq <b>«qarg‘a oyog‘i»</b> (Crow’s foot) notatsiyasi ishlatiladi: atributlar to‘rtburchak ichida yoziladi, aloqa turi esa chiziq uchlarida belgilanadi.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 760 150" role="img" aria-label="Qarg‘a oyog‘i notatsiyasi belgilari">
+      <g font-family="Fira Code, monospace" font-size="12" fill="none" stroke="#F2C14E" stroke-width="2">
+        <line x1="20" y1="40" x2="150" y2="40"/><line x1="135" y1="30" x2="135" y2="50"/><line x1="143" y1="30" x2="143" y2="50"/>
+        <line x1="210" y1="40" x2="340" y2="40"/><line x1="325" y1="30" x2="325" y2="50"/><line x1="340" y1="40" x2="355" y2="28"/><line x1="340" y1="40" x2="355" y2="52"/><line x1="340" y1="40" x2="355" y2="40"/>
+        <line x1="400" y1="40" x2="520" y2="40"/><circle cx="512" cy="40" r="7" fill="#17130F"/><line x1="530" y1="30" x2="530" y2="50"/>
+        <line x1="580" y1="40" x2="700" y2="40"/><circle cx="690" cy="40" r="7" fill="#17130F"/><line x1="700" y1="40" x2="718" y2="28"/><line x1="700" y1="40" x2="718" y2="52"/><line x1="700" y1="40" x2="718" y2="40"/>
+      </g>
+      <g font-family="Fira Code, monospace" font-size="12" fill="#F3EAD8" text-anchor="middle">
+        <text x="85" y="80">aynan bitta</text><text x="85" y="98" fill="#C9BBA0">(1 va faqat 1)</text>
+        <text x="280" y="80">bitta yoki ko‘p</text><text x="280" y="98" fill="#C9BBA0">(1..N)</text>
+        <text x="465" y="80">nol yoki bitta</text><text x="465" y="98" fill="#C9BBA0">(0..1)</text>
+        <text x="650" y="80">nol yoki ko‘p</text><text x="650" y="98" fill="#C9BBA0">(0..N)</text>
+        <text x="380" y="135" fill="#C9BBA0">tashqi belgi — maksimum (1 yoki panja), ichki belgi — minimum (| — majburiy, ○ — ixtiyoriy)</text>
+      </g>
+    </svg>
+    <figcaption><b>A1.1-rasm.</b> «Qarg‘a oyog‘i» notatsiyasining to‘rt asosiy belgisi</figcaption>
+  </figure>
+
+  <h3>ER konstruktori</h3>
+  <p>Har bir juftlik uchun aloqa turini tanlang. Konstruktor diagrammani chizadi va uning qanday jadvallarga aylanishini ko‘rsatadi. «Tekshirish» bilan kutubxona talablariga mosligini sinang.</p>
+  <div class="card" id="a01-er">
+    <style>
+      #a01-er .a01e-r{display:grid;grid-template-columns:1fr 340px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+      @media (max-width:720px){#a01-er .a01e-r{grid-template-columns:1fr}}
+      #a01-er select{font:inherit;padding:5px 8px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text)}
+      #a01-er svg{width:100%;height:auto;max-width:340px}
+      #a01-er .a01e-m{font:500 .82rem var(--f-mono);color:var(--text-2);margin-top:4px}
+      #a01-er .a01e-r.ok{background:rgba(52,211,153,.07)} #a01-er .a01e-r.no{background:rgba(251,113,133,.08)}
+      #a01-er .a01e-s{margin-top:10px;font-weight:700}
+    </style>
+    <h4 style="margin-top:0">🧩 Aloqa turlarini belgilang</h4>
+    <div class="a01e-list"></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm primary a01e-c" type="button">🔎 Tekshirish</button></div>
+    <div class="a01e-s"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a01-er'); if(!w) return;
+    var P=[['Nashriyot','Kitob','1:N','«Har bir kitob bitta nashriyotda chiqqan», nashriyot esa ko‘p kitob chiqaradi.'],
+           ['Muallif','Kitob','M:N','Kitobning bir nechta muallifi, muallifning bir nechta kitobi bo‘lishi mumkin.'],
+           ['Kitobxon','Karta','1:1','«Har kitobxonga bitta karta beriladi».'],
+           ['Kitobxon','Ijara','1:N','Bir kitobxon ko‘p marta ijaraga oladi; har ijara bitta kitobxonniki.'],
+           ['Kitob','Ijara','1:N','Bir kitob ko‘p marta ijaraga beriladi; har ijara bitta kitob haqida.']];
+    var L=w.querySelector('.a01e-list');
+    function end(x,y,dir,many){ var s='<line x1="'+(x-dir*14)+'" y1="'+(y-10)+'" x2="'+(x-dir*14)+'" y2="'+(y+10)+'"/>';
+      if(many) s+='<line x1="'+(x-dir*2)+'" y1="'+y+'" x2="'+(x+dir*0)+'" y2="'+y+'"/><line x1="'+(x-dir*12)+'" y1="'+y+'" x2="'+x+'" y2="'+(y-11)+'"/><line x1="'+(x-dir*12)+'" y1="'+y+'" x2="'+x+'" y2="'+(y+11)+'"/>';
+      else s+='<line x1="'+(x-dir*7)+'" y1="'+(y-10)+'" x2="'+(x-dir*7)+'" y2="'+(y+10)+'"/>'; return s; }
+    function svg(a,b,t){
+      var lm=t==='M:N', rm=t==='1:N'||t==='M:N';
+      return '<svg viewBox="0 0 340 60"><g font-family="Fira Code, monospace" font-size="12" text-anchor="middle"><rect x="2" y="15" width="100" height="30" rx="6" fill="rgba(242,193,78,.15)" stroke="#F2C14E"/><text x="52" y="35" fill="#F2C14E">'+a+'</text><rect x="238" y="15" width="100" height="30" rx="6" fill="rgba(242,193,78,.15)" stroke="#F2C14E"/><text x="288" y="35" fill="#F2C14E">'+b+'</text></g><g stroke="#C9BBA0" stroke-width="2" fill="none"><line x1="102" y1="30" x2="238" y2="30"/>'+(t?end(104,30,-1,lm)+end(236,30,1,rm):'')+'</g></svg>';
+    }
+    function map(a,b,t){ var A=a.toLowerCase(), B=b.toLowerCase();
+      if(t==='1:N') return '→ '+B+' jadvaliga FK: '+A+'_id';
+      if(t==='1:1') return '→ '+B+' jadvaliga FK: '+A+'_id + UNIQUE';
+      if(t==='M:N') return '→ oraliq jadval: '+B+'_'+A+'('+B+'_id, '+A+'_id)';
+      return ''; }
+    P.forEach(function(p,i){ var r=document.createElement('div'); r.className='a01e-r';
+      r.innerHTML='<div><b>'+p[0]+' — '+p[1]+'</b> <select aria-label="aloqa turi"><option value="">tanlang</option><option>1:1</option><option>1:N</option><option>M:N</option></select><div class="a01e-m"></div></div><div class="a01e-g">'+svg(p[0],p[1],'')+'</div>';
+      L.appendChild(r);
+      r.querySelector('select').addEventListener('change',function(){ var t=this.value; r.className='a01e-r'; r.querySelector('.a01e-g').innerHTML=svg(p[0],p[1],t); r.querySelector('.a01e-m').textContent=map(p[0],p[1],t); });
+    });
+    w.querySelector('.a01e-c').addEventListener('click',function(){ var ok=0;
+      L.querySelectorAll('.a01e-r').forEach(function(r,i){ var v=r.querySelector('select').value, g=v===P[i][2]; if(g) ok++; r.className='a01e-r '+(g?'ok':'no'); if(!g) r.querySelector('.a01e-m').textContent='✕ '+(v||'tanlanmagan')+'. Talab: '+P[i][3]; else r.querySelector('.a01e-m').textContent='✔ '+map(P[i][0],P[i][1],v); });
+      w.querySelector('.a01e-s').textContent=ok+' / '+P.length+(ok===P.length?' — diagramma tayyor! Endi uni jadvallarga o‘giramiz.':' — qizil qatorlarni qayta ko‘ring.');
+    });
+  })();
+  </script>
+
+  <figure class="fig">
+    <svg viewBox="0 0 760 330" role="img" aria-label="Kutubxona ER-diagrammasi, qarg‘a oyog‘i notatsiyasida">
+      <g font-family="Fira Code, monospace" font-size="11">
+        <rect x="20" y="20" width="150" height="74" rx="6" fill="rgba(242,193,78,.1)" stroke="#F2C14E"/><rect x="20" y="20" width="150" height="22" rx="6" fill="rgba(242,193,78,.3)"/><text x="30" y="36" fill="#F3EAD8" font-weight="700">NASHRIYOTLAR</text><text x="30" y="58" fill="#F2C14E">🔑 id</text><text x="30" y="74" fill="#C9BBA0">nomi, shahar</text>
+        <rect x="300" y="20" width="170" height="104" rx="6" fill="rgba(242,193,78,.1)" stroke="#F2C14E"/><rect x="300" y="20" width="170" height="22" rx="6" fill="rgba(242,193,78,.3)"/><text x="310" y="36" fill="#F3EAD8" font-weight="700">KITOBLAR</text><text x="310" y="58" fill="#F2C14E">🔑 id</text><text x="310" y="74" fill="#C9BBA0">nomi, yil</text><text x="310" y="90" fill="#C9BBA0">isbn (UNIQUE)</text><text x="310" y="106" fill="#60A5FA">↗ nashriyot_id</text>
+        <rect x="590" y="20" width="150" height="74" rx="6" fill="rgba(242,193,78,.1)" stroke="#F2C14E"/><rect x="590" y="20" width="150" height="22" rx="6" fill="rgba(242,193,78,.3)"/><text x="600" y="36" fill="#F3EAD8" font-weight="700">MUALLIFLAR</text><text x="600" y="58" fill="#F2C14E">🔑 id</text><text x="600" y="74" fill="#C9BBA0">fio, tugilgan_yil</text>
+        <rect x="560" y="140" width="180" height="58" rx="6" fill="rgba(226,85,79,.1)" stroke="#E2554F"/><rect x="560" y="140" width="180" height="22" rx="6" fill="rgba(226,85,79,.3)"/><text x="570" y="156" fill="#F3EAD8" font-weight="700">KITOB_MUALLIF</text><text x="570" y="178" fill="#60A5FA">🔑↗ kitob_id, muallif_id</text>
+        <rect x="300" y="200" width="170" height="110" rx="6" fill="rgba(226,85,79,.1)" stroke="#E2554F"/><rect x="300" y="200" width="170" height="22" rx="6" fill="rgba(226,85,79,.3)"/><text x="310" y="216" fill="#F3EAD8" font-weight="700">IJARALAR</text><text x="310" y="238" fill="#F2C14E">🔑 id</text><text x="310" y="254" fill="#60A5FA">↗ kitob_id</text><text x="310" y="270" fill="#60A5FA">↗ kitobxon_id</text><text x="310" y="286" fill="#C9BBA0">olingan, muddat,</text><text x="310" y="300" fill="#C9BBA0">qaytarilgan</text>
+        <rect x="20" y="200" width="160" height="74" rx="6" fill="rgba(242,193,78,.1)" stroke="#F2C14E"/><rect x="20" y="200" width="160" height="22" rx="6" fill="rgba(242,193,78,.3)"/><text x="30" y="216" fill="#F3EAD8" font-weight="700">KITOBXONLAR</text><text x="30" y="238" fill="#F2C14E">🔑 id</text><text x="30" y="254" fill="#C9BBA0">fio, guruh, telefon</text>
+        <rect x="20" y="110" width="160" height="58" rx="6" fill="rgba(242,193,78,.1)" stroke="#F2C14E"/><rect x="20" y="110" width="160" height="22" rx="6" fill="rgba(242,193,78,.3)"/><text x="30" y="126" fill="#F3EAD8" font-weight="700">KARTALAR</text><text x="30" y="148" fill="#60A5FA">↗ kitobxon_id (UNIQUE)</text>
+      </g>
+      <g stroke="#C9BBA0" stroke-width="1.8" fill="none">
+        <line x1="170" y1="57" x2="300" y2="57"/><line x1="182" y1="49" x2="182" y2="65"/><line x1="188" y1="49" x2="188" y2="65"/><line x1="288" y1="57" x2="300" y2="47"/><line x1="288" y1="57" x2="300" y2="67"/><line x1="284" y1="49" x2="284" y2="65"/>
+        <line x1="470" y1="70" x2="530" y2="70"/><line x1="530" y1="70" x2="530" y2="168"/><line x1="530" y1="168" x2="560" y2="168"/><line x1="482" y1="62" x2="482" y2="78"/><line x1="548" y1="168" x2="560" y2="158"/><line x1="548" y1="168" x2="560" y2="178"/>
+        <line x1="665" y1="94" x2="665" y2="140"/><line x1="657" y1="104" x2="673" y2="104"/><line x1="665" y1="128" x2="655" y2="140"/><line x1="665" y1="128" x2="675" y2="140"/>
+        <line x1="385" y1="124" x2="385" y2="200"/><line x1="377" y1="136" x2="393" y2="136"/><line x1="385" y1="188" x2="375" y2="200"/><line x1="385" y1="188" x2="395" y2="200"/>
+        <line x1="180" y1="250" x2="300" y2="250"/><line x1="192" y1="242" x2="192" y2="258"/><line x1="288" y1="250" x2="300" y2="240"/><line x1="288" y1="250" x2="300" y2="260"/>
+        <line x1="100" y1="168" x2="100" y2="200"/><line x1="92" y1="190" x2="108" y2="190"/><line x1="92" y1="178" x2="108" y2="178"/>
+      </g>
+    </svg>
+    <figcaption><b>A1.2-rasm.</b> Kutubxona bazasining ER-diagrammasi («qarg‘a oyog‘i»): M:N aloqa KITOB_MUALLIF orqali, 1:1 — KARTALAR, ijara — ikki tomonlama 1:N</figcaption>
+  </figure>
+
+  <h3>Namunaviy topshiriq: diagrammadan jadvalga</h3>
+  <p>Diagrammaning bir qismini SQL’ga o‘giramiz. Skriptni bajaring va «📋 Jadvallar» tugmasi bilan natijani ko‘ring. E’tibor bering: avval «ota» jadvallar (nashriyotlar), keyin ularga havola qiluvchi «bola» jadvallar (kitoblar) yaratiladi.</p>
+  <div class="w-sql" data-title="Namuna: nashriyotlar → kitoblar (1:N)" data-desc="Bajaring. So‘ng oxirgi INSERT dagi nashriyot_id ni 9 ga o‘zgartirib qayta bajaring — PRAGMA tufayli MBBT mavjud bo‘lmagan nashriyotni qabul qilmaydi." data-rows="14">
+  <script type="text/plain" class="kod">
+PRAGMA foreign_keys = ON;
+CREATE TABLE nashriyotlar (
+  id INTEGER PRIMARY KEY,
+  nomi TEXT NOT NULL,
+  shahar TEXT
+);
+CREATE TABLE kitoblar (
+  id INTEGER PRIMARY KEY,
+  nomi TEXT NOT NULL,
+  yil INTEGER CHECK (yil BETWEEN 1450 AND 2030),
+  isbn TEXT UNIQUE,
+  nashriyot_id INTEGER REFERENCES nashriyotlar(id)
+);
+INSERT INTO nashriyotlar VALUES (1, 'Sharq', 'Toshkent'), (2, 'G‘afur G‘ulom', 'Toshkent');
+INSERT INTO kitoblar VALUES (1, 'O‘tkan kunlar', 2019, '978-9943-01-001-1', 2);
+INSERT INTO kitoblar VALUES (2, 'Ma’lumotlar bazasi', 2018, '978-9943-02-002-2', 1);
+SELECT * FROM kitoblar;
+  </script></div>
+  <div class="callout note"><span class="ct">MySQL’da qanday bo‘lardi?</span><p>MySQL’da xuddi shu jadval odatda <code>id INT AUTO_INCREMENT PRIMARY KEY</code>, <code>nomi VARCHAR(200) NOT NULL</code> va jadval oxirida <code>FOREIGN KEY (nashriyot_id) REFERENCES nashriyotlar(id)</code> bilan yoziladi; InnoDB jadvallarida tashqi kalitlar pragmasiz tekshiriladi. MySQL Workbench’da ER-diagrammani «EER Diagram» oynasida chizib, undan skriptni avtomatik yaratish ham mumkin (Forward Engineer). Bu darsda sintaksisni SQLite’da mashq qilamiz — mantiq bir xil.</p></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">Kutubxona bazasini bosqichma-bosqich quramiz. Har topshiriqda jadval(lar)ni <b>aynan ko‘rsatilgan nomlar</b> bilan yarating va <b>🧪 Tekshirish</b>ni bosing: tekshiruv yaratilgan sxemani (ustunlar, kalitlar, havolalar) kutilgani bilan solishtiradi. Ustunlar tartibi muhim emas.</p>
+
+  <div class="w-sql" data-title="1. kitobxonlar jadvali" data-desc="Jadval: kitobxonlar. Ustunlar: id — INTEGER, birlamchi kalit; fio — TEXT, bo‘sh bo‘lmasin (NOT NULL); guruh — TEXT; telefon — TEXT." data-rows="7" data-tekshir="SELECT name, upper(type), pk, CASE WHEN name = 'fio' THEN [notnull] ELSE 0 END FROM pragma_table_info('kitobxonlar')">
+  <script type="text/plain" class="kod">
+CREATE TABLE kitobxonlar (
+  id INTEGER PRIMARY KEY,
+  -- qolgan ustunlarni yozing
+);
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE kitobxonlar (
+  id INTEGER PRIMARY KEY,
+  fio TEXT NOT NULL,
+  guruh TEXT,
+  telefon TEXT
+);
+  </script></div>
+
+  <div class="w-sql" data-title="2. mualliflar va UNIQUE" data-desc="Jadval: mualliflar. Ustunlar: id — INTEGER PRIMARY KEY; fio — TEXT NOT NULL; tugilgan_yil — INTEGER; email — TEXT, takrorlanmas (UNIQUE)." data-rows="7" data-tekshir="SELECT name, upper(type), pk, CASE WHEN name = 'fio' THEN [notnull] ELSE 0 END FROM pragma_table_info('mualliflar') UNION ALL SELECT 'unique', COUNT(*), 0, 0 FROM pragma_index_list('mualliflar') WHERE origin = 'u'">
+  <script type="text/plain" class="kod">
+CREATE TABLE mualliflar (
+
+);
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE mualliflar (
+  id INTEGER PRIMARY KEY,
+  fio TEXT NOT NULL,
+  tugilgan_yil INTEGER,
+  email TEXT UNIQUE
+);
+  </script></div>
+
+  <div class="w-sql" data-title="3. ijaralar: ikkita tashqi kalit" data-desc="kitoblar va kitobxonlar jadvallari tayyor (📋 Jadvallar). ijaralar jadvalini yarating: id — INTEGER PRIMARY KEY; kitob_id — INTEGER, kitoblar(id) ga havola; kitobxon_id — INTEGER, kitobxonlar(id) ga havola; olingan — TEXT; qaytarilgan — TEXT." data-rows="9" data-tekshir="SELECT 'ustun', name, upper(type) FROM pragma_table_info('ijaralar') UNION ALL SELECT 'fk', [from], [table] || '.' || [to] FROM pragma_foreign_key_list('ijaralar')">
+  <script type="text/plain" class="baza">
+CREATE TABLE kitoblar (id INTEGER PRIMARY KEY, nomi TEXT NOT NULL, yil INTEGER, isbn TEXT UNIQUE);
+CREATE TABLE kitobxonlar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT, telefon TEXT);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE ijaralar (
+  id INTEGER PRIMARY KEY,
+  kitob_id INTEGER REFERENCES kitoblar(id),
+  -- davom ettiring
+);
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE ijaralar (
+  id INTEGER PRIMARY KEY,
+  kitob_id INTEGER REFERENCES kitoblar(id),
+  kitobxon_id INTEGER REFERENCES kitobxonlar(id),
+  olingan TEXT,
+  qaytarilgan TEXT
+);
+  </script></div>
+
+  <div class="w-sql" data-title="4. M:N — kitob_muallif oraliq jadvali" data-desc="kitob_muallif jadvalini yarating: kitob_id — INTEGER, kitoblar(id) ga havola; muallif_id — INTEGER, mualliflar(id) ga havola; birlamchi kalit — ikkala ustun birgalikda: PRIMARY KEY (kitob_id, muallif_id)." data-rows="7" data-tekshir="SELECT 'ustun', name, pk FROM pragma_table_info('kitob_muallif') UNION ALL SELECT 'fk', [from], [table] FROM pragma_foreign_key_list('kitob_muallif')">
+  <script type="text/plain" class="baza">
+CREATE TABLE kitoblar (id INTEGER PRIMARY KEY, nomi TEXT NOT NULL, yil INTEGER, isbn TEXT UNIQUE);
+CREATE TABLE mualliflar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, tugilgan_yil INTEGER, email TEXT UNIQUE);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE kitob_muallif (
+
+);
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE kitob_muallif (
+  kitob_id INTEGER REFERENCES kitoblar(id),
+  muallif_id INTEGER REFERENCES mualliflar(id),
+  PRIMARY KEY (kitob_id, muallif_id)
+);
+  </script></div>
+
+  <div class="w-sql" data-title="5. 1:1 — kitobxon kartasi" data-desc="kartalar jadvalini yarating: id — INTEGER PRIMARY KEY; raqam — TEXT NOT NULL; kitobxon_id — INTEGER, kitobxonlar(id) ga havola va takrorlanmas (UNIQUE) — shunda bitta kitobxonga ikkita karta berib bo‘lmaydi." data-rows="7" data-tekshir="SELECT 'ustun', name, pk FROM pragma_table_info('kartalar') UNION ALL SELECT 'fk', [from], [table] FROM pragma_foreign_key_list('kartalar') UNION ALL SELECT 'unique', ii.name, 0 FROM pragma_index_list('kartalar') il, pragma_index_info(il.name) ii WHERE il.origin = 'u'">
+  <script type="text/plain" class="baza">
+CREATE TABLE kitobxonlar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT, telefon TEXT);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE kartalar (
+
+);
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE kartalar (
+  id INTEGER PRIMARY KEY,
+  raqam TEXT NOT NULL,
+  kitobxon_id INTEGER UNIQUE REFERENCES kitobxonlar(id)
+);
+  </script></div>
+
+  <div class="w-sql" data-title="6. Ijarani rasmiylashtirish (INSERT)" data-desc="Baza to‘ldirilgan va PRAGMA foreign_keys yoqilgan. «Malika Yusupova» «Ma’lumotlar bazasi» kitobini 2026-11-28 sanasida oldi. ijaralar jadvaliga yangi qator qo‘shing: id = 4, olingan = '2026-11-28', qaytarilgan — NULL. Kitob va kitobxon id larini avval SELECT bilan toping!" data-rows="6" data-tekshir="SELECT id, kitob_id, kitobxon_id, olingan, qaytarilgan FROM ijaralar ORDER BY id">
+  <script type="text/plain" class="baza">
+PRAGMA foreign_keys = ON;
+CREATE TABLE kitoblar (id INTEGER PRIMARY KEY, nomi TEXT NOT NULL, yil INTEGER, isbn TEXT UNIQUE);
+CREATE TABLE kitobxonlar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT, telefon TEXT);
+CREATE TABLE ijaralar (id INTEGER PRIMARY KEY, kitob_id INTEGER REFERENCES kitoblar(id), kitobxon_id INTEGER REFERENCES kitobxonlar(id), olingan TEXT, qaytarilgan TEXT);
+INSERT INTO kitoblar VALUES (1,'O‘tkan kunlar',2019,'978-9943-01-001-1'),(2,'Ma’lumotlar bazasi',2018,'978-9943-02-002-2'),(3,'Algoritmlar',2021,'978-9943-03-003-3'),(4,'Mehrobdan chayon',2020,'978-9943-01-004-4');
+INSERT INTO kitobxonlar VALUES (1,'Aziz Karimov','KI-24','+998901234567'),(2,'Jasur Tursunov','KI-25','+998977004411'),(3,'Malika Yusupova','KI-24','+998935551122');
+INSERT INTO ijaralar VALUES (1,1,1,'2026-10-02','2026-10-20'),(2,3,2,'2026-11-01',NULL),(3,4,1,'2026-11-15',NULL);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT * FROM kitoblar;
+-- SELECT * FROM kitobxonlar;
+-- INSERT INTO ijaralar VALUES (…);
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO ijaralar VALUES (4, 2, 3, '2026-11-28', NULL);
+  </script></div>
+
+  <div class="w-sql" data-title="7. Tergov so‘rovi: qaytarilmagan kitoblar" data-desc="Kutubxonaning eng muhim savoli: qaysi ijaralar hali yopilmagan? ijaralar jadvalidan qaytarilgan sanasi yo‘q (NULL) qatorlarning id, kitob_id va kitobxon_id ustunlarini chiqaring." data-rows="3">
+  <script type="text/plain" class="baza">
+CREATE TABLE ijaralar (id INTEGER PRIMARY KEY, kitob_id INTEGER, kitobxon_id INTEGER, olingan TEXT, qaytarilgan TEXT);
+INSERT INTO ijaralar VALUES (1,1,1,'2026-10-02','2026-10-20'),(2,3,2,'2026-11-01',NULL),(3,4,1,'2026-11-15',NULL),(4,2,3,'2026-11-28',NULL),(5,1,3,'2026-09-10','2026-09-25'),(6,2,2,'2026-09-12','2026-10-01');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT id, kitob_id, kitobxon_id FROM ijaralar
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT id, kitob_id, kitobxon_id FROM ijaralar WHERE qaytarilgan IS NULL;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Aloqa atributini mohiyatga yozish (qaytarilgan sana — kitobda)</td><td>Tarix yo‘qoladi</td><td>Atribut aloqa/ijara jadvalida</td></tr>
+    <tr><td>M:N ni bitta FK bilan ifodalash</td><td>Faqat bitta muallif saqlanadi</td><td>Oraliq jadval</td></tr>
+    <tr><td>1:N da FK ni «1» tomonga qo‘yish (<code>kitobxonlar.ijara_id</code>)</td><td>Kitobxon faqat bitta ijaraga ega bo‘ladi</td><td>FK «N» tomonda: <code>ijaralar.kitobxon_id</code></td></tr>
+    <tr><td>«Bola» jadvalni «ota»dan oldin yaratish yoki to‘ldirish</td><td>FK tekshiruvida xato</td><td>Avval ota jadval va uning qatorlari</td></tr>
+    <tr><td>1:1 da UNIQUE ni unutish</td><td>Aslida 1:N bo‘lib qoladi</td><td><code>kitobxon_id … UNIQUE</code></td></tr>
+    <tr><td>Har bir otni mohiyat qilish («Yil», «Guruh nomi»)</td><td>Keraksiz jadvallar ko‘payadi</td><td>Xususiyatsiz ot — atribut</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: noto‘g‘ri tarjima qilingan diagramma" data-desc="Diagramma: GURUHLAR —1:N— TALABALAR. Skriptni yozgan stajyor FK ni noto‘g‘ri tomonga qo‘ygan, vergulni unutgan va jadvallarni noto‘g‘ri tartibda yaratgan. To‘g‘rilang: guruhlar(id, nomi), talabalar(id, fio, guruh_id → guruhlar(id))." data-rows="10" data-tekshir="SELECT m.name, f.[from], f.[table] FROM sqlite_master m LEFT JOIN pragma_foreign_key_list(m.name) f WHERE m.type = 'table' AND m.name NOT LIKE 'sqlite_%' ORDER BY 1, 2">
+  <script type="text/plain" class="kod">
+PRAGMA foreign_keys = ON;
+CREATE TABLE talabalar (
+  id INTEGER PRIMARY KEY
+  fio TEXT NOT NULL
+);
+CREATE TABLE guruhlar (
+  id INTEGER PRIMARY KEY,
+  nomi TEXT NOT NULL,
+  talaba_id INTEGER REFERENCES talabalar(id)
+);
+  </script>
+  <script type="text/plain" class="yechim">
+PRAGMA foreign_keys = ON;
+CREATE TABLE guruhlar (
+  id INTEGER PRIMARY KEY,
+  nomi TEXT NOT NULL
+);
+CREATE TABLE talabalar (
+  id INTEGER PRIMARY KEY,
+  fio TEXT NOT NULL,
+  guruh_id INTEGER REFERENCES guruhlar(id)
+);
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: «Tungi taksi» ishi</h3>
+    <p>Taksi xizmati rahbari: «Bizda <b>mijozlar</b> (ism — bo‘sh bo‘lmasin, telefon — takrorlanmas) va <b>haydovchilar</b> (fio — bo‘sh bo‘lmasin, guvohnoma raqami — takrorlanmas) bor. Har bir haydovchiga bitta <b>avtomobil</b> biriktirilgan, avtomobilni ham faqat bitta haydovchi boshqaradi (avtomobil: davlat raqami — takrorlanmas, model). Mijoz <b>safar</b> buyurtma qiladi: safarda mijoz, haydovchi, sana va narx (musbat) bo‘ladi.» <span class="xp">+50 XP</span></p>
+    <p><b>Talab:</b> jadvallar nomlari — <code>mijozlar</code>, <code>haydovchilar</code>, <code>avtomobillar</code>, <code>safarlar</code>. Har jadvalda <code>id INTEGER PRIMARY KEY</code>. Ustunlar: mijozlar(ism, telefon), haydovchilar(fio, guvohnoma), avtomobillar(raqam, model, haydovchi_id), safarlar(mijoz_id, haydovchi_id, sana, narx). Tekshiruv jadvallar, barcha tashqi kalitlar va takrorlanmas ustunlarni solishtiradi.</p>
+    <div class="w-sql" data-title="Taksi xizmati sxemasi" data-rows="24" data-tekshir="SELECT 'jadval', name, '' FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' UNION ALL SELECT m.name, f.[from], f.[table] FROM sqlite_master m, pragma_foreign_key_list(m.name) f WHERE m.type = 'table' UNION ALL SELECT m.name, 'unique', ii.name FROM sqlite_master m, pragma_index_list(m.name) il, pragma_index_info(il.name) ii WHERE m.type = 'table' AND il.origin = 'u'">
+    <script type="text/plain" class="kod">
+-- 1) Ota jadvallar: mijozlar, haydovchilar
+-- 2) 1:1 — avtomobillar (haydovchi_id UNIQUE)
+-- 3) safarlar — ikki tomonlama 1:N
+    </script>
+    <script type="text/plain" class="yechim">
+CREATE TABLE mijozlar (
+  id INTEGER PRIMARY KEY,
+  ism TEXT NOT NULL,
+  telefon TEXT UNIQUE
+);
+CREATE TABLE haydovchilar (
+  id INTEGER PRIMARY KEY,
+  fio TEXT NOT NULL,
+  guvohnoma TEXT UNIQUE
+);
+CREATE TABLE avtomobillar (
+  id INTEGER PRIMARY KEY,
+  raqam TEXT UNIQUE,
+  model TEXT,
+  haydovchi_id INTEGER UNIQUE REFERENCES haydovchilar(id)
+);
+CREATE TABLE safarlar (
+  id INTEGER PRIMARY KEY,
+  mijoz_id INTEGER REFERENCES mijozlar(id),
+  haydovchi_id INTEGER REFERENCES haydovchilar(id),
+  sana TEXT,
+  narx INTEGER CHECK (narx > 0)
+);
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"«Talaba bir nechta to‘garakka a’zo, to‘garakda ko‘p talaba» — bu aloqa qanday amalga oshiriladi?","o":["Oraliq jadval: azolik(talaba_id, togarak_id)","talabalar.togarak_id","togaraklar.talaba_id","Bitta umumiy jadval"],"a":0,"e":"M:N — oraliq jadval, ikki FK birgalikda PK."},
+   {"q":"Buyurtmachi matnidagi fe’llar odatda nimani bildiradi?","o":["Aloqalarni","Mohiyatlarni","Atributlarni","Kalitlarni"],"a":0,"e":"«oladi», «yozadi», «o‘tkazadi» — mohiyatlar orasidagi aloqa."},
+   {"q":"«Qarg‘a oyog‘i» notatsiyasida chiziq uchidagi «panja» nimani anglatadi?","o":["Ko‘p (N)","Aynan bitta","Nol","Kalit"],"a":0,"e":"Panja — ko‘p tomon; ko‘ndalang chiziq — bitta; doiracha — ixtiyoriy (nol)."},
+   {"q":"Har bir xodimning bitta ish stoli, har stol bitta xodimniki. FK qanday yoziladi?","o":["stollar.xodim_id + UNIQUE","stollar.xodim_id (UNIQUE siz)","Oraliq jadval","FK kerak emas"],"a":0,"e":"1:1 — FK + UNIQUE."},
+   {"q":"Loyihalashning qaysi bosqichida CREATE TABLE skripti yoziladi?","o":["Fizik","Konseptual","Talablarni yig‘ish","Mantiqiy"],"a":0,"e":"Fizik bosqichda aniq MBBT, toifalar va skriptlar tanlanadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>MB loyihalashning to‘rt bosqichini va har birining natijasini ayting.</summary><p>Talablar (matn, so‘rovlar ro‘yxati) → konseptual (ER-diagramma) → mantiqiy (munosabat sxemalari, kalitlar) → fizik (CREATE TABLE, toifalar, indekslar).</p></details>
+    <details class="qa"><summary>Mohiyatni atributdan qanday ajratasiz?</summary><p>O‘z xususiyatlari bo‘lgan va boshqa obyektlar bilan alohida bog‘lanadigan ot — mohiyat; xususiyatsiz, faqat boshqa obyektni tavsiflovchi ot — atribut.</p></details>
+    <details class="qa"><summary>Aloqa turi qanday aniqlanadi?</summary><p>Ikki tomondan so‘raladi: «A ning bitta nusxasi B ning nechta nusxasi bilan bog‘lanadi?» va aksincha. Javoblar juftligi 1:1, 1:N yoki M:N ni beradi.</p></details>
+    <details class="qa"><summary>Chen va «qarg‘a oyog‘i» notatsiyalarining farqi?</summary><p>Chen’da atributlar oval, aloqalar romb bilan alohida chiziladi; qarg‘a oyog‘ida atributlar mohiyat to‘rtburchagi ichida, aloqa turi chiziq uchlaridagi belgilar bilan ko‘rsatiladi.</p></details>
+    <details class="qa"><summary>1:N, 1:1 va M:N aloqalar jadvallarda qanday ifodalanadi?</summary><p>1:N — «N» tomonda FK; 1:1 — FK + UNIQUE; M:N — ikki FK li oraliq jadval.</p></details>
+    <details class="qa"><summary>Aloqaning o‘z atributlari bo‘lishi mumkinmi? Misol keltiring.</summary><p>Ha: ijaraning olingan va qaytarilgan sanasi, talaba–fan aloqasidagi baho. Ular oraliq jadvalga (yoki aloqani ifodalovchi mohiyatga) yoziladi.</p></details>
+    <details class="qa"><summary>Nega «ota» jadval «bola» jadvaldan oldin yaratiladi?</summary><p>Bola jadvalning FK si ota jadvalga havola qiladi; havola yaxlitligi tekshirilganda ota jadval va undagi qatorlar oldindan mavjud bo‘lishi kerak.</p></details>
+    <details class="qa"><summary>«Kitob» va «nusxa» mohiyatlarini nega ajratish kerak bo‘lishi mumkin?</summary><p>Kitob — asar (nom, muallif), nusxa — javondagi jismoniy obyekt (inventar raqami). Ijara aniq nusxaga bog‘lanishi kerak bo‘lsa, ular 1:N aloqadagi alohida mohiyatlar.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Amaliyotda ma’lumotlar bazasini qurishda ma’lumotlar modelini yaratish»</b> (6 soat). Variantingiz bo‘yicha to‘liq loyiha tayyorlang:</p>
+  <ol class="num-list">
+    <li>Buyurtmachi matnini (8–12 gap) o‘zingiz yozing yoki tashkilot xodimi bilan suhbatdan oling.</li>
+    <li>Mohiyatlar, atributlar va aloqalar jadvalini tuzing (aloqa turlari va majburiyligi bilan).</li>
+    <li>ER-diagrammani «qarg‘a oyog‘i» notatsiyasida chizing (draw.io, dbdiagram.io yoki MySQL Workbench).</li>
+    <li>Mantiqiy modelni yozing va uni SQLite’da (shu darsdagi istalgan SQL oynasida) <code>CREATE TABLE</code> bilan amalga oshiring; har jadvalga 3 tadan qator qo‘shing. Skript va ekran rasmlarini topshiring.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Fitnes-klub: a’zolar, abonementlar, murabbiylar, mashg‘ulotlar, zallar","Poliklinika: bemorlar, shifokorlar, mutaxassisliklar, qabullar, retseptlar","Avtomaktab: o‘quvchilar, instruktorlar, avtomobillar, mashg‘ulotlar, imtihonlar","Internet-do‘kon: mijozlar, tovarlar, toifalar, buyurtmalar, buyurtma tarkibi","Mehmonxona: mehmonlar, xonalar, xona turlari, bronlar, xizmatlar","Kinoteatr: filmlar, janrlar, zallar, seanslar, chiptalar","Universitet: talabalar, guruhlar, fanlar, o‘qituvchilar, baholar","Futbol ligasi: jamoalar, o‘yinchilar, stadionlar, o‘yinlar, gollar","Aviachiptalar: reyslar, aeroportlar, samolyotlar, yo‘lovchilar, chiptalar","Restoran: taomlar, toifalar, stollar, ofitsiantlar, buyurtmalar","Dorixona: dorilar, ishlab chiqaruvchilar, filiallar, sotuvlar, retseptlar","IT-kompaniya: xodimlar, bo‘limlar, loyihalar, vazifalar, ish vaqti hisobi"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Mohiyat, atribut va aloqalar to‘g‘ri ajratilgan</td><td>1</td></tr>
+    <tr><td>ER-diagramma to‘g‘ri notatsiyada, aloqa turlari va majburiylik to‘g‘ri</td><td>2</td></tr>
+    <tr><td>Mantiqiy model: PK, FK, UNIQUE, oraliq jadvallar to‘g‘ri</td><td>1</td></tr>
+    <tr><td>SQL skript xatosiz ishlaydi, ma’lumotlar kiritilgan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Bosqichlar</b>Talablar → ER (konseptual) → sxemalar (mantiqiy) → CREATE TABLE (fizik).</div>
+    <div><b>Matnni so‘roq qilish</b>Xususiyatli ot — mohiyat, xususiyatsiz ot — atribut, fe’l — aloqa.</div>
+    <div><b>Aloqa turi</b>Ikki tomondan so‘rang: «bittasi nechtasi bilan?»</div>
+    <div><b>Aloqa atributlari</b>Sana, baho, miqdor — ko‘pincha aloqaga (oraliq jadvalga) tegishli.</div>
+    <div><b>O‘girish</b>1:N → FK «N» da; 1:1 → FK + UNIQUE; M:N → oraliq jadval.</div>
+    <div><b>Notatsiya</b>Chen — o‘rganish uchun; qarg‘a oyog‘i — amaliy vositalarda.</div>
+    <div><b>Tartib</b>Avval ota jadvallar, keyin bolalar; SQLite’da PRAGMA foreign_keys = ON.</div>
+  </div>
+</section>

@@ -1,0 +1,508 @@
+<!--meta
+{
+  "lead": "Amaliy ish №A2. Shahar politsiyasining dalillar ombori yangi bazaga ko‘chmoqda. Eski tizimda dalil raqamsiz qo‘shilar, ish holatiga «yarim yopiq» kabi istalgan so‘z yozilar, keraksiz jadvallar yillab o‘chirilmasdi. Siz — ombor arxitektorisiz: jadvallarni CREATE TABLE bilan cheklovlari bilan yaratasiz, ALTER TABLE bilan tuzilmani o‘zgartirasiz va DROP TABLE bilan ortiqchasini o‘chirasiz. Har bir buyrug‘ingizni avtomatik tekshiruv sxemani solishtirib baholaydi.",
+  "goals": [
+    "CREATE TABLE buyrug‘ini ma’lumot toifalari va cheklovlar (PRIMARY KEY, NOT NULL, UNIQUE, DEFAULT, CHECK, FOREIGN KEY) bilan yoza olasiz",
+    "cheklovlar noto‘g‘ri ma’lumotni qanday to‘xtatishini sinab ko‘ra olasiz",
+    "ALTER TABLE bilan jadval va ustun nomini o‘zgartirish, ustun qo‘shish va o‘chirishni bajara olasiz",
+    "SQLite’da ALTER TABLE qila olmaydigan o‘zgarishlarni «yangi jadval → nusxalash → almashtirish» usuli bilan bajara olasiz",
+    "DROP TABLE, DELETE va (MySQL’dagi) TRUNCATE farqini tushuntira olasiz",
+    "SQLite va MySQL DDL sintaksisidagi asosiy farqlarni bila olasiz"
+  ],
+  "z": "Avval sxema, keyin dalil",
+  "pyto": "Tergovchi, cheklovlar — bazangizning qorovullari. Ular bir marta yoziladi va har kuni, har bir INSERT’da sizning o‘rningizga «hujjat tekshiradi». Cheklovsiz jadval — qorovulsiz ombor."
+}
+-->
+<div class="hook"><b class="q">Ish №A2: «Qorovulsiz ombor»</b><p>Eski dalillar jadvalida 12 000 ta yozuv bor. Tekshiruv ko‘rsatdiki: 300 tasining raqami yo‘q, 180 tasi mavjud bo‘lmagan ishga bog‘langan, «holat» ustunida «ochiq», «Ochiq», «ochik», «yarim yopiq» va hatto «?» bor. Bunga hech kim aybdor emas — jadvalni yaratgan odam unga <b>qorovul</b> qo‘ymagan edi: <code>NOT NULL</code>, <code>UNIQUE</code>, <code>CHECK</code>, <code>FOREIGN KEY</code>. Bugun yangi omborni to‘g‘ri quramiz va eski tuzilmani xavfsiz o‘zgartirishni o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"DDL (Data Definition Language)","d":"Bazaning tuzilmasini aniqlovchi buyruqlar: <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>."},
+   {"t":"CREATE TABLE","d":"Yangi jadval yaratish: nomi, ustunlari, toifalari va cheklovlari bilan."},
+   {"t":"Cheklov (constraint)","d":"Jadvalga yoziladigan ma’lumotga qo‘yilgan qoida. Uni buzuvchi INSERT/UPDATE rad etiladi."},
+   {"t":"DEFAULT","d":"Qiymat berilmaganda avtomatik yoziladigan qiymat: <code>holat TEXT DEFAULT 'ochiq'</code>."},
+   {"t":"CHECK","d":"Ixtiyoriy mantiqiy shart: <code>CHECK (xavf BETWEEN 1 AND 5)</code>."},
+   {"t":"ALTER TABLE","d":"Mavjud jadval tuzilmasini o‘zgartirish: nomini, ustun qo‘shish/o‘chirish/qayta nomlash."},
+   {"t":"DROP TABLE","d":"Jadvalni tuzilmasi va barcha ma’lumotlari bilan butunlay o‘chirish. Qaytarib bo‘lmaydi!"},
+   {"t":"IF NOT EXISTS / IF EXISTS","d":"Jadval allaqachon bor (yoki yo‘q) bo‘lsa, xato bermasdan o‘tib ketish uchun qo‘shimcha."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <pre class="code"><span class="code-cap">CREATE TABLE umumiy ko‘rinishi</span><span class="tk">CREATE TABLE</span> [<span class="tk">IF NOT EXISTS</span>] jadval_nomi (
+    ustun1 TOIFA [ustun cheklovlari],
+    ustun2 TOIFA [ustun cheklovlari],
+    …
+    [jadval cheklovlari: <span class="tk">PRIMARY KEY</span> (…), <span class="tk">FOREIGN KEY</span> (…) <span class="tk">REFERENCES</span> …, <span class="tk">UNIQUE</span> (…), <span class="tk">CHECK</span> (…)]
+);</pre>
+  <div class="table-wrap"><div class="cap">A2.1-jadval. Cheklovlar va ular nimani to‘xtatadi</div>
+  <table><thead><tr><th>Cheklov</th><th>Misol</th><th>Nimani rad etadi</th></tr></thead><tbody>
+    <tr><td><code>PRIMARY KEY</code></td><td><code>id INTEGER PRIMARY KEY</code></td><td>takror va (standartda) NULL kalitni</td></tr>
+    <tr><td><code>NOT NULL</code></td><td><code>raqam TEXT NOT NULL</code></td><td>bo‘sh (NULL) qiymatni</td></tr>
+    <tr><td><code>UNIQUE</code></td><td><code>raqam TEXT UNIQUE</code></td><td>takrorlangan qiymatni (NULL lar bundan mustasno)</td></tr>
+    <tr><td><code>DEFAULT</code></td><td><code>holat TEXT DEFAULT 'ochiq'</code></td><td>hech narsani — faqat bo‘shliqni to‘ldiradi</td></tr>
+    <tr><td><code>CHECK</code></td><td><code>CHECK (holat IN ('ochiq','yopiq'))</code></td><td>shartni buzuvchi qiymatni</td></tr>
+    <tr><td><code>FOREIGN KEY</code></td><td><code>ish_id INTEGER REFERENCES ishlar(id)</code></td><td>mavjud bo‘lmagan «ota» yozuvga havolani</td></tr>
+  </tbody></table></div>
+  <div class="table-wrap"><div class="cap">A2.2-jadval. SQLite va MySQL: DDL farqlari</div>
+  <table><thead><tr><th>Imkoniyat</th><th>SQLite (shu darslik)</th><th>MySQL</th></tr></thead><tbody>
+    <tr><td>Avtoraqam</td><td><code>id INTEGER PRIMARY KEY</code> (o‘zi o‘sadi); qat’iy o‘sish uchun <code>AUTOINCREMENT</code></td><td><code>id INT AUTO_INCREMENT PRIMARY KEY</code></td></tr>
+    <tr><td>Satr toifasi</td><td><code>TEXT</code> (uzunlik tekshirilmaydi)</td><td><code>VARCHAR(100)</code> (uzunlik qat’iy)</td></tr>
+    <tr><td>Tashqi kalitlar</td><td><code>PRAGMA foreign_keys = ON</code> kerak</td><td>InnoDB’da doim ishlaydi</td></tr>
+    <tr><td>Ustun toifasini o‘zgartirish</td><td>yo‘q — jadvalni qayta qurish kerak</td><td><code>ALTER TABLE t MODIFY ustun YANGI_TOIFA</code></td></tr>
+    <tr><td>Ustun o‘chirish</td><td><code>ALTER TABLE t DROP COLUMN u</code> (3.35+)</td><td><code>ALTER TABLE t DROP COLUMN u</code></td></tr>
+    <tr><td>Jadvalni tozalash</td><td><code>DELETE FROM t</code></td><td><code>TRUNCATE TABLE t</code> (tez, tranzaksiyasiz) yoki <code>DELETE</code></td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Jadvallar yaratish" data-sub="2.1-mavzu">
+  <h2>SQL tilida jadvallar yaratish</h2>
+  <p class="lead-p">Yangi ombor uch jadvaldan iborat: <b>tergovchilar</b>, <b>ishlar</b> (jinoyat ishlari) va <b>dalillar</b>. Har bir ish bitta tergovchiga biriktirilgan (1:N), har bir dalil bitta ishga tegishli (1:N).</p>
+
+  <h3>Namunaviy topshiriq. Dalillar omborini yaratish</h3>
+  <ol class="steps">
+    <li><div class="st-title">Ota jadvaldan boshlang</div><p><code>tergovchilar</code> hech kimga havola qilmaydi — u birinchi yaratiladi. Keyin <code>ishlar</code> (tergovchiga havola), oxirida <code>dalillar</code> (ishga havola).</p></li>
+    <li><div class="st-title">Har ustun uchun toifa va «qorovul» tanlang</div><p>Dalil raqami — <code>TEXT NOT NULL UNIQUE</code> (har dalilning yagona raqami bor). Xavf darajasi — <code>INTEGER CHECK (xavf BETWEEN 1 AND 5)</code>. Holat — <code>DEFAULT 'ochiq'</code> va <code>CHECK</code> bilan ruxsat etilgan qiymatlar ro‘yxati.</p></li>
+    <li><div class="st-title">Tashqi kalitlarni yozing</div><p><code>tergovchi_id INTEGER REFERENCES tergovchilar(id)</code>. SQLite’da skript boshida <code>PRAGMA foreign_keys = ON;</code>.</p></li>
+    <li><div class="st-title">Sinab ko‘ring: to‘g‘ri va noto‘g‘ri INSERT</div><p>Qorovullar ishlayotganiga ishonch hosil qilish uchun ataylab xato ma’lumot kiritib ko‘ring — MBBT uni rad etishi kerak.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna: dalillar ombori" data-desc="Bajaring. So‘ng oxiridagi izohga olingan (--) INSERT lardan birining izohini olib, qayta bajaring: har biri boshqa cheklovni buzadi. Xato xabarini o‘qing!" data-rows="22">
+  <script type="text/plain" class="kod">
+PRAGMA foreign_keys = ON;
+CREATE TABLE tergovchilar (
+  id INTEGER PRIMARY KEY,
+  fio TEXT NOT NULL,
+  unvon TEXT DEFAULT 'leytenant'
+);
+CREATE TABLE ishlar (
+  id INTEGER PRIMARY KEY,
+  nomi TEXT NOT NULL,
+  ochilgan TEXT NOT NULL,
+  holat TEXT NOT NULL DEFAULT 'ochiq' CHECK (holat IN ('ochiq', 'yopiq')),
+  tergovchi_id INTEGER REFERENCES tergovchilar(id)
+);
+CREATE TABLE dalillar (
+  id INTEGER PRIMARY KEY,
+  raqam TEXT NOT NULL UNIQUE,
+  tavsif TEXT,
+  xavf INTEGER CHECK (xavf BETWEEN 1 AND 5),
+  ish_id INTEGER NOT NULL REFERENCES ishlar(id)
+);
+INSERT INTO tergovchilar (fio) VALUES ('Kamol Rasulov'), ('Nodira Aliyeva');
+INSERT INTO ishlar (nomi, ochilgan, tergovchi_id) VALUES ('Kutubxona ishi', '2026-11-01', 1);
+INSERT INTO dalillar (raqam, tavsif, xavf, ish_id) VALUES ('D-001', 'Kutubxona daftari', 2, 1);
+SELECT * FROM ishlar;
+-- INSERT INTO dalillar (raqam, tavsif, xavf, ish_id) VALUES ('D-001', 'Nusxa', 1, 1);
+-- INSERT INTO dalillar (raqam, tavsif, xavf, ish_id) VALUES ('D-002', 'Pichoq', 9, 1);
+-- INSERT INTO ishlar (nomi, ochilgan, holat) VALUES ('Metro ishi', '2026-11-20', 'yarim yopiq');
+-- INSERT INTO dalillar (raqam, ish_id) VALUES ('D-003', 42);
+  </script></div>
+
+  <h3>Laboratoriya: «Qorovul» simulyatori</h3>
+  <p>Quyidagi forma <code>dalillar</code> jadvaliga yozuv qo‘shishga urinadi. Har bir cheklov — alohida qorovul. Maydonlarni to‘ldiring va qaysi qorovul sizni to‘xtatishini kuzating. Mavjud ishlar: 1, 2, 3.</p>
+  <div class="card" id="a02-qr">
+    <style>
+      #a02-qr .a02q-f{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+      @media (max-width:700px){#a02-qr .a02q-f{grid-template-columns:1fr 1fr}}
+      #a02-qr label{display:flex;flex-direction:column;font:600 .8rem var(--f-mono);gap:3px}
+      #a02-qr input{font:500 .9rem var(--f-mono);padding:6px 8px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text)}
+      #a02-qr .a02q-g{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+      #a02-qr .a02q-g span{font:600 .78rem var(--f-mono);padding:5px 9px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+      #a02-qr .a02q-g span.ok{border-color:var(--ok);color:var(--ok)}
+      #a02-qr .a02q-g span.no{border-color:var(--bad);color:var(--bad);background:rgba(251,113,133,.12)}
+      #a02-qr table{border-collapse:collapse;font:500 .82rem var(--f-mono);width:100%}
+      #a02-qr th,#a02-qr td{border:1px solid var(--line);padding:4px 8px;text-align:left}
+      #a02-qr tr.new td{background:rgba(52,211,153,.14)}
+      #a02-qr .a02q-m{margin:8px 0;font-weight:600;min-height:1.4em}
+    </style>
+    <h4 style="margin-top:0">💂 Qorovullar posti: <code>INSERT INTO dalillar …</code></h4>
+    <div class="a02q-f">
+      <label>raqam (TEXT NOT NULL UNIQUE)<input class="a02q-r" value="D-004"></label>
+      <label>tavsif (TEXT)<input class="a02q-t" value="Barmoq izi"></label>
+      <label>xavf (CHECK 1..5)<input class="a02q-x" value="3"></label>
+      <label>ish_id (FK → ishlar)<input class="a02q-i" value="2"></label>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="btn sm primary a02q-go" type="button">➕ INSERT</button> <button class="btn sm a02q-rs" type="button">↺ Boshidan</button></div>
+    <div class="a02q-g"><span data-g="nn">NOT NULL</span><span data-g="uq">UNIQUE</span><span data-g="ck">CHECK</span><span data-g="fk">FOREIGN KEY</span></div>
+    <div class="a02q-m"></div>
+    <div class="table-wrap"><table><thead><tr><th>id</th><th>raqam</th><th>tavsif</th><th>xavf</th><th>ish_id</th></tr></thead><tbody class="a02q-b"></tbody></table></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a02-qr'); if(!w) return;
+    var rows, nid;
+    function reset(){ rows=[[1,'D-001','Kutubxona daftari',2,1],[2,'D-002','Qalam',1,1],[3,'D-003','Video yozuv',4,2]]; nid=4; draw(-1); w.querySelector('.a02q-m').textContent=''; w.querySelectorAll('.a02q-g span').forEach(function(s){s.className='';}); }
+    function esc(v){ return v===null?'<i style="color:var(--muted)">NULL</i>':String(v).replace(/</g,'&lt;'); }
+    function draw(n){ w.querySelector('.a02q-b').innerHTML=rows.map(function(r,i){ return '<tr'+(i===n?' class="new"':'')+'>'+r.map(function(v){return '<td>'+esc(v)+'</td>';}).join('')+'</tr>'; }).join(''); }
+    function val(c){ var v=w.querySelector(c).value.trim(); return v===''?null:v; }
+    w.querySelector('.a02q-go').addEventListener('click',function(){
+      var r=val('.a02q-r'), t=val('.a02q-t'), x=val('.a02q-x'), i=val('.a02q-i'), G={}, msg='';
+      G.nn = r!==null && i!==null;
+      G.uq = r===null || !rows.some(function(q){return q[1]===r;});
+      var xn = x===null?null:Number(x);
+      G.ck = x===null || (Number.isInteger(xn) && xn>=1 && xn<=5);
+      G.fk = i===null || ['1','2','3'].indexOf(i)>=0;
+      w.querySelectorAll('.a02q-g span').forEach(function(s){ s.className=G[s.dataset.g]?'ok':'no'; });
+      if(!G.nn) msg='⛔ NOT NULL constraint failed: '+(r===null?'dalillar.raqam':'dalillar.ish_id')+' — majburiy maydon bo‘sh.';
+      else if(!G.uq) msg='⛔ UNIQUE constraint failed: dalillar.raqam — «'+r+'» raqamli dalil allaqachon bor.';
+      else if(!G.ck) msg='⛔ CHECK constraint failed: xavf BETWEEN 1 AND 5 — «'+x+'» ruxsat etilmagan.';
+      else if(!G.fk) msg='⛔ FOREIGN KEY constraint failed — '+i+'-raqamli ish mavjud emas.';
+      if(msg){ w.querySelector('.a02q-m').innerHTML='<span style="color:var(--bad)">'+msg.replace(/</g,'&lt;')+'</span>'; return; }
+      rows.push([nid++,r,t,xn,Number(i)]); draw(rows.length-1);
+      w.querySelector('.a02q-m').innerHTML='<span style="color:var(--ok)">✅ 1 ta qator qo‘shildi — barcha qorovullar ruxsat berdi.</span>';
+    });
+    w.querySelector('.a02q-rs').addEventListener('click',reset);
+    reset();
+  })();
+  </script>
+  <div class="callout info"><span class="ct">Qiziq fakt: SQLite’da CHECK va toifa</span><p>Simulyatorda <code>xavf</code> ga <code>3.5</code> kiritsangiz, qorovul rad etadi (biz «butun son» deb hisobladik). Haqiqiy SQLite’da esa <code>CHECK (xavf BETWEEN 1 AND 5)</code> 3.5 ni <b>qabul qiladi</b> — chunki bu oraliqqa kiradi va SQLite toifani qat’iy tekshirmaydi. Butun sonni talab qilish uchun <code>CHECK (xavf IN (1,2,3,4,5))</code> yoki <code>STRICT</code> jadval kerak. Mana shu sababli cheklovlarni doim sinab ko‘rish kerak!</p></div>
+
+  <h3>Jadval yaratishning boshqa usullari</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">IF NOT EXISTS</h4><pre class="code"><span class="tk">CREATE TABLE IF NOT EXISTS</span> tergovchilar (…);</pre><p style="margin:0">Skript ikkinchi marta ishga tushsa, «table already exists» xatosi chiqmaydi.</p></div>
+    <div class="card"><h4 style="margin-top:0">CREATE TABLE … AS SELECT</h4><pre class="code"><span class="tk">CREATE TABLE</span> yopiq_ishlar <span class="tk">AS</span>
+<span class="tk">SELECT</span> * <span class="tk">FROM</span> ishlar <span class="tk">WHERE</span> holat = <span class="ts">'yopiq'</span>;</pre><p style="margin:0">So‘rov natijasidan yangi jadval. Diqqat: cheklovlar (PK, CHECK, FK) <b>nusxalanmaydi</b>.</p></div>
+  </div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="DDL tuzoqlari"><script type="application/json">
+  [{"t":"UNIQUE va NULL","task":"<pre class=\"code\">CREATE TABLE t (raqam TEXT UNIQUE);\nINSERT INTO t VALUES (NULL);\nINSERT INTO t VALUES (NULL);</pre>","predict":{"q":"Ikkinchi INSERT nima bo‘ladi?","o":["UNIQUE xatosi","Muvaffaqiyatli — ikkita NULL saqlanadi","Ikkinchi NULL avtomatik 0 ga aylanadi","Jadval o‘chadi"],"a":1},"result":"Ikkala qator qo‘shiladi","why":"NULL «noma’lum» — ikki noma’lum qiymat bir-biriga teng hisoblanmaydi, shuning uchun UNIQUE ularni takror sanamaydi.","more":"Raqam majburiy bo‘lishi kerak bo‘lsa — <code>NOT NULL UNIQUE</code> birga yoziladi."},
+   {"t":"DEFAULT qachon ishlaydi?","task":"<pre class=\"code\">CREATE TABLE ishlar (id INTEGER PRIMARY KEY, holat TEXT DEFAULT 'ochiq');\nINSERT INTO ishlar (id, holat) VALUES (1, NULL);\nSELECT holat FROM ishlar;</pre>","predict":{"q":"Natija?","o":["ochiq","NULL","Xato","bo‘sh satr"],"a":1},"result":"<code>NULL</code>","why":"DEFAULT faqat ustun INSERT da <b>umuman ko‘rsatilmaganda</b> ishlaydi. Ochiq-oydin NULL yozilsa, NULL saqlanadi.","more":"Bunga yo‘l qo‘ymaslik uchun: <code>holat TEXT NOT NULL DEFAULT 'ochiq'</code>."},
+   {"t":"Avtoraqam","task":"<pre class=\"code\">CREATE TABLE t (id INTEGER PRIMARY KEY, x TEXT);\nINSERT INTO t (x) VALUES ('a'), ('b');\nSELECT id FROM t;</pre>","predict":{"q":"id ustunida nima bo‘ladi?","o":["NULL, NULL","1, 2","0, 1","Xato: id berilmagan"],"a":1},"result":"<code>1</code>, <code>2</code>","why":"SQLite’da <code>INTEGER PRIMARY KEY</code> ustuni ichki qator raqamining (rowid) taxallusi — qiymat berilmasa, o‘zi keyingi raqamni oladi.","more":"MySQL’da buning uchun <code>AUTO_INCREMENT</code> yoziladi."},
+   {"t":"Ota jadvalsiz FK","task":"<pre class=\"code\">PRAGMA foreign_keys = ON;\nCREATE TABLE dalillar (id INTEGER PRIMARY KEY, ish_id INTEGER REFERENCES ishlar(id));</pre><p>(<code>ishlar</code> jadvali hali yaratilmagan)</p>","predict":{"q":"CREATE TABLE bajariladimi?","o":["Ha, jadval yaratiladi","Yo‘q, darhol xato"],"a":0},"result":"Jadval yaratiladi","why":"SQLite FK ni jadval yaratilganda emas, ma’lumot yozilganda tekshiradi. Lekin <code>dalillar</code> ga INSERT qilinganda «no such table: ishlar» xatosi chiqadi.","more":"MySQL esa mavjud bo‘lmagan jadvalga havolali jadvalni yaratishga yo‘l qo‘ymaydi (agar foreign_key_checks yoqilgan bo‘lsa)."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="O‘zgartirish va o‘chirish" data-sub="2.2-mavzu">
+  <h2>o‘zgartirish va o‘chirish</h2>
+  <p class="lead-p">Baza yashaydi va o‘sadi: yangi ustunlar kerak bo‘ladi, nomlar aniqlashtiriladi, eskirgan jadvallar o‘chiriladi. Buning uchun <code>ALTER TABLE</code> va <code>DROP TABLE</code> ishlatiladi. Ular <b>tuzilmani</b> o‘zgartiradi; jadval ichidagi <b>qatorlarni</b> o‘zgartirish esa <code>UPDATE</code> / <code>DELETE</code> ning ishi (3-amaliyot va 8-ma’ruza).</p>
+
+  <div class="table-wrap"><div class="cap">A2.3-jadval. ALTER TABLE imkoniyatlari (SQLite)</div>
+  <table><thead><tr><th>Amal</th><th>Sintaksis</th><th>Cheklovlar</th></tr></thead><tbody>
+    <tr><td>Jadval nomini o‘zgartirish</td><td><code>ALTER TABLE dalil RENAME TO dalillar;</code></td><td>—</td></tr>
+    <tr><td>Ustun nomini o‘zgartirish</td><td><code>ALTER TABLE dalillar RENAME COLUMN tavsif TO izoh;</code></td><td>SQLite 3.25+</td></tr>
+    <tr><td>Ustun qo‘shish</td><td><code>ALTER TABLE dalillar ADD COLUMN topilgan TEXT;</code></td><td>PRIMARY KEY/UNIQUE bo‘lolmaydi; NOT NULL bo‘lsa DEFAULT shart</td></tr>
+    <tr><td>Ustun o‘chirish</td><td><code>ALTER TABLE dalillar DROP COLUMN eski;</code></td><td>SQLite 3.35+; PK, UNIQUE, indeksli yoki FK ustunni o‘chirib bo‘lmaydi</td></tr>
+    <tr><td>Toifa/cheklovni o‘zgartirish</td><td>yo‘q</td><td>Jadvalni qayta qurish kerak (pastda)</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-title="Namuna: ALTER TABLE ketma-ketligi" data-desc="Bajaring va natijadagi ustunlar ro‘yxatiga qarang. Har bir ALTER qatorini birma-bir izohga olib, ta’sirini kuzating." data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE dalil (id INTEGER PRIMARY KEY, raqam TEXT NOT NULL, tavsif TEXT, keraksiz TEXT);
+INSERT INTO dalil VALUES (1,'D-001','Kutubxona daftari','x'),(2,'D-002','Qalam','y');
+  </script>
+  <script type="text/plain" class="kod">
+ALTER TABLE dalil RENAME TO dalillar;
+ALTER TABLE dalillar RENAME COLUMN tavsif TO izoh;
+ALTER TABLE dalillar ADD COLUMN topilgan TEXT;
+ALTER TABLE dalillar ADD COLUMN xavf INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE dalillar DROP COLUMN keraksiz;
+SELECT * FROM dalillar;
+  </script></div>
+
+  <h3>SQLite’da toifani o‘zgartirish: jadvalni qayta qurish</h3>
+  <p>MySQL’da <code>ALTER TABLE t MODIFY telefon VARCHAR(20)</code> bir qatorda bajariladi. SQLite’da esa ustun toifasi yoki cheklovini o‘zgartirish uchun rasmiy hujjatlarda tavsiya etilgan «qayta qurish» usuli qo‘llanadi:</p>
+  <ol class="steps">
+    <li><div class="st-title">Yangi tuzilmali vaqtinchalik jadval yarating</div><p><code>CREATE TABLE guvohlar_yangi (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, telefon TEXT);</code></p></li>
+    <li><div class="st-title">Ma’lumotlarni nusxalang</div><p><code>INSERT INTO guvohlar_yangi (id, fio, telefon) SELECT id, fio, '+' || telefon FROM guvohlar;</code> — kerak bo‘lsa, shu yerda qiymatlarni o‘zgartirasiz.</p></li>
+    <li><div class="st-title">Eski jadvalni o‘chiring</div><p><code>DROP TABLE guvohlar;</code></p></li>
+    <li><div class="st-title">Yangisini eski nom bilan ataling</div><p><code>ALTER TABLE guvohlar_yangi RENAME TO guvohlar;</code> (indeks va triggerlar bo‘lsa — ularni qayta yarating).</p></li>
+  </ol>
+
+  <h3>O‘chirish: DROP, DELETE, TRUNCATE</h3>
+  <div class="table-wrap"><div class="cap">A2.4-jadval. Uch xil «o‘chirish»</div>
+  <table><thead><tr><th>Buyruq</th><th>Nimani o‘chiradi</th><th>Tuzilma qoladimi?</th><th>Izoh</th></tr></thead><tbody>
+    <tr><td><code>DELETE FROM t WHERE …</code></td><td>shartga mos qatorlarni</td><td>ha</td><td>DML; WHERE siz — barcha qatorlar</td></tr>
+    <tr><td><code>TRUNCATE TABLE t</code></td><td>barcha qatorlarni (tez)</td><td>ha</td><td>MySQL, Oracle va b.; SQLite’da yo‘q</td></tr>
+    <tr><td><code>DROP TABLE t</code></td><td>jadvalning o‘zini (tuzilma + ma’lumot + indekslar)</td><td>yo‘q</td><td>DDL; qaytarib bo‘lmaydi</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Diqqat: qaytarib bo‘lmaydi</span><p>Ishlab turgan bazada <code>DROP TABLE</code> dan oldin har doim: (1) zaxira nusxa oling; (2) jadvalga boshqa jadvallar havola qilmasligini tekshiring; (3) <code>IF EXISTS</code> bilan yozing. SQLite’da <code>PRAGMA foreign_keys = ON</code> bo‘lsa, ota jadvalni o‘chirishga urinish bola jadvallardagi havolalar tufayli rad etiladi — bu ham qorovul.</p></div>
+  <div class="w-sql" data-bug data-title="Namuna: DROP va havola yaxlitligi" data-desc="Bajaring — xato chiqadi: ishlar jadvaliga dalillar havola qilmoqda. Avval DROP TABLE dalillar; qatorini qo‘shib, ketma-ketlikni to‘g‘rilang." data-rows="6">
+  <script type="text/plain" class="baza">
+PRAGMA foreign_keys = ON;
+CREATE TABLE ishlar (id INTEGER PRIMARY KEY, nomi TEXT);
+CREATE TABLE dalillar (id INTEGER PRIMARY KEY, raqam TEXT, ish_id INTEGER REFERENCES ishlar(id));
+INSERT INTO ishlar VALUES (1,'Kutubxona ishi');
+INSERT INTO dalillar VALUES (1,'D-001',1);
+  </script>
+  <script type="text/plain" class="kod">
+DROP TABLE ishlar;
+SELECT name FROM sqlite_master WHERE type = 'table';
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: oson → qiyin. Nomlarni aynan shartdagidek yozing. Tekshiruv sizning skriptingizdan keyin bazaning <b>yakuniy holatini</b> (ustunlar, kalitlar, ma’lumotlar) kutilgani bilan solishtiradi.</p>
+
+  <div class="w-sql" data-title="1. tergovchilar jadvali" data-desc="Jadval: tergovchilar. id — INTEGER PRIMARY KEY; fio — TEXT NOT NULL; unvon — TEXT, sukut bo‘yicha 'leytenant'; telefon — TEXT UNIQUE." data-rows="7" data-tekshir="SELECT name, upper(type), pk, CASE WHEN name = 'fio' THEN [notnull] ELSE 0 END, dflt_value FROM pragma_table_info('tergovchilar') UNION ALL SELECT 'unique', COUNT(*), 0, 0, '' FROM pragma_index_list('tergovchilar') WHERE origin = 'u'">
+  <script type="text/plain" class="kod">
+CREATE TABLE tergovchilar (
+
+);
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE tergovchilar (
+  id INTEGER PRIMARY KEY,
+  fio TEXT NOT NULL,
+  unvon TEXT DEFAULT 'leytenant',
+  telefon TEXT UNIQUE
+);
+  </script></div>
+
+  <div class="w-sql" data-title="2. ishlar: CHECK va FOREIGN KEY" data-desc="tergovchilar tayyor. ishlar jadvalini yarating: id — INTEGER PRIMARY KEY; nomi — TEXT NOT NULL; holat — TEXT NOT NULL DEFAULT 'ochiq' va faqat 'ochiq' yoki 'yopiq' (CHECK … IN …); tergovchi_id — INTEGER, tergovchilar(id) ga havola." data-rows="8" data-tekshir="SELECT name, upper(type), pk, [notnull], dflt_value FROM pragma_table_info('ishlar') WHERE name &lt;&gt; 'id' UNION ALL SELECT 'fk', [from], [table], 0, '' FROM pragma_foreign_key_list('ishlar') UNION ALL SELECT 'check', instr(upper(sql), 'CHECK') &gt; 0, 0, 0, '' FROM sqlite_master WHERE name = 'ishlar'">
+  <script type="text/plain" class="baza">
+CREATE TABLE tergovchilar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, unvon TEXT DEFAULT 'leytenant', telefon TEXT UNIQUE);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE ishlar (
+  id INTEGER PRIMARY KEY,
+
+);
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE ishlar (
+  id INTEGER PRIMARY KEY,
+  nomi TEXT NOT NULL,
+  holat TEXT NOT NULL DEFAULT 'ochiq' CHECK (holat IN ('ochiq', 'yopiq')),
+  tergovchi_id INTEGER REFERENCES tergovchilar(id)
+);
+  </script></div>
+
+  <div class="w-sql" data-title="3. Ustun qo‘shish (ADD COLUMN)" data-desc="dalillar jadvaliga ikkita ustun qo‘shing: topilgan_sana — TEXT; xavf — INTEGER, NOT NULL, sukut bo‘yicha 1. Mavjud qatorlar saqlanib qolishi kerak (jadvalni qayta yaratmang!)." data-rows="4" data-tekshir="SELECT id, raqam, topilgan_sana, xavf FROM dalillar ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE dalillar (id INTEGER PRIMARY KEY, raqam TEXT NOT NULL UNIQUE, tavsif TEXT);
+INSERT INTO dalillar VALUES (1,'D-001','Kutubxona daftari'),(2,'D-002','Qalam'),(3,'D-003','Video yozuv');
+  </script>
+  <script type="text/plain" class="kod">
+ALTER TABLE dalillar ADD COLUMN
+  </script>
+  <script type="text/plain" class="yechim">
+ALTER TABLE dalillar ADD COLUMN topilgan_sana TEXT;
+ALTER TABLE dalillar ADD COLUMN xavf INTEGER NOT NULL DEFAULT 1;
+  </script></div>
+
+  <div class="w-sql" data-title="4. Qayta nomlash (RENAME)" data-desc="Stajyor nomlarni noto‘g‘ri bergan. Jadval nomini guvoh → guvohlar ga, ustun nomini tel → telefon ga o‘zgartiring. Ma’lumotlar saqlanishi shart." data-rows="4" data-tekshir="SELECT id, fio, telefon FROM guvohlar ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE guvoh (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, tel TEXT);
+INSERT INTO guvoh VALUES (1,'Rustam Hasanov','+998901112233'),(2,'Gulnoza Mirzayeva','+998935554433');
+  </script>
+  <script type="text/plain" class="kod">
+-- ALTER TABLE …
+  </script>
+  <script type="text/plain" class="yechim">
+ALTER TABLE guvoh RENAME TO guvohlar;
+ALTER TABLE guvohlar RENAME COLUMN tel TO telefon;
+  </script></div>
+
+  <div class="w-sql" data-title="5. Ustun va jadvallarni o‘chirish" data-desc="Tozalash: (1) dalillar jadvalidan vaqtinchalik ustunini o‘chiring; (2) eski_arxiv va test jadvallarini o‘chiring (IF EXISTS bilan). Natijada bazada faqat dalillar qolsin." data-rows="5" data-tekshir="SELECT 'jadval', name FROM sqlite_master WHERE type = 'table' UNION ALL SELECT 'ustun', name FROM pragma_table_info('dalillar')">
+  <script type="text/plain" class="baza">
+CREATE TABLE dalillar (id INTEGER PRIMARY KEY, raqam TEXT NOT NULL, tavsif TEXT, vaqtinchalik TEXT);
+CREATE TABLE eski_arxiv (x TEXT);
+CREATE TABLE test (y INTEGER);
+INSERT INTO dalillar VALUES (1,'D-001','Daftar','?');
+  </script>
+  <script type="text/plain" class="kod">
+-- 1) ALTER TABLE … DROP COLUMN …
+-- 2) DROP TABLE IF EXISTS …
+  </script>
+  <script type="text/plain" class="yechim">
+ALTER TABLE dalillar DROP COLUMN vaqtinchalik;
+DROP TABLE IF EXISTS eski_arxiv;
+DROP TABLE IF EXISTS test;
+  </script></div>
+
+  <div class="w-sql" data-title="6. CREATE TABLE … AS SELECT" data-desc="Arxiv uchun yopiq ishlarning nusxasini oling: ishlar jadvalidan holat = 'yopiq' bo‘lgan qatorlarning id, nomi va tergovchi_id ustunlaridan yopiq_ishlar nomli yangi jadval yarating." data-rows="4" data-tekshir="SELECT id, nomi, tergovchi_id FROM yopiq_ishlar ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE ishlar (id INTEGER PRIMARY KEY, nomi TEXT NOT NULL, holat TEXT NOT NULL DEFAULT 'ochiq', tergovchi_id INTEGER);
+INSERT INTO ishlar VALUES (1,'Kutubxona ishi','yopiq',1),(2,'Metro ishi','ochiq',2),(3,'Uchta telefon ishi','yopiq',1),(4,'Ko‘rinmas buyurtma','ochiq',3),(5,'Egizak yozuvlar','yopiq',2);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE yopiq_ishlar AS
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE yopiq_ishlar AS SELECT id, nomi, tergovchi_id FROM ishlar WHERE holat = 'yopiq';
+  </script></div>
+
+  <div class="w-sql" data-title="7. Toifani o‘zgartirish: jadvalni qayta qurish" data-desc="guvohlar.telefon INTEGER bo‘lib qolgan va raqamlar «+» siz saqlangan. Jadvalni qayta quring: yangi guvohlar jadvalida id — INTEGER PRIMARY KEY, fio — TEXT NOT NULL, telefon — TEXT; telefonlar '+' bilan boshlansin ('+' || telefon). Yakunda bazada faqat guvohlar jadvali qolsin." data-rows="10" data-tekshir="SELECT 'ustun', name, upper(type) FROM pragma_table_info('guvohlar') UNION ALL SELECT 'qator', fio, telefon FROM guvohlar UNION ALL SELECT 'jadval', name, '' FROM sqlite_master WHERE type = 'table'">
+  <script type="text/plain" class="baza">
+CREATE TABLE guvohlar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, telefon INTEGER);
+INSERT INTO guvohlar VALUES (1,'Rustam Hasanov',998901112233),(2,'Gulnoza Mirzayeva',998935554433),(3,'Sardor Usmonov',998977778899);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE guvohlar_yangi (
+  id INTEGER PRIMARY KEY,
+  fio TEXT NOT NULL,
+  telefon TEXT
+);
+-- 2) INSERT INTO … SELECT …
+-- 3) DROP …
+-- 4) ALTER … RENAME TO …
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE guvohlar_yangi (
+  id INTEGER PRIMARY KEY,
+  fio TEXT NOT NULL,
+  telefon TEXT
+);
+INSERT INTO guvohlar_yangi (id, fio, telefon) SELECT id, fio, '+' || telefon FROM guvohlar;
+DROP TABLE guvohlar;
+ALTER TABLE guvohlar_yangi RENAME TO guvohlar;
+  </script></div>
+
+  <div class="w-sql" data-title="8. Cheklovli INSERT: qorovuldan o‘ting" data-desc="dalillar jadvaliga uchta yangi dalil kiriting: ('D-010','Barmoq izi', xavf 3, ish 2), ('D-011','Kamera yozuvi', xavf 2, ish 1), ('D-012','Kalit', xavf berilmasin — DEFAULT, ish 2). id larni MBBT o‘zi bersin. Diqqat: jadvalda cheklovlar va FK yoqilgan." data-rows="5" data-tekshir="SELECT raqam, tavsif, xavf, ish_id FROM dalillar ORDER BY raqam">
+  <script type="text/plain" class="baza">
+PRAGMA foreign_keys = ON;
+CREATE TABLE ishlar (id INTEGER PRIMARY KEY, nomi TEXT NOT NULL);
+CREATE TABLE dalillar (id INTEGER PRIMARY KEY, raqam TEXT NOT NULL UNIQUE, tavsif TEXT, xavf INTEGER NOT NULL DEFAULT 1 CHECK (xavf BETWEEN 1 AND 5), ish_id INTEGER NOT NULL REFERENCES ishlar(id));
+INSERT INTO ishlar VALUES (1,'Kutubxona ishi'),(2,'Metro ishi');
+INSERT INTO dalillar (raqam, tavsif, xavf, ish_id) VALUES ('D-001','Daftar',2,1);
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO dalillar (raqam, tavsif, xavf, ish_id) VALUES
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO dalillar (raqam, tavsif, xavf, ish_id) VALUES ('D-010','Barmoq izi',3,2), ('D-011','Kamera yozuvi',2,1);
+INSERT INTO dalillar (raqam, tavsif, ish_id) VALUES ('D-012','Kalit',2);
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Xabar / oqibat</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Oxirgi ustundan keyin vergul: <code>telefon TEXT,)</code></td><td><code>near ")": syntax error</code></td><td>Oxirgi qatorda vergul yo‘q</td></tr>
+    <tr><td>Ustunlar orasida vergul unutilgan</td><td><code>near "fio": syntax error</code></td><td>Har ustun ta’rifi vergul bilan ajratiladi</td></tr>
+    <tr><td><code>ADD COLUMN x TEXT NOT NULL</code> (DEFAULT siz)</td><td><code>Cannot add a NOT NULL column with default value NULL</code></td><td><code>… NOT NULL DEFAULT ''</code></td></tr>
+    <tr><td>Matn qiymati qo‘shtirnoqsiz: <code>DEFAULT ochiq</code></td><td>ba’zan xato, ba’zan kutilmagan natija</td><td><code>DEFAULT 'ochiq'</code></td></tr>
+    <tr><td>Ota jadvalni bola jadvaldan oldin o‘chirish</td><td><code>FOREIGN KEY constraint failed</code></td><td>Avval bolalar yoki havolalar</td></tr>
+    <tr><td>Jadval nomi sifatida kalit so‘z: <code>CREATE TABLE order</code></td><td><code>syntax error</code></td><td><code>buyurtmalar</code> yoki qo‘shtirnoq: <code>"order"</code></td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: 4 ta xatoli skript" data-desc="Skript tadbirlar jadvalini yaratib, bitta qator qo‘shishi kerak. Ustunlar: id — INTEGER PRIMARY KEY; nomi — TEXT NOT NULL; joy — TEXT sukut bo‘yicha 'Andijon'; ishtirokchilar — INTEGER, 0 dan katta. 4 ta xatoni toping." data-rows="9" data-tekshir="SELECT id, nomi, joy, ishtirokchilar FROM tadbirlar ORDER BY id">
+  <script type="text/plain" class="kod">
+CREATE TABLE tadbirlar (
+  id INTEGER PRIMARY KEY
+  nomi TEXT NOT NULL,
+  joy TEXT DEFAULT Andijon,
+  ishtirokchilar INTEGER CHECK (ishtirokchilar > 0),
+);
+INSERT INTO tadbirlar (nomi, ishtirokchilar) VALUES ('Kiberxavfsizlik forumi', 120);
+INSERT INTO tadbirlar (nomi, ishtirokchilar) VALUES ('Startap kuni', 0);
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE tadbirlar (
+  id INTEGER PRIMARY KEY,
+  nomi TEXT NOT NULL,
+  joy TEXT DEFAULT 'Andijon',
+  ishtirokchilar INTEGER CHECK (ishtirokchilar > 0)
+);
+INSERT INTO tadbirlar (nomi, ishtirokchilar) VALUES ('Kiberxavfsizlik forumi', 120);
+INSERT INTO tadbirlar (nomi, ishtirokchilar) VALUES ('Startap kuni', 40);
+  </script></div>
+  <p style="font-size:.92rem;color:var(--text-2)">Maslahat: to‘rtinchi xato sintaksisda emas — ikkinchi INSERT’dagi qiymat cheklovni buzadi. «Startap kuni»ga 40 ishtirokchi ro‘yxatdan o‘tgan.</p>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: omborni ko‘chirish operatsiyasi</h3>
+    <p>Eski bazada uchta jadval bor: <code>dalil</code>, <code>keraksiz_log</code> va <code>ish</code>. Bir skriptda quyidagilarni bajaring: <span class="xp">+50 XP</span></p>
+    <ol class="num-list">
+      <li><code>ish</code> jadvalini <code>ishlar</code> ga, <code>dalil</code> jadvalini <code>dalillar</code> ga qayta nomlang.</li>
+      <li><code>dalillar</code> dagi <code>izoh_eski</code> ustunini <code>tavsif</code> ga qayta nomlang va <code>tekshirilgan</code> ustunini o‘chiring.</li>
+      <li><code>dalillar</code> ga <code>xavf INTEGER NOT NULL DEFAULT 1</code> ustunini qo‘shing.</li>
+      <li><code>keraksiz_log</code> jadvalini o‘chiring.</li>
+      <li>Yangi <code>dalil_tarixi</code> jadvalini yarating: <code>id INTEGER PRIMARY KEY</code>, <code>dalil_id INTEGER NOT NULL</code> — dalillar(id) ga havola, <code>harakat TEXT NOT NULL CHECK (harakat IN ('olindi','topshirildi','qaytarildi'))</code>, <code>sana TEXT NOT NULL</code>.</li>
+    </ol>
+    <div class="w-sql" data-title="Omborni ko‘chirish" data-rows="16" data-tekshir="SELECT 'jadval', name, '' FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' UNION ALL SELECT 'dalillar', name, ifnull(dflt_value, '') FROM pragma_table_info('dalillar') UNION ALL SELECT 'dalil_tarixi', name, [notnull] FROM pragma_table_info('dalil_tarixi') UNION ALL SELECT 'fk', [from], [table] FROM pragma_foreign_key_list('dalil_tarixi') UNION ALL SELECT 'check', instr(upper(sql), 'CHECK') &gt; 0, '' FROM sqlite_master WHERE name = 'dalil_tarixi' UNION ALL SELECT 'qator', raqam, tavsif FROM dalillar">
+    <script type="text/plain" class="baza">
+CREATE TABLE ish (id INTEGER PRIMARY KEY, nomi TEXT NOT NULL);
+CREATE TABLE dalil (id INTEGER PRIMARY KEY, raqam TEXT NOT NULL UNIQUE, izoh_eski TEXT, tekshirilgan INTEGER, ish_id INTEGER REFERENCES ish(id));
+CREATE TABLE keraksiz_log (t TEXT);
+INSERT INTO ish VALUES (1,'Kutubxona ishi'),(2,'Metro ishi');
+INSERT INTO dalil VALUES (1,'D-001','Daftar',1,1),(2,'D-002','Kamera yozuvi',0,2);
+    </script>
+    <script type="text/plain" class="kod">
+-- 1) RENAME TO
+-- 2) RENAME COLUMN, DROP COLUMN
+-- 3) ADD COLUMN
+-- 4) DROP TABLE
+-- 5) CREATE TABLE dalil_tarixi
+    </script>
+    <script type="text/plain" class="yechim">
+ALTER TABLE ish RENAME TO ishlar;
+ALTER TABLE dalil RENAME TO dalillar;
+ALTER TABLE dalillar RENAME COLUMN izoh_eski TO tavsif;
+ALTER TABLE dalillar DROP COLUMN tekshirilgan;
+ALTER TABLE dalillar ADD COLUMN xavf INTEGER NOT NULL DEFAULT 1;
+DROP TABLE keraksiz_log;
+CREATE TABLE dalil_tarixi (
+  id INTEGER PRIMARY KEY,
+  dalil_id INTEGER NOT NULL REFERENCES dalillar(id),
+  harakat TEXT NOT NULL CHECK (harakat IN ('olindi', 'topshirildi', 'qaytarildi')),
+  sana TEXT NOT NULL
+);
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Qaysi buyruq jadval tuzilmasini saqlagan holda barcha qatorlarni o‘chiradi (SQLite’da)?","o":["<code>DELETE FROM t;</code>","<code>DROP TABLE t;</code>","<code>TRUNCATE TABLE t;</code>","<code>ALTER TABLE t DROP ROWS;</code>"],"a":0,"e":"SQLite’da TRUNCATE yo‘q; DROP esa jadvalning o‘zini o‘chiradi."},
+   {"q":"<code>ALTER TABLE t ADD COLUMN x TEXT NOT NULL;</code> nima uchun xato beradi (t da qatorlar bor)?","o":["Mavjud qatorlar uchun x qiymati yo‘q — DEFAULT kerak","TEXT toifasi qo‘shilmaydi","ADD COLUMN SQLite’da yo‘q","Ustun nomi juda qisqa"],"a":0,"e":"Yangi NOT NULL ustun mavjud qatorlarda NULL bo‘lib qolardi; DEFAULT bilan to‘ldiriladi."},
+   {"q":"<code>holat TEXT DEFAULT 'ochiq'</code> ustuniga <code>INSERT … (holat) VALUES (NULL)</code> qilinsa, nima saqlanadi?","o":["NULL","'ochiq'","Xato","''"],"a":0,"e":"DEFAULT faqat ustun umuman ko‘rsatilmaganda ishlaydi."},
+   {"q":"SQLite’da ustun toifasini o‘zgartirishning to‘g‘ri yo‘li?","o":["Yangi jadval → nusxalash → eskisini o‘chirish → qayta nomlash","<code>ALTER TABLE t MODIFY …</code>","<code>ALTER TABLE t ALTER COLUMN …</code>","Toifani o‘zgartirib bo‘lmaydi umuman"],"a":0,"e":"MODIFY — MySQL sintaksisi; SQLite’da jadval qayta quriladi."},
+   {"q":"Bir dalil raqami takrorlanmasligi va bo‘sh bo‘lmasligi uchun qaysi yozuv to‘g‘ri?","o":["<code>raqam TEXT NOT NULL UNIQUE</code>","<code>raqam TEXT UNIQUE</code>","<code>raqam TEXT DEFAULT 'D'</code>","<code>raqam TEXT CHECK (raqam)</code>"],"a":0,"e":"UNIQUE yolg‘iz NULL larga yo‘l qo‘yadi; NOT NULL bilan birga ishlatiladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>DDL guruhiga qaysi buyruqlar kiradi?</summary><p><code>CREATE</code>, <code>ALTER</code>, <code>DROP</code> (ba’zi MBBTlarda <code>TRUNCATE</code>, <code>RENAME</code>, <code>COMMENT</code> ham).</p></details>
+    <details class="qa"><summary>Ustun cheklovi va jadval cheklovining farqi nimada?</summary><p>Ustun cheklovi ustun ta’rifi yonida yoziladi va faqat o‘sha ustunga tegishli; jadval cheklovi ustunlardan keyin alohida yoziladi va bir nechta ustunni qamrashi mumkin: <code>PRIMARY KEY (a, b)</code>.</p></details>
+    <details class="qa"><summary>DEFAULT qachon ishlaydi va qachon ishlamaydi?</summary><p>INSERT da ustun ko‘rsatilmaganda ishlaydi; ochiq-oydin NULL berilsa ishlamaydi.</p></details>
+    <details class="qa"><summary>UNIQUE ustunda bir nechta NULL bo‘lishi mumkinmi?</summary><p>Ha — NULL lar bir-biriga teng hisoblanmaydi. Oldini olish uchun NOT NULL qo‘shiladi.</p></details>
+    <details class="qa"><summary>SQLite’da ALTER TABLE bilan nima qilish mumkin?</summary><p>Jadval va ustun nomini o‘zgartirish, ustun qo‘shish, ustun o‘chirish (3.35+). Toifa va cheklovlarni o‘zgartirish uchun jadval qayta quriladi.</p></details>
+    <details class="qa"><summary>DROP, DELETE va TRUNCATE farqini tushuntiring.</summary><p>DELETE — qatorlarni (shart bilan), TRUNCATE — barcha qatorlarni tez (SQLite’da yo‘q), DROP — jadvalning o‘zini tuzilmasi bilan o‘chiradi.</p></details>
+    <details class="qa"><summary>CREATE TABLE … AS SELECT ning kamchiligi nimada?</summary><p>Ma’lumot va ustunlar nusxalanadi, lekin PK, UNIQUE, CHECK, FK kabi cheklovlar va indekslar nusxalanmaydi.</p></details>
+    <details class="qa"><summary>MySQL va SQLite’da avtoraqamli PK qanday yoziladi?</summary><p>MySQL: <code>id INT AUTO_INCREMENT PRIMARY KEY</code>; SQLite: <code>id INTEGER PRIMARY KEY</code> (qat’iy o‘sish kerak bo‘lsa <code>AUTOINCREMENT</code>).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Ma’lumotlar bazasini shakllantirishda texnologiyalar perspektivalaridan foydalanish»</b> (6 soat). Variantingiz bo‘yicha:</p>
+  <ol class="num-list">
+    <li>Kamida 4 ta jadvaldan iborat bazaning to‘liq DDL skriptini SQLite uchun yozing: har jadvalda PK, kamida bitta NOT NULL, UNIQUE, DEFAULT, CHECK va FK bo‘lsin.</li>
+    <li>Xuddi shu skriptni MySQL sintaksisida qayta yozing (VARCHAR, AUTO_INCREMENT, ENGINE=InnoDB) va farqlarni jadvalda ko‘rsating.</li>
+    <li>Kamida 3 ta ALTER TABLE o‘zgarishini (ustun qo‘shish, qayta nomlash, o‘chirish) va bitta «jadvalni qayta qurish» operatsiyasini bajaring.</li>
+    <li>Zamonaviy imkoniyatlardan birini o‘rganib, misol bilan yozing: SQLite <code>STRICT</code> jadvallari, generatsiya qilinadigan ustunlar (<code>GENERATED ALWAYS AS</code>) yoki migratsiya vositalari (Flyway, Liquibase, Alembic).</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Kutubxona: kitoblar, mualliflar, kitobxonlar, ijaralar","Poliklinika: bemorlar, shifokorlar, qabullar, tashxislar","Avtomaktab: o‘quvchilar, instruktorlar, avtomobillar, mashg‘ulotlar","Internet-do‘kon: mijozlar, tovarlar, buyurtmalar, buyurtma_tarkibi","Mehmonxona: mehmonlar, xonalar, bronlar, tolovlar","Kinoteatr: filmlar, zallar, seanslar, chiptalar","Fitnes-klub: azolar, abonementlar, murabbiylar, tashriflar","Taksi: haydovchilar, avtomobillar, mijozlar, safarlar","Restoran: taomlar, stollar, ofitsiantlar, buyurtmalar","Dorixona: dorilar, ishlab_chiqaruvchilar, sotuvlar, filiallar","Universitet: talabalar, guruhlar, fanlar, baholar","Futbol ligasi: jamoalar, oyinchilar, oyinlar, gollar"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>SQLite DDL skripti xatosiz, barcha cheklov turlari ishlatilgan</td><td>2</td></tr>
+    <tr><td>MySQL varianti va farqlar jadvali</td><td>1</td></tr>
+    <tr><td>ALTER TABLE va jadvalni qayta qurish bajarilgan</td><td>1</td></tr>
+    <tr><td>Zamonaviy imkoniyat bo‘yicha misol va xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>CREATE TABLE</b>Nom, ustunlar, toifalar va cheklovlar; ota jadval birinchi.</div>
+    <div><b>Qorovullar</b>PRIMARY KEY, NOT NULL, UNIQUE, DEFAULT, CHECK, FOREIGN KEY — noto‘g‘ri ma’lumotni eshikda to‘xtatadi.</div>
+    <div><b>UNIQUE + NULL</b>NULL lar takror sanalmaydi — majburiy bo‘lsa NOT NULL qo‘shing.</div>
+    <div><b>ALTER TABLE</b>RENAME TO, RENAME COLUMN, ADD COLUMN, DROP COLUMN.</div>
+    <div><b>Qayta qurish</b>SQLite’da toifa o‘zgarishi: yangi jadval → nusxa → DROP → RENAME.</div>
+    <div><b>O‘chirish</b>DELETE — qatorlar, DROP — jadval; DROP dan oldin zaxira va IF EXISTS.</div>
+    <div><b>SQLite ↔ MySQL</b>AUTO_INCREMENT, VARCHAR, MODIFY, TRUNCATE — MySQL’da; mantiq bir xil.</div>
+  </div>
+</section>

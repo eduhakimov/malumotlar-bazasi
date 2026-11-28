@@ -1,0 +1,571 @@
+<!--meta
+{
+  "lead": "10-amaliyotda indeks va triggerning «alifbosi»ni o‘rgandingiz. Bugun — chuqurroq tergov: <b>tarkibiy</b>, <b>noyob</b>, <b>qisman</b> va <b>ifodali</b> indekslar, <code>EXPLAIN QUERY PLAN</code> bilan so‘rov rejasini «so‘roq qilish», so‘ng murakkab triggerlar: narx tarixi, ma’lumotni normallashtirish, sig‘im nazorati va dalillarni o‘chirib bo‘lmaydigan «yumshoq o‘chirish». Barcha topshiriqlar shu sahifadagi SQLite’da avtomatik tekshiriladi.",
+  "goals": [
+    "EXPLAIN QUERY PLAN natijasini o‘qib, so‘rov SCAN yoki SEARCH bilan bajarilishini aniqlay olasiz",
+    "bir ustunli, tarkibiy (composite), noyob (UNIQUE), qisman (partial) va ifodali indekslar yarata olasiz",
+    "tarkibiy indeksda ustunlar tartibi va «chap prefiks» qoidasini qo‘llay olasiz",
+    "indeks qachon yordam bermasligini (LIKE '%…', funksiya, kichik jadval) oldindan ayta olasiz",
+    "WHEN … IS NOT, RAISE(IGNORE) va boshqa jadvalga qarovchi shartlar bilan murakkab triggerlar yoza olasiz",
+    "indeks va triggerlarni birga qo‘llab, kichik tizimni (boss) to‘liq loyihalay olasiz"
+  ],
+  "z": "Tez top, iz qoldir",
+  "pyto": "Bugungi tergov usuli: har bir so‘rovni ishga tushirishdan oldin oldiga <code>EXPLAIN QUERY PLAN</code> yozing. <b>SCAN</b> — «butun arxivni varaqlayapman», <b>SEARCH … USING INDEX</b> — «katalogdan to‘g‘ri javonga bordim». Indeks yaratgach, rejani yana so‘roq qiling."
+}
+-->
+<div class="hook"><b class="q">Ish №A11: «Sekin arxiv va yo‘qolgan dalil»</b><p>Shahar murojaatlar arxivida 200 mingdan ortiq yozuv bor. Fuqaro pasporti bo‘yicha qidiruv 3 soniya «o‘ylaydi», operatorlar navbati cho‘zilib ketgan. Ustiga-ustak, dalillar xonasidan bir yozuv izsiz o‘chib ketgan — kim, qachon, nega — noma’lum. Bugun ikki ishni yopamiz: <b>indekslar</b> bilan qidiruvni «katalog» tezligiga chiqaramiz, <b>triggerlar</b> bilan esa birorta dalil izsiz yo‘qolmaydigan tizim quramiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Indeks (index)","d":"Jadval ustunlari bo‘yicha tartiblangan qo‘shimcha tuzilma (odatda B-daraxt). Kitob oxiridagi «Alifbo ko‘rsatkichi» kabi: sahifani varaqlamasdan topasiz."},
+   {"t":"EXPLAIN QUERY PLAN","d":"SQLite’da so‘rov qanday bajarilishini ko‘rsatadi: <code>SCAN</code> — to‘liq ko‘rib chiqish, <code>SEARCH … USING INDEX</code> — indeks orqali qidirish. MySQL/PostgreSQL’da — <code>EXPLAIN</code>."},
+   {"t":"Tarkibiy indeks (composite)","d":"Bir nechta ustun bo‘yicha indeks: <code>(tuman, holat, sana)</code>. Faqat <b>chapdan boshlangan</b> ustunlar bo‘yicha qidiruvda ishlaydi."},
+   {"t":"Noyob indeks (UNIQUE)","d":"Takror qiymatlarni taqiqlaydigan indeks. Mavjud takrorlar bo‘lsa, yaratilmaydi."},
+   {"t":"Qisman indeks (partial)","d":"<code>WHERE</code> shartiga mos qatorlarnigina indekslaydi: <code>… WHERE holat = 'ochiq'</code>. Kichik va tez."},
+   {"t":"Ifodali indeks (expression)","d":"Ustun emas, ifoda bo‘yicha: <code>ON foydalanuvchi(lower(email))</code>. So‘rovda aynan shu ifoda yozilsa ishlaydi."},
+   {"t":"Qoplovchi indeks (covering)","d":"So‘rovga kerakli barcha ustunlar indeksning o‘zida bor — jadvalga umuman murojaat qilinmaydi (<code>USING COVERING INDEX</code>)."},
+   {"t":"Yumshoq o‘chirish (soft delete)","d":"Qator jismonan o‘chirilmaydi, faqat <code>ochirilgan = 1</code> deb belgilanadi. Trigger yordamida DELETE’ni shunga aylantirish mumkin."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <div class="table-wrap"><div class="cap">11.1-jadval. Indeks turlari (SQLite sintaksisi)</div>
+  <table><thead><tr><th>Tur</th><th>Sintaksis</th><th>Qachon?</th></tr></thead><tbody>
+    <tr><td>Oddiy</td><td><code>CREATE INDEX idx_t_a ON t(a);</code></td><td><code>WHERE a = ?</code>, <code>JOIN … ON t.a</code>, <code>ORDER BY a</code></td></tr>
+    <tr><td>Tarkibiy</td><td><code>CREATE INDEX idx_t_ab ON t(a, b);</code></td><td><code>WHERE a = ? AND b = ?</code> yoki faqat <code>a = ?</code></td></tr>
+    <tr><td>Noyob</td><td><code>CREATE UNIQUE INDEX ux_t_a ON t(a);</code></td><td>takrorni taqiqlash + tez qidiruv</td></tr>
+    <tr><td>Qisman</td><td><code>CREATE INDEX … ON t(a) WHERE b = 'x';</code></td><td>so‘rovlar doim kichik qism bilan ishlasa</td></tr>
+    <tr><td>Ifodali</td><td><code>CREATE INDEX … ON t(lower(a));</code></td><td>so‘rovda funksiya bilan qidirilsa</td></tr>
+    <tr><td>O‘chirish</td><td><code>DROP INDEX IF EXISTS idx_t_a;</code></td><td>ishlatilmaydigan indeks — INSERT/UPDATE’ni sekinlashtiradi</td></tr>
+  </tbody></table></div>
+  <pre class="code"><span class="code-cap">trigger shablonining to‘liq shakli</span><span class="tk">CREATE TRIGGER</span> tg_nom { <span class="tk">BEFORE</span> | <span class="tk">AFTER</span> | <span class="tk">INSTEAD OF</span> } { <span class="tk">INSERT</span> | <span class="tk">DELETE</span> | <span class="tk">UPDATE OF</span> ustun }
+<span class="tk">ON</span> jadval <span class="tk">WHEN</span> shart
+<span class="tk">BEGIN</span>
+  <span class="tk">SELECT RAISE</span>(<span class="tk">ABORT</span>, <span class="ts">'xabar'</span>) <span class="tk">WHERE</span> …;    <span class="tc">-- ichki tekshiruv</span>
+  <span class="tk">UPDATE</span> … <span class="tk">WHERE</span> id = NEW.id;              <span class="tc">-- NEW / OLD</span>
+<span class="tk">END</span>;</pre>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Indeks har qanday so‘rovni tezlashtiradi.","a":false,"e":"Indeks faqat mos WHERE/JOIN/ORDER BY uchun ishlaydi; INSERT, UPDATE, DELETE esa indekslar soni oshgani sari sekinlashadi."},
+   {"s":"<code>(tuman, holat)</code> tarkibiy indeksi faqat <code>WHERE holat = ?</code> bo‘lgan so‘rovga yordam bermaydi.","a":true,"e":"Chap prefiks qoidasi: birinchi ustun (tuman) shartda bo‘lmasa, indeks odatda ishlatilmaydi."},
+   {"s":"SQLite’dagi BEFORE triggerida <code>SET NEW.email = lower(NEW.email)</code> deb yozish mumkin.","a":false,"e":"Bu MySQL imkoniyati. SQLite’da NEW faqat o‘qiladi — qiymatni AFTER triggerida UPDATE bilan o‘zgartiramiz."},
+   {"s":"<code>RAISE(IGNORE)</code> dan oldin trigger qilgan o‘zgarishlar bekor qilinmaydi.","a":true,"e":"IGNORE joriy qatorga oid amalni tashlab yuboradi, lekin trigger allaqachon bajargan UPDATE’lar qoladi — yumshoq o‘chirish shunga asoslanadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="INDEX yaratish" data-sub="11.1-amaliy">
+  <h2>SQL tilida INDEX yaratish</h2>
+  <p class="lead-p">Avval indeks «ichidan» qanday ishlashini ko‘ramiz, keyin rejani so‘roq qilishni o‘rganamiz va oltita topshiriqni bajaramiz.</p>
+
+  <h3>Laboratoriya: to‘liq ko‘rib chiqish va B-daraxt</h3>
+  <p>Chapda — indeksiz qidiruv: baza qatorlarni bittalab tekshiradi. O‘ngda — B-daraxt: har bir tugunda chegaralar bor, qidiruv ildizdan bargga 3 qadamda tushadi. Kalitni kiriting va «Qidirish»ni bosing. Pastdagi slayder jadval hajmini 1 000 dan 1 milliardgacha o‘zgartiradi — farq qanday o‘sishiga qarang.</p>
+  <div class="card" id="a11-bt">
+    <style>
+      #a11-bt .a11-g{display:grid;grid-template-columns:1fr 1.25fr;gap:14px}
+      @media (max-width:780px){#a11-bt .a11-g{grid-template-columns:1fr}}
+      #a11-bt .a11-scan{display:grid;grid-template-columns:repeat(16,1fr);gap:3px}
+      #a11-bt .a11-scan span{font:.68rem var(--f-mono);text-align:center;padding:3px 0;border-radius:4px;background:var(--surface-2);transition:background .1s}
+      #a11-bt .a11-scan span.c{background:rgba(251,113,133,.35)}
+      #a11-bt .a11-scan span.f{background:#34D399;color:#0B1020;font-weight:700}
+      #a11-bt .a11-lv{display:flex;justify-content:center;gap:6px;margin:6px 0;flex-wrap:wrap}
+      #a11-bt .a11-nd{font:.68rem var(--f-mono);border:1px solid var(--line-2);border-radius:6px;padding:3px 5px;background:var(--surface-2);transition:all .2s}
+      #a11-bt .a11-nd.on{border-color:#F2C14E;background:rgba(242,193,78,.25)}
+      #a11-bt .a11-nd.f{border-color:#34D399;background:rgba(52,211,153,.35)}
+      #a11-bt .a11-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+      #a11-bt input[type=number]{width:90px;padding:6px 8px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font-family:var(--f-mono)}
+      #a11-bt input[type=range]{width:100%;accent-color:#F2C14E}
+      #a11-bt .a11-cnt{font:700 .95rem var(--f-mono);margin-top:6px}
+      #a11-bt .a11-big{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+      #a11-bt .a11-big div{background:var(--surface-2);border-radius:12px;padding:10px;text-align:center}
+      #a11-bt .a11-big b{display:block;font:700 1.3rem var(--f-mono)}
+    </style>
+    <h4 style="margin-top:0">🔎 Arxivda qidiruv: SCAN va SEARCH</h4>
+    <div class="a11-row"><span>Qidirilayotgan pasport kaliti (1–64):</span><input type="number" class="a11-k" min="1" max="64" value="35"><button class="btn sm primary a11-go" type="button">▶ Qidirish</button></div>
+    <div class="a11-g">
+      <div><b>Indeksiz — SCAN</b><div class="a11-scan"></div><div class="a11-cnt a11-c1">tekshirildi: 0</div></div>
+      <div><b>B-daraxt indeksi — SEARCH</b><div class="a11-tree"></div><div class="a11-cnt a11-c2">o‘qilgan tugunlar: 0</div></div>
+    </div>
+    <div style="margin-top:12px"><b>Jadval hajmi: <span class="a11-n">1 000 000</span> qator</b><input type="range" class="a11-sl" min="3" max="9" step="1" value="6" aria-label="hajm">
+      <div class="a11-big"><div>SCAN (o‘rtacha)<b class="a11-s1"></b>qator tekshiriladi</div><div>B-daraxt (tarmoqlanish ≈ 200)<b class="a11-s2"></b>sahifa o‘qiladi</div></div></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a11-bt'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var keys=[];for(var i=1;i<=64;i++)keys.push(i);
+    var sh=keys.map(function(k,i){return (i*37)%64+1;});
+    q('.a11-scan').innerHTML=sh.map(function(k){return '<span>'+k+'</span>';}).join('');
+    var L1=[[1,16],[17,32],[33,48],[49,64]];
+    var html='<div class="a11-lv"><span class="a11-nd" data-n="r">ildiz: ≤16 | ≤32 | ≤48 | ≤64</span></div><div class="a11-lv">'+L1.map(function(r,i){return '<span class="a11-nd" data-n="i'+i+'">'+r[0]+'–'+r[1]+'</span>';}).join('')+'</div><div class="a11-lv">';
+    for(var a=0;a<16;a++){var lo=a*4+1;html+='<span class="a11-nd" data-n="l'+a+'">'+lo+'·'+(lo+1)+'·'+(lo+2)+'·'+(lo+3)+'</span>';}
+    q('.a11-tree').innerHTML=html+'</div>';
+    var tm=[];
+    function clr(){tm.forEach(clearTimeout);tm=[];w.querySelectorAll('.a11-scan span').forEach(function(s){s.className='';});w.querySelectorAll('.a11-nd').forEach(function(s){s.classList.remove('on','f');});}
+    q('.a11-go').addEventListener('click',function(){
+      clr(); var k=parseInt(q('.a11-k').value,10); if(!(k>=1&&k<=64))return;
+      var sp=w.querySelectorAll('.a11-scan span'), pos=sh.indexOf(k);
+      for(var i=0;i<=pos;i++)(function(i){tm.push(setTimeout(function(){sp[i].className=(i===pos?'f':'c');q('.a11-c1').textContent='tekshirildi: '+(i+1)+(i===pos?' qator — topildi ✓':'');},i*70));})(i);
+      var path=['r','i'+Math.floor((k-1)/16),'l'+Math.floor((k-1)/4)];
+      path.forEach(function(n,i){tm.push(setTimeout(function(){var e=w.querySelector('[data-n="'+n+'"]');e.classList.add(i===2?'f':'on');q('.a11-c2').textContent='o‘qilgan tugunlar: '+(i+1)+(i===2?' — topildi ✓':'');},i*450));});
+    });
+    function fmt(n){return Math.round(n).toLocaleString('ru-RU');}
+    function big(){var p=+q('.a11-sl').value,n=Math.pow(10,p);q('.a11-n').textContent=fmt(n);q('.a11-s1').textContent=fmt(n/2);q('.a11-s2').textContent=Math.max(1,Math.ceil(Math.log(n)/Math.log(200)));}
+    q('.a11-sl').addEventListener('input',big); big();
+  })();
+  </script>
+
+  <h3>Namunaviy topshiriq: rejani so‘roq qilamiz</h3>
+  <ol class="steps">
+    <li><div class="st-title">Sekin so‘rovni toping</div><p>Operatorlar eng ko‘p ishlatadigan so‘rov: <code>SELECT * FROM murojaat WHERE pasport = 'AB1234567';</code></p></li>
+    <li><div class="st-title">Rejani ko‘ring</div><p>Oldiga <code>EXPLAIN QUERY PLAN</code> yozing. Natija: <code>SCAN murojaat</code> — 5000 qatorning hammasi tekshiriladi.</p></li>
+    <li><div class="st-title">Indeks yarating</div><p><code>CREATE INDEX idx_murojaat_pasport ON murojaat(pasport);</code> — nom qoidasi: <code>idx_jadval_ustun</code>.</p></li>
+    <li><div class="st-title">Rejani qayta so‘roq qiling</div><p>Endi: <code>SEARCH murojaat USING INDEX idx_murojaat_pasport (pasport=?)</code>. Ish yopildi.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna: SCAN → SEARCH" data-rows="8" data-desc="Ishga tushiring: birinchi reja SCAN. Keyin CREATE INDEX qatori boshidagi -- ni olib tashlab, qayta bajaring.">
+  <script type="text/plain" class="baza">
+CREATE TABLE murojaat (id INTEGER PRIMARY KEY, pasport TEXT, fuqaro TEXT, tuman TEXT, holat TEXT, sana TEXT);
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 5000)
+INSERT INTO murojaat (pasport, fuqaro, tuman, holat, sana)
+SELECT 'AB' || (1000000 + i * 7), 'Fuqaro ' || i,
+       CASE i % 5 WHEN 0 THEN 'Andijon' WHEN 1 THEN 'Asaka' WHEN 2 THEN 'Xonobod' WHEN 3 THEN 'Shahrixon' ELSE 'Baliqchi' END,
+       CASE WHEN i % 7 = 0 THEN 'ochiq' ELSE 'yopiq' END,
+       date('2024-01-01', '+' || (i % 700) || ' days')
+FROM n;
+  </script>
+  <script type="text/plain" class="kod">
+-- CREATE INDEX idx_murojaat_pasport ON murojaat(pasport);
+
+EXPLAIN QUERY PLAN
+SELECT * FROM murojaat WHERE pasport = 'AB1000700';
+  </script></div>
+
+  <div class="w-trials" data-title="Sinov ishlari: indeks ishlaydimi?"><script type="application/json">
+  [{"t":"Chap prefiks","task":"<p>Indeks bor: <code>CREATE INDEX idx_th ON murojaat(tuman, holat);</code><br>So‘rov: <code>SELECT * FROM murojaat WHERE holat = 'ochiq';</code></p>","predict":{"q":"EXPLAIN QUERY PLAN nima ko‘rsatadi?","o":["SEARCH … USING INDEX idx_th (holat=?)","SCAN murojaat","SEARCH … (tuman=? AND holat=?)","Xato"],"a":1},"result":"<code>SCAN murojaat</code>","why":"Tarkibiy indeks telefon kitobiga o‘xshaydi: familiya bo‘yicha tartiblangan, ichida — ism bo‘yicha. Faqat ism bo‘yicha qidirsangiz, butun kitobni varaqlaysiz.","more":"Yechim: <code>(holat)</code> uchun alohida indeks yoki ustunlar tartibini so‘rovlarga moslash."},
+   {"t":"Boshidagi foiz","task":"<p>Indeks: <code>ON foydalanuvchi(email)</code>. So‘rov: <code>WHERE email LIKE '%@mail.uz'</code></p>","predict":{"q":"Indeks ishlatiladimi?","o":["Ha, SEARCH","Yo‘q, SCAN","Faqat ORDER BY uchun","Xato beradi"],"a":1},"result":"<code>SCAN foydalanuvchi</code>","why":"Tartiblangan ro‘yxatda «oxiri …mail.uz bilan tugaydigan» so‘zlarni topish uchun baribir hammasini ko‘rish kerak. Boshidagi <code>%</code> indeksni «o‘ldiradi».","more":"Hatto <code>LIKE 'ali%'</code> ham SQLite’da sukut bo‘yicha SCAN bo‘ladi: LIKE katta-kichik harfni farqlamaydi, oddiy indeks esa farqlaydi. Buning uchun <code>COLLATE NOCASE</code> indeksi kerak."},
+   {"t":"Funksiya ichidagi ustun","task":"<p>Indeks: <code>ON foydalanuvchi(email)</code>. So‘rov: <code>WHERE lower(email) = 'aziz@mail.uz'</code></p>","predict":{"q":"Natija?","o":["SEARCH USING INDEX","SCAN","USING COVERING INDEX","Xato"],"a":1},"result":"<code>SCAN</code>","why":"Indeksda <code>email</code> qiymatlari saqlangan, <code>lower(email)</code> emas. Baza har bir qatorda funksiyani hisoblashga majbur.","more":"Yechim — ifodali indeks: <code>CREATE INDEX … ON foydalanuvchi(lower(email));</code> (5-topshiriq)."},
+   {"t":"Qoplovchi indeks","task":"<p>Indeks: <code>ON foydalanuvchi(email)</code>. So‘rov: <code>SELECT id FROM foydalanuvchi WHERE email = 'a@b.uz'</code></p>","predict":{"q":"Rejada qaysi ibora chiqadi?","o":["USING COVERING INDEX","USING INDEX + jadvalga murojaat","SCAN","USE TEMP B-TREE"],"a":0},"result":"<code>SEARCH foydalanuvchi USING COVERING INDEX …</code>","why":"Har bir indeks yozuvida rowid (= <code>id</code>, chunki u INTEGER PRIMARY KEY) bor. So‘rovga faqat id kerak — jadvalning o‘ziga borish shart emas."}]
+  </script></div>
+
+  <h3>Mustaqil topshiriqlar: indekslar</h3>
+  <p class="lead-p">Har bir topshiriqda indeks nomini <b>aynan</b> ko‘rsatilganidek yozing — tekshiruv indeks tuzilishini (nomi, ustunlari, turi) yoki so‘rov rejasini solishtiradi.</p>
+  <div class="w-sql" data-title="1. Oddiy indeks" data-desc="Operatorlar tez-tez tuman bo‘yicha filtrlaydi. murojaat jadvalining tuman ustuniga idx_murojaat_tuman nomli indeks yarating." data-rows="3" data-tekshir="SELECT il.name, il.[unique], il.partial, ii.seqno, ii.name FROM pragma_index_list('murojaat') il JOIN pragma_index_info(il.name) ii WHERE il.origin = 'c' ORDER BY il.name, ii.seqno">
+  <script type="text/plain" class="baza">
+CREATE TABLE murojaat (id INTEGER PRIMARY KEY, pasport TEXT, fuqaro TEXT, tuman TEXT, holat TEXT, sana TEXT);
+INSERT INTO murojaat (pasport, fuqaro, tuman, holat, sana) VALUES ('AB1000007','Aziz','Asaka','ochiq','2025-03-01'),('AB1000014','Malika','Andijon','yopiq','2025-03-02'),('AB1000021','Jasur','Xonobod','ochiq','2025-03-05');
+  </script>
+  <script type="text/plain" class="kod">
+-- indeksni yarating
+
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE INDEX idx_murojaat_tuman ON murojaat(tuman);
+  </script></div>
+
+  <div class="w-sql" data-title="2. Tarkibiy indeks va ustunlar tartibi" data-desc="Eng ko‘p ishlatiladigan so‘rov: WHERE tuman = ? AND holat = ? ORDER BY sana. Shu so‘rov uchun idx_tuman_holat_sana nomli tarkibiy indeks yarating: avval tenglik bilan filtrlanadigan ustunlar (tuman, holat), oxirida tartiblanadigan (sana)." data-rows="3" data-tekshir="SELECT il.name, ii.seqno, ii.name FROM pragma_index_list('murojaat') il JOIN pragma_index_info(il.name) ii WHERE il.origin = 'c' ORDER BY il.name, ii.seqno">
+  <script type="text/plain" class="baza">
+CREATE TABLE murojaat (id INTEGER PRIMARY KEY, pasport TEXT, fuqaro TEXT, tuman TEXT, holat TEXT, sana TEXT);
+INSERT INTO murojaat (pasport, fuqaro, tuman, holat, sana) VALUES ('AB1000007','Aziz','Asaka','ochiq','2025-03-01'),('AB1000014','Malika','Andijon','yopiq','2025-03-02');
+  </script>
+  <script type="text/plain" class="kod">
+-- indeksni yarating
+
+-- tekshirib ko‘ring:
+EXPLAIN QUERY PLAN
+SELECT * FROM murojaat WHERE tuman = 'Asaka' AND holat = 'ochiq' ORDER BY sana;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE INDEX idx_tuman_holat_sana ON murojaat(tuman, holat, sana);
+EXPLAIN QUERY PLAN
+SELECT * FROM murojaat WHERE tuman = 'Asaka' AND holat = 'ochiq' ORDER BY sana;
+  </script></div>
+  <div class="callout tip"><span class="ct">Nega aynan shu tartib?</span><p>Indeks avval <code>tuman</code>, uning ichida <code>holat</code>, uning ichida <code>sana</code> bo‘yicha tartiblangan. Tuman va holat tenglik bilan berilganda, mos qatorlar indeksda <b>allaqachon sana bo‘yicha tartibda</b> turadi — rejadagi <code>USE TEMP B-TREE FOR ORDER BY</code> (qo‘shimcha saralash) yo‘qoladi. <code>(sana, tuman, holat)</code> tartibi esa bu so‘rovga deyarli yordam bermaydi.</p></div>
+
+  <div class="w-sql" data-title="3. Noyob indeks: avval takrorlarni tozalang" data-desc="fuqaro jadvalida pasport takrorlanib qolgan (import xatosi). (1) Har bir pasport uchun eng kichik id’li qatorni qoldirib, qolgan takrorlarni o‘chiring; (2) ux_fuqaro_pasport nomli UNIQUE indeks yarating." data-rows="6" data-tekshir="SELECT (SELECT group_concat(id) FROM (SELECT id FROM fuqaro ORDER BY id)), il.name, il.[unique] FROM pragma_index_list('fuqaro') il WHERE il.origin = 'c'">
+  <script type="text/plain" class="baza">
+CREATE TABLE fuqaro (id INTEGER PRIMARY KEY, pasport TEXT, fio TEXT);
+INSERT INTO fuqaro VALUES (1,'AB1234567','Aziz Karimov'),(2,'AC7654321','Malika Tursunova'),(3,'AB1234567','Aziz Karimov'),(4,'AD1112223','Jasur Aliyev'),(5,'AC7654321','Malika T.'),(6,'AB1234567','A. Karimov');
+  </script>
+  <script type="text/plain" class="kod">
+-- 1) takrorlarni o‘chiring
+
+-- 2) noyob indeks
+
+SELECT * FROM fuqaro;
+  </script>
+  <script type="text/plain" class="yechim">
+DELETE FROM fuqaro
+WHERE id NOT IN (SELECT MIN(id) FROM fuqaro GROUP BY pasport);
+CREATE UNIQUE INDEX ux_fuqaro_pasport ON fuqaro(pasport);
+SELECT * FROM fuqaro;
+  </script></div>
+
+  <div class="w-sql" data-title="4. Qisman indeks" data-desc="Arxivdagi 5000 murojaatning faqat ~14% i «ochiq», operatorlar esa faqat ochiqlar bilan sana bo‘yicha ishlaydi. Faqat holat = 'ochiq' qatorlar uchun sana ustuniga idx_ochiq_sana nomli qisman indeks yarating." data-rows="3" data-tekshir="SELECT il.name, il.partial, ii.name, (SELECT sql LIKE '%WHERE%ochiq%' FROM sqlite_master WHERE name = il.name) FROM pragma_index_list('murojaat') il JOIN pragma_index_info(il.name) ii WHERE il.origin = 'c'">
+  <script type="text/plain" class="baza">
+CREATE TABLE murojaat (id INTEGER PRIMARY KEY, pasport TEXT, fuqaro TEXT, tuman TEXT, holat TEXT, sana TEXT);
+INSERT INTO murojaat (pasport, fuqaro, tuman, holat, sana) VALUES ('AB1000007','Aziz','Asaka','ochiq','2025-03-01'),('AB1000014','Malika','Andijon','yopiq','2025-03-02');
+  </script>
+  <script type="text/plain" class="kod">
+-- qisman indeks
+
+EXPLAIN QUERY PLAN
+SELECT * FROM murojaat WHERE holat = 'ochiq' AND sana >= '2025-01-01';
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE INDEX idx_ochiq_sana ON murojaat(sana) WHERE holat = 'ochiq';
+EXPLAIN QUERY PLAN
+SELECT * FROM murojaat WHERE holat = 'ochiq' AND sana >= '2025-01-01';
+  </script></div>
+
+  <div class="w-sql" data-title="5. Ifodali indeks" data-desc="Kirish sahifasi email’ni katta-kichik harfga qaramay qidiradi: WHERE lower(email) = ?. Shu so‘rov SEARCH bilan bajarilishi uchun idx_email_lower nomli ifodali indeks yarating. Tekshiruv so‘rov rejasini solishtiradi." data-rows="3" data-tekshir="EXPLAIN QUERY PLAN SELECT id FROM foydalanuvchi WHERE lower(email) = 'aziz@mail.uz'">
+  <script type="text/plain" class="baza">
+CREATE TABLE foydalanuvchi (id INTEGER PRIMARY KEY, email TEXT, ism TEXT);
+INSERT INTO foydalanuvchi VALUES (1,'Aziz@Mail.uz','Aziz'),(2,'malika@inbox.uz','Malika'),(3,'JASUR@gmail.com','Jasur');
+CREATE INDEX idx_email ON foydalanuvchi(email);
+  </script>
+  <script type="text/plain" class="kod">
+-- ifodali indeks
+
+EXPLAIN QUERY PLAN
+SELECT id FROM foydalanuvchi WHERE lower(email) = 'aziz@mail.uz';
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE INDEX idx_email_lower ON foydalanuvchi(lower(email));
+EXPLAIN QUERY PLAN
+SELECT id FROM foydalanuvchi WHERE lower(email) = 'aziz@mail.uz';
+  </script></div>
+  <div class="callout info"><span class="ct">Boshqa MBBT’larda</span><p>MySQL 8.0.13+ va PostgreSQL ifodali indekslarni qo‘llaydi (MySQL’da ifoda ikki qavsda: <code>CREATE INDEX i ON t ((lower(email)));</code>). Qisman indeks PostgreSQL va SQL Server’da (<i>filtered index</i>) bor, MySQL’da yo‘q. Oracle’da «function-based index». Rejani ko‘rish: MySQL — <code>EXPLAIN SELECT …</code> (<code>type: ALL</code> = to‘liq skan, <code>ref</code>/<code>range</code> = indeks), PostgreSQL — <code>EXPLAIN ANALYZE</code> (<code>Seq Scan</code> / <code>Index Scan</code>).</p></div>
+</section>
+
+<section class="sec" data-toc="Triggerlar yaratish" data-sub="11.2-amaliy">
+  <h2>SQLda triggerlar yaratish</h2>
+  <p class="lead-p">Endi ikkinchi «ish» — dalillar xonasi. 10-amaliyotdagi oddiy triggerlardan farqli o‘laroq, bugun triggerlar <b>boshqa jadvallarga qaraydi</b>, <b>NULL’ni hisobga oladi</b> va <b>amalning ma’nosini o‘zgartiradi</b> (DELETE → belgi qo‘yish).</p>
+
+  <h3>Namunaviy topshiriq: NULL’ga chidamli narx tarixi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Muammo</div><p><code>WHEN OLD.narx &lt;&gt; NEW.narx</code> shartida bir tomon NULL bo‘lsa, natija NULL (rost emas) — narx «yo‘q»dan «bor»ga o‘zgargani jurnalga tushmaydi.</p></li>
+    <li><div class="st-title">Yechim: IS NOT</div><p>SQLite’da <code>IS NOT</code> NULL’ni oddiy qiymat kabi solishtiradi: <code>NULL IS NOT 5</code> → rost, <code>NULL IS NOT NULL</code> → yolg‘on. (Standart SQL’da — <code>IS DISTINCT FROM</code>.)</p></li>
+    <li><div class="st-title">Faqat kerakli ustun</div><p><code>AFTER UPDATE OF narx</code> — boshqa ustun (masalan, nom) o‘zgarganda trigger umuman uyg‘onmaydi.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna: narx tarixi (IS NOT bilan)" data-rows="14">
+  <script type="text/plain" class="baza">
+CREATE TABLE mahsulot (id INTEGER PRIMARY KEY, nom TEXT, narx INTEGER);
+INSERT INTO mahsulot VALUES (1,'Non',4000),(2,'Sut',NULL),(3,'Choy',18000);
+CREATE TABLE narx_tarixi (id INTEGER PRIMARY KEY, mahsulot_id INTEGER, eski INTEGER, yangi INTEGER);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TRIGGER tg_narx_tarixi
+AFTER UPDATE OF narx ON mahsulot
+WHEN OLD.narx IS NOT NEW.narx
+BEGIN
+  INSERT INTO narx_tarixi (mahsulot_id, eski, yangi)
+  VALUES (OLD.id, OLD.narx, NEW.narx);
+END;
+
+UPDATE mahsulot SET narx = 4500 WHERE id = 1;   -- yoziladi
+UPDATE mahsulot SET narx = 12000 WHERE id = 2;  -- NULL → 12000: yoziladi
+UPDATE mahsulot SET narx = 18000 WHERE id = 3;  -- o‘zgarmadi: yozilmaydi
+UPDATE mahsulot SET nom = 'Qora choy' WHERE id = 3; -- narx emas: trigger uxlaydi
+SELECT * FROM narx_tarixi;
+  </script></div>
+
+  <div class="w-trials" data-title="Sinov ishlari: triggerlar"><script type="application/json">
+  [{"t":"NULL va &lt;&gt;","task":"<p>Trigger sharti: <code>WHEN OLD.narx &lt;&gt; NEW.narx</code>. Bajariladi: <code>UPDATE mahsulot SET narx = 12000 WHERE id = 2;</code> (eski narx NULL edi)</p>","predict":{"q":"Tarixga yozuv tushadimi?","o":["Ha","Yo‘q","Xato chiqadi","Ikki yozuv"],"a":1},"result":"<b>Yo‘q</b>","why":"<code>NULL &lt;&gt; 12000</code> natijasi NULL — WHEN uni «rost emas» deb qabul qiladi.","more":"Shuning uchun namunada <code>IS NOT</code> ishlatildi."},
+   {"t":"Rekursiya","task":"<pre class=\"code\">CREATE TRIGGER t AFTER UPDATE ON mahsulot\nBEGIN\n  UPDATE mahsulot SET narx = narx + 1 WHERE id = NEW.id;\nEND;\nUPDATE mahsulot SET narx = 100 WHERE id = 1;</pre>","predict":{"q":"SQLite’da (sukut sozlamalarida) narx nechaga teng bo‘ladi?","o":["101","Cheksiz sikl","100","Xato"],"a":0},"result":"<b>101</b>","why":"<code>PRAGMA recursive_triggers</code> sukut bo‘yicha o‘chiq: trigger ichidagi UPDATE triggerni qayta uyg‘otmaydi.","more":"Rekursiya yoqilsa, cheklov (masalan, WHEN) bo‘lmagani uchun SQLite chuqurlik chegarasiga yetib, xato beradi."},
+   {"t":"IGNORE va oldingi amallar","task":"<pre class=\"code\">CREATE TRIGGER t BEFORE DELETE ON dalil\nBEGIN\n  UPDATE dalil SET ochirilgan = 1 WHERE id = OLD.id;\n  SELECT RAISE(IGNORE);\nEND;\nDELETE FROM dalil WHERE id = 1;</pre>","predict":{"q":"1-dalil bilan nima bo‘ladi?","o":["O‘chiriladi","Jadvalda qoladi, ochirilgan = 1","Jadvalda qoladi, o‘zgarmaydi","Xato"],"a":1},"result":"qator joyida, <code>ochirilgan = 1</code>","why":"RAISE(IGNORE) DELETE’ni bekor qiladi, ammo undan oldingi UPDATE saqlanib qoladi. Bu — yumshoq o‘chirish (9-topshiriq)."}]
+  </script></div>
+
+  <h3>Mustaqil topshiriqlar: triggerlar</h3>
+  <p class="lead-p">Sinov qatorlarini o‘chirmang — tekshiruv ulardan keyingi jadval holatini solishtiradi.</p>
+  <div class="w-sql" data-title="6. Narx tarixi" data-desc="tg_narx_tarixi triggerini yozing: mahsulot narxi o‘zgarganda (NULL bilan ham to‘g‘ri ishlasin) narx_tarixi ga (mahsulot_id, eski, yangi) yozilsin. Narx o‘zgarmasa yoki boshqa ustun o‘zgarsa — yozilmasin." data-rows="14" data-tekshir="SELECT mahsulot_id, eski, yangi FROM narx_tarixi ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE mahsulot (id INTEGER PRIMARY KEY, nom TEXT, narx INTEGER);
+INSERT INTO mahsulot VALUES (1,'Quloqchin',250000),(2,'Powerbank',NULL),(3,'Chexol',45000),(4,'Kabel',30000);
+CREATE TABLE narx_tarixi (id INTEGER PRIMARY KEY, mahsulot_id INTEGER, eski INTEGER, yangi INTEGER);
+  </script>
+  <script type="text/plain" class="kod">
+-- tg_narx_tarixi
+
+
+-- ↓ sinov (o‘chirmang)
+UPDATE mahsulot SET narx = 230000 WHERE id = 1;
+UPDATE mahsulot SET narx = 199000 WHERE id = 2;
+UPDATE mahsulot SET narx = 45000 WHERE id = 3;
+UPDATE mahsulot SET nom = 'USB-C kabel' WHERE id = 4;
+UPDATE mahsulot SET narx = NULL WHERE id = 4;
+SELECT * FROM narx_tarixi;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TRIGGER tg_narx_tarixi
+AFTER UPDATE OF narx ON mahsulot
+WHEN OLD.narx IS NOT NEW.narx
+BEGIN
+  INSERT INTO narx_tarixi (mahsulot_id, eski, yangi) VALUES (OLD.id, OLD.narx, NEW.narx);
+END;
+UPDATE mahsulot SET narx = 230000 WHERE id = 1;
+UPDATE mahsulot SET narx = 199000 WHERE id = 2;
+UPDATE mahsulot SET narx = 45000 WHERE id = 3;
+UPDATE mahsulot SET nom = 'USB-C kabel' WHERE id = 4;
+UPDATE mahsulot SET narx = NULL WHERE id = 4;
+SELECT * FROM narx_tarixi;
+  </script></div>
+
+  <div class="w-sql" data-title="7. Email’ni normallashtirish" data-desc="Foydalanuvchilar email’ni «  Aziz@Mail.UZ » kabi kiritmoqda. AFTER INSERT triggeri tg_email_norm yozing: yangi qatorning email’ini lower(trim(…)) ko‘rinishiga keltirsin (SQLite’da NEW ni o‘zgartirib bo‘lmaydi — UPDATE … WHERE id = NEW.id)." data-rows="12" data-tekshir="SELECT id, email FROM foydalanuvchi ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE foydalanuvchi (id INTEGER PRIMARY KEY, email TEXT, ism TEXT);
+  </script>
+  <script type="text/plain" class="kod">
+-- tg_email_norm
+
+
+-- ↓ sinov (o‘chirmang)
+INSERT INTO foydalanuvchi (email, ism) VALUES ('  Aziz@Mail.UZ ', 'Aziz');
+INSERT INTO foydalanuvchi (email, ism) VALUES ('malika@inbox.uz', 'Malika');
+INSERT INTO foydalanuvchi (email, ism) VALUES ('JASUR@GMAIL.COM  ', 'Jasur');
+SELECT * FROM foydalanuvchi;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TRIGGER tg_email_norm
+AFTER INSERT ON foydalanuvchi
+BEGIN
+  UPDATE foydalanuvchi SET email = lower(trim(NEW.email)) WHERE id = NEW.id;
+END;
+INSERT INTO foydalanuvchi (email, ism) VALUES ('  Aziz@Mail.UZ ', 'Aziz');
+INSERT INTO foydalanuvchi (email, ism) VALUES ('malika@inbox.uz', 'Malika');
+INSERT INTO foydalanuvchi (email, ism) VALUES ('JASUR@GMAIL.COM  ', 'Jasur');
+SELECT * FROM foydalanuvchi;
+  </script></div>
+
+  <div class="w-sql" data-title="8. Yotoqxona: sig‘im nazorati" data-desc="Talabalar turar joyida har xonaning sig‘imi bor. BEFORE INSERT triggeri tg_sigim yozing: xonada allaqachon sig‘imga teng talaba bo‘lsa, yangi joylashuv jimgina rad etilsin (RAISE(IGNORE)). Maslahat: WHEN (SELECT COUNT(*) …) &gt;= (SELECT sigim …)." data-rows="14" data-tekshir="SELECT talaba, xona_id FROM joylashuv ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE xona (id INTEGER PRIMARY KEY, raqam TEXT, sigim INTEGER);
+INSERT INTO xona VALUES (1,'101',2),(2,'102',3);
+CREATE TABLE joylashuv (id INTEGER PRIMARY KEY, talaba TEXT, xona_id INTEGER);
+  </script>
+  <script type="text/plain" class="kod">
+-- tg_sigim
+
+
+-- ↓ sinov (o‘chirmang)
+INSERT INTO joylashuv (talaba, xona_id) VALUES ('Aziz', 1);
+INSERT INTO joylashuv (talaba, xona_id) VALUES ('Jasur', 1);
+INSERT INTO joylashuv (talaba, xona_id) VALUES ('Bekzod', 1);
+INSERT INTO joylashuv (talaba, xona_id) VALUES ('Sardor', 2);
+INSERT INTO joylashuv (talaba, xona_id) VALUES ('Otabek', 1);
+SELECT * FROM joylashuv;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TRIGGER tg_sigim
+BEFORE INSERT ON joylashuv
+WHEN (SELECT COUNT(*) FROM joylashuv WHERE xona_id = NEW.xona_id)
+     >= (SELECT sigim FROM xona WHERE id = NEW.xona_id)
+BEGIN
+  SELECT RAISE(IGNORE);
+END;
+INSERT INTO joylashuv (talaba, xona_id) VALUES ('Aziz', 1);
+INSERT INTO joylashuv (talaba, xona_id) VALUES ('Jasur', 1);
+INSERT INTO joylashuv (talaba, xona_id) VALUES ('Bekzod', 1);
+INSERT INTO joylashuv (talaba, xona_id) VALUES ('Sardor', 2);
+INSERT INTO joylashuv (talaba, xona_id) VALUES ('Otabek', 1);
+SELECT * FROM joylashuv;
+  </script></div>
+
+  <div class="w-sql" data-title="9. Dalilni o‘chirib bo‘lmaydi (yumshoq o‘chirish)" data-desc="Dalillar hech qachon jismonan o‘chirilmasin. BEFORE DELETE triggeri tg_dalil_himoya yozing: o‘chirilmoqchi bo‘lgan qatorda ochirilgan = 1 qo‘yilsin va DELETE bekor qilinsin (RAISE(IGNORE))." data-rows="12" data-tekshir="SELECT id, nom, ochirilgan FROM dalil ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE dalil (id INTEGER PRIMARY KEY, nom TEXT, ochirilgan INTEGER DEFAULT 0);
+INSERT INTO dalil (nom) VALUES ('Barmoq izi №4'),('Videoyozuv 02:14'),('Chek №5518'),('Telefon');
+  </script>
+  <script type="text/plain" class="kod">
+-- tg_dalil_himoya
+
+
+-- ↓ sinov (o‘chirmang)
+DELETE FROM dalil WHERE id = 2;
+DELETE FROM dalil WHERE nom LIKE 'Chek%';
+SELECT * FROM dalil;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TRIGGER tg_dalil_himoya
+BEFORE DELETE ON dalil
+BEGIN
+  UPDATE dalil SET ochirilgan = 1 WHERE id = OLD.id;
+  SELECT RAISE(IGNORE);
+END;
+DELETE FROM dalil WHERE id = 2;
+DELETE FROM dalil WHERE nom LIKE 'Chek%';
+SELECT * FROM dalil;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Har bir ustunga «ehtiyot uchun» indeks</td><td>INSERT/UPDATE sekin, disk to‘ladi</td><td>faqat haqiqiy so‘rovlar (EXPLAIN) uchun</td></tr>
+    <tr><td><code>(sana, tuman)</code> indeksi bilan <code>WHERE tuman = ?</code></td><td>SCAN — chap prefiks yo‘q</td><td><code>(tuman, sana)</code></td></tr>
+    <tr><td>Takrorlari bor ustunga UNIQUE indeks</td><td><code>UNIQUE constraint failed</code> — indeks yaratilmaydi</td><td>avval takrorlarni tozalang (GROUP BY + MIN(id))</td></tr>
+    <tr><td>Kichik jadval (50 qator) uchun indeks</td><td>foyda yo‘q — skan baribir tez</td><td>indeksni katta va tez-tez qidiriladigan jadvallarga</td></tr>
+    <tr><td><code>WHEN OLD.x &lt;&gt; NEW.x</code> (NULL bo‘lishi mumkin)</td><td>NULL’dan/ga o‘zgarish o‘tkazib yuboriladi</td><td><code>WHEN OLD.x IS NOT NEW.x</code></td></tr>
+    <tr><td>SQLite’da <code>SET NEW.x = …</code></td><td>sintaksis xatosi</td><td>AFTER INSERT + <code>UPDATE … WHERE id = NEW.id</code></td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: indeks ham, trigger ham ishlamayapti" data-rows="12" data-desc="Uchta xato: (1) indeks so‘rovga mos emas — reja SEARCH bo‘lishi kerak; (2) trigger NULL’ni hisobga olmaydi; (3) jurnalga noto‘g‘ri qiymat yozilyapti. Tuzating." data-tekshir="SELECT (SELECT group_concat(name) FROM (SELECT name FROM pragma_index_info('idx_kat_narx') ORDER BY seqno)), (SELECT group_concat(ifnull(eski, 'NULL') || ':' || yangi) FROM (SELECT eski, yangi FROM narx_tarixi ORDER BY id))">
+  <script type="text/plain" class="baza">
+CREATE TABLE mahsulot (id INTEGER PRIMARY KEY, nom TEXT, kategoriya TEXT, narx INTEGER);
+INSERT INTO mahsulot VALUES (1,'Non','oziq',4000),(2,'Sut','oziq',NULL),(3,'Kabel','texnika',30000);
+CREATE TABLE narx_tarixi (id INTEGER PRIMARY KEY, mahsulot_id INTEGER, eski INTEGER, yangi INTEGER);
+  </script>
+  <script type="text/plain" class="kod">
+-- so‘rov: WHERE kategoriya = ? ORDER BY narx
+CREATE INDEX idx_kat_narx ON mahsulot(narx, kategoriya);
+
+CREATE TRIGGER tg_narx AFTER UPDATE OF narx ON mahsulot
+WHEN OLD.narx <> NEW.narx
+BEGIN
+  INSERT INTO narx_tarixi (mahsulot_id, eski, yangi) VALUES (OLD.id, NEW.narx, OLD.narx);
+END;
+
+UPDATE mahsulot SET narx = 12000 WHERE id = 2;
+UPDATE mahsulot SET narx = 4500 WHERE id = 1;
+SELECT * FROM narx_tarixi;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE INDEX idx_kat_narx ON mahsulot(kategoriya, narx);
+
+CREATE TRIGGER tg_narx AFTER UPDATE OF narx ON mahsulot
+WHEN OLD.narx IS NOT NEW.narx
+BEGIN
+  INSERT INTO narx_tarixi (mahsulot_id, eski, yangi) VALUES (OLD.id, OLD.narx, NEW.narx);
+END;
+
+UPDATE mahsulot SET narx = 12000 WHERE id = 2;
+UPDATE mahsulot SET narx = 4500 WHERE id = 1;
+SELECT * FROM narx_tarixi;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss: «Dalillar xonasi» tizimi</h3>
+    <p>Jadvallar: <code>ish(id, nom, dalillar_soni)</code>, <code>dalil(id, ish_id, nom, holat, ochirilgan)</code>, <code>dalil_log(dalil_id, eski, yangi)</code>. Quyidagilarni yarating: <span class="xp">+60 XP</span></p>
+    <ol>
+      <li><code>idx_dalil_ish</code> — <code>dalil(ish_id)</code> bo‘yicha indeks (ish bo‘yicha dalillar tez-tez qidiriladi);</li>
+      <li><code>tg_dalil_qoshildi</code> — dalil qo‘shilganda tegishli ishning <code>dalillar_soni</code> 1 ga oshsin;</li>
+      <li><code>tg_dalil_ochirish</code> — DELETE o‘rniga <code>ochirilgan = 1</code> qo‘yilsin, ishning <code>dalillar_soni</code> 1 ga kamaysin, qator esa jadvalda qolsin;</li>
+      <li><code>tg_dalil_holat</code> — <code>holat</code> haqiqatan o‘zgarganda <code>dalil_log</code> ga (dalil_id, eski, yangi) yozilsin.</li>
+    </ol>
+    <div class="w-sql" data-title="Boss: dalillar xonasi" data-rows="20" data-tekshir="SELECT 'ish', id, dalillar_soni, NULL FROM ish UNION ALL SELECT 'dalil', id, ochirilgan, holat FROM dalil UNION ALL SELECT 'log', dalil_id, eski, yangi FROM dalil_log UNION ALL SELECT 'idx', name, NULL, NULL FROM pragma_index_info('idx_dalil_ish') ORDER BY 1, 2, 4">
+    <script type="text/plain" class="baza">
+CREATE TABLE ish (id INTEGER PRIMARY KEY, nom TEXT, dalillar_soni INTEGER DEFAULT 0);
+INSERT INTO ish (id, nom) VALUES (1,'Tungi baholar'),(2,'Sekin arxiv');
+CREATE TABLE dalil (id INTEGER PRIMARY KEY, ish_id INTEGER, nom TEXT, holat TEXT DEFAULT 'saqlanmoqda', ochirilgan INTEGER DEFAULT 0);
+CREATE TABLE dalil_log (id INTEGER PRIMARY KEY, dalil_id INTEGER, eski TEXT, yangi TEXT);
+    </script>
+    <script type="text/plain" class="kod">
+-- 1) indeks
+
+-- 2) tg_dalil_qoshildi
+
+-- 3) tg_dalil_ochirish
+
+-- 4) tg_dalil_holat
+
+-- ↓ sinov (o‘chirmang)
+INSERT INTO dalil (ish_id, nom) VALUES (1,'Audit jurnali'),(1,'Server logi'),(2,'EXPLAIN natijasi'),(1,'Guvoh ko‘rsatmasi');
+UPDATE dalil SET holat = 'ekspertizada' WHERE id = 2;
+UPDATE dalil SET holat = 'ekspertizada' WHERE id = 2;
+UPDATE dalil SET holat = 'sudda' WHERE id = 3;
+DELETE FROM dalil WHERE id = 4;
+SELECT * FROM ish;
+    </script>
+    <script type="text/plain" class="yechim">
+CREATE INDEX idx_dalil_ish ON dalil(ish_id);
+
+CREATE TRIGGER tg_dalil_qoshildi AFTER INSERT ON dalil
+BEGIN
+  UPDATE ish SET dalillar_soni = dalillar_soni + 1 WHERE id = NEW.ish_id;
+END;
+
+CREATE TRIGGER tg_dalil_ochirish BEFORE DELETE ON dalil
+BEGIN
+  UPDATE dalil SET ochirilgan = 1 WHERE id = OLD.id;
+  UPDATE ish SET dalillar_soni = dalillar_soni - 1 WHERE id = OLD.ish_id;
+  SELECT RAISE(IGNORE);
+END;
+
+CREATE TRIGGER tg_dalil_holat AFTER UPDATE OF holat ON dalil
+WHEN OLD.holat IS NOT NEW.holat
+BEGIN
+  INSERT INTO dalil_log (dalil_id, eski, yangi) VALUES (OLD.id, OLD.holat, NEW.holat);
+END;
+
+INSERT INTO dalil (ish_id, nom) VALUES (1,'Audit jurnali'),(1,'Server logi'),(2,'EXPLAIN natijasi'),(1,'Guvoh ko‘rsatmasi');
+UPDATE dalil SET holat = 'ekspertizada' WHERE id = 2;
+UPDATE dalil SET holat = 'ekspertizada' WHERE id = 2;
+UPDATE dalil SET holat = 'sudda' WHERE id = 3;
+DELETE FROM dalil WHERE id = 4;
+SELECT * FROM ish;
+    </script></div>
+    <p><small>Diqqat: <code>tg_dalil_ochirish</code> ichidagi <code>UPDATE dalil SET ochirilgan = 1</code> <code>holat</code> ustuniga tegmaydi, shuning uchun <code>tg_dalil_holat</code> uyg‘onmaydi — <code>UPDATE OF holat</code> aynan shuning uchun kerak.</small></p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"<code>EXPLAIN QUERY PLAN</code> natijasida <code>SCAN jadval</code> nimani bildiradi?","o":["Jadvalning barcha qatorlari ketma-ket ko‘rib chiqiladi","Indeks orqali qidiruv","Natija keshdan olinadi","So‘rov xato"],"a":0,"e":"SCAN — to‘liq ko‘rib chiqish; SEARCH … USING INDEX — indeksli qidiruv."},
+   {"q":"<code>WHERE kategoriya = ? ORDER BY narx</code> uchun eng yaxshi indeks?","o":["(kategoriya, narx)","(narx, kategoriya)","(narx)","(id, kategoriya)"],"a":0,"e":"Avval tenglik ustuni, keyin tartib ustuni — qo‘shimcha saralash kerak bo‘lmaydi."},
+   {"q":"Qisman indeks qanday yaratiladi?","o":["CREATE INDEX i ON t(sana) WHERE holat = 'ochiq';","CREATE PARTIAL INDEX i ON t(sana);","CREATE INDEX i ON t(sana) LIMIT 100;","CREATE INDEX i ON t(sana, holat = 'ochiq');"],"a":0,"e":"Indeks ta’rifining oxiriga WHERE shart qo‘shiladi."},
+   {"q":"SQLite’da yangi qator qiymatini «tuzatish» (masalan, lower(email)) qanday amalga oshiriladi?","o":["AFTER INSERT triggerida UPDATE … WHERE id = NEW.id","BEFORE INSERT’da SET NEW.email = …","INSTEAD OF INSERT ON jadval","CHECK (email = lower(email)) avtomatik tuzatadi"],"a":0,"e":"SQLite’da NEW faqat o‘qiladi; CHECK tuzatmaydi, faqat rad etadi."},
+   {"q":"<code>WHEN OLD.x IS NOT NEW.x</code> ni <code>&lt;&gt;</code> o‘rniga ishlatish sababi?","o":["NULL’dan yoki NULL’ga o‘zgarish ham aniqlanadi","Tezroq ishlaydi","Faqat matnlar uchun","&lt;&gt; SQLite’da yo‘q"],"a":0,"e":"NULL bilan &lt;&gt; natijasi NULL bo‘ladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Indeks qanday tuzilma asosida ishlaydi va nima uchun qidiruvni tezlashtiradi?</summary><p>Odatda B-daraxt: kalitlar tartiblangan, har bir tugun ko‘p shoxga bo‘linadi. Qidiruv ildizdan bargga bir necha qadamda (log N) yetadi, to‘liq skan esa N ta qatorni ko‘radi.</p></details>
+    <details class="qa"><summary>Indeksning «narxi» nima?</summary><p>Qo‘shimcha disk joyi va har bir INSERT/UPDATE/DELETE’da indeksni ham yangilash vaqti.</p></details>
+    <details class="qa"><summary>Tarkibiy indeksdagi chap prefiks qoidasini tushuntiring.</summary><p>(a, b, c) indeksi a; a+b; a+b+c bo‘yicha qidiruvda ishlaydi, lekin faqat b yoki c bo‘yicha — odatda yo‘q.</p></details>
+    <details class="qa"><summary>Qisman va ifodali indekslarning farqi?</summary><p>Qisman — WHERE shartiga mos qatorlarnigina indekslaydi; ifodali — ustun o‘rniga ifoda qiymatini (lower(email)) indekslaydi.</p></details>
+    <details class="qa"><summary>Qachon indeks yordam bermaydi?</summary><p>Boshida % bo‘lgan LIKE, ustun funksiya ichida bo‘lsa (ifodali indeks bo‘lmasa), chap prefiks yo‘q bo‘lsa, jadval juda kichik bo‘lsa yoki so‘rov qatorlarning katta qismini qaytarsa.</p></details>
+    <details class="qa"><summary>Qoplovchi indeks nima?</summary><p>So‘rovga kerakli barcha ustunlar indeksda bor bo‘lsa, baza jadvalga murojaat qilmaydi — rejada USING COVERING INDEX.</p></details>
+    <details class="qa"><summary>Yumshoq o‘chirishni trigger bilan qanday qilish mumkin?</summary><p>BEFORE DELETE triggerida qatorni belgilaymiz (UPDATE … SET ochirilgan = 1) va RAISE(IGNORE) bilan DELETE’ni bekor qilamiz.</p></details>
+    <details class="qa"><summary>Boshqa jadvalga qarab tekshiradigan triggerga misol keltiring.</summary><p>Yotoqxona: xonadagi joriy talabalar soni sig‘imga yetgan bo‘lsa, yangi joylashuvni rad etish (WHEN (SELECT COUNT…) &gt;= (SELECT sigim…)).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Amaliyotda ma’lumotlar bazasini qurishda ma’lumotlar modelini yaratish»</b> (6 soat). Ma’lumotlar modeli mantiqiy sxema bilan tugamaydi: fizik modelda <b>indekslar</b> (qaysi so‘rovlar tez bo‘lishi kerak) va <b>triggerlar</b> (qaysi qoidalar avtomatik bajarilishi kerak) loyihalanadi.</p>
+  <ol class="num-list">
+    <li>Variantingiz bo‘yicha 4–5 jadvalli model tuzing (SQLite skripti) va har jadvalga kamida 1000 ta sinov qatorini <code>WITH RECURSIVE</code> bilan yarating.</li>
+    <li>Tizimning 5 ta eng muhim so‘rovini yozing; har biri uchun indeksdan <b>oldin</b> va <b>keyin</b> <code>EXPLAIN QUERY PLAN</code> natijasini jadvalda ko‘rsating (kamida 1 ta tarkibiy va 1 ta qisman yoki ifodali indeks).</li>
+    <li>3 ta trigger yozing: tarix/audit, boshqa jadvalga qaraydigan tekshiruv, hosila qiymat yoki yumshoq o‘chirish.</li>
+    <li>Hisobotda: qaysi ustunga indeks <b>qo‘ymaganingizni</b> va nima uchunligini ham asoslang.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Shahar murojaatlar arxivi: fuqaro, murojaat, bo‘lim, javob.","Onlayn kutubxona: kitob, muallif, kitobxon, ijara.","Internet-do‘kon: mahsulot, kategoriya, buyurtma, buyurtma_qatori.","Poliklinika: bemor, shifokor, qabul, tashxis.","Taksi xizmati: haydovchi, avtomobil, safar, reyting.","Universitet: talaba, guruh, fan, baho.","Mehmonxona tarmog‘i: filial, xona, mijoz, bron.","Musiqa servisi: ijrochi, albom, trek, tinglash.","Bank: mijoz, hisob, karta, tranzaksiya.","Logistika: ombor, tovar, jo‘natma, kuryer.","Kinoteatr: film, zal, seans, chipta.","Sport ligasi: jamoa, o‘yinchi, o‘yin, gol."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Model va sinov ma’lumotlari yaratilgan (skript xatosiz)</td><td>1</td></tr>
+    <tr><td>5 ta so‘rov uchun EXPLAIN oldin/keyin, indekslar asoslangan</td><td>2</td></tr>
+    <tr><td>3 ta trigger ishlaydi va sinov bilan ko‘rsatilgan</td><td>1</td></tr>
+    <tr><td>Indeks qo‘yilmagan ustunlar bo‘yicha asosli xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Rejani so‘roq qiling</b>EXPLAIN QUERY PLAN: SCAN — sekin, SEARCH USING INDEX — tez.</div>
+    <div><b>Tarkibiy indeks</b>Avval tenglik ustunlari, oxirida tartib ustuni; chap prefiks qoidasi.</div>
+    <div><b>UNIQUE</b>Takrorni taqiqlaydi — avval mavjud takrorlarni tozalang.</div>
+    <div><b>Qisman va ifodali</b>WHERE bilan kichik indeks; lower(email) kabi ifoda bo‘yicha indeks.</div>
+    <div><b>Indeks narxi</b>Har indeks yozishni sekinlashtiradi — faqat kerakli so‘rovlar uchun.</div>
+    <div><b>NULL’ga chidamli trigger</b>WHEN OLD.x IS NOT NEW.x; UPDATE OF ustun.</div>
+    <div><b>SQLite usullari</b>NEW’ni o‘zgartirish — AFTER + UPDATE; rad etish — RAISE(IGNORE/ABORT); yumshoq o‘chirish.</div>
+  </div>
+</section>

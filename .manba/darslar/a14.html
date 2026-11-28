@@ -1,0 +1,734 @@
+<!--meta
+{
+  "lead": "Klinikaning kassa dasturi C++’da yozilgan va bugun MySQL bilan ishlaydi. Ertaga rahbariyat PostgreSQL’ga, indinga — SQL Server’ga o‘tishni xohlasa-chi? Har safar dasturni qayta yozish kerakmi? Yo‘q — buning uchun <b>ODBC</b> (Open Database Connectivity) bor: dastur bitta standart «tilda» gapiradi, drayver esa uni istalgan MBBT tiliga tarjima qiladi. Bugun ODBC arxitekturasini, DSN sozlashni, C++’dagi ODBC funksiyalari ketma-ketligini va qaytish kodlarini o‘rganasiz; amaliy qismni esa xuddi shu tamoyilda ishlaydigan Python DB-API bilan brauzerda bajarasiz.",
+  "goals": [
+    "ODBC arxitekturasini (ilova → Driver Manager → drayver → MBBT) chizib, har bir qatlam vazifasini tushuntira olasiz",
+    "Windows’da DSN (User/System) yaratish va ulanish satrini (connection string) tuzish tartibini bilasiz",
+    "C++ ODBC dasturidagi funksiyalar ketma-ketligini (SQLAllocHandle → SQLDriverConnect → SQLExecDirect/SQLPrepare → SQLFetch → SQLFreeHandle) to‘g‘ri tartiblay olasiz",
+    "qaytish kodlari (SQL_SUCCESS, SQL_NO_DATA, SQL_ERROR) va SQLSTATE diagnostikasini talqin qila olasiz",
+    "parametrli so‘rov, ommaviy kiritish, xatolarni ushlash va tranzaksiyani DB-API orqali amalda bajara olasiz"
+  ],
+  "z": "Bitta interfeys — har qanday baza",
+  "pyto": "Bugungi tergovda men «tarjimon»man. Esingizda bo‘lsin: <b>ODBC ishlash tartibi har doim bir xil</b> — muhit → ulanish → buyruq → natija → tozalash. Python’dagi <code>connect → cursor → execute → fetch → close</code> aynan shu zanjirning qisqa shakli."
+}
+-->
+<div class="hook"><b class="q">Ish №A14: «Tarjimonsiz guvoh»</b><p>Guvoh faqat o‘z lahjasida gapiradi: MySQL bir xil, PostgreSQL boshqacha, Oracle uchinchi xil «aksent» bilan. Har bir guvoh uchun alohida tergovchi yollash — qimmat. Aqlli yechim — <b>tarjimon</b>: tergovchi standart savolni beradi, tarjimon uni guvoh tiliga o‘giradi va javobni qaytaradi. Ma’lumotlar bazasi dunyosida bu tarjimon — <b>ODBC drayveri</b>, tergovchining standart savollari esa — <b>ODBC API</b> funksiyalari. Bugun bu zanjirni bosqichma-bosqich «so‘roq» qilamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"ODBC (Open Database Connectivity)","d":"Ilovalarning MBBT’larga yagona C funksiyalari to‘plami (API) orqali murojaat qilish standarti. Microsoft 1992-yilda chiqargan; SQL Access Group’ning CLI spetsifikatsiyasiga asoslangan (keyinchalik ISO SQL/CLI standarti)."},
+   {"t":"Driver Manager","d":"Drayverlar boshqaruvchisi: ilova chaqiruvini to‘g‘ri drayverga yo‘naltiradi. Windows’da — odbc32.dll, Linux’da — unixODBC yoki iODBC."},
+   {"t":"ODBC drayveri","d":"Muayyan MBBT uchun «tarjimon» kutubxona: MySQL Connector/ODBC, psqlODBC, ODBC Driver 18 for SQL Server, SQLite ODBC…"},
+   {"t":"DSN (Data Source Name)","d":"Ulanish sozlamalari (drayver, server, port, baza) saqlangan nom. User DSN — bitta foydalanuvchi uchun, System DSN — kompyuterdagi hamma uchun, File DSN — fayl ko‘rinishida."},
+   {"t":"Ulanish satri (connection string)","d":"«kalit=qiymat;» juftliklari: <code>DSN=klinika;UID=…;PWD=…;</code> yoki DSN’siz: <code>DRIVER={…};SERVER=…;DATABASE=…;</code>"},
+   {"t":"Dastak (handle)","d":"ODBC ob’ektlariga ishora: <b>ENV</b> (muhit) → <b>DBC</b> (ulanish) → <b>STMT</b> (buyruq). Har biri SQLAllocHandle bilan yaratiladi va SQLFreeHandle bilan bo‘shatiladi."},
+   {"t":"SQLRETURN","d":"Har bir ODBC funksiyasi qaytaradigan kod: SQL_SUCCESS (0), SQL_SUCCESS_WITH_INFO (1), SQL_NO_DATA (100), SQL_ERROR (−1), SQL_INVALID_HANDLE (−2)."},
+   {"t":"SQLSTATE","d":"5 belgili standart xato kodi: 08001 — serverga ulanib bo‘lmadi, 28000 — login/parol xato, IM002 — DSN topilmadi, 23000 — yaxlitlik cheklovi buzildi, 42S02 — jadval yo‘q."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <figure class="fig">
+    <svg viewBox="0 0 700 270" role="img" aria-label="ODBC arxitekturasi">
+      <rect x="0" y="0" width="700" height="270" rx="16" fill="#201A14"/>
+      <defs><marker id="a14ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#F2C14E"/></marker></defs>
+      <g font-family="Fira Code, monospace" font-size="12" text-anchor="middle">
+        <rect x="20" y="105" width="120" height="60" rx="10" fill="#2B231B" stroke="#C9BBA0"/><text x="80" y="131" fill="#F3EAD8">Ilova</text><text x="80" y="149" fill="#8F826C" font-size="10">C++ / Python / Excel</text>
+        <text x="182" y="125" fill="#F2C14E" font-size="10">ODBC API</text>
+        <line x1="140" y1="135" x2="222" y2="135" stroke="#F2C14E" stroke-width="2" marker-end="url(#a14ar)"/>
+        <rect x="225" y="95" width="130" height="80" rx="10" fill="#3A2E20" stroke="#F2C14E" stroke-width="2"/><text x="290" y="125" fill="#F2C14E">Driver Manager</text><text x="290" y="143" fill="#8F826C" font-size="10">odbc32.dll</text><text x="290" y="158" fill="#8F826C" font-size="10">unixODBC</text>
+        <g stroke="#C9BBA0" stroke-width="1.6"><line x1="355" y1="120" x2="418" y2="55" marker-end="url(#a14ar)"/><line x1="355" y1="130" x2="418" y2="112" marker-end="url(#a14ar)"/><line x1="355" y1="140" x2="418" y2="170" marker-end="url(#a14ar)"/><line x1="355" y1="150" x2="418" y2="225" marker-end="url(#a14ar)"/></g>
+        <g font-size="11"><rect x="420" y="35" width="135" height="36" rx="8" fill="#2B231B" stroke="#34D399"/><text x="487" y="57" fill="#34D399">MySQL ODBC</text>
+        <rect x="420" y="94" width="135" height="36" rx="8" fill="#2B231B" stroke="#60A5FA"/><text x="487" y="116" fill="#60A5FA">psqlODBC</text>
+        <rect x="420" y="152" width="135" height="36" rx="8" fill="#2B231B" stroke="#E2554F"/><text x="487" y="174" fill="#E2554F">SQL Server ODBC 18</text>
+        <rect x="420" y="208" width="135" height="36" rx="8" fill="#2B231B" stroke="#C9BBA0"/><text x="487" y="230" fill="#C9BBA0">SQLite ODBC</text></g>
+        <g stroke="#8F826C" stroke-width="1.4"><line x1="555" y1="53" x2="598" y2="53" marker-end="url(#a14ar)"/><line x1="555" y1="112" x2="598" y2="112" marker-end="url(#a14ar)"/><line x1="555" y1="170" x2="598" y2="170" marker-end="url(#a14ar)"/><line x1="555" y1="226" x2="598" y2="226" marker-end="url(#a14ar)"/></g>
+        <g font-size="11" fill="#F3EAD8"><text x="640" y="57">MySQL</text><text x="640" y="116">PostgreSQL</text><text x="640" y="174">SQL Server</text><text x="640" y="230">SQLite</text></g>
+        <text x="350" y="24" fill="#F3EAD8" font-size="14">Ilova kodi o‘zgarmaydi — faqat drayver (DSN) almashadi</text>
+      </g>
+    </svg>
+    <figcaption><b>14.1-rasm.</b> ODBC qatlamlari. Ilova faqat ODBC API funksiyalarini chaqiradi; Driver Manager DSN bo‘yicha kerakli drayverni yuklaydi.</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">14.1-jadval. ODBC va uning «qarindoshlari»</div>
+  <table><thead><tr><th>Texnologiya</th><th>Til / platforma</th><th>Asosiy ob’ektlar</th></tr></thead><tbody>
+    <tr><td>ODBC</td><td>C/C++ (har qanday tildan chaqirish mumkin)</td><td>ENV, DBC, STMT dastaklari</td></tr>
+    <tr><td>JDBC</td><td>Java</td><td>Connection, Statement / PreparedStatement, ResultSet</td></tr>
+    <tr><td>ADO / ADO.NET</td><td>Windows, C++/C#</td><td>Connection, Command, Recordset / DataReader (13-ma’ruza)</td></tr>
+    <tr><td>Python DB-API (PEP 249)</td><td>Python (<code>sqlite3</code>, <code>pyodbc</code>, <code>mysql-connector</code>)</td><td>Connection, Cursor</td></tr>
+  </tbody></table></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"ODBC ishlatgan C++ ilovasini MySQL’dan PostgreSQL’ga o‘tkazish uchun, asosan, DSN/drayverni almashtirish kifoya.","a":true,"e":"Ilova standart API’ni chaqiradi. Faqat SQL dialekt farqlari (masalan, LIMIT / TOP) bo‘lsa, so‘rov matnini moslash kerak bo‘lishi mumkin."},
+   {"s":"Driver Manager — MBBT serverining bir qismi.","a":false,"e":"Driver Manager mijoz (ilova) kompyuterida ishlaydi: Windows’da odbc32.dll."},
+   {"s":"STMT dastagi DBC dastagisiz yaratilmaydi.","a":true,"e":"Ierarxiya: ENV → DBC → STMT. Buyruq faqat mavjud ulanish ichida bo‘ladi."},
+   {"s":"SQLFetch qatorlar tugaganda SQL_ERROR qaytaradi.","a":false,"e":"Qatorlar tugasa — SQL_NO_DATA (100). Bu xato emas, sikl tugashi belgisi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="ODBC interfeysi" data-sub="14-amaliy">
+  <h2>Ochiq ma’lumotlar bazasi (ODBC) interfeysi</h2>
+  <p class="lead-p">Mashg‘ulot uch bosqichdan iborat: <b>A)</b> DSN yaratish (ma’lumot manbasini ro‘yxatga olish), <b>B)</b> C++’da ODBC funksiyalari zanjiri, <b>C)</b> xuddi shu zanjirni brauzerda Python DB-API bilan amalda bajarish, <b>D)</b> ODBC katalog funksiyalari ortidagi SQL so‘rovlarni SQLite’da takrorlash. Jami 13 ta avtomatik tekshiriladigan topshiriq.</p>
+
+  <h3>A. DSN yaratish (Windows)</h3>
+  <ol class="steps">
+    <li><div class="st-title">Drayverni o‘rnating</div><p>MySQL uchun — <b>MySQL Connector/ODBC</b> (mysql.com saytidan). PostgreSQL — <b>psqlODBC</b>. SQL Server — <b>ODBC Driver 18 for SQL Server</b>. Drayver «bitligi» ilova bitligiga mos bo‘lsin (64-bit ilova → 64-bit drayver).</p></li>
+    <li><div class="st-title">ODBC Data Source Administrator’ni oching</div><p>Pusk → «ODBC Data Sources (64-bit)». Chalkash nuqta: 64-bit administrator — <code>C:\Windows\System32\odbcad32.exe</code>, 32-bit administrator esa — <code>C:\Windows\SysWOW64\odbcad32.exe</code>.</p></li>
+    <li><div class="st-title">System DSN → Add</div><p>Drayverni tanlang («MySQL ODBC 8.0 Unicode Driver»), keyin sozlamalar: Data Source Name, server (TCP/IP Server), port (MySQL — 3306), foydalanuvchi, parol, baza.</p></li>
+    <li><div class="st-title">Test va OK</div><p><b>Test</b> tugmasi «Connection successful» desa — DSN tayyor. Endi ilova faqat <code>DSN=klinika;</code> deb ulanadi.</p></li>
+  </ol>
+  <p>Quyidagi simulyator ODBC Data Source Administrator oynasini taqlid qiladi (haqiqiy tizimga hech narsa yozilmaydi). DSN yarating va «Test» qiling — xato bo‘lsa, haqiqiy ODBC kabi SQLSTATE bilan javob qaytaradi. Shartli server: <code>localhost</code>, port <code>3306</code>, foydalanuvchi <code>talaba</code>, baza <code>klinika</code>.</p>
+  <div class="card" id="a14-dsn">
+    <style>
+      #a14-dsn .a14-win{border:1px solid var(--line-2);border-radius:10px;overflow:hidden;background:var(--surface)}
+      #a14-dsn .a14-tb{background:linear-gradient(90deg,#1E3A8A,#2B4C9E);color:#fff;font:600 .82rem var(--f-mono);padding:6px 10px}
+      #a14-dsn .a14-tabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line)}
+      #a14-dsn .a14-tabs span{padding:5px 10px;font:.78rem var(--f-mono);border:1px solid var(--line);border-bottom:none;border-radius:6px 6px 0 0;color:var(--muted)}
+      #a14-dsn .a14-tabs span.on{color:var(--text);background:var(--surface-2)}
+      #a14-dsn .a14-body{padding:10px 12px}
+      #a14-dsn .a14-f{display:grid;grid-template-columns:150px 1fr;gap:7px 10px;align-items:center;margin-top:8px}
+      @media (max-width:640px){#a14-dsn .a14-f{grid-template-columns:1fr}}
+      #a14-dsn input,#a14-dsn select{padding:6px 8px;border-radius:6px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font-family:var(--f-mono);font-size:.84rem;width:100%;box-sizing:border-box}
+      #a14-dsn .a14-list{font:.82rem var(--f-mono);border:1px solid var(--line);border-radius:6px;min-height:46px;padding:6px 8px}
+      #a14-dsn .a14-msg{margin-top:10px;font:.84rem/1.5 var(--f-mono);padding:8px 10px;border-radius:8px;background:var(--code-bg);color:#E6E1D3;white-space:pre-wrap}
+      #a14-dsn .a14-msg .e{color:#FB7185}#a14-dsn .a14-msg .o{color:#34D399}
+    </style>
+    <div class="a14-win">
+      <div class="a14-tb">ODBC Data Source Administrator (64-bit) — simulyator</div>
+      <div class="a14-tabs"><span>User DSN</span><span class="on">System DSN</span><span>File DSN</span><span>Drivers</span></div>
+      <div class="a14-body">
+        <b style="font-size:.85rem">System Data Sources:</b>
+        <div class="a14-list">(hozircha bo‘sh)</div>
+        <div class="a14-f">
+          <label>Driver</label><select class="a14-drv"><option>MySQL ODBC 8.0 Unicode Driver</option><option>PostgreSQL Unicode(x64)</option><option>ODBC Driver 18 for SQL Server</option><option>SQLite3 ODBC Driver</option></select>
+          <label>Data Source Name</label><input class="a14-name" value="klinika">
+          <label>TCP/IP Server</label><input class="a14-srv" value="localhost">
+          <label>Port</label><input class="a14-port" value="3360">
+          <label>User</label><input class="a14-user" value="talaba">
+          <label>Password</label><input class="a14-pwd" type="password" value="" placeholder="sinov paroli (istalgan)">
+          <label>Database</label><input class="a14-db" value="klinika">
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm a14-test" type="button">Test</button><button class="btn sm primary a14-ok" type="button">OK (saqlash)</button></div>
+        <div class="a14-msg">Maydonlarni tekshiring va «Test» ni bosing. (Portga diqqat!)</div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a14-dsn'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+    var PORT={'MySQL ODBC 8.0 Unicode Driver':'3306','PostgreSQL Unicode(x64)':'5432','ODBC Driver 18 for SQL Server':'1433','SQLite3 ODBC Driver':''};
+    var saved=[];
+    function check(){
+      var d=q('.a14-drv').value,n=q('.a14-name').value.trim(),s=q('.a14-srv').value.trim(),p=q('.a14-port').value.trim(),u=q('.a14-user').value.trim(),pw=q('.a14-pwd').value,db=q('.a14-db').value.trim();
+      if(!n) return ['e','[ODBC Data Source Administrator] Data Source Name maydoni bo‘sh — DSN nomini kiriting.'];
+      if(d!=='MySQL ODBC 8.0 Unicode Driver') return ['e','SQLSTATE 08001: Unable to connect — '+d+' drayveri tanlangan, lekin localhost:3306 da MySQL server ishlayapti. Drayver MBBT’ga mos bo‘lishi kerak (odatiy porti: '+(PORT[d]||'fayl yo‘li')+').'];
+      if(s!=='localhost'&&s!=='127.0.0.1') return ['e','SQLSTATE 08001 (HY000): [MySQL][ODBC 8.0(w) Driver] Unknown MySQL server host \''+s+'\''];
+      if(p!=='3306') return ['e','SQLSTATE 08001 (HY000): [MySQL][ODBC 8.0(w) Driver] Can\'t connect to MySQL server on \''+s+':'+p+'\' (10061) — MySQL’ning odatiy porti 3306.'];
+      if(u!=='talaba') return ['e','SQLSTATE 28000: [MySQL][ODBC 8.0(w) Driver] Access denied for user \''+u+'\'@\'localhost\''];
+      if(!pw) return ['e','SQLSTATE 28000: Access denied for user \'talaba\'@\'localhost\' (using password: NO) — parol bo‘sh.'];
+      if(db!=='klinika') return ['e','SQLSTATE 42000: [MySQL][ODBC 8.0(w) Driver] Unknown database \''+db+'\''];
+      return ['o','Connection successful ✓'];
+    }
+    q('.a14-drv').addEventListener('change',function(){q('.a14-port').value=PORT[q('.a14-drv').value];});
+    q('.a14-test').addEventListener('click',function(){var r=check();q('.a14-msg').innerHTML='<span class="'+r[0]+'">'+esc(r[1])+'</span>';});
+    q('.a14-ok').addEventListener('click',function(){
+      var r=check(); if(r[0]!=='o'){q('.a14-msg').innerHTML='<span class="e">Avval «Test» muvaffaqiyatli o‘tsin.\n'+esc(r[1])+'</span>';return;}
+      var n=q('.a14-name').value.trim(),d=q('.a14-drv').value; if(saved.indexOf(n)<0) saved.push(n);
+      q('.a14-list').textContent=saved.map(function(x){return x+'    '+d;}).join('\n');
+      q('.a14-msg').innerHTML='<span class="o">✓ System DSN «'+esc(n)+'» saqlandi.</span>\n\nEndi ilovada ikki xil ulanish satri ishlaydi:\n  DSN orqali:   DSN='+esc(n)+';UID=talaba;PWD=********;\n  DSN’siz:      DRIVER={'+esc(d)+'};SERVER=localhost;PORT=3306;DATABASE=klinika;UID=talaba;PWD=********;\n\nPython (pyodbc):  pyodbc.connect("DSN='+esc(n)+';UID=talaba;PWD=…")';
+    });
+  })();
+  </script>
+  <div class="callout warn"><span class="ct">Parol va ulanish satri</span><p>Parolni dastur kodiga yoki Git’ga yozmang. Ulanish satrini muhit o‘zgaruvchisidan yoki himoyalangan sozlama faylidan o‘qing, logga chiqarishda esa <code>PWD</code> qiymatini yashiring (5-topshiriqda aynan shuni qilasiz).</p></div>
+
+  <h3>B. C++’da ODBC funksiyalari zanjiri</h3>
+  <p>Har bir ODBC dasturi bir xil «skelet»ga ega. Quyidagi kodni Visual Studio’da konsol loyiha sifatida yig‘ish mumkin (<code>odbc32.lib</code> bilan bog‘lanadi; MinGW’da <code>-lodbc32</code>, Linux’da unixODBC bilan <code>-lodbc</code>). Unicode sozlamali loyihada satrlar <code>SQLWCHAR</code> (<code>L"…"</code>) bo‘ladi — sodda bo‘lishi uchun quyida ANSI variant.</p>
+  <pre class="code"><span class="code-cap">odbc_demo.cpp — kompyuterda</span><span class="tk">#include</span> &lt;windows.h&gt;
+<span class="tk">#include</span> &lt;sql.h&gt;
+<span class="tk">#include</span> &lt;sqlext.h&gt;
+<span class="tk">#include</span> &lt;iostream&gt;
+
+<span class="tk">void</span> <span class="tb">diagnostika</span>(SQLSMALLINT tur, SQLHANDLE h) {          <span class="tc">// SQLSTATE va xabar</span>
+    SQLCHAR holat[<span class="tn">6</span>], xabar[<span class="tn">256</span>]; SQLINTEGER kod; SQLSMALLINT uz;
+    <span class="tk">if</span> (SQLGetDiagRec(tur, h, <span class="tn">1</span>, holat, &amp;kod, xabar, <span class="tk">sizeof</span>(xabar), &amp;uz) == SQL_SUCCESS)
+        std::cerr &lt;&lt; <span class="ts">"SQLSTATE "</span> &lt;&lt; holat &lt;&lt; <span class="ts">": "</span> &lt;&lt; xabar &lt;&lt; <span class="ts">"\n"</span>;
+}
+
+<span class="tk">int</span> <span class="tb">main</span>() {
+    SQLHENV env; SQLHDBC dbc; SQLHSTMT stmt; SQLRETURN rc;
+    SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &amp;env);                      <span class="tc">// 1) muhit</span>
+    SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, <span class="tn">0</span>);    <span class="tc">//    ODBC 3.x</span>
+    SQLAllocHandle(SQL_HANDLE_DBC, env, &amp;dbc);                                  <span class="tc">// 2) ulanish dastagi</span>
+    SQLCHAR satr[] = <span class="ts">"DSN=klinika;UID=talaba;PWD=...;"</span>;
+    rc = SQLDriverConnect(dbc, NULL, satr, SQL_NTS, NULL, <span class="tn">0</span>, NULL, SQL_DRIVER_NOPROMPT);
+    <span class="tk">if</span> (!SQL_SUCCEEDED(rc)) { diagnostika(SQL_HANDLE_DBC, dbc); <span class="tk">return</span> <span class="tn">1</span>; }
+
+    SQLAllocHandle(SQL_HANDLE_STMT, dbc, &amp;stmt);                                <span class="tc">// 3) buyruq dastagi</span>
+    SQLPrepare(stmt, (SQLCHAR*)<span class="ts">"SELECT id, fio FROM bemor WHERE shifokor_id = ?"</span>, SQL_NTS);
+    SQLINTEGER shifokor = <span class="tn">1</span>;
+    SQLBindParameter(stmt, <span class="tn">1</span>, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER,       <span class="tc">// ? ← qiymat</span>
+                     <span class="tn">0</span>, <span class="tn">0</span>, &amp;shifokor, <span class="tn">0</span>, NULL);
+    rc = SQLExecute(stmt);                                                      <span class="tc">// 4) bajarish</span>
+    <span class="tk">if</span> (!SQL_SUCCEEDED(rc)) diagnostika(SQL_HANDLE_STMT, stmt);
+
+    SQLINTEGER id; SQLCHAR fio[<span class="tn">101</span>]; SQLLEN l1, l2;
+    SQLBindCol(stmt, <span class="tn">1</span>, SQL_C_SLONG, &amp;id, <span class="tn">0</span>, &amp;l1);                           <span class="tc">// 5) ustun ← o‘zgaruvchi</span>
+    SQLBindCol(stmt, <span class="tn">2</span>, SQL_C_CHAR, fio, <span class="tk">sizeof</span>(fio), &amp;l2);
+    <span class="tk">while</span> (SQL_SUCCEEDED(SQLFetch(stmt)))                                       <span class="tc">// 6) qatorma-qator; oxiri — SQL_NO_DATA</span>
+        std::cout &lt;&lt; id &lt;&lt; <span class="ts">" | "</span> &lt;&lt; fio &lt;&lt; <span class="ts">"\n"</span>;
+
+    SQLFreeHandle(SQL_HANDLE_STMT, stmt);                                       <span class="tc">// 7) tozalash — teskari tartibda</span>
+    SQLDisconnect(dbc);
+    SQLFreeHandle(SQL_HANDLE_DBC, dbc);
+    SQLFreeHandle(SQL_HANDLE_ENV, env);
+    <span class="tk">return</span> <span class="tn">0</span>;
+}</pre>
+
+  <p>Endi shu zanjirni qadamma-qadam «sahnalashtiramiz». Ssenariyni tanlang va <b>⏭ Keyingi chaqiruv</b> tugmasini bosing: dastaklar qanday paydo bo‘lishini, har bir funksiya qanday kod qaytarishini va xato bo‘lganda <code>SQLGetDiagRec</code> nima deyishini kuzating.</p>
+  <div class="card" id="a14-oqim">
+    <style>
+      #a14-oqim .a14o-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+      #a14-oqim select{padding:6px 8px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font-family:var(--f-mono)}
+      #a14-oqim .a14o-g{display:grid;grid-template-columns:1fr 1.3fr;gap:14px}
+      @media (max-width:760px){#a14-oqim .a14o-g{grid-template-columns:1fr}}
+      #a14-oqim .a14o-h{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+      #a14-oqim .a14o-h div{font:700 .82rem var(--f-mono);padding:8px 12px;border-radius:10px;border:2px dashed var(--line-2);color:var(--muted);transition:all .3s}
+      #a14-oqim .a14o-h div.on{border-style:solid;border-color:#F2C14E;color:var(--text);background:rgba(242,193,78,.12)}
+      #a14-oqim .a14o-h div.dbc{margin-left:24px}#a14-oqim .a14o-h div.stmt{margin-left:48px}
+      #a14-oqim .a14o-log{white-space:pre-wrap;font:.8rem/1.55 var(--f-mono);background:var(--code-bg);color:#E6E1D3;border-radius:12px;padding:10px 12px;min-height:200px;max-height:300px;overflow:auto}
+      #a14-oqim .a14o-log .s{color:#34D399}#a14-oqim .a14o-log .e{color:#FB7185}#a14-oqim .a14o-log .n{color:#93C5FD}#a14-oqim .a14o-log .c{color:#F2C14E}
+    </style>
+    <h4 style="margin-top:0">🔗 ODBC chaqiruvlar zanjiri</h4>
+    <div class="a14o-row"><span>Ssenariy:</span><select class="a14o-sc"><option value="ok">✓ Hammasi to‘g‘ri</option><option value="dsn">✕ DSN noto‘g‘ri yozilgan</option><option value="tbl">✕ Jadval nomida xato</option><option value="dup">✕ Takror telefon (INSERT)</option></select><button class="btn sm primary a14o-nx" type="button">⏭ Keyingi chaqiruv</button><button class="btn sm a14o-rs" type="button">↺ Boshidan</button></div>
+    <div class="a14o-g">
+      <div class="a14o-h"><div class="env">ENV (muhit)</div><div class="dbc">DBC (ulanish)</div><div class="stmt">STMT (buyruq)</div></div>
+      <div class="a14o-log"></div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a14-oqim'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var S={
+      base:[["SQLAllocHandle(SQL_HANDLE_ENV, …, &env)","SQL_SUCCESS (0)","s",{env:1},"Muhit dastagi yaratildi."],["SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, SQL_OV_ODBC3)","SQL_SUCCESS (0)","s",{},"ODBC 3.x xulq-atvori tanlandi."],["SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc)","SQL_SUCCESS (0)","s",{dbc:1},"Ulanish dastagi (hali ulanmagan)."]],
+      ok:[["SQLDriverConnect(dbc, \"DSN=klinika;UID=talaba;PWD=…\")","SQL_SUCCESS (0)","s",{},"Driver Manager DSN bo‘yicha MySQL drayverini yukladi va ulandi."],["SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt)","SQL_SUCCESS (0)","s",{stmt:1},"Buyruq dastagi."],["SQLExecDirect(stmt, \"SELECT id, fio FROM bemor\")","SQL_SUCCESS (0)","s",{},"So‘rov serverda bajarildi, natija kursorda."],["SQLBindCol(stmt, 1 …), SQLBindCol(stmt, 2 …)","SQL_SUCCESS (0)","s",{},"Ustunlar C++ o‘zgaruvchilariga bog‘landi."],["SQLFetch(stmt)  → 1 | Aziz Karimov","SQL_SUCCESS (0)","s",{},""],["SQLFetch(stmt)  → 2 | Malika Tursunova","SQL_SUCCESS (0)","s",{},""],["SQLFetch(stmt)","SQL_NO_DATA (100)","n",{},"Qatorlar tugadi — bu xato emas, sikldan chiqish belgisi."]],
+      dsn:[["SQLDriverConnect(dbc, \"DSN=klinka;…\")","SQL_ERROR (−1)","e",{},""],["SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, …)","SQLSTATE IM002","e",{},"[Microsoft][ODBC Driver Manager] Data source name not found and no default driver specified. — DSN nomida xato: klinka ≠ klinika."]],
+      tbl:[["SQLDriverConnect(dbc, \"DSN=klinika;…\")","SQL_SUCCESS (0)","s",{},""],["SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt)","SQL_SUCCESS (0)","s",{stmt:1},""],["SQLExecDirect(stmt, \"SELECT * FROM bemorlar\")","SQL_ERROR (−1)","e",{},""],["SQLGetDiagRec(SQL_HANDLE_STMT, stmt, 1, …)","SQLSTATE 42S02","e",{},"[MySQL][ODBC 8.0(w) Driver][mysqld] Table 'klinika.bemorlar' doesn't exist."]],
+      dup:[["SQLDriverConnect(dbc, \"DSN=klinika;…\")","SQL_SUCCESS (0)","s",{},""],["SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt)","SQL_SUCCESS (0)","s",{stmt:1},""],["SQLPrepare(stmt, \"INSERT INTO bemor (fio, telefon) VALUES (?, ?)\")","SQL_SUCCESS (0)","s",{},""],["SQLBindParameter(stmt, 1 …), SQLBindParameter(stmt, 2 …)","SQL_SUCCESS (0)","s",{},"Qiymatlar alohida uzatiladi — SQL injection mumkin emas."],["SQLExecute(stmt)","SQL_ERROR (−1)","e",{},""],["SQLGetDiagRec(SQL_HANDLE_STMT, stmt, 1, …)","SQLSTATE 23000","e",{},"Duplicate entry '+998901112233' for key 'bemor.telefon' — UNIQUE cheklovi ishladi."]],
+      end:[["SQLFreeHandle(SQL_HANDLE_STMT, stmt)","SQL_SUCCESS (0)","s",{stmt:0},"Tozalash teskari tartibda."],["SQLDisconnect(dbc)","SQL_SUCCESS (0)","s",{},""],["SQLFreeHandle(SQL_HANDLE_DBC, dbc)","SQL_SUCCESS (0)","s",{dbc:0},""],["SQLFreeHandle(SQL_HANDLE_ENV, env)","SQL_SUCCESS (0)","s",{env:0},"Barcha resurslar bo‘shatildi ✓"]]
+    };
+    var plan=[],i=0;
+    function build(){var sc=q('.a14o-sc').value;plan=S.base.concat(S[sc]);if(sc==='dsn'){plan=plan.concat([S.end[2],S.end[3]]);}else{plan=plan.concat(S.end);}i=0;q('.a14o-log').innerHTML='<span class="c">// ssenariy: '+q('.a14o-sc').selectedOptions[0].text+'</span>';['env','dbc','stmt'].forEach(function(k){q('.a14o-h .'+k).classList.remove('on');});}
+    function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+    q('.a14o-nx').addEventListener('click',function(){
+      if(i>=plan.length){q('.a14o-log').innerHTML+='\n<span class="c">— zanjir tugadi. «Boshidan» yoki boshqa ssenariy.</span>';return;}
+      var p=plan[i++]; Object.keys(p[3]).forEach(function(k){q('.a14o-h .'+k).classList.toggle('on',!!p[3][k]);});
+      var L=q('.a14o-log'); L.innerHTML+='\n<span class="c">'+i+'.</span> '+esc(p[0])+'\n   → <span class="'+p[2]+'">'+esc(p[1])+'</span>'+(p[4]?'  <span style="color:#C9BBA0">// '+esc(p[4])+'</span>':''); L.scrollTop=L.scrollHeight;
+    });
+    q('.a14o-rs').addEventListener('click',build); q('.a14o-sc').addEventListener('change',build); build();
+  })();
+  </script>
+
+  <div class="w-order" data-title="1. ODBC chaqiruvlarini tartiblang" data-desc="SELECT natijasini o‘qiydigan C++ dasturidagi chaqiruvlarni to‘g‘ri tartibga keltiring."><script type="application/json">
+  ["SQLAllocHandle(SQL_HANDLE_ENV, …)","SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, SQL_OV_ODBC3)","SQLAllocHandle(SQL_HANDLE_DBC, env, …)","SQLDriverConnect(dbc, \"DSN=…\")","SQLAllocHandle(SQL_HANDLE_STMT, dbc, …)","SQLExecDirect(stmt, \"SELECT …\")","SQLBindCol(stmt, …)","SQLFetch(stmt) — SQL_NO_DATA gacha","SQLFreeHandle(SQL_HANDLE_STMT, stmt)","SQLDisconnect(dbc)","SQLFreeHandle(SQL_HANDLE_DBC, dbc)","SQLFreeHandle(SQL_HANDLE_ENV, env)"]
+  </script></div>
+  <div class="w-match" data-title="2. Funksiya ↔ vazifasi"><script type="application/json">
+  [["SQLDriverConnect","ulanish satri yoki DSN orqali MBBT’ga ulanish"],["SQLPrepare + SQLExecute","so‘rovni bir marta tayyorlab, ko‘p marta bajarish"],["SQLBindParameter","so‘rovdagi ? belgisiga dastur o‘zgaruvchisini bog‘lash"],["SQLBindCol","natija ustunini dastur o‘zgaruvchisiga bog‘lash"],["SQLFetch","natijadan navbatdagi qatorni olish"],["SQLGetDiagRec","xato bo‘lganda SQLSTATE va xabarni o‘qish"],["SQLEndTran","tranzaksiyani yakunlash: SQL_COMMIT yoki SQL_ROLLBACK"]]
+  </script></div>
+
+  <h3>C. Brauzerda amaliyot: Python DB-API — ODBC’ning «egizagi»</h3>
+  <p>Python’ning ma’lumotlar bazasi standarti (PEP 249, DB-API 2.0) ODBC g‘oyalaridan kelib chiqqan va deyarli birma-bir mos keladi. Haqiqiy ODBC bilan ishlash uchun Python’da <code>pyodbc</code> kutubxonasi bor (<code>pip install pyodbc</code>) — uning API’si quyidagi <code>sqlite3</code> bilan bir xil. Brauzerda ODBC drayverlari yo‘q, shuning uchun mashqlarni <code>sqlite3</code> da bajaramiz: <b>chaqiruvlar tartibi va tamoyillari aynan bir xil</b>.</p>
+  <div class="table-wrap"><div class="cap">14.2-jadval. ODBC (C++) ↔ Python DB-API</div>
+  <table><thead><tr><th>Bosqich</th><th>ODBC (C++)</th><th>Python (sqlite3 / pyodbc)</th></tr></thead><tbody>
+    <tr><td>Ulanish</td><td><code>SQLAllocHandle(ENV/DBC)</code> + <code>SQLDriverConnect</code></td><td><code>con = sqlite3.connect("klinika.db")</code> / <code>pyodbc.connect("DSN=klinika;…")</code></td></tr>
+    <tr><td>Buyruq ob’ekti</td><td><code>SQLAllocHandle(SQL_HANDLE_STMT)</code></td><td><code>cur = con.cursor()</code></td></tr>
+    <tr><td>Bajarish</td><td><code>SQLExecDirect</code></td><td><code>cur.execute("SELECT …")</code></td></tr>
+    <tr><td>Parametr</td><td><code>SQLPrepare</code> + <code>SQLBindParameter</code> + <code>SQLExecute</code></td><td><code>cur.execute("… WHERE id = ?", (5,))</code></td></tr>
+    <tr><td>Ommaviy</td><td>massiv parametrlar (<code>SQL_ATTR_PARAMSET_SIZE</code>)</td><td><code>cur.executemany(sql, royxat)</code></td></tr>
+    <tr><td>Natija</td><td><code>SQLBindCol</code> + <code>SQLFetch</code> sikli</td><td><code>cur.fetchone()</code>, <code>fetchall()</code>, <code>for qator in cur</code></td></tr>
+    <tr><td>Xato</td><td><code>SQL_ERROR</code> + <code>SQLGetDiagRec</code></td><td><code>except sqlite3.Error as e</code> (pyodbc’da <code>e.args[0]</code> = SQLSTATE)</td></tr>
+    <tr><td>Tranzaksiya</td><td><code>SQL_ATTR_AUTOCOMMIT</code> + <code>SQLEndTran</code></td><td><code>con.commit()</code> / <code>con.rollback()</code> / <code>with con:</code></td></tr>
+    <tr><td>Tozalash</td><td><code>SQLFreeHandle</code>, <code>SQLDisconnect</code></td><td><code>cur.close()</code>, <code>con.close()</code></td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-title="Namuna: to‘liq zanjir" data-desc="Ishga tushiring va har bir qatorni jadvaldagi ODBC chaqiruvi bilan solishtiring.">
+  <script type="text/plain" class="kod">
+import sqlite3
+
+con = sqlite3.connect(":memory:")          # SQLAllocHandle(ENV, DBC) + SQLDriverConnect
+cur = con.cursor()                          # SQLAllocHandle(STMT)
+cur.execute("CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT, telefon TEXT UNIQUE, shifokor_id INTEGER)")
+cur.executemany("INSERT INTO bemor (fio, telefon, shifokor_id) VALUES (?, ?, ?)", [
+    ("Aziz Karimov", "+998901112233", 1),
+    ("Malika Tursunova", "+998935556677", 2),
+    ("Jasur Aliyev", "+998974448899", 1),
+])
+con.commit()                                # SQLEndTran(SQL_COMMIT)
+
+cur.execute("SELECT id, fio FROM bemor WHERE shifokor_id = ?", (1,))   # SQLPrepare + SQLBindParameter + SQLExecute
+for id_, fio in cur:                        # SQLBindCol + SQLFetch sikli
+    print(id_, "|", fio)
+print(cur.fetchone())                       # qatorlar tugagan: None ≈ SQL_NO_DATA
+
+cur.close(); con.close()                    # SQLFreeHandle / SQLDisconnect
+  </script></div>
+
+  <h3>Mustaqil topshiriqlar</h3>
+  <p class="lead-p">Har bir dastur kiritilgan qiymat bilan ishlaydi; <code>input()</code> ni taklifsiz yozing. 🧪 Tekshirish dasturni bir nechta kiritish bilan sinaydi.</p>
+  <div class="w-py" data-title="3. Parametrli qidiruv (SQLBindParameter o‘rnida)" data-desc="Telefon raqami kiritiladi. Bemorni ? parametr bilan qidiring (satrlarni ulash taqiqlanadi!). Topilsa — «fio (shifokor: N)», topilmasa — «SQL_NO_DATA: bemor topilmadi»." data-stdin="+998935556677">
+  <script type="text/plain" class="kod">
+import sqlite3
+
+tel = input()
+con = sqlite3.connect(":memory:")
+cur = con.cursor()
+cur.executescript("""
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT, telefon TEXT UNIQUE, shifokor_id INTEGER);
+INSERT INTO bemor (fio, telefon, shifokor_id) VALUES
+ ('Aziz Karimov','+998901112233',1), ('Malika Tursunova','+998935556677',2), ('Jasur Aliyev','+998974448899',1);
+""")
+# parametrli SELECT va fetchone()
+
+  </script>
+  <script type="application/json" class="testlar">[{"in":"+998935556677","out":"Malika Tursunova (shifokor: 2)"},{"in":"+998901112233","out":"Aziz Karimov (shifokor: 1)"},{"in":"+998000000000","out":"SQL_NO_DATA: bemor topilmadi"},{"in":"' OR '1'='1","out":"SQL_NO_DATA: bemor topilmadi","nom":"injection urinishi"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+
+tel = input()
+con = sqlite3.connect(":memory:")
+cur = con.cursor()
+cur.executescript("""
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT, telefon TEXT UNIQUE, shifokor_id INTEGER);
+INSERT INTO bemor (fio, telefon, shifokor_id) VALUES
+ ('Aziz Karimov','+998901112233',1), ('Malika Tursunova','+998935556677',2), ('Jasur Aliyev','+998974448899',1);
+""")
+cur.execute("SELECT fio, shifokor_id FROM bemor WHERE telefon = ?", (tel,))
+qator = cur.fetchone()
+if qator is None:
+    print("SQL_NO_DATA: bemor topilmadi")
+else:
+    print(f"{qator[0]} (shifokor: {qator[1]})")
+  </script></div>
+
+  <div class="w-py" data-title="4. Fetch sikli va hisobot" data-desc="Shifokor raqami kiritiladi. Uning bemorlarini fio bo‘yicha alifbo tartibida «N. fio» ko‘rinishida raqamlab chiqaring (fetch sikli), oxirida «Jami: K». Bemor bo‘lmasa — faqat «Jami: 0»." data-stdin="1">
+  <script type="text/plain" class="kod">
+import sqlite3
+
+sh = int(input())
+con = sqlite3.connect(":memory:")
+cur = con.cursor()
+cur.executescript("""
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT, shifokor_id INTEGER);
+INSERT INTO bemor (fio, shifokor_id) VALUES
+ ('Jasur Aliyev',1), ('Aziz Karimov',1), ('Malika Tursunova',2), ('Bekzod Sobirov',1), ('Nodira Qodirova',2);
+""")
+# so‘rov va sikl
+
+  </script>
+  <script type="application/json" class="testlar">[{"in":"1","out":"1. Aziz Karimov\n2. Bekzod Sobirov\n3. Jasur Aliyev\nJami: 3"},{"in":"2","out":"1. Malika Tursunova\n2. Nodira Qodirova\nJami: 2"},{"in":"7","out":"Jami: 0","nom":"bemorsiz shifokor"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+
+sh = int(input())
+con = sqlite3.connect(":memory:")
+cur = con.cursor()
+cur.executescript("""
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT, shifokor_id INTEGER);
+INSERT INTO bemor (fio, shifokor_id) VALUES
+ ('Jasur Aliyev',1), ('Aziz Karimov',1), ('Malika Tursunova',2), ('Bekzod Sobirov',1), ('Nodira Qodirova',2);
+""")
+cur.execute("SELECT fio FROM bemor WHERE shifokor_id = ? ORDER BY fio", (sh,))
+n = 0
+for (fio,) in cur:
+    n += 1
+    print(f"{n}. {fio}")
+print(f"Jami: {n}")
+  </script></div>
+
+  <div class="w-py" data-title="5. Ulanish satrini tahlil qilish" data-desc="ODBC ulanish satri kiritiladi (kalit=qiymat; …). Uni lug‘atga ajrating (kalitlar katta harfda, bo‘sh qismlar tashlanadi) va «KALIT = qiymat» qatorlarini kiritilgan tartibda chiqaring. PWD qiymati o‘rniga ******** yozilsin. DRIVER qiymatidagi { } qavslar saqlanadi." data-stdin="DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=localhost;PORT=3306;DATABASE=klinika;UID=talaba;PWD=Sir2026!;">
+  <script type="text/plain" class="kod">
+satr = input()
+# ajrating va chiqaring
+
+  </script>
+  <script type="application/json" class="testlar">[{"in":"DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=localhost;PORT=3306;DATABASE=klinika;UID=talaba;PWD=Sir2026!;","out":"DRIVER = {MySQL ODBC 8.0 Unicode Driver}\nSERVER = localhost\nPORT = 3306\nDATABASE = klinika\nUID = talaba\nPWD = ********"},{"in":"dsn=klinika;uid=admin;pwd=12345","out":"DSN = klinika\nUID = admin\nPWD = ********","nom":"kichik harfli kalitlar, oxirida ; yo‘q"},{"in":"DSN=hisobot;;Trusted_Connection=yes;","out":"DSN = hisobot\nTRUSTED_CONNECTION = yes","nom":"bo‘sh qism"}]</script>
+  <script type="text/plain" class="yechim">
+satr = input()
+for qism in satr.split(";"):
+    if not qism.strip():
+        continue
+    kalit, qiymat = qism.split("=", 1)
+    kalit = kalit.strip().upper()
+    if kalit == "PWD":
+        qiymat = "********"
+    print(f"{kalit} = {qiymat.strip()}")
+  </script></div>
+
+  <div class="w-py" data-title="6. Xatoni ushlash (SQLGetDiagRec o‘rnida)" data-desc="Ikki qator kiritiladi: fio va telefon. Bemorni parametrli INSERT bilan qo‘shing. Muvaffaqiyatli bo‘lsa — «SQL_SUCCESS: id = N». Telefon takror bo‘lsa (sqlite3.IntegrityError) — «SQL_ERROR [23000]: » va xato matni. fio bo‘sh bo‘lsa ham xuddi shunday (NOT NULL — CHECK)." data-stdin="Sardor Usmonov\n+998977770000">
+  <script type="text/plain" class="kod">
+import sqlite3
+
+fio = input().strip() or None
+tel = input().strip()
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, telefon TEXT UNIQUE);
+INSERT INTO bemor (fio, telefon) VALUES ('Aziz Karimov','+998901112233'), ('Malika Tursunova','+998935556677');
+""")
+# try / except sqlite3.IntegrityError
+
+  </script>
+  <script type="application/json" class="testlar">[{"in":"Sardor Usmonov\n+998977770000","out":"SQL_SUCCESS: id = 3"},{"in":"Jasur Aliyev\n+998901112233","out":"SQL_ERROR [23000]: UNIQUE constraint failed: bemor.telefon","nom":"takror telefon"},{"in":"\n+998990000000","out":"SQL_ERROR [23000]: NOT NULL constraint failed: bemor.fio","nom":"bo‘sh fio"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+
+fio = input().strip() or None
+tel = input().strip()
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, telefon TEXT UNIQUE);
+INSERT INTO bemor (fio, telefon) VALUES ('Aziz Karimov','+998901112233'), ('Malika Tursunova','+998935556677');
+""")
+try:
+    cur = con.execute("INSERT INTO bemor (fio, telefon) VALUES (?, ?)", (fio, tel))
+    con.commit()
+    print(f"SQL_SUCCESS: id = {cur.lastrowid}")
+except sqlite3.IntegrityError as e:
+    print(f"SQL_ERROR [23000]: {e}")
+  </script></div>
+
+  <div class="w-py" data-title="7. Ommaviy kiritish va tranzaksiya (SQLEndTran)" data-desc="Birinchi qatorda N, keyingi N qatorda «fio;telefon». Hammasini bitta tranzaksiyada executemany bilan qo‘shing. Birortasi xato bo‘lsa — rollback va «ROLLBACK: hech narsa qo‘shilmadi», aks holda commit va «COMMIT: N ta qo‘shildi». Oxirida doim «Bazada: K ta bemor»." data-stdin="2\nSardor Usmonov;+998977770000\nOtabek Rahimov;+998977771111">
+  <script type="text/plain" class="kod">
+import sqlite3
+
+n = int(input())
+qatorlar = [tuple(input().split(";")) for _ in range(n)]
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, telefon TEXT UNIQUE);
+INSERT INTO bemor (fio, telefon) VALUES ('Aziz Karimov','+998901112233');
+""")
+# executemany + commit / rollback
+
+  </script>
+  <script type="application/json" class="testlar">[{"in":"2\nSardor Usmonov;+998977770000\nOtabek Rahimov;+998977771111","out":"COMMIT: 2 ta qo‘shildi\nBazada: 3 ta bemor"},{"in":"3\nSardor Usmonov;+998977770000\nZarina Ahmedova;+998901112233\nOtabek Rahimov;+998977771111","out":"ROLLBACK: hech narsa qo‘shilmadi\nBazada: 1 ta bemor","nom":"2-qator takror → hammasi bekor"},{"in":"1\nLaylo Karimova;+998935550000","out":"COMMIT: 1 ta qo‘shildi\nBazada: 2 ta bemor"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+
+n = int(input())
+qatorlar = [tuple(input().split(";")) for _ in range(n)]
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, telefon TEXT UNIQUE);
+INSERT INTO bemor (fio, telefon) VALUES ('Aziz Karimov','+998901112233');
+""")
+try:
+    con.executemany("INSERT INTO bemor (fio, telefon) VALUES (?, ?)", qatorlar)
+    con.commit()
+    print(f"COMMIT: {n} ta qo‘shildi")
+except sqlite3.Error:
+    con.rollback()
+    print("ROLLBACK: hech narsa qo‘shilmadi")
+print(f"Bazada: {con.execute('SELECT COUNT(*) FROM bemor').fetchone()[0]} ta bemor")
+  </script></div>
+
+  <h3>D. Katalog funksiyalari: ilova bazani qanday «o‘rganadi»?</h3>
+  <p>Universal ODBC ilovalari (Excel’dagi «Ma’lumot olish», Power BI, DBeaver) baza tuzilishini oldindan bilmaydi. Ular ODBC’ning <b>katalog funksiyalari</b> bilan «so‘roq» qiladi: qanday jadvallar bor, ularda qanday ustunlar, kalitlar, indekslar. Drayver har bir chaqiruvni o‘z MBBT’sining tizim jadvallariga so‘rovga aylantiradi. SQLite’da bu tizim ma’lumotlari <code>sqlite_master</code> jadvali va <code>pragma_…()</code> jadval-funksiyalarida turadi — drayver nima qilishini o‘zingiz takrorlaysiz.</p>
+  <div class="table-wrap"><div class="cap">14.3-jadval. ODBC katalog funksiyalari va ularning manbasi</div>
+  <table><thead><tr><th>ODBC funksiyasi</th><th>Nima qaytaradi?</th><th>SQLite’da</th><th>MySQL’da</th></tr></thead><tbody>
+    <tr><td><code>SQLTables</code></td><td>jadvallar ro‘yxati</td><td><code>sqlite_master</code></td><td><code>information_schema.TABLES</code></td></tr>
+    <tr><td><code>SQLColumns</code></td><td>ustunlar, turlari, NULL ruxsati</td><td><code>pragma_table_info('t')</code></td><td><code>information_schema.COLUMNS</code></td></tr>
+    <tr><td><code>SQLPrimaryKeys</code></td><td>birlamchi kalit ustunlari</td><td><code>pragma_table_info</code> (<code>pk &gt; 0</code>)</td><td><code>information_schema.KEY_COLUMN_USAGE</code></td></tr>
+    <tr><td><code>SQLForeignKeys</code></td><td>tashqi kalitlar</td><td><code>pragma_foreign_key_list('t')</code></td><td><code>information_schema.REFERENTIAL_CONSTRAINTS</code></td></tr>
+    <tr><td><code>SQLStatistics</code></td><td>indekslar</td><td><code>pragma_index_list('t')</code></td><td><code>information_schema.STATISTICS</code></td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-title="8. SQLTables: jadvallar ro‘yxati" data-desc="Klinika bazasidagi foydalanuvchi jadvallarining nomlarini (type = 'table', nomi 'sqlite_' bilan boshlanmaydigan) alifbo tartibida chiqaring. Ustun: name. Ko‘rinish (view) va indekslar kirmasin." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE shifokor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, bolim TEXT);
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, telefon TEXT UNIQUE, tug_sana TEXT);
+CREATE TABLE qabul (bemor_id INTEGER REFERENCES bemor(id), shifokor_id INTEGER REFERENCES shifokor(id), vaqt TEXT, PRIMARY KEY (bemor_id, vaqt));
+CREATE INDEX idx_qabul_shifokor ON qabul(shifokor_id);
+CREATE VIEW v_ertalab AS SELECT * FROM qabul WHERE time(vaqt) < '12:00';
+INSERT INTO shifokor VALUES (1,'Dr. Rahimova','Terapiya'),(2,'Dr. Yusupov','Kardiologiya');
+INSERT INTO bemor VALUES (1,'Aziz Karimov','+998901112233','2004-03-12'),(2,'Malika Tursunova','+998935556677','1999-11-02');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT name
+FROM sqlite_master
+WHERE ...
+ORDER BY name;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT name
+FROM sqlite_master
+WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
+ORDER BY name;
+  </script></div>
+  <div class="w-sql" data-title="9. SQLColumns: bemor ustunlari" data-desc="bemor jadvalining ustunlarini jadvaldagi tartibida chiqaring: name, type va bosh_bolishi_mumkin — notnull = 0 bo‘lsa 'ha', aks holda 'yo‘q' (CASE; notnull nomini qo‘shtirnoqqa oling). Manba: pragma_table_info('bemor'), tartib — cid." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, telefon TEXT UNIQUE, tug_sana TEXT);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT name, type,
+       ... AS bosh_bolishi_mumkin
+FROM pragma_table_info('bemor')
+ORDER BY cid;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT name, type,
+       CASE WHEN "notnull" = 0 THEN 'ha' ELSE 'yo‘q' END AS bosh_bolishi_mumkin
+FROM pragma_table_info('bemor')
+ORDER BY cid;
+  </script></div>
+  <div class="w-sql" data-title="10. SQLPrimaryKeys: tarkibiy kalit" data-desc="qabul jadvalining birlamchi kalitiga kiruvchi ustunlarni kalitdagi tartibida chiqaring (pk &gt; 0, ORDER BY pk). Ustunlar: name, pk." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE qabul (bemor_id INTEGER, shifokor_id INTEGER, vaqt TEXT, izoh TEXT, PRIMARY KEY (bemor_id, vaqt));
+  </script>
+  <script type="text/plain" class="kod">
+SELECT name, pk
+FROM pragma_table_info('qabul')
+WHERE ...;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT name, pk
+FROM pragma_table_info('qabul')
+WHERE pk > 0
+ORDER BY pk;
+  </script></div>
+  <div class="w-sql" data-title="11. SQLForeignKeys: bog‘lanishlar" data-desc="qabul jadvalining tashqi kalitlarini chiqaring: ustun (from), qaysi jadvalga (table) va qaysi ustunga (to). Bu nomlar SQL kalit so‘zlari — qo‘shtirnoqqa oling. Natija ustunlari: ustun, jadval, havola. ORDER BY ustun." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE shifokor (id INTEGER PRIMARY KEY, fio TEXT);
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT);
+CREATE TABLE qabul (bemor_id INTEGER REFERENCES bemor(id), shifokor_id INTEGER REFERENCES shifokor(id), vaqt TEXT);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ... AS ustun, ... AS jadval, ... AS havola
+FROM pragma_foreign_key_list('qabul')
+ORDER BY ustun;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT "from" AS ustun, "table" AS jadval, "to" AS havola
+FROM pragma_foreign_key_list('qabul')
+ORDER BY ustun;
+  </script></div>
+  <div class="w-sql" data-title="12. SQLStatistics: indekslar" data-desc="bemor jadvalidagi barcha indekslarni chiqaring: name, noyob (unique ustuni) va kelib_chiqishi (origin: c — CREATE INDEX, u — UNIQUE cheklovi, pk — birlamchi kalit). ORDER BY name." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, telefon TEXT UNIQUE, pasport TEXT, tug_sana TEXT);
+CREATE INDEX idx_bemor_fio ON bemor(fio);
+CREATE UNIQUE INDEX ux_bemor_pasport ON bemor(pasport);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT name, ... AS noyob, ... AS kelib_chiqishi
+FROM pragma_index_list('bemor')
+ORDER BY name;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT name, "unique" AS noyob, origin AS kelib_chiqishi
+FROM pragma_index_list('bemor')
+ORDER BY name;
+  </script></div>
+  <div class="w-sql" data-title="13. SQLExecDirect uchun hisobot so‘rovi" data-desc="C++ ilova bosh sahifasida shifokorlar yuklamasini ko‘rsatadi. So‘rovni avval shu yerda tayyorlang: har bir shifokor uchun fio va qabullar_soni (qabuli yo‘q shifokor ham 0 bilan chiqsin — LEFT JOIN). ORDER BY qabullar_soni DESC, fio." data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE shifokor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL);
+INSERT INTO shifokor VALUES (1,'Dr. Rahimova'),(2,'Dr. Yusupov'),(3,'Dr. Odilova');
+CREATE TABLE qabul (bemor_id INTEGER, shifokor_id INTEGER, vaqt TEXT);
+INSERT INTO qabul VALUES (1,1,'2026-11-28 09:00'),(2,2,'2026-11-28 10:30'),(3,1,'2026-11-28 11:00'),(1,2,'2026-11-29 09:30'),(4,1,'2026-11-29 12:00');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT s.fio, ... AS qabullar_soni
+FROM shifokor s
+...
+ORDER BY qabullar_soni DESC, s.fio;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT s.fio, COUNT(q.bemor_id) AS qabullar_soni
+FROM shifokor s
+LEFT JOIN qabul q ON q.shifokor_id = s.id
+GROUP BY s.id, s.fio
+ORDER BY qabullar_soni DESC, s.fio;
+  </script></div>
+
+  <div class="w-trials" data-title="Sinov ishlari: bashorat qiling"><script type="application/json">
+  [{"t":"Bitlik nomuvofiqligi","task":"<p>64-bit Windows’da 32-bit eski ilova ishlatilmoqda. DSN 64-bit administratorda (System32\\odbcad32.exe) yaratilgan.</p>","predict":{"q":"Ilova ulanganda nima bo‘ladi?","o":["IM002: Data source name not found","Hammasi ishlaydi","28000: Access denied","Ilova 64-bit ga aylanadi"],"a":0},"result":"<b>IM002</b> — DSN topilmadi","why":"32-bit ilova faqat 32-bit DSN va drayverlarni ko‘radi. DSN’ni SysWOW64\\odbcad32.exe orqali yarating (va 32-bit drayver o‘rnating)."},
+   {"t":"SQLFetch sikli","task":"<pre class=\"code\">while (SQLFetch(stmt) == SQL_SUCCESS) { … }</pre><p>Drayver ba’zi qatorlarda ogohlantirish bilan (masalan, matn qisqartirildi) qaytaradi.</p>","predict":{"q":"Nima bo‘ladi?","o":["Sikl SQL_SUCCESS_WITH_INFO qaytgan qatorda to‘xtab qoladi","Hammasi o‘qiladi","Dastur qulaydi","SQL_NO_DATA qaytadi"],"a":0},"result":"sikl muddatidan oldin to‘xtaydi","why":"SQL_SUCCESS_WITH_INFO (1) ham muvaffaqiyat. Shuning uchun <code>SQL_SUCCEEDED(rc)</code> makrosi ishlatiladi: u 0 va 1 ni ham rost deb biladi."},
+   {"t":"Commit unutildi","task":"<pre class=\"code\">con = sqlite3.connect(\"klinika.db\")\ncon.execute(\"INSERT INTO bemor (fio) VALUES ('Aziz')\")\ncon.close()</pre>","predict":{"q":"Keyingi ulanishda Aziz bazada bo‘ladimi?","o":["Yo‘q — tranzaksiya commit qilinmagan","Ha — close() o‘zi saqlaydi","Ha, lekin fio NULL","Xato chiqadi"],"a":0},"result":"<b>yo‘q</b>","why":"Python sqlite3 DML’dan oldin tranzaksiyani o‘zi ochadi; <code>close()</code> commit qilmaydi. ODBC’da ham avtomatik commit o‘chirilgan bo‘lsa, <code>SQLEndTran(SQL_COMMIT)</code> kerak."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Belgisi</th><th>Sababi</th><th>Yechimi</th></tr></thead><tbody>
+    <tr><td><code>IM002</code> Data source name not found</td><td>DSN nomi xato yoki 32/64-bit nomuvofiq</td><td>DSN nomini tekshiring; mos bitlikdagi odbcad32.exe’da yarating</td></tr>
+    <tr><td><code>08001</code> Can't connect … (10061)</td><td>server ishlamayapti yoki port noto‘g‘ri</td><td>xizmatni yoqing; MySQL — 3306, PostgreSQL — 5432, SQL Server — 1433</td></tr>
+    <tr><td><code>28000</code> Access denied</td><td>login/parol yoki host huquqi</td><td>foydalanuvchini va <code>'talaba'@'%'</code> huquqlarini tekshiring</td></tr>
+    <tr><td>Kirill/o‘zbekcha harflar «????»</td><td>ANSI drayver yoki kodlash</td><td>Unicode drayver, <code>CHARSET=utf8mb4</code> parametri</td></tr>
+    <tr><td>Dastak bo‘shatilmagan</td><td>resurs (xotira, ulanish) sizib chiqadi</td><td>har bir SQLAllocHandle’ga juft SQLFreeHandle — teskari tartibda</td></tr>
+    <tr><td>So‘rov satrlarni ulab yig‘ilgan</td><td>SQL injection</td><td>SQLPrepare + SQLBindParameter / <code>execute(sql, (qiymat,))</code></td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt 🐞: hisobot dasturi" data-desc="Guruh nomi kiritiladi; dastur shu guruh talabalarini familiya bo‘yicha tartiblab «familiya — ball» ko‘rinishida chiqarishi va oxirida «O‘rtacha: X» (1 xona) yozishi kerak. 3 ta xato bor: so‘rov matnini ulash (injection xavfi va qo‘shtirnoq xatosi), fetch’dan noto‘g‘ri foydalanish, bo‘lishda tur." data-stdin="KI-22">
+  <script type="text/plain" class="kod">
+import sqlite3
+
+guruh = input()
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE talaba (familiya TEXT, guruh TEXT, ball INTEGER);
+INSERT INTO talaba VALUES ('Karimov','KI-22',85),('Aliyev','KI-22',71),('Tursunova','KI-21',96),('Sobirov','KI-22',60);
+""")
+cur = con.execute("SELECT familiya, ball FROM talaba WHERE guruh = " + guruh + " ORDER BY familiya")
+qator = cur.fetchone()
+jami = 0
+for familiya, ball in qator:
+    print(familiya, "—", ball)
+    jami += ball
+print(f"O‘rtacha: {jami // 3:.1f}")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"KI-22","out":"Aliyev — 71\nKarimov — 85\nSobirov — 60\nO‘rtacha: 72.0"},{"in":"KI-21","out":"Tursunova — 96\nO‘rtacha: 96.0"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+
+guruh = input()
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE talaba (familiya TEXT, guruh TEXT, ball INTEGER);
+INSERT INTO talaba VALUES ('Karimov','KI-22',85),('Aliyev','KI-22',71),('Tursunova','KI-21',96),('Sobirov','KI-22',60);
+""")
+cur = con.execute("SELECT familiya, ball FROM talaba WHERE guruh = ? ORDER BY familiya", (guruh,))
+qatorlar = cur.fetchall()
+jami = 0
+for familiya, ball in qatorlar:
+    print(familiya, "—", ball)
+    jami += ball
+print(f"O‘rtacha: {jami / len(qatorlar):.1f}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss: «ODBC-qobiq» — buyruqlar terminali</h3>
+    <p>Klinika administratori uchun kichik konsol dastur yozing. Birinchi qatorda buyruqlar soni N, keyin N ta buyruq. Har bir buyruq uchun ODBC uslubidagi javob chiqarilsin: <span class="xp">+60 XP</span></p>
+    <ul>
+      <li><code>QOSH fio;telefon</code> → parametrli INSERT; muvaffaqiyat: <code>SQL_SUCCESS (0): id=N</code>; cheklov xatosi: <code>SQL_ERROR (-1) [23000]: …xato matni…</code></li>
+      <li><code>TOP telefon</code> → topilsa: <code>SQL_SUCCESS (0): fio</code>, topilmasa: <code>SQL_NO_DATA (100)</code></li>
+      <li><code>OCHIR telefon</code> → o‘chirilgan qatorlar soni 1 bo‘lsa <code>SQL_SUCCESS (0): 1 qator</code>, 0 bo‘lsa <code>SQL_NO_DATA (100)</code></li>
+      <li>boshqa buyruq → <code>SQL_ERROR (-1) [42000]: noma’lum buyruq</code></li>
+    </ul>
+    <p>Har bir muvaffaqiyatli o‘zgartirishdan keyin <code>commit()</code>. Oxirida: <code>Jami bemorlar: K</code>.</p>
+    <div class="w-py" data-title="Boss: ODBC-qobiq" data-rows="22" data-stdin="5\nQOSH Sardor Usmonov;+998977770000\nTOP +998977770000\nQOSH Zarina Ahmedova;+998901112233\nOCHIR +998000000000\nSALOM">
+    <script type="text/plain" class="kod">
+import sqlite3
+
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, telefon TEXT UNIQUE NOT NULL);
+INSERT INTO bemor (fio, telefon) VALUES ('Aziz Karimov','+998901112233'), ('Malika Tursunova','+998935556677');
+""")
+n = int(input())
+for _ in range(n):
+    qator = input()
+    buyruq, _, arg = qator.partition(" ")
+    # QOSH / TOP / OCHIR / boshqa
+
+print(f"Jami bemorlar: {con.execute('SELECT COUNT(*) FROM bemor').fetchone()[0]}")
+    </script>
+    <script type="application/json" class="testlar">[{"in":"5\nQOSH Sardor Usmonov;+998977770000\nTOP +998977770000\nQOSH Zarina Ahmedova;+998901112233\nOCHIR +998000000000\nSALOM","out":"SQL_SUCCESS (0): id=3\nSQL_SUCCESS (0): Sardor Usmonov\nSQL_ERROR (-1) [23000]: UNIQUE constraint failed: bemor.telefon\nSQL_NO_DATA (100)\nSQL_ERROR (-1) [42000]: noma’lum buyruq\nJami bemorlar: 3"},{"in":"3\nOCHIR +998935556677\nTOP +998935556677\nTOP +998901112233","out":"SQL_SUCCESS (0): 1 qator\nSQL_NO_DATA (100)\nSQL_SUCCESS (0): Aziz Karimov\nJami bemorlar: 1","nom":"o‘chirish va qidiruv"},{"in":"2\nQOSH O'Brien Kim;+998900000001\nTOP +998900000001","out":"SQL_SUCCESS (0): id=3\nSQL_SUCCESS (0): O'Brien Kim\nJami bemorlar: 3","nom":"ismda apostrof (parametr kerak!)"}]</script>
+    <script type="text/plain" class="yechim">
+import sqlite3
+
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, telefon TEXT UNIQUE NOT NULL);
+INSERT INTO bemor (fio, telefon) VALUES ('Aziz Karimov','+998901112233'), ('Malika Tursunova','+998935556677');
+""")
+n = int(input())
+for _ in range(n):
+    qator = input()
+    buyruq, _, arg = qator.partition(" ")
+    if buyruq == "QOSH":
+        fio, tel = arg.split(";", 1)
+        try:
+            cur = con.execute("INSERT INTO bemor (fio, telefon) VALUES (?, ?)", (fio, tel))
+            con.commit()
+            print(f"SQL_SUCCESS (0): id={cur.lastrowid}")
+        except sqlite3.IntegrityError as e:
+            con.rollback()
+            print(f"SQL_ERROR (-1) [23000]: {e}")
+    elif buyruq == "TOP":
+        r = con.execute("SELECT fio FROM bemor WHERE telefon = ?", (arg,)).fetchone()
+        print(f"SQL_SUCCESS (0): {r[0]}" if r else "SQL_NO_DATA (100)")
+    elif buyruq == "OCHIR":
+        cur = con.execute("DELETE FROM bemor WHERE telefon = ?", (arg,))
+        con.commit()
+        print(f"SQL_SUCCESS (0): {cur.rowcount} qator" if cur.rowcount else "SQL_NO_DATA (100)")
+    else:
+        print("SQL_ERROR (-1) [42000]: noma’lum buyruq")
+
+print(f"Jami bemorlar: {con.execute('SELECT COUNT(*) FROM bemor').fetchone()[0]}")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"ODBC’da ilova va drayverlar o‘rtasida turuvchi komponent?","o":["Driver Manager","DSN","SQLSTATE","Connection pool"],"a":0,"e":"Driver Manager (odbc32.dll / unixODBC) chaqiruvni kerakli drayverga yo‘naltiradi."},
+   {"q":"Dastaklar ierarxiyasi qaysi?","o":["ENV → DBC → STMT","STMT → DBC → ENV","DBC → ENV → STMT","ENV → STMT → DBC"],"a":0,"e":"Muhit ichida ulanish, ulanish ichida buyruq."},
+   {"q":"SQLFetch natija qatorlari tugaganda nima qaytaradi?","o":["SQL_NO_DATA (100)","SQL_ERROR (−1)","SQL_SUCCESS (0)","SQL_INVALID_HANDLE (−2)"],"a":0,"e":"Bu odatiy holat — siklni tugatish belgisi."},
+   {"q":"<code>SQLSTATE 23000</code> nimani bildiradi?","o":["Yaxlitlik cheklovi buzildi (UNIQUE, FK, NOT NULL…)","DSN topilmadi","Serverga ulanib bo‘lmadi","Jadval mavjud emas"],"a":0,"e":"IM002 — DSN, 08001 — ulanish, 42S02 — jadval yo‘q."},
+   {"q":"Python’da <code>SQLPrepare + SQLBindParameter + SQLExecute</code> ga mos yozuv?","o":["cur.execute(\"… WHERE id = ?\", (x,))","cur.execute(\"… WHERE id = \" + str(x))","cur.fetchone(x)","con.commit(x)"],"a":0,"e":"Parametr alohida uzatiladi — xavfsiz va tez."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>ODBC nima va u qanday muammoni hal qiladi?</summary><p>MBBT’larga yagona API orqali murojaat qilish standarti. Ilovani muayyan MBBT’ga bog‘lab qo‘ymaydi: baza almashsa, asosan drayver/DSN almashadi.</p></details>
+    <details class="qa"><summary>ODBC arxitekturasining 4 qatlamini ayting.</summary><p>Ilova → ODBC API → Driver Manager → drayver → MBBT (ma’lumot manbasi).</p></details>
+    <details class="qa"><summary>User DSN, System DSN va File DSN farqi?</summary><p>User DSN — faqat joriy foydalanuvchi uchun; System DSN — kompyuterdagi barcha foydalanuvchi va xizmatlar uchun; File DSN — sozlamalar .dsn faylida, uni boshqa kompyuterga ko‘chirish mumkin.</p></details>
+    <details class="qa"><summary>DSN orqali va DSN’siz ulanish satri qanday yoziladi?</summary><p><code>DSN=klinika;UID=…;PWD=…;</code> yoki <code>DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=localhost;PORT=3306;DATABASE=klinika;UID=…;PWD=…;</code></p></details>
+    <details class="qa"><summary>C++ ODBC dasturining asosiy chaqiruvlar ketma-ketligini ayting.</summary><p>SQLAllocHandle(ENV) → SQLSetEnvAttr → SQLAllocHandle(DBC) → SQLDriverConnect → SQLAllocHandle(STMT) → SQLExecDirect / SQLPrepare+SQLBindParameter+SQLExecute → SQLBindCol → SQLFetch sikli → SQLFreeHandle(STMT) → SQLDisconnect → SQLFreeHandle(DBC) → SQLFreeHandle(ENV).</p></details>
+    <details class="qa"><summary>SQL_SUCCEEDED makrosi nima uchun kerak?</summary><p>SQL_SUCCESS va SQL_SUCCESS_WITH_INFO ikkalasini ham muvaffaqiyat deb tekshiradi; faqat <code>== SQL_SUCCESS</code> bilan solishtirish ogohlantirishli natijalarni xato deb qoldiradi.</p></details>
+    <details class="qa"><summary>Xato bo‘lganda uning sababini qanday aniqlaymiz?</summary><p>SQLGetDiagRec(tur, dastak, 1, …) — SQLSTATE, mahalliy xato kodi va xabar matnini qaytaradi.</p></details>
+    <details class="qa"><summary>ODBC’da tranzaksiya qanday boshqariladi?</summary><p>SQLSetConnectAttr(dbc, SQL_ATTR_AUTOCOMMIT, SQL_AUTOCOMMIT_OFF) bilan avtomatik commit o‘chiriladi, so‘ng SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT yoki SQL_ROLLBACK).</p></details>
+    <details class="qa"><summary>Python DB-API va ODBC o‘rtasidagi moslikni misol bilan tushuntiring.</summary><p>connect ≈ SQLDriverConnect, cursor ≈ STMT dastagi, execute(sql, params) ≈ SQLPrepare+SQLBindParameter+SQLExecute, fetchone ≈ SQLFetch, commit/rollback ≈ SQLEndTran, close ≈ SQLFreeHandle.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Ochiq ma’lumotlar bazasi aloqasi (ODBC) interfeysi bilan ishlash»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Kompyuteringizga variantdagi MBBT va uning ODBC drayverini o‘rnating; System DSN yarating va «Test» ekran rasmini saqlang.</li>
+    <li>C++’da (Visual Studio yoki MinGW) DSN orqali ulanib, variantdagi jadvaldan ma’lumot o‘qiydigan dastur yozing: SQLPrepare + SQLBindParameter bilan parametrli SELECT, SQLGetDiagRec bilan xatolarni chiqarish.</li>
+    <li>Xuddi shu vazifani Python’da <code>pyodbc</code> bilan bajaring (bir xil DSN) va ikki dastur hajmini, chaqiruvlar sonini taqqoslang.</li>
+    <li>Ulanishni ataylab buzing (DSN nomi, port, parol, jadval nomi) va har holatda olingan SQLSTATE’ni jadvalga yozing.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["MySQL + «Klinika» bazasi: bemorlarni shifokor bo‘yicha qidirish.","PostgreSQL + «Kutubxona»: kitoblarni muallif bo‘yicha qidirish.","SQL Server Express + «Do‘kon»: mahsulotlarni kategoriya va narx oralig‘i bo‘yicha.","SQLite ODBC + «Talabalar»: guruh bo‘yicha ro‘yxat va o‘rtacha ball.","MySQL + «Mehmonxona»: bo‘sh xonalarni sana bo‘yicha qidirish.","PostgreSQL + «Taksi»: haydovchining kunlik safarlari va daromadi.","MySQL + «Kinoteatr»: seans bo‘yicha sotilgan chiptalar.","SQL Server Express + «Ombor»: qoldig‘i minimaldan kam tovarlar.","SQLite ODBC + «Sport klubi»: a’zoning tashriflari soni.","MySQL + «Avtosalon»: model va yil bo‘yicha avtomobillar.","PostgreSQL + «Bank»: mijozning oxirgi 10 ta tranzaksiyasi.","MS Access (ODBC drayver) + «Kafedra»: o‘qituvchilarning dars yuklamasi."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Drayver o‘rnatilgan, DSN yaratilgan va sinalgan (ekran rasmi)</td><td>1</td></tr>
+    <tr><td>C++ ODBC dasturi: to‘g‘ri chaqiruvlar zanjiri, parametrli so‘rov, dastaklar bo‘shatilgan</td><td>2</td></tr>
+    <tr><td>pyodbc varianti va taqqoslash</td><td>1</td></tr>
+    <tr><td>SQLSTATE xatolar jadvali</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>ODBC</b>Yagona API: ilova o‘zgarmaydi, drayver MBBT tiliga tarjima qiladi.</div>
+    <div><b>Qatlamlar</b>Ilova → Driver Manager → drayver → MBBT.</div>
+    <div><b>DSN</b>Ulanish sozlamalari nomi; 32/64-bit administratorlarni adashtirmang.</div>
+    <div><b>Dastaklar</b>ENV → DBC → STMT; bo‘shatish — teskari tartibda.</div>
+    <div><b>Kodlar</b>SQL_SUCCESS, SQL_SUCCESS_WITH_INFO, SQL_NO_DATA, SQL_ERROR; sabab — SQLGetDiagRec va SQLSTATE.</div>
+    <div><b>Parametrlar</b>SQLPrepare + SQLBindParameter — injection’siz va tez.</div>
+    <div><b>Tranzaksiya</b>AUTOCOMMIT_OFF + SQLEndTran(COMMIT/ROLLBACK).</div>
+    <div><b>DB-API — egizak</b>connect, cursor, execute(?, …), fetch, commit/rollback, close.</div>
+  </div>
+</section>

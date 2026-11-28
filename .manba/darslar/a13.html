@@ -1,0 +1,654 @@
+<!--meta
+{
+  "lead": "12-amaliyotda funksiya va protsedura «alifbosi»ni o‘zlashtirdingiz. Bugun — chuqurroq tergov: <b>analitik (oyna) funksiyalar</b> bilan reyting va jamg‘arma summalar, Python’da <b>o‘z agregat funksiyamiz</b> (mediana, kreditli GPA), indeksda ishlatiladigan <b>deterministik</b> funksiya, so‘ng protseduralar: MySQL <b>kursorlari</b> va ular o‘rniga to‘plamli yondashuv, <b>tranzaksiyali</b> protsedura va «OUT parametr»ni SQLite’da taqlid qilish. Barcha topshiriqlar avtomatik tekshiriladi.",
+  "goals": [
+    "ROW_NUMBER, RANK, DENSE_RANK, SUM() OVER, LAG oyna funksiyalarini PARTITION BY va ORDER BY bilan qo‘llay olasiz",
+    "Python’da create_aggregate bilan o‘z agregat funksiyangizni (mediana, vaznli o‘rtacha) yarata olasiz",
+    "deterministik funksiyaning ahamiyatini tushuntirib, uni ifodali indeksda ishlata olasiz",
+    "MySQL kursorini o‘qiy olasiz va uni to‘plamli (set-based) UPDATE bilan almashtira olasiz",
+    "tranzaksiyali protsedurani (hammasi yoki hech narsa) Python va SQLite’da amalga oshira olasiz",
+    "INSTEAD OF trigger «protsedurasida» validatsiya, bir nechta jadvalni o‘zgartirish va natija qaytarishni birlashtira olasiz"
+  ],
+  "z": "Reyting — halol, amal — atomar",
+  "pyto": "Bugungi qoida: <b>qatorma-qator emas, to‘plam bilan o‘ylang</b>. SQL bir buyruqda minglab qatorni qayta ishlay oladi — sikl va kursor faqat boshqa iloji qolmaganda. Simulyatorda farqni o‘z ko‘zingiz bilan ko‘rasiz."
+}
+-->
+<div class="hook"><b class="q">Ish №A13: «Reyting firibgarligi»</b><p>Kiber-sport turnirida reyting jadvalini dasturchi Python’da sikl bilan hisoblagan: har bir o‘yinchi uchun alohida so‘rov, keyin saralash, keyin o‘rin raqamini qo‘lda yozish. 2 000 o‘yinchida hisob 40 soniya davom etdi, teng ochkoli o‘yinchilar esa turli o‘rinlarga «tushib qoldi» — kimdir sovrinsiz qoldi. Tergovchi xulosasi: <b>reyting — SQL’ning o‘z ishi</b>. Bugun oyna funksiyalari bilan uni bitta so‘rovga, hisob-kitob amalini esa tranzaksiyali protseduraga aylantiramiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Oyna funksiyasi (window function)","d":"Qatorlarni guruhlab «siqmasdan», har bir qator uchun qo‘shni qatorlar «oynasi» bo‘yicha hisob: <code>RANK() OVER (ORDER BY ochko DESC)</code>."},
+   {"t":"OVER (PARTITION BY … ORDER BY …)","d":"Oynani belgilaydi: PARTITION BY — qaysi guruh ichida, ORDER BY — qaysi tartibda hisoblansin."},
+   {"t":"ROW_NUMBER / RANK / DENSE_RANK","d":"Tartib raqami: tenglarga turli raqam / tenglarga bir xil o‘rin, keyingisi sakraydi (1,1,3) / sakramaydi (1,1,2)."},
+   {"t":"LAG / LEAD","d":"Oldingi / keyingi qatordagi qiymat: <code>LAG(ochko) OVER (ORDER BY tur)</code> — o‘tgan turdagi natija."},
+   {"t":"create_aggregate","d":"Python sqlite3: <code>con.create_aggregate(\"nom\", n, Klass)</code>; klassda <code>step()</code> (har qator) va <code>finalize()</code> (natija) metodlari."},
+   {"t":"Deterministik funksiya","d":"Bir xil argumentga doim bir xil natija. Faqat shunday funksiyalar indeks va CHECK ichida ishlatilishi mumkin."},
+   {"t":"Kursor (cursor)","d":"Protsedura ichida so‘rov natijasini <b>qatorma-qator</b> o‘qish vositasi: DECLARE → OPEN → FETCH (siklda) → CLOSE."},
+   {"t":"To‘plamli yondashuv (set-based)","d":"Butun qatorlar to‘plamini bitta SQL buyrug‘i bilan qayta ishlash. Odatda kursordan ko‘p marta tez va sodda."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <div class="table-wrap"><div class="cap">13.1-jadval. GROUP BY va oyna funksiyasi farqi</div>
+  <table><thead><tr><th></th><th>GROUP BY + agregat</th><th>Oyna funksiyasi (OVER)</th></tr></thead><tbody>
+    <tr><td>Natijadagi qatorlar</td><td>har guruhga <b>bitta</b> qator</td><td>har bir asl qator <b>saqlanadi</b></td></tr>
+    <tr><td>Misol</td><td><code>SELECT jamoa, SUM(ochko) FROM o GROUP BY jamoa</code></td><td><code>SELECT nik, ochko, SUM(ochko) OVER (PARTITION BY jamoa) FROM o</code></td></tr>
+    <tr><td>Qachon?</td><td>hisobot: «har jamoaning jami ochkosi»</td><td>«har o‘yinchining o‘rni, jamoadagi ulushi, oldingi natijadan farqi»</td></tr>
+    <tr><td>Qo‘llab-quvvatlash</td><td>barcha MBBT</td><td>MySQL 8+, PostgreSQL, Oracle, SQL Server, SQLite 3.25+</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-title="ROW_NUMBER, RANK, DENSE_RANK yonma-yon" data-rows="8" data-desc="Teng ochkoli o‘yinchilarga e’tibor bering: uch funksiya ularni qanday raqamlaydi?">
+  <script type="text/plain" class="baza">
+CREATE TABLE oyinchi (id INTEGER PRIMARY KEY, nik TEXT, jamoa TEXT, ochko INTEGER);
+INSERT INTO oyinchi VALUES (1,'ShadowAZ','Burgut',2450),(2,'Mali_K','Lochin',2610),(3,'J4sur','Burgut',2450),(4,'NodiraX','Lochin',2390),(5,'Bek_007','Burgut',2610),(6,'Sard0r','Lochin',2200);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT nik, ochko,
+       ROW_NUMBER() OVER (ORDER BY ochko DESC) AS row_number,
+       RANK()       OVER (ORDER BY ochko DESC) AS rank,
+       DENSE_RANK() OVER (ORDER BY ochko DESC) AS dense_rank
+FROM oyinchi
+ORDER BY ochko DESC, nik;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Funksiyalar yaratish" data-sub="13.1-amaliy">
+  <h2>SQLda funksiyalar yaratish</h2>
+  <p class="lead-p">Bu bo‘limda uch qatlam: <b>analitik oyna funksiyalari</b> (tayyor, lekin kuchli), <b>o‘z agregat funksiyamiz</b> (Python’da) va <b>deterministik funksiya + indeks</b> juftligi.</p>
+
+  <h3>Namunaviy topshiriq: jamoa ichidagi o‘rin</h3>
+  <ol class="steps">
+    <li><div class="st-title">Savolni aniqlang</div><p>«Har bir jamoa <b>ichida</b> o‘yinchilarning o‘rni» — demak, oyna jamoa bo‘yicha bo‘linadi: <code>PARTITION BY jamoa</code>.</p></li>
+    <li><div class="st-title">Tartib</div><p>O‘rin ochko bo‘yicha kamayish tartibida: <code>ORDER BY ochko DESC</code>.</p></li>
+    <li><div class="st-title">Tenglar</div><p>Teng ochkoga teng o‘rin kerakmi? Ha → <code>RANK()</code>. Sovrin uchun «nechta o‘rin egallandi» muhim emas → <code>DENSE_RANK()</code> ham mumkin.</p></li>
+    <li><div class="st-title">Qo‘shimcha ustun</div><p>Jamoadagi ulush: <code>ochko * 100.0 / SUM(ochko) OVER (PARTITION BY jamoa)</code> — guruhlamasdan jami!</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna: jamoadagi o‘rin va ulush" data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE oyinchi (id INTEGER PRIMARY KEY, nik TEXT, jamoa TEXT, ochko INTEGER);
+INSERT INTO oyinchi VALUES (1,'ShadowAZ','Burgut',2450),(2,'Mali_K','Lochin',2610),(3,'J4sur','Burgut',2450),(4,'NodiraX','Lochin',2390),(5,'Bek_007','Burgut',2610),(6,'Sard0r','Lochin',2200);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT jamoa, nik, ochko,
+       RANK() OVER (PARTITION BY jamoa ORDER BY ochko DESC) AS orin,
+       round(ochko * 100.0 / SUM(ochko) OVER (PARTITION BY jamoa), 1) AS ulush_foiz
+FROM oyinchi
+ORDER BY jamoa, orin, nik;
+  </script></div>
+
+  <h3>Mustaqil topshiriqlar: oyna funksiyalari</h3>
+  <div class="w-sql" data-title="1. Umumiy reyting (RANK)" data-desc="Barcha o‘yinchilarning umumiy o‘rnini hisoblang (teng ochkoga teng o‘rin): nik, ochko, orin. Tartib: ORDER BY orin, nik." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE oyinchi (id INTEGER PRIMARY KEY, nik TEXT, jamoa TEXT, ochko INTEGER);
+INSERT INTO oyinchi VALUES (1,'ShadowAZ','Burgut',2450),(2,'Mali_K','Lochin',2610),(3,'J4sur','Burgut',2450),(4,'NodiraX','Lochin',2390),(5,'Bek_007','Burgut',2610),(6,'Sard0r','Lochin',2200),(7,'Otab3k','Qoplon',2450);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT nik, ochko,
+       ... AS orin
+FROM oyinchi
+ORDER BY orin, nik;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT nik, ochko,
+       RANK() OVER (ORDER BY ochko DESC) AS orin
+FROM oyinchi
+ORDER BY orin, nik;
+  </script></div>
+
+  <div class="w-sql" data-title="2. Har jamoaning eng kuchlisi" data-desc="Har bir jamoadan faqat 1-o‘rindagi o‘yinchi(lar)ni chiqaring: jamoa, nik, ochko. Maslahat: oyna funksiyasini qism so‘rovda (yoki WITH) hisoblab, tashqarida WHERE orin = 1. Teng bo‘lsa — ikkalasi ham. ORDER BY jamoa, nik." data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE oyinchi (id INTEGER PRIMARY KEY, nik TEXT, jamoa TEXT, ochko INTEGER);
+INSERT INTO oyinchi VALUES (1,'ShadowAZ','Burgut',2450),(2,'Mali_K','Lochin',2610),(3,'J4sur','Burgut',2450),(4,'NodiraX','Lochin',2390),(5,'Bek_007','Burgut',2610),(6,'Sard0r','Lochin',2200),(7,'Otab3k','Qoplon',2450),(8,'Zarina','Qoplon',2450);
+  </script>
+  <script type="text/plain" class="kod">
+WITH r AS (
+  SELECT jamoa, nik, ochko,
+         ... AS orin
+  FROM oyinchi
+)
+SELECT jamoa, nik, ochko
+FROM r
+WHERE ...
+ORDER BY jamoa, nik;
+  </script>
+  <script type="text/plain" class="yechim">
+WITH r AS (
+  SELECT jamoa, nik, ochko,
+         RANK() OVER (PARTITION BY jamoa ORDER BY ochko DESC) AS orin
+  FROM oyinchi
+)
+SELECT jamoa, nik, ochko
+FROM r
+WHERE orin = 1
+ORDER BY jamoa, nik;
+  </script></div>
+  <div class="callout warn"><span class="ct">Nega WHERE’da to‘g‘ridan-to‘g‘ri emas?</span><p><code>WHERE RANK() OVER (…) = 1</code> — xato: oyna funksiyalari WHERE’dan <b>keyin</b> hisoblanadi (SELECT bosqichida). Shuning uchun natija avval qism so‘rov yoki CTE’da (<code>WITH</code>) hisoblanadi, filtr esa tashqarida.</p></div>
+
+  <div class="w-sql" data-title="3. Jamg‘arma summa (running total)" data-desc="Turnir 5 turdan iborat. Har tur uchun: tur, ochko va jami — shu turgacha (shu tur ham) to‘plangan ochkolar yig‘indisi: SUM(ochko) OVER (ORDER BY tur). ORDER BY tur." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE natija (tur INTEGER PRIMARY KEY, ochko INTEGER);
+INSERT INTO natija VALUES (1,120),(2,95),(3,140),(4,60),(5,180);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT tur, ochko,
+       ... AS jami
+FROM natija
+ORDER BY tur;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT tur, ochko,
+       SUM(ochko) OVER (ORDER BY tur) AS jami
+FROM natija
+ORDER BY tur;
+  </script></div>
+
+  <div class="w-sql" data-title="4. Shubhali sakrash (LAG)" data-desc="Firibgarlik belgisi — bir turda ochkoning keskin o‘sishi. Har bir o‘yinchi (nik) uchun turlar bo‘yicha: nik, tur, ochko, farq = ochko − oldingi turdagi ochko (LAG … PARTITION BY nik ORDER BY tur). Faqat farq 100 dan katta qatorlarni chiqaring. ORDER BY nik, tur." data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE tur_natija (nik TEXT, tur INTEGER, ochko INTEGER);
+INSERT INTO tur_natija VALUES ('ShadowAZ',1,120),('ShadowAZ',2,130),('ShadowAZ',3,290),('ShadowAZ',4,140),('Mali_K',1,150),('Mali_K',2,170),('Mali_K',3,175),('Mali_K',4,180),('J4sur',1,60),('J4sur',2,210),('J4sur',3,220),('J4sur',4,350);
+  </script>
+  <script type="text/plain" class="kod">
+WITH f AS (
+  SELECT nik, tur, ochko,
+         ochko - ... AS farq
+  FROM tur_natija
+)
+SELECT * FROM f
+WHERE ...
+ORDER BY nik, tur;
+  </script>
+  <script type="text/plain" class="yechim">
+WITH f AS (
+  SELECT nik, tur, ochko,
+         ochko - LAG(ochko) OVER (PARTITION BY nik ORDER BY tur) AS farq
+  FROM tur_natija
+)
+SELECT * FROM f
+WHERE farq > 100
+ORDER BY nik, tur;
+  </script></div>
+
+  <h3>O‘z agregat funksiyamiz: create_aggregate</h3>
+  <p>SQL’da <code>AVG</code> bor, lekin <b>mediana</b> yo‘q (SQLite’da ham, MySQL’da ham). Mediana firibgarlikka chidamli: bitta «sun’iy» 10 000 ochko o‘rtachani buzadi, medianani esa deyarli o‘zgartirmaydi. Python’da agregat — bu klass: <code>step()</code> har bir qator uchun chaqiriladi, <code>finalize()</code> esa oxirida natijani qaytaradi.</p>
+  <pre class="code"><span class="code-cap">agregat funksiya qolipi</span><span class="tk">class</span> Mediana:
+    <span class="tk">def</span> <span class="tb">__init__</span>(self):
+        self.qiymatlar = []                 <span class="tc"># holat (state)</span>
+    <span class="tk">def</span> <span class="tb">step</span>(self, x):                   <span class="tc"># har bir qator uchun</span>
+        <span class="tk">if</span> x <span class="tk">is not</span> <span class="tk">None</span>:
+            self.qiymatlar.append(x)
+    <span class="tk">def</span> <span class="tb">finalize</span>(self):                  <span class="tc"># guruh oxirida — natija</span>
+        …
+
+con.create_aggregate(<span class="ts">"mediana"</span>, <span class="tn">1</span>, Mediana)
+con.execute(<span class="ts">"SELECT jamoa, mediana(ochko) FROM oyinchi GROUP BY jamoa"</span>)</pre>
+  <div class="w-py" data-title="5. mediana() agregat funksiyasi" data-desc="Mediana klassini tugating: qiymatlar saralanadi; soni toq bo‘lsa — o‘rtadagisi, juft bo‘lsa — o‘rtadagi ikkitasining o‘rtachasi (float). Bo‘sh guruhda None. Dastur har jamoa uchun «jamoa: mediana | o‘rtacha» chiqaradi (o‘rtacha 1 xona aniqlikda)." data-stdin="">
+  <script type="text/plain" class="kod">
+import sqlite3
+
+class Mediana:
+    def __init__(self):
+        self.q = []
+    def step(self, x):
+        if x is not None:
+            self.q.append(x)
+    def finalize(self):
+        # shu yerni to‘ldiring
+        return None
+
+con = sqlite3.connect(":memory:")
+con.create_aggregate("mediana", 1, Mediana)
+con.executescript("""
+CREATE TABLE oyinchi (nik TEXT, jamoa TEXT, ochko INTEGER);
+INSERT INTO oyinchi VALUES ('A','Burgut',2450),('B','Burgut',2610),('C','Burgut',2450),('D','Burgut',10000),
+                           ('E','Lochin',2390),('F','Lochin',2200),('G','Lochin',2610);
+""")
+for jamoa, med, ort in con.execute("SELECT jamoa, mediana(ochko), round(avg(ochko), 1) FROM oyinchi GROUP BY jamoa ORDER BY jamoa"):
+    print(f"{jamoa}: {med} | {ort}")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"","out":"Burgut: 2530.0 | 4377.5\nLochin: 2390 | 2400.0"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+
+class Mediana:
+    def __init__(self):
+        self.q = []
+    def step(self, x):
+        if x is not None:
+            self.q.append(x)
+    def finalize(self):
+        if not self.q:
+            return None
+        s = sorted(self.q)
+        n = len(s)
+        if n % 2 == 1:
+            return s[n // 2]
+        return (s[n // 2 - 1] + s[n // 2]) / 2
+
+con = sqlite3.connect(":memory:")
+con.create_aggregate("mediana", 1, Mediana)
+con.executescript("""
+CREATE TABLE oyinchi (nik TEXT, jamoa TEXT, ochko INTEGER);
+INSERT INTO oyinchi VALUES ('A','Burgut',2450),('B','Burgut',2610),('C','Burgut',2450),('D','Burgut',10000),
+                           ('E','Lochin',2390),('F','Lochin',2200),('G','Lochin',2610);
+""")
+for jamoa, med, ort in con.execute("SELECT jamoa, mediana(ochko), round(avg(ochko), 1) FROM oyinchi GROUP BY jamoa ORDER BY jamoa"):
+    print(f"{jamoa}: {med} | {ort}")
+  </script></div>
+
+  <div class="w-py" data-title="6. Kreditli GPA — ikki argumentli agregat" data-desc="Talabaning GPA’si — fan ballarining kredit bo‘yicha vaznli o‘rtachasi: Σ(ball·kredit) / Σ(kredit). Ikki argumentli gpa(ball, kredit) agregatini yozing (2 xona aniqlikda round). Kirish: talaba ismi. Chiqish: «Ism: GPA». Ism bazada bo‘lmasa (natija None) — «Topilmadi»." data-stdin="Aziz">
+  <script type="text/plain" class="kod">
+import sqlite3
+
+ism = input()
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE baho (talaba TEXT, fan TEXT, ball REAL, kredit INTEGER);
+INSERT INTO baho VALUES ('Aziz','MB',4.5,6),('Aziz','Fizika',3.8,4),('Aziz','Ingliz tili',5.0,2),
+                        ('Malika','MB',5.0,6),('Malika','Fizika',4.6,4);
+""")
+# GPA klassini yozing, create_aggregate("gpa", 2, GPA) va so‘rov
+
+  </script>
+  <script type="application/json" class="testlar">[{"in":"Aziz","out":"Aziz: 4.35"},{"in":"Malika","out":"Malika: 4.84"},{"in":"Jasur","out":"Topilmadi"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+
+ism = input()
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE baho (talaba TEXT, fan TEXT, ball REAL, kredit INTEGER);
+INSERT INTO baho VALUES ('Aziz','MB',4.5,6),('Aziz','Fizika',3.8,4),('Aziz','Ingliz tili',5.0,2),
+                        ('Malika','MB',5.0,6),('Malika','Fizika',4.6,4);
+""")
+
+class GPA:
+    def __init__(self):
+        self.s = 0
+        self.k = 0
+    def step(self, ball, kredit):
+        self.s += ball * kredit
+        self.k += kredit
+    def finalize(self):
+        if self.k == 0:
+            return None
+        return round(self.s / self.k, 2)
+
+con.create_aggregate("gpa", 2, GPA)
+natija = con.execute("SELECT gpa(ball, kredit) FROM baho WHERE talaba = ?", (ism,)).fetchone()[0]
+if natija is None:
+    print("Topilmadi")
+else:
+    print(f"{ism}: {natija}")
+  </script></div>
+
+  <h3>Deterministik funksiya va indeks</h3>
+  <p>11-amaliyotda <code>lower(email)</code> bo‘yicha ifodali indeks yaratgan edingiz. O‘z funksiyangiz bo‘yicha ham indeks qurish mumkin — faqat u <b>deterministik</b> deb ro‘yxatdan o‘tgan bo‘lsa. Aks holda SQLite rad etadi: natijasi o‘zgaruvchan funksiya bo‘yicha tartiblangan indeks «yolg‘on» bo‘lib qoladi. MySQL’da ham shu mantiq: binar log yoqilgan serverda funksiya <code>DETERMINISTIC</code> deb e’lon qilinishi talab etiladi.</p>
+  <div class="w-py" data-title="Tajriba: deterministic=True va False" data-desc="Ishga tushiring, keyin deterministic=True ni False ga almashtirib, xatoni ko‘ring.">
+  <script type="text/plain" class="kod">
+import sqlite3
+
+def telefon_norm(t):
+    # "+998 (90) 123-45-67" → "998901234567"
+    return "".join(ch for ch in t if ch.isdigit()) if t else None
+
+con = sqlite3.connect(":memory:")
+con.create_function("telefon_norm", 1, telefon_norm, deterministic=True)
+con.executescript("""
+CREATE TABLE mijoz (id INTEGER PRIMARY KEY, tel TEXT);
+INSERT INTO mijoz (tel) VALUES ('+998 (90) 123-45-67'), ('998901112233'), ('+998-93-555-66-77');
+CREATE INDEX idx_tel_norm ON mijoz(telefon_norm(tel));
+""")
+print(con.execute("SELECT id FROM mijoz WHERE telefon_norm(tel) = '998901234567'").fetchall())
+for q in con.execute("EXPLAIN QUERY PLAN SELECT id FROM mijoz WHERE telefon_norm(tel) = '998901234567'"):
+    print(q[-1])
+  </script></div>
+
+  <div class="tabs">
+    <div class="tab" data-label="MySQL: jadval o‘qiydigan funksiya"><pre class="code"><span class="code-cap">MySQL — READS SQL DATA</span><span class="tk">DELIMITER</span> $$
+<span class="tk">CREATE FUNCTION</span> talaba_gpa(p_id <span class="tk">INT</span>) <span class="tk">RETURNS DECIMAL</span>(<span class="tn">3</span>,<span class="tn">2</span>)
+<span class="tk">READS SQL DATA</span>
+<span class="tk">BEGIN</span>
+  <span class="tk">DECLARE</span> v <span class="tk">DECIMAL</span>(<span class="tn">3</span>,<span class="tn">2</span>);
+  <span class="tk">SELECT SUM</span>(ball * kredit) / <span class="tk">SUM</span>(kredit) <span class="tk">INTO</span> v <span class="tk">FROM</span> baho <span class="tk">WHERE</span> talaba_id = p_id;
+  <span class="tk">RETURN</span> v;
+<span class="tk">END</span>$$
+<span class="tk">DELIMITER</span> ;
+<span class="tk">SELECT</span> fio, talaba_gpa(id) <span class="tk">FROM</span> talaba <span class="tk">ORDER BY</span> <span class="tn">2</span> <span class="tk">DESC</span>;</pre><p>Ehtiyot bo‘ling: bunday funksiya SELECT’da har bir qator uchun alohida so‘rov bajaradi (1000 talaba — 1000 ta ichki so‘rov). Ko‘pincha JOIN + GROUP BY tezroq.</p></div>
+    <div class="tab" data-label="PostgreSQL: jadval qaytaruvchi funksiya"><pre class="code"><span class="code-cap">PostgreSQL — RETURNS TABLE</span><span class="tk">CREATE FUNCTION</span> jamoa_reytingi(p_jamoa <span class="tk">text</span>)
+<span class="tk">RETURNS TABLE</span>(nik <span class="tk">text</span>, ochko <span class="tk">int</span>, orin <span class="tk">bigint</span>)
+<span class="tk">LANGUAGE</span> sql <span class="tk">STABLE AS</span> $$
+  <span class="tk">SELECT</span> nik, ochko, <span class="tk">RANK</span>() <span class="tk">OVER</span> (<span class="tk">ORDER BY</span> ochko <span class="tk">DESC</span>)
+  <span class="tk">FROM</span> oyinchi <span class="tk">WHERE</span> jamoa = p_jamoa;
+$$;
+<span class="tk">SELECT</span> * <span class="tk">FROM</span> jamoa_reytingi(<span class="ts">'Burgut'</span>);   <span class="tc">-- funksiya jadval kabi!</span></pre></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Protseduralar yaratish" data-sub="13.2-amaliy">
+  <h2>Protseduralar va ularni yaratish</h2>
+  <p class="lead-p">Protsedura ichida sikl yozish vasvasasi katta: «har bir talabani olib, tekshirib, yangilab chiqaman». MySQL’da buning vositasi — <b>kursor</b>. Keling, avval kursorni o‘qishni o‘rganamiz, keyin uni bitta to‘plamli buyruq bilan almashtiramiz va nihoyat tranzaksiyali protsedura yozamiz.</p>
+  <pre class="code"><span class="code-cap">MySQL — kursorli protsedura (qatorma-qator)</span><span class="tk">DELIMITER</span> $$
+<span class="tk">CREATE PROCEDURE</span> bonus_kursor()
+<span class="tk">BEGIN</span>
+  <span class="tk">DECLARE</span> v_tugadi <span class="tk">INT DEFAULT</span> <span class="tn">0</span>;
+  <span class="tk">DECLARE</span> v_id <span class="tk">INT</span>;  <span class="tk">DECLARE</span> v_ochko <span class="tk">INT</span>;
+  <span class="tk">DECLARE</span> kur <span class="tk">CURSOR FOR SELECT</span> id, ochko <span class="tk">FROM</span> oyinchi;      <span class="tc">-- 1) e’lon</span>
+  <span class="tk">DECLARE CONTINUE HANDLER FOR NOT FOUND SET</span> v_tugadi = <span class="tn">1</span>;   <span class="tc">-- qatorlar tugasa</span>
+  <span class="tk">OPEN</span> kur;                                                     <span class="tc">-- 2) ochish</span>
+  sikl: <span class="tk">LOOP</span>
+    <span class="tk">FETCH</span> kur <span class="tk">INTO</span> v_id, v_ochko;                               <span class="tc">-- 3) bitta qator</span>
+    <span class="tk">IF</span> v_tugadi <span class="tk">THEN LEAVE</span> sikl; <span class="tk">END IF</span>;
+    <span class="tk">IF</span> v_ochko &gt;= <span class="tn">2400</span> <span class="tk">THEN</span>
+      <span class="tk">UPDATE</span> oyinchi <span class="tk">SET</span> bonus = <span class="tn">100</span> <span class="tk">WHERE</span> id = v_id;
+    <span class="tk">ELSE</span>
+      <span class="tk">UPDATE</span> oyinchi <span class="tk">SET</span> bonus = <span class="tn">20</span> <span class="tk">WHERE</span> id = v_id;
+    <span class="tk">END IF</span>;
+  <span class="tk">END LOOP</span>;
+  <span class="tk">CLOSE</span> kur;                                                    <span class="tc">-- 4) yopish</span>
+<span class="tk">END</span>$$
+<span class="tk">DELIMITER</span> ;
+
+<span class="tc">-- xuddi shu ish — BITTA to‘plamli buyruq:</span>
+<span class="tk">UPDATE</span> oyinchi <span class="tk">SET</span> bonus = <span class="tk">CASE WHEN</span> ochko &gt;= <span class="tn">2400</span> <span class="tk">THEN</span> <span class="tn">100</span> <span class="tk">ELSE</span> <span class="tn">20</span> <span class="tk">END</span>;</pre>
+
+  <h3>Laboratoriya: kursor va to‘plam poygasi</h3>
+  <p>Ikkala usul bir xil natija beradi. Lekin kursor har bir qator uchun FETCH + IF + UPDATE bajaradi, to‘plamli buyruq esa butun jadvalni bir o‘tishda yangilaydi. «Poyga» tugmasini bosing, keyin qatorlar sonini oshiring.</p>
+  <div class="card" id="a13-race">
+    <style>
+      #a13-race .a13-l{margin:10px 0}
+      #a13-race .a13-cells{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;margin:6px 0}
+      #a13-race .a13-cells span{height:16px;border-radius:3px;background:var(--surface-2);transition:background .15s}
+      #a13-race .a13-cells span.k{background:#FBBF24}
+      #a13-race .a13-cells span.d{background:#34D399}
+      #a13-race .a13-st{font:.82rem var(--f-mono);color:var(--text-2)}
+      #a13-race .a13-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+      #a13-race select{padding:6px 8px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font-family:var(--f-mono)}
+      #a13-race .a13-sum{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);font:.88rem/1.5 var(--f-mono)}
+    </style>
+    <h4 style="margin-top:0">🏁 Kursor vs to‘plamli UPDATE</h4>
+    <div class="a13-row"><span>Qatorlar soni (vizual 40 ta katak):</span><select class="a13-n"><option value="40">40</option><option value="10000">10 000</option><option value="1000000">1 000 000</option></select><button class="btn sm primary a13-go" type="button">▶ Poyga</button></div>
+    <div class="a13-l"><b>🐢 Kursor: FETCH → IF → UPDATE (har qator)</b><div class="a13-cells a13-c1"></div><div class="a13-st a13-s1">buyruqlar: 0</div></div>
+    <div class="a13-l"><b>🚀 To‘plamli: UPDATE … SET bonus = CASE … END</b><div class="a13-cells a13-c2"></div><div class="a13-st a13-s2">buyruqlar: 0</div></div>
+    <div class="a13-sum">Poygani boshlang…</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a13-race'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var M=40, tm=[];
+    function cells(c){q(c).innerHTML=new Array(M+1).join('<span></span>');}
+    cells('.a13-c1');cells('.a13-c2');
+    function fmt(n){return Math.round(n).toLocaleString('ru-RU');}
+    q('.a13-go').addEventListener('click',function(){
+      tm.forEach(clearTimeout);tm=[];cells('.a13-c1');cells('.a13-c2');
+      var N=+q('.a13-n').value, c1=w.querySelectorAll('.a13-c1 span'), c2=w.querySelectorAll('.a13-c2 span');
+      q('.a13-s1').textContent='buyruqlar: 0';q('.a13-s2').textContent='buyruqlar: 0';q('.a13-sum').textContent='…';
+      tm.push(setTimeout(function(){c2.forEach(function(s){s.className='d';});q('.a13-s2').textContent='buyruqlar: 1 (bitta UPDATE, '+fmt(N)+' qator)';},400));
+      for(var i=0;i<M;i++)(function(i){tm.push(setTimeout(function(){c1[i].className='k';setTimeout(function(){c1[i].className='d';},120);var done=Math.round((i+1)/M*N);q('.a13-s1').textContent='buyruqlar: '+fmt(done*3+3)+' (OPEN + '+fmt(done)+' × FETCH/IF/UPDATE)';},200+i*90));})(i);
+      tm.push(setTimeout(function(){
+        var k=N*3+3, t1=N*0.05, t2=N*0.002;
+        q('.a13-sum').innerHTML='Natija bir xil. Kursor: <b>'+fmt(k)+'</b> ta ichki buyruq, to‘plamli: <b>1</b> ta.<br>Taxminiy vaqt (shartli birliklarda): kursor ≈ '+fmt(t1)+' ms, to‘plamli ≈ '+fmt(Math.max(1,t2))+' ms.<br>Kursor kerak bo‘ladigan kamdan-kam holatlar: har qator uchun tashqi protsedura chaqirish, qator tartibiga bog‘liq murakkab mantiq.';
+      },300+M*90));
+    });
+  })();
+  </script>
+  <div class="callout note"><span class="ct">Raqamlar haqida</span><p>Simulyatordagi vaqtlar — o‘xshatish uchun shartli birliklar, aniq o‘lchov emas. Haqiqiy farq MBBT, disk va indekslarga bog‘liq, lekin yo‘nalish har doim bir xil: ko‘p qatorli ishni bitta to‘plamli buyruq odatda ancha tez bajaradi.</p></div>
+
+  <h3>Namunaviy topshiriq: tranzaksiyali protsedura Python’da</h3>
+  <p>SQLite’da protsedura yo‘q — uning vazifasini dastur funksiyasi bajaradi. Muhimi: protsedura <b>atomar</b> bo‘lishi kerak. Python’da <code>with con:</code> bloki aynan shuni beradi: blok xatosiz tugasa — <code>COMMIT</code>, ichida istisno (exception) chiqsa — <code>ROLLBACK</code>.</p>
+  <ol class="steps">
+    <li><div class="st-title">Funksiya = protsedura</div><p><code>def pul_otkazish(con, kimdan, kimga, summa):</code> — parametrlar xuddi MySQL’dagi IN parametrlar.</p></li>
+    <li><div class="st-title">with con: — tranzaksiya</div><p>Ikkala UPDATE shu blok ichida. Ataylab avval yechamiz, keyin tekshiramiz — rollback ishlashini ko‘rish uchun.</p></li>
+    <li><div class="st-title">raise = SIGNAL</div><p>Balans manfiy bo‘lsa — <code>raise ValueError("Mablag‘ yetarli emas")</code>. <code>with</code> bloki ROLLBACK qiladi, yechilgan pul qaytadi.</p></li>
+    <li><div class="st-title">Natija = OUT</div><p>Funksiya qaytargan qiymat (yoki tutilgan xato matni) — OUT parametrning o‘rnida.</p></li>
+  </ol>
+  <div class="w-py" data-title="7. pul_otkazish() — hammasi yoki hech narsa" data-desc="Kirish: kimdan, kimga, summa (har biri alohida qatorda). pul_otkazish funksiyasini with con: bilan yozing: avval kimdan dan yeching, so‘ng uning balansini tekshiring — manfiy bo‘lsa ValueError('Mablag‘ yetarli emas') ko‘taring; aks holda kimga ga qo‘shing. Xatoni tutib «Rad etildi: …» chiqaring. Oxirida doim balanslar: «1: … | 2: … | 3: …»." data-stdin="1\n2\n50000">
+  <script type="text/plain" class="kod">
+import sqlite3
+
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE hisob (id INTEGER PRIMARY KEY, balans INTEGER);
+INSERT INTO hisob VALUES (1, 250000), (2, 80000), (3, 0);
+""")
+
+def pul_otkazish(con, kimdan, kimga, summa):
+    # with con: ... ni yozing
+    pass
+
+a = int(input())
+b = int(input())
+s = int(input())
+# chaqiring va xatoni tuting
+
+print(" | ".join(f"{i}: {bal}" for i, bal in con.execute("SELECT id, balans FROM hisob ORDER BY id")))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"1\n2\n50000","out":"1: 200000 | 2: 130000 | 3: 0"},{"in":"2\n3\n90000","out":"Rad etildi: Mablag‘ yetarli emas\n1: 250000 | 2: 80000 | 3: 0","nom":"yetmaydi — rollback"},{"in":"1\n3\n250000","out":"1: 0 | 2: 80000 | 3: 250000","nom":"aynan butun balans"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE hisob (id INTEGER PRIMARY KEY, balans INTEGER);
+INSERT INTO hisob VALUES (1, 250000), (2, 80000), (3, 0);
+""")
+
+def pul_otkazish(con, kimdan, kimga, summa):
+    with con:
+        con.execute("UPDATE hisob SET balans = balans - ? WHERE id = ?", (summa, kimdan))
+        bal = con.execute("SELECT balans FROM hisob WHERE id = ?", (kimdan,)).fetchone()[0]
+        if bal < 0:
+            raise ValueError("Mablag‘ yetarli emas")
+        con.execute("UPDATE hisob SET balans = balans + ? WHERE id = ?", (summa, kimga))
+    return "OK"
+
+a = int(input())
+b = int(input())
+s = int(input())
+try:
+    pul_otkazish(con, a, b, s)
+except ValueError as e:
+    print("Rad etildi:", e)
+
+print(" | ".join(f"{i}: {bal}" for i, bal in con.execute("SELECT id, balans FROM hisob ORDER BY id")))
+  </script></div>
+
+  <h3>SQLite ichida: «OUT parametr»li protsedura</h3>
+  <p>INSTEAD OF trigger qiymat qaytara olmaydi. «OUT parametr» o‘rnida <b>natija jadvali</b> ishlatiladi: protsedura javobini <code>javob</code> jadvaliga yozadi, chaqiruvchi esa uni darhol o‘qiydi — MySQL’dagi <code>CALL p(…, @x); SELECT @x;</code> juftligining aynan o‘xshashi.</p>
+  <div class="w-sql" data-title="8. buyurtma_rasmiylashtir — OUT bilan" data-desc="cmd_buyurtma(mijoz, mahsulot_id, soni) ko‘rinishiga INSTEAD OF trigger buyurtma_rasmiylashtir yozing: (1) qoldiq yetmasa RAISE(ABORT, 'Qoldiq yetarli emas'); (2) buyurtma jadvaliga (mijoz, mahsulot_id, soni, summa = narx × soni) yozsin; (3) mahsulot qoldig‘ini kamaytirsin; (4) javob jadvaliga (buyurtma_id = last_insert_rowid(), summa) yozsin. Sinov chaqiruvlari tayyor." data-rows="20" data-tekshir="SELECT 'm', id, qoldiq FROM mahsulot UNION ALL SELECT 'b', id, summa FROM buyurtma UNION ALL SELECT 'j', buyurtma_id, summa FROM javob ORDER BY 1, 2">
+  <script type="text/plain" class="baza">
+CREATE TABLE mahsulot (id INTEGER PRIMARY KEY, nom TEXT, narx INTEGER, qoldiq INTEGER);
+INSERT INTO mahsulot VALUES (1,'Quloqchin',250000,10),(2,'Powerbank',180000,3),(3,'Kabel',30000,50);
+CREATE TABLE buyurtma (id INTEGER PRIMARY KEY, mijoz TEXT, mahsulot_id INTEGER, soni INTEGER, summa INTEGER);
+CREATE TABLE javob (buyurtma_id INTEGER, summa INTEGER);
+CREATE VIEW cmd_buyurtma (mijoz, mahsulot_id, soni) AS SELECT NULL, NULL, NULL WHERE 0;
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TRIGGER buyurtma_rasmiylashtir INSTEAD OF INSERT ON cmd_buyurtma
+BEGIN
+  -- 1) qoldiq tekshiruvi
+  -- 2) buyurtma
+  -- 3) qoldiq
+  -- 4) javob (OUT)
+END;
+
+-- ↓ sinov (o‘chirmang)
+INSERT INTO cmd_buyurtma VALUES ('Aziz', 1, 2);
+INSERT INTO cmd_buyurtma VALUES ('Malika', 3, 5);
+INSERT INTO cmd_buyurtma VALUES ('Jasur', 2, 3);
+SELECT * FROM javob;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TRIGGER buyurtma_rasmiylashtir INSTEAD OF INSERT ON cmd_buyurtma
+BEGIN
+  SELECT RAISE(ABORT, 'Qoldiq yetarli emas')
+   WHERE (SELECT qoldiq FROM mahsulot WHERE id = NEW.mahsulot_id) < NEW.soni;
+  INSERT INTO buyurtma (mijoz, mahsulot_id, soni, summa)
+  SELECT NEW.mijoz, NEW.mahsulot_id, NEW.soni, narx * NEW.soni FROM mahsulot WHERE id = NEW.mahsulot_id;
+  UPDATE mahsulot SET qoldiq = qoldiq - NEW.soni WHERE id = NEW.mahsulot_id;
+  INSERT INTO javob (buyurtma_id, summa)
+  SELECT id, summa FROM buyurtma WHERE id = last_insert_rowid();
+END;
+
+INSERT INTO cmd_buyurtma VALUES ('Aziz', 1, 2);
+INSERT INTO cmd_buyurtma VALUES ('Malika', 3, 5);
+INSERT INTO cmd_buyurtma VALUES ('Jasur', 2, 3);
+SELECT * FROM javob;
+  </script></div>
+  <div class="callout info"><span class="ct">last_insert_rowid() trigger ichida</span><p>Trigger ichidagi <code>INSERT</code>dan keyin <code>last_insert_rowid()</code> aynan shu qo‘shilgan qatorning id’sini qaytaradi (trigger tugagach, tashqi qiymat tiklanadi). MySQL’dagi o‘xshashi — <code>LAST_INSERT_ID()</code>, PostgreSQL’da — <code>INSERT … RETURNING id</code>.</p></div>
+
+  <div class="w-trials" data-title="Sinov ishlari"><script type="application/json">
+  [{"t":"Oyna funksiyasi va WHERE","task":"<p><code>SELECT nik FROM oyinchi WHERE RANK() OVER (ORDER BY ochko DESC) = 1;</code></p>","predict":{"q":"Nima bo‘ladi?","o":["Xato: misuse of window function","Eng kuchli o‘yinchi chiqadi","Barcha o‘yinchilar","Bo‘sh natija"],"a":0},"result":"<b>Error</b>: misuse of window function RANK()","why":"WHERE oyna funksiyalaridan oldin bajariladi. Yechim — CTE/qism so‘rov (2-topshiriq)."},
+   {"t":"with con: va xato","task":"<pre class=\"code\">with con:\n    con.execute(\"UPDATE hisob SET balans = balans - 100 WHERE id = 1\")\n    1 / 0\n</pre>","predict":{"q":"1-hisob balansi?","o":["O‘zgarmaydi (ROLLBACK)","100 ga kamayadi","Jadval o‘chadi","Hisob bloklanadi"],"a":0},"result":"<b>o‘zgarmaydi</b> (ZeroDivisionError + ROLLBACK)","why":"<code>with con:</code> blokidan istisno chiqsa, ulanish tranzaksiyani orqaga qaytaradi."},
+   {"t":"Mediana va NULL","task":"<p><code>SELECT mediana(ochko)</code> — guruhdagi barcha ochkolar NULL.</p>","predict":{"q":"Natija? (5-topshiriqdagi yechim)","o":["NULL","0","Xato","Bo‘sh satr"],"a":0},"result":"<code>NULL</code>","why":"step() NULL’larni tashlab yuboradi, finalize() bo‘sh ro‘yxatda None qaytaradi — SQL’da NULL. Standart AVG ham xuddi shunday."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Oyna funksiyasini WHERE’da ishlatish</td><td>misuse of window function</td><td>CTE yoki qism so‘rov + tashqi WHERE</td></tr>
+    <tr><td>Reytingda ROW_NUMBER (teng ochkolarda)</td><td>teng o‘yinchilar turli o‘rin oladi — adolatsiz</td><td>RANK yoki DENSE_RANK</td></tr>
+    <tr><td>PARTITION BY unutilgan</td><td>jamoa ichida emas, umumiy reyting</td><td><code>OVER (PARTITION BY jamoa ORDER BY …)</code></td></tr>
+    <tr><td>Agregat klassida <code>finalize</code> yo‘q yoki <code>return</code> unutilgan</td><td>natija NULL</td><td><code>def finalize(self): return …</code></td></tr>
+    <tr><td>Deterministik bo‘lmagan funksiya indeksda</td><td>non-deterministic functions prohibited in index expressions</td><td><code>deterministic=True</code> (agar haqiqatan shunday bo‘lsa)</td></tr>
+    <tr><td>Har qator uchun kursor + UPDATE</td><td>sekin, kod uzun</td><td>bitta <code>UPDATE … CASE</code></td></tr>
+    <tr><td>Protsedura funksiyasida <code>with con:</code> yo‘q</td><td>xatoda yarim bajarilgan amal qoladi</td><td>barcha o‘zgarishlar bitta tranzaksiyada</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: adolatsiz reyting" data-rows="10" data-desc="Jamoa ichidagi o‘rinlar hisobida 2 ta xato: teng ochkolilar turli o‘rin olyapti va o‘rinlar jamoa bo‘yicha emas, umumiy hisoblanyapti. Faqat har jamoaning top-2 o‘rinlari (RANK bo‘yicha orin &lt;= 2) chiqsin.">
+  <script type="text/plain" class="baza">
+CREATE TABLE oyinchi (id INTEGER PRIMARY KEY, nik TEXT, jamoa TEXT, ochko INTEGER);
+INSERT INTO oyinchi VALUES (1,'ShadowAZ','Burgut',2450),(2,'Mali_K','Lochin',2610),(3,'J4sur','Burgut',2450),(4,'NodiraX','Lochin',2390),(5,'Bek_007','Burgut',2610),(6,'Sard0r','Lochin',2200),(7,'Zarina','Burgut',2100);
+  </script>
+  <script type="text/plain" class="kod">
+WITH r AS (
+  SELECT jamoa, nik, ochko,
+         ROW_NUMBER() OVER (ORDER BY ochko DESC) AS orin
+  FROM oyinchi
+)
+SELECT jamoa, nik, ochko, orin FROM r
+WHERE orin <= 2
+ORDER BY jamoa, orin, nik;
+  </script>
+  <script type="text/plain" class="yechim">
+WITH r AS (
+  SELECT jamoa, nik, ochko,
+         RANK() OVER (PARTITION BY jamoa ORDER BY ochko DESC) AS orin
+  FROM oyinchi
+)
+SELECT jamoa, nik, ochko, orin FROM r
+WHERE orin <= 2
+ORDER BY jamoa, orin, nik;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss: «reyting_yangila» protsedurasi</h3>
+    <p>Turnir tizimi har bir o‘yin natijasidan keyin bitta «protsedura» chaqiradi: <code>reyting_yangila(tur)</code>. SQLite usulida yarating: ko‘rinish <code>cmd_reyting(tur)</code> va INSTEAD OF trigger <code>reyting_yangila</code>, u: <span class="xp">+60 XP</span></p>
+    <ol>
+      <li><code>reyting</code> jadvalidan shu <code>tur</code> ga oid eski yozuvlarni o‘chirsin;</li>
+      <li>har bir o‘yinchi uchun shu turgacha (shu tur ham) to‘plangan jami ochkoni hisoblasin (<code>tur_natija</code> jadvalidan);</li>
+      <li><code>reyting(tur, nik, jami, orin)</code> ga yozsin: <code>orin</code> — jami bo‘yicha <code>RANK()</code> (teng jamiga teng o‘rin).</li>
+    </ol>
+    <div class="w-sql" data-title="Boss: reyting_yangila" data-rows="20" data-tekshir="SELECT tur, nik, jami, orin FROM reyting ORDER BY tur, orin, nik">
+    <script type="text/plain" class="baza">
+CREATE TABLE tur_natija (nik TEXT, tur INTEGER, ochko INTEGER);
+INSERT INTO tur_natija VALUES ('ShadowAZ',1,120),('ShadowAZ',2,130),('ShadowAZ',3,90),('Mali_K',1,150),('Mali_K',2,100),('Mali_K',3,175),('J4sur',1,60),('J4sur',2,210),('J4sur',3,150),('Zarina',1,150),('Zarina',2,100),('Zarina',3,80);
+CREATE TABLE reyting (tur INTEGER, nik TEXT, jami INTEGER, orin INTEGER);
+INSERT INTO reyting VALUES (2,'eski_yozuv',0,99);
+CREATE VIEW cmd_reyting (tur) AS SELECT NULL WHERE 0;
+    </script>
+    <script type="text/plain" class="kod">
+CREATE TRIGGER reyting_yangila INSTEAD OF INSERT ON cmd_reyting
+BEGIN
+  -- 1) eski yozuvlar
+  -- 2–3) INSERT INTO reyting … SELECT … RANK() OVER (…)
+END;
+
+-- ↓ sinov (o‘chirmang)
+INSERT INTO cmd_reyting VALUES (1);
+INSERT INTO cmd_reyting VALUES (2);
+INSERT INTO cmd_reyting VALUES (3);
+SELECT * FROM reyting ORDER BY tur, orin, nik;
+    </script>
+    <script type="text/plain" class="yechim">
+CREATE TRIGGER reyting_yangila INSTEAD OF INSERT ON cmd_reyting
+BEGIN
+  DELETE FROM reyting WHERE tur = NEW.tur;
+  INSERT INTO reyting (tur, nik, jami, orin)
+  SELECT NEW.tur, nik, jami, RANK() OVER (ORDER BY jami DESC)
+  FROM (SELECT nik, SUM(ochko) AS jami FROM tur_natija WHERE tur <= NEW.tur GROUP BY nik);
+END;
+
+INSERT INTO cmd_reyting VALUES (1);
+INSERT INTO cmd_reyting VALUES (2);
+INSERT INTO cmd_reyting VALUES (3);
+SELECT * FROM reyting ORDER BY tur, orin, nik;
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Ochkolar: 300, 300, 250. DENSE_RANK() natijasi?","o":["1, 1, 2","1, 1, 3","1, 2, 3","2, 2, 1"],"a":0,"e":"DENSE_RANK sakramaydi; RANK 1,1,3; ROW_NUMBER 1,2,3."},
+   {"q":"«Har jamoa ichida» hisoblash uchun OVER ichiga nima yoziladi?","o":["PARTITION BY jamoa","GROUP BY jamoa","ORDER BY jamoa","WHERE jamoa"],"a":0,"e":"PARTITION BY — oynani guruhlarga bo‘ladi, qatorlar esa saqlanadi."},
+   {"q":"Python agregat funksiyasida natijani qaysi metod qaytaradi?","o":["finalize()","step()","__init__()","value()"],"a":0,"e":"step — har qatorda, finalize — oxirida natija."},
+   {"q":"Kursor o‘rniga to‘plamli yondashuvning asosiy afzalligi?","o":["Bitta buyruq bilan barcha qatorlar — tez va sodda","Har qatorni alohida tekshirish mumkin","Faqat SQLite’da ishlaydi","Tranzaksiya kerak bo‘lmaydi"],"a":0,"e":"SQL to‘plamlar bilan ishlash uchun yaratilgan."},
+   {"q":"Python’da <code>with con:</code> bloki ichida istisno chiqsa nima bo‘ladi?","o":["Tranzaksiya ROLLBACK qilinadi","Faqat oxirgi UPDATE bekor bo‘ladi","COMMIT qilinadi","Ulanish yopiladi va ma’lumot yo‘qoladi"],"a":0,"e":"Hammasi yoki hech narsa — atomarlik."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Oyna funksiyasi GROUP BY dan qanday farq qiladi?</summary><p>GROUP BY har guruhni bitta qatorga siqadi; oyna funksiyasi har bir qatorni saqlab, unga guruh (oyna) bo‘yicha hisoblangan qiymatni qo‘shadi.</p></details>
+    <details class="qa"><summary>ROW_NUMBER, RANK va DENSE_RANK farqini misol bilan tushuntiring.</summary><p>300, 300, 250: ROW_NUMBER — 1,2,3; RANK — 1,1,3; DENSE_RANK — 1,1,2.</p></details>
+    <details class="qa"><summary>Jamg‘arma summa qanday hisoblanadi?</summary><p><code>SUM(x) OVER (ORDER BY vaqt)</code> — tartib bo‘yicha joriy qatorgacha bo‘lgan qiymatlar yig‘indisi.</p></details>
+    <details class="qa"><summary>Python’da agregat funksiya qanday yaratiladi?</summary><p>step() va finalize() metodli klass yoziladi va <code>con.create_aggregate("nom", argumentlar_soni, Klass)</code> bilan ro‘yxatga olinadi.</p></details>
+    <details class="qa"><summary>Nega indeksda faqat deterministik funksiya ishlatiladi?</summary><p>Indeks funksiya natijasi bo‘yicha tartiblangan; natija o‘zgaruvchan bo‘lsa, indeks noto‘g‘ri bo‘lib qoladi va qidiruv xato natija beradi.</p></details>
+    <details class="qa"><summary>MySQL kursori bilan ishlash bosqichlarini ayting.</summary><p>DECLARE CURSOR → DECLARE CONTINUE HANDLER FOR NOT FOUND → OPEN → LOOP ichida FETCH … INTO va chiqish sharti → CLOSE.</p></details>
+    <details class="qa"><summary>Qachon kursor o‘rinli?</summary><p>Har qator uchun alohida protsedura/tashqi amal chaqirish kerak bo‘lsa yoki mantiq qatorlar tartibiga qat’iy bog‘liq bo‘lsa; boshqa hollarda to‘plamli SQL afzal.</p></details>
+    <details class="qa"><summary>SQLite’da OUT parametrni qanday taqlid qilish mumkin?</summary><p>Protsedura-trigger natijani maxsus jadvalga (javob) yozadi, chaqiruvchi esa uni darhol SELECT bilan o‘qiydi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Tranzaksiyalarni boshqarishda SQL so‘rovlaridan foydalanish»</b> (6 soat). Protsedura bazadagi eng muhim tranzaksiyalarning «uyi»: variantingizdagi amalni atomar protsedura sifatida loyihalang.</p>
+  <ol class="num-list">
+    <li>Variantdagi amal uchun MySQL protsedurasini yozing: <code>START TRANSACTION</code>, validatsiya (<code>SIGNAL</code>), kamida 2 ta jadvalni o‘zgartirish, <code>EXIT HANDLER … ROLLBACK</code>, OUT parametr.</li>
+    <li>Xuddi shu amalni Python + SQLite’da (<code>with con:</code>) yozing va 3 ta sinov bilan tekshiring: muvaffaqiyatli, validatsiya xatosi, o‘rtada kutilmagan xato (rollback ishlashini isbotlang).</li>
+    <li>Variantdagi hisobot uchun oyna funksiyali so‘rov yozing (RANK / SUM OVER / LAG dan kamida ikkitasi).</li>
+    <li>Kursor bilan yozilgan variantni to‘plamli UPDATE’ga aylantiring va farqni izohlang.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Bank: pul_otkazish(kimdan, kimga, summa, OUT holat); hisobot — har mijozning oylik aylanmasi va o‘rni.","Onlayn do‘kon: buyurtma_rasmiylashtir(mijoz, mahsulot, soni, OUT buyurtma_id); hisobot — kategoriyadagi eng ko‘p sotilgan top-3 (RANK).","Kutubxona: kitob_berish(kitobxon, kitob, OUT muddat); hisobot — kitobxonlarning oylik o‘qish dinamikasi (LAG).","Kiber-turnir: natija_kirit(nik, tur, ochko) + reyting_yangila(tur); hisobot — jamg‘arma ochkolar.","Dekanat: semestr_yakunla(guruh, OUT stipendiyachilar_soni); hisobot — guruhdagi GPA reytingi.","Mehmonxona: bron_qil(mijoz, xona, kirish, chiqish, OUT narx); hisobot — oylar bo‘yicha band xonalar va o‘sish (LAG).","Ombor: tovar_kochirish(ombor_a, ombor_b, tovar, soni); hisobot — har ombordagi qoldiq ulushi (SUM OVER PARTITION).","Taksi: safar_yakunla(safar, masofa, OUT narx); hisobot — haydovchilarning kunlik daromad reytingi.","Fitnes: abonement_uzaytir(azo, oy_soni, OUT yangi_muddat); hisobot — a’zolarning tashrif jamg‘armasi.","Kinoteatr: chipta_sot(seans, orin, OUT chipta_id); hisobot — filmlarning haftalik reytingi (DENSE_RANK).","Kommunal: tolov_qabul(abonent, summa, OUT qarz); hisobot — abonentlarning oydan-oyga sarf o‘zgarishi (LAG).","Yetkazib berish: buyurtma_tayinla(buyurtma, kuryer, OUT holat); hisobot — kuryerlarning yetkazishlar soni bo‘yicha o‘rni."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>MySQL protsedurasi: tranzaksiya, SIGNAL, EXIT HANDLER, OUT</td><td>2</td></tr>
+    <tr><td>Python + SQLite varianti va 3 ta sinov (rollback isboti)</td><td>1</td></tr>
+    <tr><td>Oyna funksiyali hisobot so‘rovi to‘g‘ri</td><td>1</td></tr>
+    <tr><td>Kursor → to‘plamli UPDATE va izoh</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Oyna funksiyalari</b>OVER (PARTITION BY … ORDER BY …): qatorlar saqlanadi, hisob oyna bo‘yicha.</div>
+    <div><b>Reyting</b>Teng ochkoga teng o‘rin — RANK/DENSE_RANK; ROW_NUMBER — noyob tartib raqami.</div>
+    <div><b>Jamg‘arma va farq</b>SUM() OVER (ORDER BY …), LAG()/LEAD().</div>
+    <div><b>O‘z agregatimiz</b>create_aggregate: step() + finalize(); NULL’ni hisobga oling.</div>
+    <div><b>Deterministik</b>Faqat deterministik funksiya indeks va CHECK ichida.</div>
+    <div><b>Kursor → to‘plam</b>Qatorma-qator sikl o‘rniga bitta UPDATE … CASE.</div>
+    <div><b>Atomar protsedura</b>MySQL: START TRANSACTION + EXIT HANDLER; Python: with con:; SQLite: INSTEAD OF + RAISE(ABORT).</div>
+    <div><b>OUT taqlidi</b>Natija jadvali + last_insert_rowid().</div>
+  </div>
+</section>

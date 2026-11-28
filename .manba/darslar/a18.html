@@ -1,0 +1,799 @@
+<!--meta
+{
+  "lead": "Ish №18: «Dalillar ombori». Politsiya bo‘limining dalillar ombori C++ dasturi orqali boshqariladi — har bir yangi dalil <b>INSERT</b>, har bir ko‘chirish <b>UPDATE</b>, har bir yo‘q qilish <b>DELETE</b>. Bugun C++ dasturidan SQL buyruqlarini xavfsiz yuborishni o‘rganamiz: tayyorlash, parametr bog‘lash, bajarish, tekshirish — va bitta apostrof butun bazani qanday «o‘ldirishi» mumkinligini ko‘ramiz.",
+  "goals": [
+    "C++ dasturida SQLite C API (sqlite3_open, sqlite3_prepare_v2, sqlite3_bind_*, sqlite3_step, sqlite3_finalize) bilan INSERT, UPDATE, DELETE bajara olasiz",
+    "MySQL Connector/C++ dagi PreparedStatement bilan xuddi shu amallarni yoza olasiz",
+    "sqlite3_changes va sqlite3_last_insert_rowid orqali amal natijasini tekshira olasiz",
+    "parametrli so‘rov bilan SQL in’ektsiyadan himoyalana olasiz",
+    "bir nechta o‘zgarishni bitta tranzaksiyaga (BEGIN … COMMIT / ROLLBACK) birlashtira olasiz",
+    "C++ mantiqini brauzerda Python sqlite3 ekvivalentida sinab, SQL qismini w-sql da tekshira olasiz"
+  ],
+  "z": "Satr ulama — parametr bog‘la",
+  "pyto": "Detektiv qoidasi: foydalanuvchi kiritgan har qanday matn — <b>gumonlanuvchi</b>. Uni hech qachon SQL matniga yopishtirmang, faqat <code>?</code> o‘rniga bog‘lang. Bugungi darsning 80 foizi shu bitta qoida atrofida."
+}
+-->
+<div class="hook"><b class="q">Nega «O'tkir» degan ism dalillar bazasini qulatdi?</b><p>Navbatchi tergovchi yangi guvohni kiritdi: <code>O'tkir Qodirov</code>. Dastur esa SQL’ni satrlarni ulab yasar edi: <code>"... VALUES ('" + ism + "')"</code>. Natijada bazaga <code>VALUES ('O'tkir Qodirov')</code> ketdi — apostrof satrni yopib qo‘ydi, so‘rov sintaksis xatosi bilan yiqildi. Bu safar omad kulib boqdi: shunchaki xato. Agar o‘rniga <code>x'); DELETE FROM dalillar; --</code> yozilganida, ombor bir soniyada bo‘shab qolardi. Bugungi ish — C++ dasturidan ma’lumotlarni <b>to‘g‘ri</b> qo‘shish, o‘zgartirish va o‘chirish.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama — tergovchi lug‘ati"><script type="application/json">
+  [
+   {"t":"CRUD","d":"Create, Read, Update, Delete — ma’lumot ustidagi 4 asosiy amal. SQL’da: INSERT, SELECT, UPDATE, DELETE."},
+   {"t":"DML (Data Manipulation Language)","d":"Ma’lumotlarni o‘zgartiruvchi SQL buyruqlari: INSERT, UPDATE, DELETE (ba’zan SELECT ham shu guruhga kiritiladi)."},
+   {"t":"Tayyorlangan so‘rov (prepared statement)","d":"Bir marta kompilyatsiya qilinib, <code>?</code> joylariga turli qiymatlar bog‘lanib qayta-qayta bajariladigan so‘rov. SQLite’da <code>sqlite3_stmt*</code>."},
+   {"t":"Parametr bog‘lash (binding)","d":"<code>?</code> belgisi o‘rniga qiymatni alohida uzatish: <code>sqlite3_bind_text(st, 1, …)</code>. Indeks 1 dan boshlanadi!"},
+   {"t":"sqlite3_step","d":"Tayyorlangan so‘rovni bir qadam bajaradi. INSERT/UPDATE/DELETE uchun muvaffaqiyat — <code>SQLITE_DONE</code> (101), SELECT qatori uchun — <code>SQLITE_ROW</code> (100)."},
+   {"t":"Ta’sirlangan qatorlar (affected rows)","d":"Oxirgi UPDATE/DELETE/INSERT nechta qatorni o‘zgartirgani: SQLite’da <code>sqlite3_changes(db)</code>, Connector/C++ da <code>executeUpdate()</code> qaytaradigan son, Python’da <code>cur.rowcount</code>."},
+   {"t":"SQL in’ektsiya (SQL injection)","d":"Foydalanuvchi matni SQL kodiga aylanib ketadigan hujum. Sababi — satrlarni ulab so‘rov yasash. Davosi — parametrli so‘rov."},
+   {"t":"Tranzaksiya","d":"«Yo hammasi, yo hech biri» bloki: <code>BEGIN</code> … <code>COMMIT</code>; xato bo‘lsa <code>ROLLBACK</code> — baza avvalgi holatiga qaytadi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>15-ma’ruzada C++ ni MBBT ga bog‘lashning umumiy sxemasini ko‘rgansiz. Har qanday kutubxonada (SQLite C API, MySQL Connector/C++, ODBC) DML amalining «hayot sikli» bir xil: <b>ulanish → tayyorlash → bog‘lash → bajarish → natijani tekshirish → resurslarni bo‘shatish</b>.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 760 150" role="img" aria-label="SQLite C API hayot sikli" style="width:100%;height:auto">
+      <defs><marker id="a18-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#F2C14E"/></marker></defs>
+      <g font-family="Fira Code, monospace" font-size="12" fill="#F3EAD8">
+        <rect x="6" y="40" width="108" height="50" rx="10" fill="#2a2119" stroke="#F2C14E"/><text x="60" y="62" text-anchor="middle">sqlite3_open</text><text x="60" y="80" text-anchor="middle" fill="#C9BBA0">ulanish</text>
+        <rect x="134" y="40" width="120" height="50" rx="10" fill="#2a2119" stroke="#F2C14E"/><text x="194" y="62" text-anchor="middle">prepare_v2</text><text x="194" y="80" text-anchor="middle" fill="#C9BBA0">SQL → bytecode</text>
+        <rect x="274" y="40" width="112" height="50" rx="10" fill="#2a2119" stroke="#F2C14E"/><text x="330" y="62" text-anchor="middle">bind_* (1..n)</text><text x="330" y="80" text-anchor="middle" fill="#C9BBA0">? ← qiymat</text>
+        <rect x="406" y="40" width="104" height="50" rx="10" fill="#3a1f1d" stroke="#E2554F"/><text x="458" y="62" text-anchor="middle">step</text><text x="458" y="80" text-anchor="middle" fill="#C9BBA0">101 = DONE</text>
+        <rect x="530" y="40" width="104" height="50" rx="10" fill="#2a2119" stroke="#F2C14E"/><text x="582" y="62" text-anchor="middle">changes()</text><text x="582" y="80" text-anchor="middle" fill="#C9BBA0">nechta qator?</text>
+        <rect x="654" y="40" width="100" height="50" rx="10" fill="#2a2119" stroke="#F2C14E"/><text x="704" y="62" text-anchor="middle">finalize</text><text x="704" y="80" text-anchor="middle" fill="#C9BBA0">+ close</text>
+      </g>
+      <g stroke="#F2C14E" stroke-width="2" fill="none" marker-end="url(#a18-ar)">
+        <line x1="114" y1="65" x2="132" y2="65"/><line x1="254" y1="65" x2="272" y2="65"/><line x1="386" y1="65" x2="404" y2="65"/><line x1="510" y1="65" x2="528" y2="65"/><line x1="634" y1="65" x2="652" y2="65"/>
+        <path d="M458,92 C458,135 330,135 330,94"/>
+      </g>
+      <text x="394" y="140" font-family="Fira Code, monospace" font-size="11" fill="#C9BBA0" text-anchor="middle">sqlite3_reset → yangi qiymatlar bilan qayta bog‘lash (sikl)</text>
+    </svg>
+    <figcaption>18.1-rasm. Tayyorlangan so‘rovning hayot sikli (SQLite C API). Bitta so‘rovni 1000 marta bajarish uchun 1000 marta <code>prepare</code> shart emas: <code>reset</code> → <code>bind</code> → <code>step</code>.</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">18.1-jadval. Bir amal — uch xil yozuv</div>
+  <table><thead><tr><th>Vazifa</th><th>SQLite C API (C++)</th><th>MySQL Connector/C++</th><th>Python sqlite3 (brauzerda sinash uchun)</th></tr></thead><tbody>
+    <tr><td>Ulanish</td><td><code>sqlite3_open("baza.db", &amp;db)</code></td><td><code>drv-&gt;connect("tcp://127.0.0.1:3306", user, parol)</code></td><td><code>con = sqlite3.connect("baza.db")</code></td></tr>
+    <tr><td>Tayyorlash</td><td><code>sqlite3_prepare_v2(db, sql, -1, &amp;st, nullptr)</code></td><td><code>con-&gt;prepareStatement(sql)</code></td><td>(execute ichida avtomatik)</td></tr>
+    <tr><td>Bog‘lash</td><td><code>sqlite3_bind_text(st, 1, s, -1, SQLITE_TRANSIENT)</code></td><td><code>ps-&gt;setString(1, s)</code></td><td><code>cur.execute(sql, (s, n))</code></td></tr>
+    <tr><td>Bajarish</td><td><code>sqlite3_step(st) == SQLITE_DONE</code></td><td><code>int n = ps-&gt;executeUpdate()</code></td><td>— (execute bajaradi)</td></tr>
+    <tr><td>Nechta qator?</td><td><code>sqlite3_changes(db)</code></td><td><code>executeUpdate()</code> qaytargan son</td><td><code>cur.rowcount</code></td></tr>
+    <tr><td>Yangi id</td><td><code>sqlite3_last_insert_rowid(db)</code></td><td><code>SELECT LAST_INSERT_ID()</code></td><td><code>cur.lastrowid</code></td></tr>
+    <tr><td>Tranzaksiya</td><td><code>sqlite3_exec(db, "BEGIN", …)</code> / <code>"COMMIT"</code></td><td><code>con-&gt;setAutoCommit(false)</code>; <code>con-&gt;commit()</code></td><td><code>con.commit()</code> / <code>con.rollback()</code></td></tr>
+  </tbody></table></div>
+  <div class="callout info"><p><b>Nega Python?</b> C++ kompilyatori brauzerda ishlamaydi. Shuning uchun C++ kodini <code>pre.code</code> blokida o‘qiymiz, uning <b>SQL qismini</b> w-sql da, <b>dastur mantiqini</b> (bog‘lash, rowcount, tranzaksiya) esa Python’ning <code>sqlite3</code> modulida sinaymiz — u ham ichkarida aynan o‘sha SQLite C API’ni chaqiradi. Uyda C++ variantini kompyuteringizda ishga tushirasiz (yo‘riqnoma pastda).</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"<code>sqlite3_bind_text(st, 0, …)</code> — birinchi <code>?</code> ga qiymat bog‘laydi.","a":false,"e":"Parametr indekslari 1 dan boshlanadi. 0 indeks <code>SQLITE_RANGE</code> (25) xatosini qaytaradi."},
+   {"s":"Muvaffaqiyatli INSERT uchun <code>sqlite3_step</code> <code>SQLITE_DONE</code> qaytaradi.","a":true,"e":"DONE (101) — «so‘rov oxirigacha bajarildi». SQLITE_ROW (100) faqat natija qatori bo‘lganda (SELECT)."},
+   {"s":"UPDATE hech qaysi qatorga mos kelmasa, bu xato hisoblanadi va step xato kodi qaytaradi.","a":false,"e":"Bu xato emas: step baribir DONE qaytaradi, faqat <code>sqlite3_changes</code> 0 bo‘ladi. Shuning uchun natijani alohida tekshirish kerak."},
+   {"s":"Parametrli so‘rovda <code>O'tkir</code> kabi apostrofli matn hech qanday muammo tug‘dirmaydi.","a":true,"e":"Qiymat SQL matniga qo‘shilmaydi, alohida uzatiladi — apostrof oddiy belgi bo‘lib qoladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="C++ va SQL: CRUD" data-sub="18-amaliy">
+  <h2>C++ va SQL orqali yangi ma’lumotlar qo‘shish, o‘zgartirish va o‘chirish</h2>
+  <p class="lead-p">Ish materiallari: <b>ishlar</b> (jinoyat ishlari) va <b>dalillar</b> jadvallari. Uchta namunaviy topshiriqni qadamma-qadam bajaramiz: avval SQL, keyin C++ kodi, so‘ng Python’dagi «egizak» bilan sinov.</p>
+  <pre class="code"><span class="code-cap">ish materiallari: sxema</span><span class="tk">CREATE TABLE</span> ishlar(
+  id    <span class="tb">INTEGER PRIMARY KEY</span>,
+  nom   <span class="tb">TEXT NOT NULL</span>,
+  holat <span class="tb">TEXT DEFAULT</span> <span class="ts">'ochiq'</span>          <span class="tc">-- ochiq | yopiq</span>
+);
+<span class="tk">CREATE TABLE</span> dalillar(
+  id     <span class="tb">INTEGER PRIMARY KEY</span>,            <span class="tc">-- avtomatik raqam (rowid)</span>
+  nom    <span class="tb">TEXT NOT NULL</span>,
+  ish_id <span class="tb">INTEGER REFERENCES</span> ishlar(id),
+  joy    <span class="tb">TEXT</span>,                           <span class="tc">-- ombordagi javon / seyf</span>
+  holat  <span class="tb">TEXT DEFAULT</span> <span class="ts">'omborda'</span>,
+  sana   <span class="tb">TEXT</span>                            <span class="tc">-- 'YYYY-MM-DD'</span>
+);</pre>
+
+  <h3>Namunaviy topshiriq 1 (INSERT). Yangi dalilni ro‘yxatga olish</h3>
+  <p><b>Shart:</b> 7-ish bo‘yicha «Qonli qo‘lqop» topildi, «B-3 javon»ga qo‘yildi. Dastur uni bazaga qo‘shib, yangi dalil raqamini (id) chiqarishi kerak.</p>
+  <ol class="steps">
+    <li><div class="st-title">SQL shabloni</div><p>Qiymatlar o‘rniga <code>?</code>: <code>INSERT INTO dalillar(nom, ish_id, joy) VALUES (?, ?, ?)</code>. Ustunlar ro‘yxatini <b>albatta</b> yozing — jadvalga ustun qo‘shilsa ham kod buzilmaydi; <code>holat</code> esa DEFAULT qiymatini oladi.</p></li>
+    <li><div class="st-title">Tayyorlash</div><p><code>sqlite3_prepare_v2</code> SQL’ni bytecode’ga kompilyatsiya qiladi. Sintaksis xatosi, mavjud bo‘lmagan jadval/ustun aynan shu yerda ushlanadi — qaytgan kod <code>SQLITE_OK</code> (0) emas bo‘lsa, davom etmang.</p></li>
+    <li><div class="st-title">Bog‘lash</div><p>Matn — <code>sqlite3_bind_text</code>, butun son — <code>sqlite3_bind_int</code>, NULL — <code>sqlite3_bind_null</code>. Oxirgi argument <code>SQLITE_TRANSIENT</code> — SQLite matnning o‘z nusxasini oladi (xavfsiz variant).</p></li>
+    <li><div class="st-title">Bajarish va tekshirish</div><p><code>sqlite3_step</code> → <code>SQLITE_DONE</code> bo‘lsa, yangi id: <code>sqlite3_last_insert_rowid(db)</code>. Aks holda — <code>sqlite3_errmsg(db)</code> xabarini chiqaring.</p></li>
+    <li><div class="st-title">Tozalash</div><p><code>sqlite3_finalize(st)</code> va <code>sqlite3_close(db)</code>. Finalize qilinmagan so‘rov bazani «band» qoldiradi.</p></li>
+  </ol>
+  <pre class="code"><span class="code-cap">C++ · dalil_qosh.cpp (SQLite C API)</span><span class="tk">#include</span> <span class="ts">&lt;sqlite3.h&gt;</span>
+<span class="tk">#include</span> <span class="ts">&lt;iostream&gt;</span>
+
+<span class="tb">int</span> main() {
+    sqlite3* db = <span class="tk">nullptr</span>;
+    <span class="tk">if</span> (sqlite3_open(<span class="ts">"politsiya.db"</span>, &amp;db) != SQLITE_OK) {
+        std::cerr &lt;&lt; <span class="ts">"Baza ochilmadi: "</span> &lt;&lt; sqlite3_errmsg(db) &lt;&lt; <span class="ts">"\n"</span>;
+        <span class="tk">return</span> <span class="tn">1</span>;
+    }
+    <span class="tb">const char</span>* sql = <span class="ts">"INSERT INTO dalillar(nom, ish_id, joy) VALUES (?, ?, ?)"</span>;
+    sqlite3_stmt* st = <span class="tk">nullptr</span>;
+    <span class="tk">if</span> (sqlite3_prepare_v2(db, sql, <span class="tn">-1</span>, &amp;st, <span class="tk">nullptr</span>) != SQLITE_OK) {
+        std::cerr &lt;&lt; <span class="ts">"Tayyorlashda xato: "</span> &lt;&lt; sqlite3_errmsg(db) &lt;&lt; <span class="ts">"\n"</span>;
+        sqlite3_close(db); <span class="tk">return</span> <span class="tn">1</span>;
+    }
+    sqlite3_bind_text(st, <span class="tn">1</span>, <span class="ts">"Qonli qo‘lqop"</span>, <span class="tn">-1</span>, SQLITE_TRANSIENT);   <span class="tc">// 1-?</span>
+    sqlite3_bind_int (st, <span class="tn">2</span>, <span class="tn">7</span>);                                      <span class="tc">// 2-?</span>
+    sqlite3_bind_text(st, <span class="tn">3</span>, <span class="ts">"B-3 javon"</span>, <span class="tn">-1</span>, SQLITE_TRANSIENT);       <span class="tc">// 3-?</span>
+
+    <span class="tk">if</span> (sqlite3_step(st) == SQLITE_DONE)
+        std::cout &lt;&lt; <span class="ts">"Qo‘shildi: id="</span> &lt;&lt; sqlite3_last_insert_rowid(db) &lt;&lt; <span class="ts">"\n"</span>;
+    <span class="tk">else</span>
+        std::cerr &lt;&lt; <span class="ts">"Xato: "</span> &lt;&lt; sqlite3_errmsg(db) &lt;&lt; <span class="ts">"\n"</span>;
+
+    sqlite3_finalize(st);
+    sqlite3_close(db);
+    <span class="tk">return</span> <span class="tn">0</span>;
+}</pre>
+  <p>Shu dasturning SQL qismi va Python’dagi egizagi — ishga tushirib ko‘ring:</p>
+  <div class="w-sql" data-title="Namuna 1: INSERT (SQL qismi)" data-desc="INSERT dan keyin SELECT ham yozilgan — natijani darhol ko‘rasiz. holat ustuni avtomatik «omborda» bo‘lganiga e’tibor bering.">
+  <script type="text/plain" class="baza">
+CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, holat TEXT DEFAULT 'ochiq');
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, ish_id INTEGER REFERENCES ishlar(id), joy TEXT, holat TEXT DEFAULT 'omborda', sana TEXT);
+INSERT INTO ishlar VALUES (7,'Bozordagi o‘g‘rilik','ochiq'),(8,'Yo‘qolgan noutbuk','ochiq');
+INSERT INTO dalillar(nom,ish_id,joy,sana) VALUES ('Barmoq izi namunasi',7,'A-1 seyf','2026-11-02'),('Kamera yozuvi (USB)',7,'A-2 seyf','2026-11-03');
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO dalillar(nom, ish_id, joy) VALUES ('Qonli qo‘lqop', 7, 'B-3 javon');
+SELECT * FROM dalillar;
+  </script></div>
+  <div class="w-py" data-title="Namuna 1: Python egizagi" data-desc="execute(sql, (qiymatlar)) — prepare + bind + step bitta chaqiruvda. lastrowid = sqlite3_last_insert_rowid.">
+  <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, holat TEXT DEFAULT 'ochiq');
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, ish_id INTEGER REFERENCES ishlar(id),
+                      joy TEXT, holat TEXT DEFAULT 'omborda', sana TEXT);
+INSERT INTO ishlar VALUES (7, 'Bozordagi o‘g‘rilik', 'ochiq');
+INSERT INTO dalillar(nom, ish_id, joy) VALUES ('Barmoq izi namunasi', 7, 'A-1 seyf');
+""")
+cur = con.execute("INSERT INTO dalillar(nom, ish_id, joy) VALUES (?, ?, ?)",
+                  ("Qonli qo‘lqop", 7, "B-3 javon"))
+con.commit()
+print("Qo‘shildi: id=" + str(cur.lastrowid))
+for qator in con.execute("SELECT id, nom, joy, holat FROM dalillar"):
+    print(qator)
+  </script></div>
+
+  <h3>Namunaviy topshiriq 2 (UPDATE). Dalilni ekspertizaga jo‘natish</h3>
+  <p><b>Shart:</b> 2-raqamli dalil ekspertizaga yuborildi: <code>joy</code> = «Ekspertiza markazi», <code>holat</code> = «ekspertizada». Dastur nechta qator o‘zgarganini aytishi va id topilmasa ogohlantirishi kerak.</p>
+  <ol class="steps">
+    <li><div class="st-title">WHERE — eng muhim qism</div><p><code>UPDATE dalillar SET joy = ?, holat = ? WHERE id = ?</code>. WHERE’siz UPDATE <b>barcha</b> dalillarni ekspertizaga «jo‘natadi».</p></li>
+    <li><div class="st-title">Parametrlar tartibi</div><p>? belgilari chapdan o‘ngga 1, 2, 3 deb raqamlanadi: 1 — joy, 2 — holat, 3 — id.</p></li>
+    <li><div class="st-title">Natijani tekshirish</div><p>step → DONE. Keyin <code>sqlite3_changes(db)</code>: 1 — o‘zgardi, 0 — bunday id yo‘q. Step’ning DONE qaytarishi «topildi» degani emas!</p></li>
+  </ol>
+  <pre class="code"><span class="code-cap">C++ · MySQL Connector/C++ (xuddi shu amal MySQL serverida)</span><span class="tk">#include</span> <span class="ts">&lt;mysql/jdbc.h&gt;</span>
+<span class="tk">#include</span> <span class="ts">&lt;iostream&gt;</span>
+<span class="tk">#include</span> <span class="ts">&lt;memory&gt;</span>
+
+<span class="tb">int</span> main() {
+    <span class="tk">try</span> {
+        sql::mysql::MySQL_Driver* drv = sql::mysql::get_mysql_driver_instance();
+        std::unique_ptr&lt;sql::Connection&gt; con(
+            drv-&gt;connect(<span class="ts">"tcp://127.0.0.1:3306"</span>, <span class="ts">"detektiv"</span>, <span class="ts">"Parol_2026"</span>));
+        con-&gt;setSchema(<span class="ts">"politsiya"</span>);
+
+        std::unique_ptr&lt;sql::PreparedStatement&gt; ps(con-&gt;prepareStatement(
+            <span class="ts">"UPDATE dalillar SET joy = ?, holat = ? WHERE id = ?"</span>));
+        ps-&gt;setString(<span class="tn">1</span>, <span class="ts">"Ekspertiza markazi"</span>);
+        ps-&gt;setString(<span class="tn">2</span>, <span class="ts">"ekspertizada"</span>);
+        ps-&gt;setInt(<span class="tn">3</span>, <span class="tn">2</span>);
+        <span class="tb">int</span> n = ps-&gt;executeUpdate();             <span class="tc">// ta’sirlangan qatorlar soni</span>
+        <span class="tk">if</span> (n == <span class="tn">0</span>) std::cout &lt;&lt; <span class="ts">"Topilmadi: id=2\n"</span>;
+        <span class="tk">else</span>        std::cout &lt;&lt; <span class="ts">"O‘zgardi: "</span> &lt;&lt; n &lt;&lt; <span class="ts">" ta qator\n"</span>;
+    } <span class="tk">catch</span> (sql::SQLException&amp; e) {
+        std::cerr &lt;&lt; <span class="ts">"MySQL xatosi "</span> &lt;&lt; e.getErrorCode() &lt;&lt; <span class="ts">": "</span> &lt;&lt; e.what() &lt;&lt; <span class="ts">"\n"</span>;
+    }
+}</pre>
+  <div class="w-py" data-title="Namuna 2: rowcount bilan tekshirish" data-stdin="2" data-desc="2, keyin 99 kiriting. Ikkala holatda ham execute xatosiz o‘tadi — farqni faqat rowcount ko‘rsatadi.">
+  <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, ish_id INTEGER, joy TEXT, holat TEXT DEFAULT 'omborda');
+INSERT INTO dalillar(nom, ish_id, joy) VALUES ('Barmoq izi namunasi', 7, 'A-1 seyf'), ('Kamera yozuvi (USB)', 7, 'A-2 seyf');
+""")
+dalil_id = int(input())
+cur = con.execute("UPDATE dalillar SET joy = ?, holat = ? WHERE id = ?",
+                  ("Ekspertiza markazi", "ekspertizada", dalil_id))
+con.commit()
+if cur.rowcount == 0:
+    print("Topilmadi: id=" + str(dalil_id))
+else:
+    print("O‘zgardi:", cur.rowcount, "ta qator")
+print(con.execute("SELECT * FROM dalillar").fetchall())
+  </script></div>
+
+  <h3>Namunaviy topshiriq 3 (DELETE + tranzaksiya). Ishni arxivdan tozalash</h3>
+  <p><b>Shart:</b> 8-ish sud qarori bilan yopildi va uning dalillari yo‘q qilinadi. Ikki amal kerak: dalillarni o‘chirish va ishning o‘zini o‘chirish. Ikkinchisi bajarilmasa, birinchisi ham bekor bo‘lishi shart — aks holda «egasiz» ish yoki «yetim» dalillar qoladi.</p>
+  <ol class="steps">
+    <li><div class="st-title">Tartib muhim</div><p>Avval «bola» (dalillar), keyin «ota» (ishlar). <code>PRAGMA foreign_keys = ON</code> yoqilgan bo‘lsa, teskari tartibda <code>FOREIGN KEY constraint failed</code> xatosi chiqadi.</p></li>
+    <li><div class="st-title">Bitta tranzaksiya</div><p><code>BEGIN</code> → ikkala DELETE → <code>COMMIT</code>. Istalgan qadamda xato — <code>ROLLBACK</code>.</p></li>
+    <li><div class="st-title">Tezlik bonusi</div><p>SQLite har bir avtonom amalni alohida diskka yozadi. 1000 ta INSERT’ni bitta tranzaksiyaga o‘rash ularni o‘nlab, hatto yuzlab marta tezlashtirishi mumkin.</p></li>
+  </ol>
+  <pre class="code"><span class="code-cap">C++ · tranzaksiya bilan o‘chirish (SQLite C API)</span><span class="tb">bool</span> ishni_ochir(sqlite3* db, <span class="tb">int</span> ish_id) {
+    sqlite3_exec(db, <span class="ts">"PRAGMA foreign_keys = ON"</span>, <span class="tk">nullptr</span>, <span class="tk">nullptr</span>, <span class="tk">nullptr</span>);
+    sqlite3_exec(db, <span class="ts">"BEGIN"</span>, <span class="tk">nullptr</span>, <span class="tk">nullptr</span>, <span class="tk">nullptr</span>);
+    <span class="tb">const char</span>* buyruqlar[] = { <span class="ts">"DELETE FROM dalillar WHERE ish_id = ?"</span>,
+                               <span class="ts">"DELETE FROM ishlar   WHERE id = ?"</span> };
+    <span class="tk">for</span> (<span class="tb">const char</span>* sql : buyruqlar) {
+        sqlite3_stmt* st = <span class="tk">nullptr</span>;
+        sqlite3_prepare_v2(db, sql, <span class="tn">-1</span>, &amp;st, <span class="tk">nullptr</span>);
+        sqlite3_bind_int(st, <span class="tn">1</span>, ish_id);
+        <span class="tb">int</span> rc = sqlite3_step(st);
+        sqlite3_finalize(st);
+        <span class="tk">if</span> (rc != SQLITE_DONE) {                       <span class="tc">// xato → hammasini bekor qilamiz</span>
+            sqlite3_exec(db, <span class="ts">"ROLLBACK"</span>, <span class="tk">nullptr</span>, <span class="tk">nullptr</span>, <span class="tk">nullptr</span>);
+            <span class="tk">return false</span>;
+        }
+    }
+    sqlite3_exec(db, <span class="ts">"COMMIT"</span>, <span class="tk">nullptr</span>, <span class="tk">nullptr</span>, <span class="tk">nullptr</span>);
+    <span class="tk">return true</span>;
+}</pre>
+  <div class="w-py" data-title="Namuna 3: tranzaksiya va ROLLBACK" data-desc="Ikkinchi urinishda o‘chirish tartibi teskari — FOREIGN KEY xatosi chiqadi va rollback birinchi amalni ham qaytaradi. Natijani kuzating.">
+  <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:", isolation_level=None)   # tranzaksiyani o‘zimiz boshqaramiz
+con.executescript("""
+PRAGMA foreign_keys = ON;
+CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL);
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT, ish_id INTEGER REFERENCES ishlar(id));
+INSERT INTO ishlar VALUES (8, 'Yo‘qolgan noutbuk'), (9, 'Soxta pul');
+INSERT INTO dalillar(nom, ish_id) VALUES ('Sumka', 8), ('Chek', 8), ('Kupyura', 9);
+""")
+
+def ochir(ish_id, tartib):
+    con.execute("BEGIN")
+    try:
+        for sql in tartib:
+            con.execute(sql, (ish_id,))
+        con.execute("COMMIT")
+        print("Ish", ish_id, "o‘chirildi")
+    except sqlite3.IntegrityError as e:
+        con.execute("ROLLBACK")
+        print("ROLLBACK:", e)
+
+togri = ["DELETE FROM dalillar WHERE ish_id = ?", "DELETE FROM ishlar WHERE id = ?"]
+ochir(8, togri)
+ochir(9, list(reversed(togri)))      # ataylab noto‘g‘ri tartib
+print("ishlar:", con.execute("SELECT * FROM ishlar").fetchall())
+print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
+  </script></div>
+
+  <h3>Laboratoriya: «Dalillar ombori» — C++ chaqiruvlari simulyatori</h3>
+  <p>Quyidagi simulyator C++ dasturi ichida nima bo‘layotganini qadamma-qadam ko‘rsatadi: har bir API chaqiruvi, u qaytargan kod va jadvalga ta’siri. Ikki rejim bor: <b>xavfsiz</b> (<code>?</code> + bind) va <b>xavfli</b> (satr ulash + <code>sqlite3_exec</code>). Xavfli rejimda ism maydoniga <code>O'tkir</code>, id maydoniga <code>1 OR 1=1</code> yoki <code>x'); DELETE FROM dalillar; --</code> yozib ko‘ring — keyin xuddi shuni xavfsiz rejimda takrorlang.</p>
+  <div class="card" id="a18-sim">
+    <style>
+      #a18-sim .a18-g{display:grid;grid-template-columns:1.1fr 1fr;gap:14px}
+      @media (max-width:720px){#a18-sim .a18-g{grid-template-columns:1fr}}
+      #a18-sim label{display:block;font-size:.85rem;color:var(--text-2);margin:6px 0 2px}
+      #a18-sim input[type=text],#a18-sim select{width:100%;padding:7px 10px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:500 .92rem var(--f-mono)}
+      #a18-sim .a18-steps{list-style:none;margin:10px 0 0;padding:0;font:500 .84rem var(--f-mono)}
+      #a18-sim .a18-steps li{display:flex;justify-content:space-between;gap:8px;padding:5px 9px;border-radius:8px;margin:3px 0;background:var(--surface);border:1px solid transparent;opacity:.55}
+      #a18-sim .a18-steps li.done{opacity:1}
+      #a18-sim .a18-steps li.cur{opacity:1;border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+      #a18-sim .a18-steps li .rc{font-weight:700}
+      #a18-sim .a18-steps li .rc.ok{color:var(--ok)} #a18-sim .a18-steps li .rc.no{color:var(--bad)}
+      #a18-sim .a18-sql{margin-top:10px;padding:9px 12px;border-radius:10px;background:var(--code-bg);color:#E5E7EB;font:500 .82rem var(--f-mono);white-space:pre-wrap;word-break:break-word;min-height:2.4em}
+      #a18-sim table{width:100%;border-collapse:collapse;font:500 .82rem var(--f-mono)}
+      #a18-sim th,#a18-sim td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left}
+      #a18-sim tr.new td{background:rgba(52,211,153,.16)} #a18-sim tr.chg td{background:rgba(251,191,36,.16)}
+      #a18-sim .a18-msg{margin-top:10px;padding:9px 12px;border-radius:10px;background:var(--surface-2);font-size:.92rem}
+      #a18-sim .a18-msg.bad{border:1px solid var(--bad)} #a18-sim .a18-msg.ok{border:1px solid var(--ok)}
+      #a18-sim .a18-mode{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0;font-size:.9rem}
+    </style>
+    <h4 style="margin-top:0">🗄 Dalillar ombori · <span style="font-family:var(--f-mono)">politsiya.db</span></h4>
+    <div class="a18-g">
+      <div>
+        <label for="a18-op">Amal</label>
+        <select id="a18-op"><option value="ins">INSERT — yangi dalil</option><option value="upd">UPDATE — joyini o‘zgartirish</option><option value="del">DELETE — dalilni o‘chirish</option></select>
+        <div class="a18-mode">
+          <label style="margin:0"><input type="radio" name="a18-m" value="bind" checked> 🛡 Xavfsiz: <code>?</code> + bind</label>
+          <label style="margin:0"><input type="radio" name="a18-m" value="concat"> ☠ Xavfli: satr ulash</label>
+          <label style="margin:0"><input type="checkbox" id="a18-fk" checked> PRAGMA foreign_keys = ON</label>
+        </div>
+        <div class="a18-f a18-f-ins"><label>nom</label><input type="text" id="a18-nom" value="O'tkir pichoq"><label>ish_id (mavjud ishlar: 7, 8)</label><input type="text" id="a18-ish" value="7"></div>
+        <div class="a18-f a18-f-id" hidden><label>dalil id</label><input type="text" id="a18-id" value="2"></div>
+        <div class="a18-f a18-f-joy"><label>joy</label><input type="text" id="a18-joy" value="C-5 javon"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn sm primary" type="button" id="a18-next">▶ Keyingi qadam</button>
+          <button class="btn sm" type="button" id="a18-all">⏩ Oxirigacha</button>
+          <button class="btn sm" type="button" id="a18-reset">⟲ Bazani tiklash</button>
+        </div>
+        <ul class="a18-steps" id="a18-steps"></ul>
+      </div>
+      <div>
+        <b>dalillar</b> jadvali
+        <div class="table-wrap" style="margin:6px 0 0"><table><thead><tr><th>id</th><th>nom</th><th>ish_id</th><th>joy</th></tr></thead><tbody id="a18-tb"></tbody></table></div>
+        <div class="a18-sql" id="a18-sql">— SQLite’ga yuboriladigan matn shu yerda —</div>
+        <div class="a18-msg" id="a18-msg">Amalni tanlang va «Keyingi qadam» ni bosing.</div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var W=document.getElementById('a18-sim'); if(!W) return;
+    function $(s){return W.querySelector(s);}
+    var BOSH=[[1,'Barmoq izi namunasi',7,'A-1 seyf'],[2,'Kamera yozuvi (USB)',7,'A-2 seyf'],[3,'Sumka',8,'B-1 javon'],[4,'Chek nusxasi',8,'B-2 javon']];
+    var rows, nextId, plan=[], k=0, mark={}, tb=$('#a18-tb');
+    function reset(){ rows=BOSH.map(function(r){return r.slice();}); nextId=5; mark={}; draw(); build(); }
+    function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+    function draw(){
+      tb.innerHTML = rows.length ? rows.map(function(r){ return '<tr class="'+(mark[r[0]]||'')+'"><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+r[2]+'</td><td>'+esc(r[3])+'</td></tr>'; }).join('') : '<tr><td colspan="4" style="color:var(--bad)">(jadval bo‘sh — barcha dalillar yo‘qoldi!)</td></tr>';
+    }
+    function op(){ return $('#a18-op').value; }
+    function mode(){ return W.querySelector('input[name=a18-m]:checked').value; }
+    function msg(t,c){ var m=$('#a18-msg'); m.className='a18-msg '+(c||''); m.innerHTML=t; }
+    function sqlbox(t){ $('#a18-sql').textContent=t; }
+    function fields(){
+      var o=op(); $('.a18-f-ins').hidden=(o!=='ins'); $('.a18-f-id').hidden=(o==='ins'); $('.a18-f-joy').hidden=(o==='del');
+    }
+    function ishBor(v){ return v==='7'||v==='8'; }
+    function bajar(){ // amalni haqiqatda bajaradi: [rc, xabar]
+      var o=op(), m=mode(), nom=$('#a18-nom').value, ish=$('#a18-ish').value.trim(), id=$('#a18-id').value.trim(), joy=$('#a18-joy').value, fk=$('#a18-fk').checked;
+      mark={};
+      if(m==='bind'){
+        if(o==='ins'){
+          if(!nom.trim()) return [19,'SQLITE_CONSTRAINT: NOT NULL constraint failed: dalillar.nom'];
+          if(fk && !ishBor(ish)) return [19,'SQLITE_CONSTRAINT: FOREIGN KEY constraint failed (ish_id='+esc(ish)+' ishlar jadvalida yo‘q)'];
+          rows.push([nextId,nom,ish,joy]); mark[nextId]='new'; nextId++;
+          return [101,'SQLITE_DONE · last_insert_rowid = '+(nextId-1)+'. Apostrof ham, nuqta-vergul ham — shunchaki matn.'];
+        }
+        var n=0;
+        if(o==='upd'){ rows.forEach(function(r){ if(String(r[0])===id){ r[3]=joy; mark[r[0]]='chg'; n++; } }); }
+        else { var old=rows.length; rows=rows.filter(function(r){ return String(r[0])!==id; }); n=old-rows.length; }
+        return [101,'SQLITE_DONE · sqlite3_changes = '+n+(n===0?' — <b>topilmadi</b> («'+esc(id)+'» butunicha bitta qiymat sifatida solishtirildi).':'')];
+      }
+      // xavfli rejim: satr ulash
+      var sql;
+      if(o==='ins') sql="INSERT INTO dalillar(nom, ish_id, joy) VALUES ('"+nom+"', "+ish+", '"+joy+"')";
+      else if(o==='upd') sql="UPDATE dalillar SET joy = '"+joy+"' WHERE id = "+id;
+      else sql="DELETE FROM dalillar WHERE id = "+id;
+      sqlbox('sqlite3_exec(db, "'+sql+'")');
+      var tov=(o==='ins'?[nom,joy,ish]:o==='upd'?[joy,id]:[id]).join(' ');
+      if(/;\s*(DELETE\s+FROM\s+dalillar|DROP\s+TABLE\s+dalillar)/i.test(tov) && /'/.test(tov) || /;\s*(DELETE\s+FROM\s+dalillar|DROP\s+TABLE\s+dalillar)/i.test(id)){
+        rows=[]; return [0,'☠ SQLITE_OK — <b>in’ektsiya ishladi!</b> sqlite3_exec nuqta-vergul bilan ajratilgan IKKINCHI buyruqni ham bajardi: dalillar jadvali tozalandi. <code>--</code> esa qolgan qismni izohga aylantirdi.'];
+      }
+      var q=(nom+joy).split("'").length-1;
+      if(o==='ins' && q%2===1) return [1,"SQLITE_ERROR: near \""+esc(nom.split("'").slice(1).join("'").split(' ')[0]||'…')+"\": syntax error — apostrof satrni muddatidan oldin yopdi."];
+      if(o==='ins'){
+        if(!/^\s*-?\d+\s*$/.test(ish)) return [1,'SQLITE_ERROR: ish_id o‘rniga noto‘g‘ri ifoda: '+esc(ish)];
+        if(fk && !ishBor(ish.trim())) return [19,'SQLITE_CONSTRAINT: FOREIGN KEY constraint failed'];
+        rows.push([nextId,nom.replace(/''/g,"'"),ish.trim(),joy.replace(/''/g,"'")]); mark[nextId]='new'; nextId++;
+        return [0,'SQLITE_OK. Bu safar zarar yo‘q — lekin himoya yo‘q, faqat omad bor.'];
+      }
+      if(o==='upd' && (joy.split("'").length-1)%2===1) return [1,'SQLITE_ERROR: unrecognized token — joy ichidagi apostrof.'];
+      var hamma=/^\s*\d+\s+OR\s+('?)1\1\s*=\s*\1?1'?\s*$/i.test(id)||/OR\s+1\s*=\s*1/i.test(id);
+      var bitta=/^\s*\d+\s*$/.test(id);
+      if(!hamma && !bitta) return [1,'SQLITE_ERROR: no such column / syntax error near «'+esc(id)+'»'];
+      var n2=0;
+      if(o==='upd'){ rows.forEach(function(r){ if(hamma||String(r[0])===id.trim()){ r[3]=joy; mark[r[0]]='chg'; n2++; } }); }
+      else { var old2=rows.length; rows=rows.filter(function(r){ return !(hamma||String(r[0])===id.trim()); }); n2=old2-rows.length; }
+      return [0,(hamma?'☠ <b>WHERE id = '+esc(id)+'</b> — shart har doim rost! ':'')+'SQLITE_OK · sqlite3_changes = '+n2+(hamma?' — bitta emas, BARCHA qatorlar.':'')];
+    }
+    function build(){
+      fields(); k=0; var o=op(), m=mode();
+      if(m==='bind'){
+        var sql = o==='ins'?'INSERT INTO dalillar(nom, ish_id, joy) VALUES (?, ?, ?)':o==='upd'?'UPDATE dalillar SET joy = ? WHERE id = ?':'DELETE FROM dalillar WHERE id = ?';
+        plan=[['sqlite3_open("politsiya.db", &db)',function(){return [0];}],
+              ['sqlite3_prepare_v2(db, "'+sql+'")',function(){ sqlbox(sql); return [0];}]];
+        if(o==='ins'){ plan.push(['sqlite3_bind_text(st, 1, nom)',function(){return [0];}],['sqlite3_bind_int (st, 2, ish_id)',function(){return [0];}],['sqlite3_bind_text(st, 3, joy)',function(){return [0];}]); }
+        else if(o==='upd'){ plan.push(['sqlite3_bind_text(st, 1, joy)',function(){return [0];}],['sqlite3_bind_int (st, 2, id)',function(){return [0];}]); }
+        else plan.push(['sqlite3_bind_int (st, 1, id)',function(){return [0];}]);
+        plan.push(['sqlite3_step(st)',bajar],['sqlite3_finalize(st)',function(){return [0];}],['sqlite3_close(db)',function(){return [0];}]);
+      } else {
+        plan=[['sqlite3_open("politsiya.db", &db)',function(){return [0];}],
+              ['std::string sql = "..." + qiymat + "..."',function(){ return [0];}],
+              ['sqlite3_exec(db, sql.c_str(), ...)',bajar],['sqlite3_close(db)',function(){return [0];}]];
+        sqlbox('— satr hali yig‘ilmagan —');
+      }
+      $('#a18-steps').innerHTML=plan.map(function(p){ return '<li><span>'+esc(p[0])+'</span><span class="rc"></span></li>'; }).join('');
+      msg('Reja tayyor: '+plan.length+' ta chaqiruv. «Keyingi qadam» ni bosing.');
+    }
+    var NOMI={0:'SQLITE_OK',1:'SQLITE_ERROR',19:'SQLITE_CONSTRAINT',101:'SQLITE_DONE'};
+    function step(){
+      if(k>=plan.length){ build(); return; }
+      var lis=$('#a18-steps').children, r=plan[k][1]();
+      for(var i=0;i<lis.length;i++){ lis[i].classList.toggle('cur',i===k); if(i<=k) lis[i].classList.add('done'); }
+      var rc=lis[k].querySelector('.rc'); rc.textContent=r[0]+' '+(NOMI[r[0]]||''); rc.className='rc '+((r[0]===0||r[0]===101)?'ok':'no');
+      if(r[1]){ msg(r[1], (r[0]===0||r[0]===101)&&!/☠/.test(r[1])?'ok':'bad'); draw(); }
+      k++;
+      if((r[0]!==0&&r[0]!==101)){ msg((r[1]||'Xato')+'<br><small>Xato kodi qaytdi — dastur shu yerda to‘xtashi va <code>sqlite3_errmsg(db)</code> ni chiqarishi kerak.</small>','bad'); k=plan.length; }
+      if(k>=plan.length){ $('#a18-next').textContent='↻ Qaytadan'; } else { $('#a18-next').textContent='▶ Keyingi qadam'; }
+    }
+    $('#a18-next').addEventListener('click',step);
+    $('#a18-all').addEventListener('click',function(){ if(k>=plan.length) build(); while(k<plan.length) step(); });
+    $('#a18-reset').addEventListener('click',function(){ reset(); $('#a18-next').textContent='▶ Keyingi qadam'; });
+    W.addEventListener('change',function(e){ if(e.target.id!=='a18-fk'){ build(); $('#a18-next').textContent='▶ Keyingi qadam'; } });
+    W.addEventListener('input',function(e){ if(e.target.type==='text'&&k>0){ build(); $('#a18-next').textContent='▶ Keyingi qadam'; } });
+    reset();
+  })();
+  </script>
+  <div class="callout warn"><p><b>Muhim nozik joy:</b> <code>sqlite3_prepare_v2</code> faqat <b>birinchi</b> buyruqni kompilyatsiya qiladi (qolgani <code>pzTail</code> ga tushadi), <code>sqlite3_exec</code> esa nuqta-vergul bilan ajratilgan <b>hammasini</b> bajaradi. Shuning uchun satr ulash + <code>sqlite3_exec</code> — eng xavfli juftlik. Lekin <code>1 OR 1=1</code> kabi hujumlar bitta buyruq ichida ham ishlaydi — yagona ishonchli davo parametr bog‘lash.</p></div>
+
+  <h3>Kompyuterda ishga tushirish (C++)</h3>
+  <ol class="steps">
+    <li><div class="st-title">MSYS2 + g++ (tavsiya)</div><p>MSYS2 UCRT64 terminalida: <code>pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sqlite3</code>. So‘ng: <code>g++ dalil_qosh.cpp -o dalil -lsqlite3</code> va <code>./dalil</code>.</p></li>
+    <li><div class="st-title">Kutubxonasiz variant (amalgamation)</div><p>sqlite.org saytidan «amalgamation» arxivini oling: <code>sqlite3.c</code> va <code>sqlite3.h</code>. <code>gcc -c sqlite3.c</code>, so‘ng <code>g++ dalil_qosh.cpp sqlite3.o -o dalil</code>. Visual Studio’da shu ikki faylni loyihaga qo‘shish kifoya.</p></li>
+    <li><div class="st-title">MySQL varianti</div><p>MySQL Connector/C++ o‘rnatiladi; kompilyatsiyada uning <code>include</code> papkasi va <code>mysqlcppconn</code> kutubxonasi ko‘rsatiladi. Server ishlab turgan va <code>politsiya</code> bazasi yaratilgan bo‘lishi kerak.</p></li>
+    <li><div class="st-title">Natijani tekshirish</div><p>Bazani <code>sqlite3 politsiya.db</code> konsoli yoki DB Browser for SQLite dasturida ochib, <code>SELECT * FROM dalillar;</code> bilan dasturingiz yozgan qatorlarni ko‘ring.</p></li>
+  </ol>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Topilmagan UPDATE","task":"<pre class=\"code\">rc = sqlite3_step(st);  // UPDATE dalillar SET joy=? WHERE id=?  (id = 999, bunday dalil yo‘q)\nn  = sqlite3_changes(db);</pre>","predict":{"q":"rc va n qanday bo‘ladi?","o":["rc = 101 (DONE), n = 0","rc = 1 (ERROR), n = 0","rc = 100 (ROW), n = 1","rc = 19, n = 0"],"a":0},"result":"<code>rc = 101</code>, <code>n = 0</code>","why":"Mos qator yo‘qligi — xato emas. So‘rov to‘g‘ri bajarildi, shunchaki hech narsa o‘zgarmadi.","more":"Shuning uchun «topildimi?» savoliga faqat <code>sqlite3_changes</code> / <code>rowcount</code> javob beradi."},
+   {"t":"Indeks 0","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"DELETE FROM dalillar WHERE id = ?\", -1, &amp;st, nullptr);\nint rc = sqlite3_bind_int(st, 0, 5);</pre>","predict":{"q":"rc nima?","o":["SQLITE_OK (0)","SQLITE_RANGE (25)","SQLITE_DONE (101)","Dastur qulaydi"],"a":1},"result":"<code>SQLITE_RANGE</code> (25)","why":"Parametrlar 1 dan raqamlanadi; 0 — diapazondan tashqari. Bog‘lanmagan ? esa NULL bo‘lib qoladi va DELETE hech narsani o‘chirmaydi.","more":"JDBC uslubidagi Connector/C++ da ham <code>setInt(1, …)</code> — birinchi parametr."},
+   {"t":"UNIQUE buzilishi","task":"<pre class=\"code\">-- dalillar.id = 3 allaqachon bor\nINSERT INTO dalillar(id, nom) VALUES (3, 'Kalit');</pre>","predict":{"q":"step nima qaytaradi?","o":["SQLITE_DONE","SQLITE_CONSTRAINT (19)","SQLITE_ROW","SQLITE_OK"],"a":1},"result":"<code>SQLITE_CONSTRAINT</code> — UNIQUE constraint failed: dalillar.id","why":"PRIMARY KEY takrorlanmas bo‘lishi shart. Xato aynan step bosqichida (bajarishda) aniqlanadi, prepare’da emas.","more":"Python’da bu <code>sqlite3.IntegrityError</code> istisnosi bo‘lib chiqadi."},
+   {"t":"Python’da rowcount","task":"<pre class=\"code\">cur = con.execute(\"DELETE FROM dalillar WHERE ish_id = ?\", (8,))\nprint(cur.rowcount)   # 8-ish bo‘yicha 3 ta dalil bor edi</pre>","predict":{"q":"Nima chiqadi?","o":["1","3","0","-1"],"a":1},"result":"<code>3</code>","why":"rowcount — oxirgi DML ta’sir qilgan qatorlar soni; bitta DELETE uchta qatorni o‘chirdi.","more":"SELECT uchun sqlite3 modulida rowcount −1 bo‘ladi — u faqat DML uchun ma’noli."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq, oson → qiyin. 1–4 — dastur yuboradigan SQL (w-sql, avtomatik tekshiruv bazaning yakuniy holatini solishtiradi). 5–8 — dastur mantiqi Python sqlite3’da (C++ dagi bilan bir xil qadamlar). <code>input()</code> ni taklif matnisiz yozing.</p>
+
+  <div class="w-sql" data-title="1. Yangi dalil (INSERT)" data-desc="8-ish bo‘yicha yangi dalil: nom «Telefon (Redmi)», joy «A-3 seyf», sana «2026-11-20». holat ustunini yozmang — u DEFAULT qiymatini olsin." data-tekshir="SELECT nom, ish_id, joy, holat, sana FROM dalillar ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, holat TEXT DEFAULT 'ochiq');
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, ish_id INTEGER REFERENCES ishlar(id), joy TEXT, holat TEXT DEFAULT 'omborda', sana TEXT);
+INSERT INTO ishlar VALUES (7,'Bozordagi o‘g‘rilik','ochiq'),(8,'Yo‘qolgan noutbuk','ochiq');
+INSERT INTO dalillar(nom,ish_id,joy,sana) VALUES ('Barmoq izi namunasi',7,'A-1 seyf','2026-11-02'),('Kamera yozuvi (USB)',7,'A-2 seyf','2026-11-03');
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO dalillar(...) VALUES (...);
+SELECT * FROM dalillar;
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO dalillar(nom, ish_id, joy, sana) VALUES ('Telefon (Redmi)', 8, 'A-3 seyf', '2026-11-20');
+SELECT * FROM dalillar;
+  </script></div>
+
+  <div class="w-sql" data-title="2. Bir so‘rovda uchta dalil" data-desc="9-ish («Soxta pul») ochilgan. Avval ishlar jadvaliga (id=9, nom «Soxta pul») qo‘shing, so‘ng BITTA INSERT bilan 3 ta dalil: «Kupyura 100$» — «C-1 seyf», «Printer» — «C-2 javon», «Bo'yoq kartriji» — «C-2 javon» (ish_id = 9). Nomdagi apostrofni SQL’da qanday yozish kerakligini eslang." data-tekshir="SELECT d.nom, d.ish_id, d.joy, i.nom FROM dalillar d JOIN ishlar i ON i.id = d.ish_id ORDER BY d.id">
+  <script type="text/plain" class="baza">
+PRAGMA foreign_keys = ON;
+CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, holat TEXT DEFAULT 'ochiq');
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, ish_id INTEGER REFERENCES ishlar(id), joy TEXT, holat TEXT DEFAULT 'omborda', sana TEXT);
+INSERT INTO ishlar VALUES (7,'Bozordagi o‘g‘rilik','ochiq');
+INSERT INTO dalillar(nom,ish_id,joy) VALUES ('Barmoq izi namunasi',7,'A-1 seyf');
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO ishlar(id, nom) VALUES (9, 'Soxta pul');
+-- endi bitta INSERT bilan uchta dalil:
+
+SELECT * FROM dalillar;
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO ishlar(id, nom) VALUES (9, 'Soxta pul');
+INSERT INTO dalillar(nom, ish_id, joy) VALUES
+  ('Kupyura 100$', 9, 'C-1 seyf'),
+  ('Printer', 9, 'C-2 javon'),
+  ('Bo''yoq kartriji', 9, 'C-2 javon');
+SELECT * FROM dalillar;
+  </script></div>
+
+  <div class="w-sql" data-title="3. Ekspertizaga jo‘natish (UPDATE)" data-desc="7-ish bo‘yicha holati «omborda» bo‘lgan barcha dalillarni ekspertizaga yuboring: holat = «ekspertizada», joy = «Ekspertiza markazi». Boshqa ishlarning dalillari va 7-ishning allaqachon «sudda» turgan dalili o‘zgarmasin." data-tekshir="SELECT id, joy, holat FROM dalillar ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, ish_id INTEGER, joy TEXT, holat TEXT DEFAULT 'omborda', sana TEXT);
+INSERT INTO dalillar(nom,ish_id,joy,holat) VALUES ('Barmoq izi namunasi',7,'A-1 seyf','omborda'),('Kamera yozuvi (USB)',7,'A-2 seyf','omborda'),('Pichoq',7,'Sud zali №2','sudda'),('Sumka',8,'B-1 javon','omborda'),('Kalit',7,'A-4 seyf','omborda');
+  </script>
+  <script type="text/plain" class="kod">
+UPDATE dalillar
+SET holat = 'ekspertizada'
+WHERE ish_id = 7;
+SELECT * FROM dalillar;
+  </script>
+  <script type="text/plain" class="yechim">
+UPDATE dalillar
+SET holat = 'ekspertizada', joy = 'Ekspertiza markazi'
+WHERE ish_id = 7 AND holat = 'omborda';
+SELECT * FROM dalillar;
+  </script></div>
+
+  <div class="w-sql" data-title="4. Muddati o‘tgan dalillar (DELETE + qism so‘rov)" data-desc="Holati «yopiq» bo‘lgan ishlarga tegishli va sanasi 2025-01-01 dan OLDINGI dalillarni o‘chiring. Yopiq ishlarni ishlar jadvalidan qism so‘rov (IN) bilan toping." data-tekshir="SELECT id, nom FROM dalillar ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, holat TEXT DEFAULT 'ochiq');
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, ish_id INTEGER REFERENCES ishlar(id), joy TEXT, holat TEXT DEFAULT 'omborda', sana TEXT);
+INSERT INTO ishlar VALUES (3,'Avtomobil o‘g‘irligi','yopiq'),(5,'Firibgarlik','yopiq'),(7,'Bozordagi o‘g‘rilik','ochiq');
+INSERT INTO dalillar(nom,ish_id,joy,sana) VALUES ('Shina izi gipsi',3,'D-1','2024-03-10'),('Kalit nusxasi',3,'D-1','2025-02-01'),('Shartnoma',5,'D-2','2023-12-30'),('Telefon',7,'A-1','2024-06-15'),('Chek',5,'D-2','2024-12-31'),('Muhr',5,'D-3','2025-01-01');
+  </script>
+  <script type="text/plain" class="kod">
+DELETE FROM dalillar
+WHERE ...;
+SELECT * FROM dalillar;
+  </script>
+  <script type="text/plain" class="yechim">
+DELETE FROM dalillar
+WHERE sana < '2025-01-01'
+  AND ish_id IN (SELECT id FROM ishlar WHERE holat = 'yopiq');
+SELECT * FROM dalillar;
+  </script></div>
+
+  <div class="w-py" data-title="5. Dalillarni kiritish dasturi (INSERT + lastrowid)" data-desc="Birinchi qatorda n, keyin n ta qator: «nom;ish_id;joy». Nomning ichida ham «;» uchrashi mumkin (shuning uchun rsplit). Har birini parametrli INSERT bilan qo‘shing va «Qo‘shildi: id=K (nom)» chiqaring. Oxirida «Jami dalillar: N». Bazada oldindan 2 ta dalil bor." data-stdin="2\nQonli qo‘lqop;7;B-3 javon\nO'tkir pichoq;7;B-4 javon">
+  <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, ish_id INTEGER, joy TEXT);
+INSERT INTO dalillar(nom, ish_id, joy) VALUES ('Barmoq izi namunasi', 7, 'A-1 seyf'), ('Kamera yozuvi (USB)', 7, 'A-2 seyf');
+""")
+n = int(input())
+for _ in range(n):
+    nom, ish_id, joy = input().rsplit(";", 2)   # nomning o‘zida ; bo‘lishi mumkin
+    # parametrli INSERT yozing va lastrowid ni chiqaring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"2\nQonli qo‘lqop;7;B-3 javon\nO'tkir pichoq;7;B-4 javon","out":"Qo‘shildi: id=3 (Qonli qo‘lqop)\nQo‘shildi: id=4 (O'tkir pichoq)\nJami dalillar: 4","nom":"apostrofli nom"},{"in":"0","out":"Jami dalillar: 2","nom":"hech narsa kiritilmadi"},{"in":"1\nx'); DELETE FROM dalillar; --;8;Z-0","out":"Qo‘shildi: id=3 (x'); DELETE FROM dalillar; --)\nJami dalillar: 3","nom":"in’ektsiya urinishi"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, ish_id INTEGER, joy TEXT);
+INSERT INTO dalillar(nom, ish_id, joy) VALUES ('Barmoq izi namunasi', 7, 'A-1 seyf'), ('Kamera yozuvi (USB)', 7, 'A-2 seyf');
+""")
+n = int(input())
+for _ in range(n):
+    nom, ish_id, joy = input().rsplit(";", 2)   # nomning o‘zida ; bo‘lishi mumkin
+    cur = con.execute("INSERT INTO dalillar(nom, ish_id, joy) VALUES (?, ?, ?)", (nom, int(ish_id), joy))
+    print(f"Qo‘shildi: id={cur.lastrowid} ({nom})")
+con.commit()
+print("Jami dalillar:", con.execute("SELECT COUNT(*) FROM dalillar").fetchone()[0])
+  </script></div>
+
+  <div class="w-py" data-title="6. Dalilni ko‘chirish (UPDATE + rowcount)" data-desc="Ikki qator kiritiladi: dalil id va yangi joy. Parametrli UPDATE bajaring. 1 ta qator o‘zgarsa — «Ko‘chirildi: #id → joy», hech narsa o‘zgarmasa — «Topilmadi: #id»." data-stdin="2\nEkspertiza markazi">
+  <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, joy TEXT);
+INSERT INTO dalillar(nom, joy) VALUES ('Barmoq izi', 'A-1 seyf'), ('Kamera yozuvi', 'A-2 seyf'), ('Sumka', 'B-1 javon');
+""")
+dalil_id = int(input())
+joy = input()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"2\nEkspertiza markazi","out":"Ko‘chirildi: #2 → Ekspertiza markazi"},{"in":"7\nC-1 seyf","out":"Topilmadi: #7","nom":"yo‘q id"},{"in":"3\nSud zali №2","out":"Ko‘chirildi: #3 → Sud zali №2"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, joy TEXT);
+INSERT INTO dalillar(nom, joy) VALUES ('Barmoq izi', 'A-1 seyf'), ('Kamera yozuvi', 'A-2 seyf'), ('Sumka', 'B-1 javon');
+""")
+dalil_id = int(input())
+joy = input()
+cur = con.execute("UPDATE dalillar SET joy = ? WHERE id = ?", (joy, dalil_id))
+con.commit()
+if cur.rowcount == 1:
+    print(f"Ko‘chirildi: #{dalil_id} → {joy}")
+else:
+    print(f"Topilmadi: #{dalil_id}")
+  </script></div>
+
+  <div class="w-py" data-title="7. «Yo hammasi, yo hech biri» (DELETE + tranzaksiya)" data-desc="Bir qatorda bo‘sh joy bilan ajratilgan id’lar kiritiladi. Ularning hammasini BITTA tranzaksiyada o‘chiring. Agar biror id topilmasa — ROLLBACK va «Bekor qilindi: #id topilmadi» (birinchi topilmagan id), aks holda «O‘chirildi: k ta». Oxirida «Qoldi: N»." data-stdin="1 3">
+  <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:", isolation_level=None)
+con.executescript("""
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL);
+INSERT INTO dalillar(nom) VALUES ('Barmoq izi'), ('Kamera yozuvi'), ('Sumka'), ('Chek'), ('Kalit');
+""")
+idlar = [int(x) for x in input().split()]
+con.execute("BEGIN")
+# har bir id ni o‘chiring, rowcount ni tekshiring; kerak bo‘lsa ROLLBACK
+  </script>
+  <script type="application/json" class="testlar">[{"in":"1 3","out":"O‘chirildi: 2 ta\nQoldi: 3"},{"in":"2 9 4","out":"Bekor qilindi: #9 topilmadi\nQoldi: 5","nom":"o‘rtada yo‘q id → hammasi qaytadi"},{"in":"5","out":"O‘chirildi: 1 ta\nQoldi: 4"},{"in":"1 2 3 4 5","out":"O‘chirildi: 5 ta\nQoldi: 0"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+con = sqlite3.connect(":memory:", isolation_level=None)
+con.executescript("""
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL);
+INSERT INTO dalillar(nom) VALUES ('Barmoq izi'), ('Kamera yozuvi'), ('Sumka'), ('Chek'), ('Kalit');
+""")
+idlar = [int(x) for x in input().split()]
+con.execute("BEGIN")
+yoq = None
+for i in idlar:
+    cur = con.execute("DELETE FROM dalillar WHERE id = ?", (i,))
+    if cur.rowcount == 0:
+        yoq = i
+        break
+if yoq is None:
+    con.execute("COMMIT")
+    print(f"O‘chirildi: {len(idlar)} ta")
+else:
+    con.execute("ROLLBACK")
+    print(f"Bekor qilindi: #{yoq} topilmadi")
+print("Qoldi:", con.execute("SELECT COUNT(*) FROM dalillar").fetchone()[0])
+  </script></div>
+
+  <div class="w-py" data-title="8. Guvohni qidirish (SELECT + LIKE parametr bilan)" data-desc="Familiya qismi kiritiladi. Ismida shu qism uchraydigan guvohlarni alifbo tartibida chiqaring (har biri alohida qatorda); hech kim bo‘lmasa — «Guvoh topilmadi». LIKE naqshini ham parametr orqali bering: '%' + qism + '%'." data-stdin="Qod">
+  <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE guvohlar(id INTEGER PRIMARY KEY, fio TEXT);
+INSERT INTO guvohlar(fio) VALUES ('O''tkir Qodirov'), ('Malika Qodirova'), ('Jasur Karimov'), ('Dilnoza O''ktamova');
+""")
+qism = input()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"Qod","out":"Malika Qodirova\nO'tkir Qodirov"},{"in":"O'","out":"Dilnoza O'ktamova\nO'tkir Qodirov","nom":"apostrofli qidiruv"},{"in":"Xyz","out":"Guvoh topilmadi"},{"in":"' OR '1'='1","out":"Guvoh topilmadi","nom":"in’ektsiya urinishi"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE guvohlar(id INTEGER PRIMARY KEY, fio TEXT);
+INSERT INTO guvohlar(fio) VALUES ('O''tkir Qodirov'), ('Malika Qodirova'), ('Jasur Karimov'), ('Dilnoza O''ktamova');
+""")
+qism = input()
+natija = con.execute("SELECT fio FROM guvohlar WHERE fio LIKE ? ORDER BY fio", ("%" + qism + "%",)).fetchall()
+if not natija:
+    print("Guvoh topilmadi")
+for (fio,) in natija:
+    print(fio)
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>"... WHERE id = " + id</code></td><td>SQL in’ektsiya: <code>1 OR 1=1</code> — barcha qatorlar</td><td><code>WHERE id = ?</code> + <code>sqlite3_bind_int</code></td></tr>
+    <tr><td><code>sqlite3_bind_text(st, 0, …)</code></td><td><code>SQLITE_RANGE</code>, ? NULL bo‘lib qoladi</td><td>indekslar 1 dan</td></tr>
+    <tr><td>step natijasini tekshirmaslik</td><td>xato «jim» o‘tib ketadi, foydalanuvchi «saqlandi» deb o‘ylaydi</td><td><code>if (rc != SQLITE_DONE) …errmsg…</code></td></tr>
+    <tr><td>DONE → «topildi» deb hisoblash</td><td>mavjud bo‘lmagan id uchun ham «O‘zgardi» chiqadi</td><td><code>sqlite3_changes(db)</code> / <code>rowcount</code></td></tr>
+    <tr><td>WHERE’siz UPDATE/DELETE</td><td>butun jadval o‘zgaradi</td><td>avval xuddi shu WHERE bilan SELECT qilib ko‘ring</td></tr>
+    <tr><td><code>sqlite3_finalize</code> unutilgan</td><td>xotira oqishi, baza «band» (SQLITE_BUSY), fayl yopilmaydi</td><td>har bir prepare’ga — bitta finalize</td></tr>
+    <tr><td>Python’da <code>commit()</code> unutilgan</td><td>dastur yopilganda o‘zgarishlar yo‘qoladi</td><td><code>con.commit()</code> yoki <code>with con:</code></td></tr>
+    <tr><td>ota jadvaldan avval o‘chirish</td><td>FOREIGN KEY constraint failed yoki «yetim» dalillar</td><td>avval bola, keyin ota — bitta tranzaksiyada</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt 🐞: navbatchi dasturi" data-desc="Dastur guvoh ismini va ish raqamini qabul qilib, guvohlar jadvaliga qo‘shadi va «Saqlandi: id=K» chiqaradi. «O'tkir» kiritilganda yiqiladi. 3 ta xato bor: in’ektsiyaga ochiq so‘rov, natija noto‘g‘ri olinadi, son turi." data-stdin="O'tkir Qodirov\n7">
+  <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.execute("CREATE TABLE guvohlar(id INTEGER PRIMARY KEY, fio TEXT, ish_id INTEGER)")
+con.execute("INSERT INTO guvohlar(fio, ish_id) VALUES ('Jasur Karimov', 7)")
+fio = input()
+ish = input()
+cur = con.execute(f"INSERT INTO guvohlar(fio, ish_id) VALUES ('{fio}', '{ish}')")
+con.commit()
+print("Saqlandi: id=" + str(cur.rowcount))
+print(con.execute("SELECT typeof(ish_id) FROM guvohlar ORDER BY id DESC").fetchone()[0])
+  </script>
+  <script type="application/json" class="testlar">[{"in":"O'tkir Qodirov\n7","out":"Saqlandi: id=2\ninteger"},{"in":"Malika Qodirova\n8","out":"Saqlandi: id=2\ninteger"},{"in":"x'); DROP TABLE guvohlar; --\n1","out":"Saqlandi: id=2\ninteger","nom":"in’ektsiya urinishi"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.execute("CREATE TABLE guvohlar(id INTEGER PRIMARY KEY, fio TEXT, ish_id INTEGER)")
+con.execute("INSERT INTO guvohlar(fio, ish_id) VALUES ('Jasur Karimov', 7)")
+fio = input()
+ish = int(input())
+cur = con.execute("INSERT INTO guvohlar(fio, ish_id) VALUES (?, ?)", (fio, ish))
+con.commit()
+print("Saqlandi: id=" + str(cur.lastrowid))
+print(con.execute("SELECT typeof(ish_id) FROM guvohlar ORDER BY id DESC").fetchone()[0])
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: dalillar omborining buyruqlar jurnali</h3>
+    <p>Ombor mudiri smenada buyruqlar jurnalini yuritadi. Siz uni bajaruvchi dastur yozasiz (C++ versiyasidagi <code>switch</code>ning Python egizagi). Birinchi qatorda buyruqlar soni n, keyin n ta buyruq: <span class="xp">+60 XP</span></p>
+    <div class="table-wrap"><table><thead><tr><th>Buyruq</th><th>Amal</th><th>Chiqish</th></tr></thead><tbody>
+      <tr><td><code>ADD nom|ish_id|joy</code></td><td>parametrli INSERT</td><td><code>+ #id nom</code></td></tr>
+      <tr><td><code>MOVE id|joy</code></td><td>UPDATE joy</td><td><code>~ #id → joy</code> yoki <code>! #id topilmadi</code></td></tr>
+      <tr><td><code>DEL id</code></td><td>DELETE</td><td><code>- #id</code> yoki <code>! #id topilmadi</code></td></tr>
+      <tr><td><code>LIST</code></td><td>SELECT … ORDER BY id</td><td>har qator: <code>#id nom [joy]</code>; bo‘sh bo‘lsa <code>(bo‘sh)</code></td></tr>
+    </tbody></table></div>
+    <p><b>Maslahat:</b> buyruq so‘zini <code>s.split(" ", 1)</code> bilan ajrating, argumentlarni <code>split("|")</code> bilan. Hech qanday f-string SQL! Nomda apostrof va <code>|</code> dan boshqa har qanday belgi bo‘lishi mumkin.</p>
+    <div class="w-py" data-title="Ombor jurnali" data-stdin="5\nADD Qonli qo‘lqop|7|B-3 javon\nMOVE 1|Ekspertiza markazi\nDEL 2\nDEL 2\nLIST" data-rows="16">
+    <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, ish_id INTEGER, joy TEXT);
+INSERT INTO dalillar(nom, ish_id, joy) VALUES ('Barmoq izi namunasi', 7, 'A-1 seyf'), ('Kamera yozuvi (USB)', 7, 'A-2 seyf');
+""")
+n = int(input())
+for _ in range(n):
+    qator = input()
+    # buyruqni ajrating va bajaring
+    </script>
+    <script type="application/json" class="testlar">[{"in":"5\nADD Qonli qo‘lqop|7|B-3 javon\nMOVE 1|Ekspertiza markazi\nDEL 2\nDEL 2\nLIST","out":"+ #3 Qonli qo‘lqop\n~ #1 → Ekspertiza markazi\n- #2\n! #2 topilmadi\n#1 Barmoq izi namunasi [Ekspertiza markazi]\n#3 Qonli qo‘lqop [B-3 javon]","nom":"asosiy smena"},{"in":"4\nDEL 1\nDEL 2\nMOVE 5|X\nLIST","out":"- #1\n- #2\n! #5 topilmadi\n(bo‘sh)","nom":"bo‘sh ombor"},{"in":"3\nADD O'tkir pichoq|8|C-1 seyf\nADD x'); DELETE FROM dalillar; --|8|Z\nLIST","out":"+ #3 O'tkir pichoq\n+ #4 x'); DELETE FROM dalillar; --\n#1 Barmoq izi namunasi [A-1 seyf]\n#2 Kamera yozuvi (USB) [A-2 seyf]\n#3 O'tkir pichoq [C-1 seyf]\n#4 x'); DELETE FROM dalillar; -- [Z]","nom":"apostrof va in’ektsiya"},{"in":"2\nMOVE 2|Sud zali №1\nLIST","out":"~ #2 → Sud zali №1\n#1 Barmoq izi namunasi [A-1 seyf]\n#2 Kamera yozuvi (USB) [Sud zali №1]"}]</script>
+    <script type="text/plain" class="yechim">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, ish_id INTEGER, joy TEXT);
+INSERT INTO dalillar(nom, ish_id, joy) VALUES ('Barmoq izi namunasi', 7, 'A-1 seyf'), ('Kamera yozuvi (USB)', 7, 'A-2 seyf');
+""")
+n = int(input())
+for _ in range(n):
+    qator = input()
+    buyruq, _, arg = qator.partition(" ")
+    if buyruq == "ADD":
+        nom, ish_id, joy = arg.split("|")
+        cur = con.execute("INSERT INTO dalillar(nom, ish_id, joy) VALUES (?, ?, ?)", (nom, int(ish_id), joy))
+        print(f"+ #{cur.lastrowid} {nom}")
+    elif buyruq == "MOVE":
+        i, joy = arg.split("|")
+        cur = con.execute("UPDATE dalillar SET joy = ? WHERE id = ?", (joy, int(i)))
+        print(f"~ #{i} → {joy}" if cur.rowcount else f"! #{i} topilmadi")
+    elif buyruq == "DEL":
+        cur = con.execute("DELETE FROM dalillar WHERE id = ?", (int(arg),))
+        print(f"- #{arg}" if cur.rowcount else f"! #{arg} topilmadi")
+    elif buyruq == "LIST":
+        qatorlar = con.execute("SELECT id, nom, joy FROM dalillar ORDER BY id").fetchall()
+        if not qatorlar:
+            print("(bo‘sh)")
+        for i, nom, joy in qatorlar:
+            print(f"#{i} {nom} [{joy}]")
+con.commit()
+    </script></div>
+    <p><b>Qo‘shimcha (uyda, C++):</b> xuddi shu dasturni SQLite C API bilan yozing: buyruq turiga qarab tayyorlangan uchta <code>sqlite3_stmt*</code> ni dastur boshida bir marta prepare qiling va har buyruqda <code>sqlite3_reset</code> + <code>bind</code> + <code>step</code> qiling.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"C++ da SQL in’ektsiyadan himoyalanishning ishonchli usuli qaysi?","o":["<code>?</code> belgili tayyorlangan so‘rov va <code>sqlite3_bind_*</code> / <code>setString</code>","Kiritilgan matndan apostroflarni o‘chirib tashlash","So‘rovni <code>sqlite3_exec</code> bilan bajarish","Foydalanuvchiga «apostrof yozmang» deb ogohlantirish"],"a":0,"e":"Bog‘langan qiymat hech qachon SQL kodi sifatida talqin qilinmaydi. Apostrofni o‘chirish esa O'tkir kabi to‘g‘ri ismlarni buzadi va boshqa hiylalardan himoya qilmaydi."},
+   {"q":"<code>sqlite3_step</code> INSERT uchun muvaffaqiyatli bajarilganda qaysi kodni qaytaradi?","o":["SQLITE_DONE (101)","SQLITE_OK (0)","SQLITE_ROW (100)","1"],"a":0,"e":"DONE — so‘rov oxirigacha bajarildi. ROW — faqat SELECT natijasining navbatdagi qatori tayyor bo‘lganda."},
+   {"q":"UPDATE’dan keyin «shunday id bormidi?» degan savolga nima javob beradi?","o":["<code>sqlite3_changes(db)</code> (Python’da <code>rowcount</code>)","step qaytargan kod","<code>sqlite3_last_insert_rowid</code>","<code>sqlite3_errmsg</code>"],"a":0,"e":"Mos qator bo‘lmasa ham step DONE qaytaradi; faqat o‘zgargan qatorlar soni farqni ko‘rsatadi."},
+   {"q":"Ikki DELETE’ni (dalillar, so‘ng ishlar) bitta tranzaksiyaga o‘rashdan maqsad nima?","o":["Ikkinchisi xato bersa, birinchisi ham ROLLBACK bilan qaytarilsin","So‘rovlar parallel bajarilsin","FOREIGN KEY tekshiruvini o‘chirish","Bazani siqish"],"a":0,"e":"Atomarlik: yo ikkalasi, yo hech biri — bazada «yarim» holat qolmaydi."},
+   {"q":"<code>INSERT INTO dalillar(nom, ish_id) VALUES (?, ?)</code> da <code>ish_id</code> qaysi indeks bilan bog‘lanadi?","o":["2","1","0","Nom bo‘yicha: \"ish_id\""],"a":0,"e":"? belgilari chapdan o‘ngga 1 dan raqamlanadi: nom — 1, ish_id — 2."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>C++ dasturidan DML amalini bajarishning umumiy bosqichlarini sanang.</summary><p>Ulanish (<code>sqlite3_open</code> / <code>connect</code>) → tayyorlash (<code>prepare_v2</code> / <code>prepareStatement</code>) → parametrlarni bog‘lash (<code>bind_*</code> / <code>setXxx</code>) → bajarish (<code>step</code> / <code>executeUpdate</code>) → natijani tekshirish (qaytish kodi, ta’sirlangan qatorlar) → resurslarni bo‘shatish (<code>finalize</code>, <code>close</code>).</p></details>
+    <details class="qa"><summary>Tayyorlangan so‘rovning satr ulab yasalgan so‘rovdan ikki afzalligi nimada?</summary><p>1) Xavfsizlik — qiymat SQL kodi sifatida talqin qilinmaydi (in’ektsiya yo‘q, apostrof muammosi yo‘q). 2) Tezlik — so‘rov bir marta kompilyatsiya qilinib, <code>reset</code> + <code>bind</code> bilan ko‘p marta bajariladi.</p></details>
+    <details class="qa"><summary>SQLITE_OK, SQLITE_DONE, SQLITE_ROW, SQLITE_CONSTRAINT kodlari nimani bildiradi?</summary><p>OK (0) — chaqiruv muvaffaqiyatli; DONE (101) — so‘rov to‘liq bajarildi; ROW (100) — SELECT ning navbatdagi qatori tayyor; CONSTRAINT (19) — cheklov buzildi (NOT NULL, UNIQUE, FOREIGN KEY, CHECK).</p></details>
+    <details class="qa"><summary><code>sqlite3_prepare_v2</code> bilan <code>sqlite3_exec</code> ning farqi nima?</summary><p><code>prepare_v2</code> faqat birinchi SQL buyruqni kompilyatsiya qiladi va parametr bog‘lashga imkon beradi. <code>exec</code> — qulay «o‘ram»: matndagi barcha buyruqlarni ketma-ket bajaradi, parametr qabul qilmaydi. Shuning uchun foydalanuvchi ma’lumoti bilan faqat <code>prepare_v2</code> + bind ishlatiladi.</p></details>
+    <details class="qa"><summary>UPDATE natijasini qanday tekshirasiz va nega step natijasi yetarli emas?</summary><p>Step mos qator bo‘lmasa ham DONE qaytaradi. Haqiqiy natija — <code>sqlite3_changes(db)</code> (Connector/C++ da <code>executeUpdate()</code> qaytargan son, Python’da <code>cur.rowcount</code>).</p></details>
+    <details class="qa"><summary>Yangi qo‘shilgan qatorning avtomatik id sini qanday olasiz (SQLite, MySQL, Python)?</summary><p>SQLite: <code>sqlite3_last_insert_rowid(db)</code>; MySQL: <code>SELECT LAST_INSERT_ID()</code> (yoki connector metodi); Python: <code>cur.lastrowid</code>.</p></details>
+    <details class="qa"><summary>Nima uchun ota-bola jadvallardan o‘chirishda tartib va tranzaksiya muhim?</summary><p>FOREIGN KEY yoqilgan bo‘lsa, bolasi bor ota qatorni o‘chirib bo‘lmaydi; yoqilmagan bo‘lsa, «yetim» bola qatorlar qoladi. Tranzaksiya esa ikkala amalni atomar qiladi: xato bo‘lsa, hammasi qaytadi.</p></details>
+    <details class="qa"><summary>Ko‘p sonli INSERT’ni tezlashtirishning ikki usulini ayting.</summary><p>Hammasini bitta tranzaksiyaga o‘rash (<code>BEGIN</code> … <code>COMMIT</code>) va bitta tayyorlangan so‘rovni <code>reset</code> + <code>bind</code> bilan qayta ishlatish (har safar prepare qilmaslik).</p></details>
+    <details class="qa"><summary>MySQL Connector/C++ da xatolar qanday ushlanadi?</summary><p>Istisnolar orqali: <code>try { … } catch (sql::SQLException&amp; e)</code>; <code>e.getErrorCode()</code> — MySQL xato kodi, <code>e.what()</code> — matni.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«C++ va SQL orqali yangi ma’lumotlar qo‘shish, o‘zgartirish va o‘chirish»</b> (6 soat). Variantingiz bo‘yicha kamida 2 ta bog‘langan jadvalli bazani yarating va <b>C++ konsol dasturi</b> yozing (SQLite C API yoki MySQL Connector/C++): menyu orqali qo‘shish, ro‘yxat, o‘zgartirish, o‘chirish. Barcha so‘rovlar parametrli; o‘chirish — tranzaksiyada; har amaldan keyin ta’sirlangan qatorlar soni chiqarilsin. Hisobotga kod, ekran rasmlari va bitta «in’ektsiya urinishi» sinovi natijasini qo‘shing.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Kutubxona: kitoblar va ijaralar. Kitob berish (INSERT), qaytarish sanasini qo‘yish (UPDATE), hisobdan chiqarish (DELETE, faqat ijarada bo‘lmasa).",
+   "Dorixona: dorilar va partiyalar. Yangi partiya qo‘shish, narxni foizga oshirish, muddati o‘tgan partiyalarni o‘chirish.",
+   "Avtoturargoh: joylar va mashinalar. Mashinani kiritish, joyini almashtirish, chiqib ketganda yozuvni yopish.",
+   "Talabalar yotoqxonasi: xonalar va yashovchilar. Joylashtirish (xona sig‘imi tekshiriladi), boshqa xonaga ko‘chirish, chiqarish.",
+   "Fitnes zal: a’zolar va abonementlar. Abonement sotish, muddatini uzaytirish, muddati tugaganlarini o‘chirish.",
+   "Kinoteatr: seanslar va chiptalar. Chipta sotish (joy band bo‘lmasa), joyni almashtirish, qaytarilgan chiptani o‘chirish.",
+   "Avtoservis: mijozlar va buyurtmalar. Buyurtma ochish, holatini o‘zgartirish (qabul qilindi → ta’mirda → tayyor), bekor qilish.",
+   "Olimpiada: ishtirokchilar va ballar. Ishtirokchi qo‘shish, apellyatsiyadan keyin ballni o‘zgartirish, diskvalifikatsiya.",
+   "Kuryer xizmati: kuryerlar va jo‘natmalar. Jo‘natma yaratish, kuryerni almashtirish, yetkazilganini arxivga o‘tkazish.",
+   "Mehmonxona: xonalar va bronlar. Bron qilish (sanalar kesishmasin), sanani o‘zgartirish, bronni bekor qilish.",
+   "Ombor: mahsulotlar va harakatlar. Kirim (INSERT), qoldiqni yangilash (UPDATE), noldan kichik qoldiqqa yo‘l qo‘ymaslik (tranzaksiya + ROLLBACK).",
+   "Shifoxona navbati: shifokorlar va qabullar. Qabulga yozish, vaqtni ko‘chirish, kelmagan bemorlarni o‘chirish."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Baza sxemasi (PK, FK, NOT NULL) va boshlang‘ich ma’lumotlar to‘g‘ri</td><td>1</td></tr>
+    <tr><td>INSERT, UPDATE, DELETE parametrli so‘rovlar bilan ishlaydi, natija kodi va ta’sirlangan qatorlar tekshiriladi</td><td>2</td></tr>
+    <tr><td>Bog‘langan o‘chirish tranzaksiyada (COMMIT/ROLLBACK), resurslar (finalize/close) bo‘shatiladi</td><td>1</td></tr>
+    <tr><td>Hisobot: kod, ekran rasmlari, in’ektsiya sinovi va xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Bir sikl</b>Ulanish → prepare → bind → step → tekshirish → finalize/close: kutubxona o‘zgarsa ham qadamlar o‘zgarmaydi.</div>
+    <div><b>Faqat ?</b>Foydalanuvchi matni SQL’ga yopishtirilmaydi — bog‘lanadi. Indekslar 1 dan.</div>
+    <div><b>DONE ≠ topildi</b>Haqiqiy natija — <code>sqlite3_changes</code> / <code>executeUpdate()</code> / <code>rowcount</code>.</div>
+    <div><b>Yangi id</b><code>sqlite3_last_insert_rowid</code>, <code>LAST_INSERT_ID()</code>, <code>lastrowid</code>.</div>
+    <div><b>Atomarlik</b>Bog‘langan o‘zgarishlar — bitta tranzaksiyada; xato bo‘lsa ROLLBACK.</div>
+    <div><b>Tartib</b>Avval bola, keyin ota jadval; <code>PRAGMA foreign_keys = ON</code> ni unutmang.</div>
+    <div><b>Tezlik</b>Bitta prepare + ko‘p reset/bind/step va bitta tranzaksiya — ommaviy kiritishning siri.</div>
+  </div>
+</section>

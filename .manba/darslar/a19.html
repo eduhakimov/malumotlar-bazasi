@@ -1,0 +1,866 @@
+<!--meta
+{
+  "lead": "Ish №19: «Kursor izidan». O‘tgan safar SQL buyruqlarini o‘zimiz yozdik. Bugun boshqa uslub: <b>ADO Recordset</b> — jadval ustida yuruvchi «kursor», va <b>Windows Forms</b> — ma’lumotni jadval (DataGridView) va navigator tugmalari bilan tahrirlaydigan oyna. SQL baribir bor — u shunchaki kutubxona ichida yashiringan. Vazifamiz — uni fosh qilish.",
+  "goals": [
+    "ADO obyektlari (Connection, Recordset, Fields) bilan C++ dasturida qator qo‘shish, o‘zgartirish va o‘chirish ketma-ketligini yoza olasiz",
+    "kursor (CursorType) va qulflash (LockType) turlarini, BOF/EOF holatlarini va 3021-xatoning sababini tushuntira olasiz",
+    "ODBC funksiyalari (SQLPrepare, SQLBindParameter, SQLExecute, SQLRowCount, SQLEndTran) bilan parametrli DML bajara olasiz",
+    "C++/CLI Windows Forms ilovasida DataGridView, BindingSource, BindingNavigator va DataAdapter’ni bazaga bog‘lay olasiz",
+    "DataRow holatlari (Added, Modified, Deleted) qanday qilib INSERT/UPDATE/DELETE ga aylanishini va optimistik konfliktni izohlay olasiz",
+    "Recordset mantiqini Python sqlite3 egizagida modellashtira olasiz"
+  ],
+  "z": "Kursor ham — gumonlanuvchi",
+  "pyto": "Tergovchi maslahati: Recordset yoki DataGridView sizga «men SQL yozmayman» deydi. Ishonmang — har bir <code>Update()</code> ortida INSERT, UPDATE yoki DELETE yashiringan. Bugungi simulyatorlar aynan shu yashirin SQL’ni ko‘rsatadi."
+}
+-->
+<div class="hook"><b class="q">Nega «Saqlash» tugmasi bosildi, lekin baza o‘zgarmadi?</b><p>Navbatchi DataGridView’da gumonlanuvchining manzilini tahrirladi, «💾» ni bosdi — dastur «0 ta qator saqlandi» dedi. Ertasi kuni ma’lum bo‘ldiki, u katakdan chiqmasdan saqlagan: tahrir hali <b>katakda</b> edi, jadvalga (DataTable) tushmagan edi. Boshqa safar esa «Concurrency violation» chiqdi — hamkasbi xuddi shu qatorni bir daqiqa oldin o‘zgartirgan ekan. Bugun bunday «sirli» hodisalarning hammasini tergov qilamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama — tergovchi lug‘ati"><script type="application/json">
+  [
+   {"t":"ADO (ActiveX Data Objects)","d":"Microsoft’ning COM asosidagi ma’lumotlarga murojaat kutubxonasi (msado15.dll). Asosiy obyektlar: Connection, Command, Recordset, Field. C++ da <code>#import</code> orqali ulanadi."},
+   {"t":"Recordset","d":"So‘rov natijasi + unda yuruvchi kursor. Joriy qator ustida AddNew, Update, Delete bajariladi; MoveFirst/MoveNext bilan siljiladi."},
+   {"t":"BOF / EOF","d":"Kursor birinchi qatordan oldin (BOF) yoki oxirgisidan keyin (EOF). Bu holatda maydonni o‘qish yoki o‘zgartirish — 3021-xato."},
+   {"t":"CursorType","d":"Kursor turi: adOpenForwardOnly (0, faqat oldinga), adOpenKeyset (1, kalitlar to‘plami qotirilgan), adOpenDynamic (2), adOpenStatic (3, nusxa)."},
+   {"t":"LockType","d":"Qulflash: adLockReadOnly (1, faqat o‘qish), adLockPessimistic (2, tahrir boshlanganda qulf), adLockOptimistic (3, faqat Update paytida), adLockBatchOptimistic (4, paketli)."},
+   {"t":"ODBC dastagi (handle)","d":"ODBC’da hamma narsa dastak orqali: muhit (SQL_HANDLE_ENV) → ulanish (SQL_HANDLE_DBC) → so‘rov (SQL_HANDLE_STMT)."},
+   {"t":"BindingSource / BindingNavigator","d":"Windows Forms’da ma’lumot manbasi (DataTable) va boshqaruv elementlari orasidagi «vositachi» va uning navigatsiya paneli (◀ ▶ ➕ ✖)."},
+   {"t":"DataRow.RowState","d":"Qatorning holati: Unchanged, Added, Modified, Deleted. <code>DataAdapter::Update</code> aynan shu holatga qarab INSERT, UPDATE yoki DELETE yuboradi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>13–14-ma’ruzalarda ADO va ODBC bilan tanishgansiz. Endi ularni «qatlamlar» sifatida tasavvur qiling: ilova qanchalik yuqori qatlamdan foydalansa, SQL shunchalik ko‘zdan yashirinadi — lekin yo‘qolmaydi.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 760 210" role="img" aria-label="Ma’lumotlarga murojaat qatlamlari" style="width:100%;height:auto">
+      <g font-family="Fira Code, monospace" font-size="12.5">
+        <rect x="10" y="10" width="740" height="34" rx="8" fill="#2a2119" stroke="#F2C14E"/><text x="380" y="32" text-anchor="middle" fill="#F3EAD8">Windows Forms: DataGridView · TextBox · BindingNavigator</text>
+        <rect x="10" y="52" width="740" height="34" rx="8" fill="#2a2119" stroke="#F2C14E"/><text x="380" y="74" text-anchor="middle" fill="#F3EAD8">BindingSource → DataTable (RowState) → OdbcDataAdapter + CommandBuilder</text>
+        <rect x="10" y="94" width="360" height="34" rx="8" fill="#2a2119" stroke="#C9BBA0"/><text x="190" y="116" text-anchor="middle" fill="#F3EAD8">ADO: _RecordsetPtr (C++ COM)</text>
+        <rect x="390" y="94" width="360" height="34" rx="8" fill="#2a2119" stroke="#C9BBA0"/><text x="570" y="116" text-anchor="middle" fill="#F3EAD8">ODBC API: SQLPrepare / SQLExecute</text>
+        <rect x="10" y="136" width="740" height="30" rx="8" fill="#3a1f1d" stroke="#E2554F"/><text x="380" y="156" text-anchor="middle" fill="#F3EAD8">SQL matni: INSERT … · UPDATE … WHERE … · DELETE … WHERE …</text>
+        <rect x="10" y="174" width="740" height="30" rx="8" fill="#1d2a22" stroke="#34D399"/><text x="380" y="194" text-anchor="middle" fill="#F3EAD8">ODBC drayver → MBBT (MySQL / SQL Server / SQLite / Oracle)</text>
+      </g>
+    </svg>
+    <figcaption>19.1-rasm. Qatlamlar: yuqoridagi har bir «qulay» tugma oxir-oqibat pastdagi qizil qatordagi SQL’ga aylanadi.</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">19.1-jadval. Bitta amal — uch qatlamda</div>
+  <table><thead><tr><th>Amal</th><th>ADO Recordset (C++)</th><th>ODBC API (C++)</th><th>Windows Forms (C++/CLI)</th><th>Yashirin SQL</th></tr></thead><tbody>
+    <tr><td>Qo‘shish</td><td><code>rs-&gt;AddNew(); …; rs-&gt;Update();</code></td><td><code>SQLExecute</code> (INSERT … VALUES (?,?))</td><td>➕ tugmasi → yangi qator (Added) → <code>adapter-&gt;Update()</code></td><td><code>INSERT INTO …</code></td></tr>
+    <tr><td>O‘zgartirish</td><td>maydonga qiymat → <code>rs-&gt;Update();</code></td><td><code>SQLExecute</code> (UPDATE … WHERE id = ?)</td><td>katakni tahrirlash (Modified) → <code>Update()</code></td><td><code>UPDATE … WHERE …</code></td></tr>
+    <tr><td>O‘chirish</td><td><code>rs-&gt;Delete(adAffectCurrent);</code></td><td><code>SQLExecute</code> (DELETE … WHERE id = ?)</td><td>✖ tugmasi (Deleted) → <code>Update()</code></td><td><code>DELETE FROM … WHERE …</code></td></tr>
+    <tr><td>Nechta qator?</td><td><code>Execute(…, &amp;n, …)</code> RecordsAffected</td><td><code>SQLRowCount(st, &amp;n)</code></td><td><code>int n = adapter-&gt;Update(t);</code></td><td>—</td></tr>
+  </tbody></table></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"ADO Recordset ochilganda kursor odatda birinchi qatorda turadi (agar qator bo‘lsa).","a":true,"e":"Bo‘sh bo‘lmagan recordset birinchi yozuvda ochiladi; bo‘sh bo‘lsa BOF va EOF ikkalasi ham true."},
+   {"s":"<code>adLockReadOnly</code> bilan ochilgan Recordset’da <code>AddNew</code> ishlaydi.","a":false,"e":"Faqat o‘qish uchun qulf — o‘zgartirish taqiqlangan. AddNew/Update xato beradi (odatda 3251: Recordset yangilashni qo‘llab-quvvatlamaydi)."},
+   {"s":"ODBC’da qidiruv shartiga mos qator bo‘lmagan UPDATE uchun SQLExecute SQL_NO_DATA qaytaradi.","a":true,"e":"ODBC 3.x da qidiruvli UPDATE/DELETE hech bir qatorga tegmasa, SQL_NO_DATA (100) qaytadi — xato emas, lekin tekshirish kerak."},
+   {"s":"DataGridView’da qiymatni o‘zgartirishning o‘zi bazaga UPDATE yuboradi.","a":false,"e":"O‘zgarish avval DataTable’da (xotirada) qoladi, RowState = Modified bo‘ladi. Bazaga faqat <code>adapter-&gt;Update()</code> chaqirilganda boradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="ADO va ODBC: CRUD" data-sub="19.1-mavzu">
+  <h2>C++ da ADO va ODBC dan foydalanib qatorlarga ma’lumot kiritish, o‘zgartirish va o‘chirish</h2>
+  <p class="lead-p">Ish materiallari: <b>gumonlanuvchilar</b> jadvali (<code>id, fio, manzil, holat</code>), ODBC manbasi (DSN) nomi — <code>politsiya</code>. DSN’ni 14-amaliy mashg‘ulotdagi kabi «ODBC Data Sources (64-bit)» oynasida yaratgansiz.</p>
+
+  <h3>Namunaviy topshiriq 1 (ADO). Recordset bilan uchta amal</h3>
+  <p><b>Shart:</b> yangi gumonlanuvchi «Botir Sobirov» (Asaka) qo‘shilsin; «Jasur Karimov» ning holati «ushlandi» ga o‘zgartirilsin; «Anvar Toshev» yozuvi o‘chirilsin.</p>
+  <ol class="steps">
+    <li><div class="st-title">COM va kutubxona</div><p>ADO — COM kutubxonasi: dastur boshida <code>CoInitialize</code>, oxirida <code>CoUninitialize</code>. <code>#import</code> direktivasi msado15.dll dan C++ «aqlli ko‘rsatkich» sinflarini (<code>_ConnectionPtr</code>, <code>_RecordsetPtr</code>) yasab beradi. <code>rename("EOF","EndOfFile")</code> — C dagi <code>EOF</code> makrosi bilan to‘qnashmaslik uchun.</p></li>
+    <li><div class="st-title">Ulanish (ADO → ODBC)</div><p><code>Provider=MSDASQL;DSN=politsiya;</code> — ADO ODBC drayveri orqali ishlaydi. Boshqa variant — to‘g‘ridan-to‘g‘ri OLE DB provayderi (masalan, SQL Server uchun).</p></li>
+    <li><div class="st-title">Recordset’ni yoziladigan qilib ochish</div><p><code>adOpenKeyset</code> + <code>adLockOptimistic</code> — eng ko‘p ishlatiladigan juftlik: kursor erkin yuradi, qulf faqat <code>Update</code> paytida qo‘yiladi. ForwardOnly + ReadOnly (standart!) bilan tahrirlab bo‘lmaydi.</p></li>
+    <li><div class="st-title">AddNew → maydonlar → Update</div><p><code>AddNew</code> yangi bo‘sh bufer ochadi (EditMode = adEditAdd), maydonlar to‘ldiriladi, <code>Update</code> esa INSERT’ni yuboradi.</p></li>
+    <li><div class="st-title">Qidirish → o‘zgartirish → Update</div><p><code>Find("fio = 'Jasur Karimov'")</code> kursorni mos qatorga olib boradi. Topilmasa — EOF. Maydonga qiymat berish EditMode’ni adEditInProgress qiladi, <code>Update</code> — UPDATE yuboradi.</p></li>
+    <li><div class="st-title">Delete</div><p><code>Delete(adAffectCurrent)</code> — joriy qatorni o‘chiradi (DELETE … WHERE kalit = …). Shundan keyin joriy qator «o‘chirilgan» — keyingisiga <code>MoveNext</code> bilan o‘ting.</p></li>
+  </ol>
+  <pre class="code"><span class="code-cap">C++ · ado_crud.cpp (Visual Studio, Windows)</span><span class="tk">#import</span> <span class="ts">"C:\\Program Files\\Common Files\\System\\ado\\msado15.dll"</span> \
+        no_namespace rename(<span class="ts">"EOF"</span>, <span class="ts">"EndOfFile"</span>)
+<span class="tk">#include</span> <span class="ts">&lt;iostream&gt;</span>
+
+<span class="tb">int</span> main() {
+    CoInitialize(<span class="tk">nullptr</span>);
+    <span class="tk">try</span> {
+        _ConnectionPtr con(__uuidof(Connection));
+        con-&gt;Open(L<span class="ts">"Provider=MSDASQL;DSN=politsiya;"</span>, L<span class="ts">""</span>, L<span class="ts">""</span>, adConnectUnspecified);
+
+        _RecordsetPtr rs(__uuidof(Recordset));
+        rs-&gt;Open(L<span class="ts">"SELECT id, fio, manzil, holat FROM gumonlanuvchilar"</span>,
+                 _variant_t((IDispatch*)con, <span class="tk">true</span>),
+                 adOpenKeyset, adLockOptimistic, adCmdText);
+
+        <span class="tc">// 1) INSERT: AddNew → maydonlar → Update</span>
+        rs-&gt;AddNew();
+        rs-&gt;Fields-&gt;GetItem(L<span class="ts">"fio"</span>)-&gt;Value    = _variant_t(L<span class="ts">"Botir Sobirov"</span>);
+        rs-&gt;Fields-&gt;GetItem(L<span class="ts">"manzil"</span>)-&gt;Value = _variant_t(L<span class="ts">"Asaka"</span>);
+        rs-&gt;Fields-&gt;GetItem(L<span class="ts">"holat"</span>)-&gt;Value  = _variant_t(L<span class="ts">"qidiruvda"</span>);
+        rs-&gt;Update();
+
+        <span class="tc">// 2) UPDATE: Find → qiymat → Update</span>
+        rs-&gt;MoveFirst();
+        rs-&gt;Find(L<span class="ts">"fio = 'Jasur Karimov'"</span>, <span class="tn">0</span>, adSearchForward);
+        <span class="tk">if</span> (!rs-&gt;EndOfFile) {
+            rs-&gt;Fields-&gt;GetItem(L<span class="ts">"holat"</span>)-&gt;Value = _variant_t(L<span class="ts">"ushlandi"</span>);
+            rs-&gt;Update();
+        }
+
+        <span class="tc">// 3) DELETE: Find → Delete</span>
+        rs-&gt;MoveFirst();
+        rs-&gt;Find(L<span class="ts">"fio = 'Anvar Toshev'"</span>, <span class="tn">0</span>, adSearchForward);
+        <span class="tk">if</span> (!rs-&gt;EndOfFile) rs-&gt;Delete(adAffectCurrent);
+
+        <span class="tc">// nazorat: hammasini chiqaramiz</span>
+        <span class="tk">for</span> (rs-&gt;MoveFirst(); !rs-&gt;EndOfFile; rs-&gt;MoveNext())
+            std::wcout &lt;&lt; (<span class="tb">wchar_t</span>*)(_bstr_t)rs-&gt;Fields-&gt;GetItem(L<span class="ts">"fio"</span>)-&gt;Value &lt;&lt; L<span class="ts">"\n"</span>;
+        rs-&gt;Close();
+        con-&gt;Close();
+    } <span class="tk">catch</span> (_com_error&amp; e) {
+        std::wcerr &lt;&lt; L<span class="ts">"ADO xatosi: "</span> &lt;&lt; (<span class="tb">const wchar_t</span>*)e.Description() &lt;&lt; L<span class="ts">"\n"</span>;
+    }
+    CoUninitialize();
+}</pre>
+  <div class="callout tip"><p><b>Tergovchi eslatmasi:</b> nazorat siklida o‘chirilgan qator (keyset kursorida) «o‘chirilgan» belgisi bilan qoladi va uni o‘qish xato berishi mumkin. Shuning uchun amaliyotda o‘zgarishlardan keyin recordset’ni <code>Requery()</code> bilan yangilash odat qilinadi.</p></div>
+
+  <h3>Laboratoriya 1: Recordset kursori simulyatori</h3>
+  <p>Kursorni boshqaring: siljiting, qo‘shing, tahrirlang, o‘chiring. O‘ng tomonda har bir harakatning C++ chaqiruvi va ADO bazaga yuborgan <b>yashirin SQL</b> chiqadi. Pastdagi «topshiriq»ni bajaring — simulyator uni o‘zi tekshiradi. Ataylab EOF’dan o‘tib ko‘ring: mashhur <b>3021</b>-xatoni ko‘rasiz.</p>
+  <div class="card" id="a19-rs">
+    <style>
+      #a19-rs .a19-g{display:grid;grid-template-columns:1.15fr 1fr;gap:14px}
+      @media (max-width:760px){#a19-rs .a19-g{grid-template-columns:1fr}}
+      #a19-rs table{width:100%;border-collapse:collapse;font:500 .84rem var(--f-mono)}
+      #a19-rs th,#a19-rs td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left}
+      #a19-rs tr.cur td{background:rgba(var(--accent-rgb),.16)}
+      #a19-rs tr.del td{text-decoration:line-through;opacity:.5}
+      #a19-rs tr.mark td{color:var(--muted);font-style:italic}
+      #a19-rs .a19-bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+      #a19-rs .a19-bar .btn{font-family:var(--f-mono)}
+      #a19-rs .a19-st{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0;font:600 .8rem var(--f-mono)}
+      #a19-rs .a19-st span{padding:3px 9px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line)}
+      #a19-rs .a19-st span.on{border-color:var(--bad);color:var(--bad)}
+      #a19-rs input{padding:6px 9px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:500 .85rem var(--f-mono);width:100%}
+      #a19-rs .a19-f{display:grid;grid-template-columns:70px 1fr auto;gap:6px;align-items:center;margin:4px 0;font:500 .85rem var(--f-mono)}
+      #a19-rs .a19-log{height:230px;overflow:auto;padding:9px 11px;border-radius:10px;background:var(--code-bg);color:#E5E7EB;font:500 .78rem/1.55 var(--f-mono);white-space:pre-wrap}
+      #a19-rs .a19-log .s{color:#F2C14E} #a19-rs .a19-log .e{color:#FB7185} #a19-rs .a19-log .c{color:#93C5FD}
+      #a19-rs .a19-miss{list-style:none;padding:0;margin:8px 0 0;font-size:.9rem}
+      #a19-rs .a19-miss li:before{content:"☐ "} #a19-rs .a19-miss li.ok{color:var(--ok)} #a19-rs .a19-miss li.ok:before{content:"☑ "}
+    </style>
+    <h4 style="margin-top:0">🔦 _RecordsetPtr rs · adOpenKeyset · adLockOptimistic</h4>
+    <div class="a19-g">
+      <div>
+        <div class="table-wrap" style="margin:0"><table><thead><tr><th></th><th>id</th><th>fio</th><th>manzil</th><th>holat</th></tr></thead><tbody id="a19-tb"></tbody></table></div>
+        <div class="a19-st" id="a19-st"></div>
+        <div class="a19-bar">
+          <button class="btn sm" type="button" data-a="MoveFirst">|◀ First</button><button class="btn sm" type="button" data-a="MovePrevious">◀ Prev</button>
+          <button class="btn sm" type="button" data-a="MoveNext">Next ▶</button><button class="btn sm" type="button" data-a="MoveLast">Last ▶|</button>
+        </div>
+        <div class="a19-f"><span>fio</span><input id="a19-fio" placeholder="qiymat"><button class="btn sm" type="button" data-a="set" data-f="fio">= qiymat</button></div>
+        <div class="a19-f"><span>manzil</span><input id="a19-manzil" placeholder="qiymat"><button class="btn sm" type="button" data-a="set" data-f="manzil">= qiymat</button></div>
+        <div class="a19-f"><span>holat</span><input id="a19-holat" placeholder="qiymat"><button class="btn sm" type="button" data-a="set" data-f="holat">= qiymat</button></div>
+        <div class="a19-bar">
+          <button class="btn sm" type="button" data-a="AddNew">AddNew</button><button class="btn sm primary" type="button" data-a="Update">Update</button>
+          <button class="btn sm" type="button" data-a="CancelUpdate">CancelUpdate</button><button class="btn sm" type="button" data-a="Delete">Delete</button>
+          <button class="btn sm" type="button" data-a="Requery">Requery</button><button class="btn sm" type="button" data-a="reset">⟲ Boshidan</button>
+        </div>
+      </div>
+      <div>
+        <b>C++ chaqiruvlari → yashirin SQL</b>
+        <div class="a19-log" id="a19-log"></div>
+        <b style="display:block;margin-top:10px">🗂 Topshiriq</b>
+        <ul class="a19-miss" id="a19-miss"><li>«Botir Sobirov» (manzil: Asaka) qo‘shilgan</li><li>«Jasur Karimov» ning holati — «ushlandi»</li><li>«Anvar Toshev» o‘chirilgan</li><li>Kamida bir marta 3021-xatoni ko‘rdingiz 😉</li></ul>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var W=document.getElementById('a19-rs'); if(!W) return;
+    function $(s){return W.querySelector(s);}
+    var BOSH=[[1,'Jasur Karimov','Andijon','qidiruvda'],[2,'Anvar Toshev','Asaka','qidiruvda'],[3,'Malika Qodirova','Xonobod','guvoh'],[4,'Sardor Aliyev','Shahrixon','qidiruvda']];
+    var db, keys, pos, mode, buf, nid, saw3021;
+    var F=['fio','manzil','holat'];
+    function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+    function q(v){return "'"+String(v).replace(/'/g,"''")+"'";}
+    function log(h){ var L=$('#a19-log'); L.innerHTML+=h+'\n'; L.scrollTop=L.scrollHeight; }
+    function row(id){ for(var i=0;i<db.length;i++) if(db[i][0]===id) return db[i]; return null; }
+    function reset(){ db=BOSH.map(function(r){return r.slice();}); keys=db.map(function(r){return r[0];}); pos=0; mode=0; buf={}; nid=5; saw3021=false; $('#a19-log').innerHTML=''; log('<span class="c">rs-&gt;Open("SELECT id, fio, manzil, holat FROM gumonlanuvchilar", …)</span>'); draw(); }
+    function bof(){return pos<0;} function eof(){return pos>=keys.length;}
+    function curDel(){ return !bof()&&!eof()&&!row(keys[pos]); }
+    function err3021(){ saw3021=true; log('<span class="e">✖ _com_error 0x800A0BCD (3021): Either BOF or EOF is True, or the current record has been deleted.</span>'); }
+    function draw(){
+      var h='';
+      keys.forEach(function(k,i){ var r=row(k), c=(i===pos?'cur ':'');
+        if(!r) h+='<tr class="'+c+'del"><td>'+(i===pos?'▶':'')+'</td><td>'+k+'</td><td colspan="3">(o‘chirilgan)</td></tr>';
+        else { var v=r.slice(); if(i===pos&&mode===1){ F.forEach(function(f,j){ if(f in buf) v[j+1]=buf[f]; }); }
+          h+='<tr class="'+c+'"><td>'+(i===pos?'▶':'')+'</td><td>'+r[0]+'</td><td>'+esc(v[1])+'</td><td>'+esc(v[2])+'</td><td>'+esc(v[3])+'</td></tr>'; }
+      });
+      if(mode===2) h+='<tr class="cur mark"><td>▶</td><td>(yangi)</td><td>'+esc(buf.fio)+'</td><td>'+esc(buf.manzil)+'</td><td>'+esc(buf.holat)+'</td></tr>';
+      $('#a19-tb').innerHTML=h;
+      var EM=['adEditNone (0)','adEditInProgress (1)','adEditAdd (2)'];
+      $('#a19-st').innerHTML='<span class="'+(bof()&&mode!==2?'on':'')+'">BOF = '+(bof()&&mode!==2)+'</span><span class="'+(eof()&&mode!==2?'on':'')+'">EndOfFile = '+(eof()&&mode!==2)+'</span><span>EditMode = '+EM[mode]+'</span><span>RecordCount = '+keys.filter(function(k){return row(k);}).length+'</span>';
+      var M=$('#a19-miss').children, ok=[db.some(function(r){return r[1]==='Botir Sobirov'&&r[2]==='Asaka';}), db.some(function(r){return r[1]==='Jasur Karimov'&&r[3]==='ushlandi';}), !db.some(function(r){return r[1]==='Anvar Toshev';}), saw3021];
+      for(var i=0;i<4;i++) M[i].className=ok[i]?'ok':'';
+    }
+    function update(auto){
+      if(mode===0){ log('<span class="c">rs-&gt;Update()</span>  — o‘zgarish yo‘q, SQL yuborilmadi'); return; }
+      if(mode===2){
+        if(!buf.fio){ log('<span class="e">✖ [ODBC] NOT NULL constraint: fio bo‘sh bo‘lishi mumkin emas</span>'); return; }
+        var r=[nid++,buf.fio||'',buf.manzil==null?null:buf.manzil,buf.holat||'qidiruvda']; db.push(r); keys.push(r[0]); pos=keys.length-1;
+        log('<span class="c">rs-&gt;Update()'+(auto?'  (avtomatik!)':'')+'</span>\n<span class="s">  INSERT INTO gumonlanuvchilar (fio, manzil, holat) VALUES ('+q(r[1])+', '+(r[2]==null?'NULL':q(r[2]))+', '+q(r[3])+')</span>');
+      } else {
+        var r2=row(keys[pos]), sets=[]; F.forEach(function(f,j){ if(f in buf){ sets.push(f+' = '+q(buf[f])); r2[j+1]=buf[f]; } });
+        log('<span class="c">rs-&gt;Update()'+(auto?'  (kursor siljiganda ADO o‘zi chaqirdi!)':'')+'</span>\n<span class="s">  UPDATE gumonlanuvchilar SET '+sets.join(', ')+' WHERE id = '+r2[0]+'</span>');
+      }
+      mode=0; buf={};
+    }
+    function move(a){
+      if(mode!==0) update(true);
+      if(a==='MoveFirst') pos=keys.length?0:0;
+      else if(a==='MoveLast') pos=keys.length-1;
+      else if(a==='MoveNext'){ if(eof()){ log('<span class="c">rs-&gt;MoveNext()</span>'); err3021(); return; } pos++; }
+      else if(a==='MovePrevious'){ if(bof()){ log('<span class="c">rs-&gt;MovePrevious()</span>'); err3021(); return; } pos--; }
+      log('<span class="c">rs-&gt;'+a+'()</span>'+(eof()?'  → EndOfFile = true':bof()?'  → BOF = true':''));
+    }
+    W.addEventListener('click',function(e){
+      var b=e.target.closest('button[data-a]'); if(!b) return; var a=b.getAttribute('data-a');
+      if(a==='reset'){ reset(); return; }
+      if(/^Move/.test(a)) move(a);
+      else if(a==='set'){
+        var f=b.getAttribute('data-f'), v=$('#a19-'+f).value;
+        if(mode!==2 && (bof()||eof()||curDel())){ log('<span class="c">rs-&gt;Fields-&gt;GetItem(L"'+f+'")-&gt;Value = …</span>'); err3021(); }
+        else { if(mode===0) mode=1; buf[f]=v; log('<span class="c">rs-&gt;Fields-&gt;GetItem(L"'+f+'")-&gt;Value = L"'+esc(v)+'"</span>  (faqat buferda)'); }
+      }
+      else if(a==='AddNew'){ if(mode!==0) update(true); mode=2; buf={}; log('<span class="c">rs-&gt;AddNew()</span>  — bo‘sh bufer, EditMode = adEditAdd'); }
+      else if(a==='Update'){ if(mode===0&&(bof()||eof())){ log('<span class="c">rs-&gt;Update()</span>'); err3021(); } else update(false); }
+      else if(a==='CancelUpdate'){ mode=0; buf={}; if(eof()&&keys.length) pos=keys.length-1; log('<span class="c">rs-&gt;CancelUpdate()</span>  — bufer bekor qilindi, SQL yo‘q'); }
+      else if(a==='Delete'){
+        log('<span class="c">rs-&gt;Delete(adAffectCurrent)</span>');
+        if(mode===2){ mode=0; buf={}; log('  yangi (saqlanmagan) qator bekor qilindi'); }
+        else if(bof()||eof()||curDel()) err3021();
+        else { var id=keys[pos]; db=db.filter(function(r){return r[0]!==id;}); mode=0; buf={}; log('<span class="s">  DELETE FROM gumonlanuvchilar WHERE id = '+id+'</span>'); }
+      }
+      else if(a==='Requery'){ if(mode!==0) update(true); keys=db.map(function(r){return r[0];}); pos=0; log('<span class="c">rs-&gt;Requery()</span>\n<span class="s">  SELECT id, fio, manzil, holat FROM gumonlanuvchilar</span>  (o‘chirilganlar ro‘yxatdan ketdi)'); }
+      draw();
+    });
+    reset();
+  })();
+  </script>
+  <div class="callout note"><p>Simulyatordagi «(kursor siljiganda ADO o‘zi chaqirdi!)» yozuviga e’tibor bering: ADO’da tahrirlanayotgan yozuvdan <code>Update</code> chaqirmasdan boshqa yozuvga o‘tilsa, ADO o‘zgarishni <b>avtomatik saqlaydi</b>. Bekor qilish uchun — <code>CancelUpdate</code>. Bu ko‘pincha «men saqlamagan edim-ku!» degan hayratga sabab bo‘ladi.</p></div>
+
+  <h3>Namunaviy topshiriq 2 (ODBC). Parametrli UPDATE va tranzaksiya</h3>
+  <p><b>Shart:</b> 2-raqamli gumonlanuvchining holati «ushlandi» qilinsin; o‘zgargan qatorlar soni tekshirilsin; 1 ta bo‘lmasa — o‘zgarish qaytarilsin.</p>
+  <ol class="steps">
+    <li><div class="st-title">Dastaklar zanjiri</div><p><code>SQLAllocHandle</code>: ENV → (ODBC 3 versiyasini o‘rnatish) → DBC → <code>SQLDriverConnect</code> → STMT.</p></li>
+    <li><div class="st-title">Avtokommitni o‘chirish</div><p>Standart holatda ODBC har bir buyruqni darhol tasdiqlaydi. <code>SQL_ATTR_AUTOCOMMIT = SQL_AUTOCOMMIT_OFF</code> — tranzaksiyani o‘zimiz boshqaramiz.</p></li>
+    <li><div class="st-title">Prepare + BindParameter</div><p><code>SQLBindParameter</code> ga C turi (<code>SQL_C_WCHAR</code>, <code>SQL_C_SLONG</code>) va SQL turi (<code>SQL_WVARCHAR</code>, <code>SQL_INTEGER</code>) beriladi. Indeks — 1 dan.</p></li>
+    <li><div class="st-title">Execute + RowCount + EndTran</div><p><code>SQLExecute</code> → <code>SQLRowCount</code> → <code>SQLEndTran(…, SQL_COMMIT)</code> yoki <code>SQL_ROLLBACK</code>.</p></li>
+  </ol>
+  <pre class="code"><span class="code-cap">C++ · odbc_update.cpp</span><span class="tk">#include</span> <span class="ts">&lt;windows.h&gt;</span>
+<span class="tk">#include</span> <span class="ts">&lt;sql.h&gt;</span>
+<span class="tk">#include</span> <span class="ts">&lt;sqlext.h&gt;</span>
+<span class="tk">#include</span> <span class="ts">&lt;iostream&gt;</span>
+<span class="tc">// bog‘lash: odbc32.lib</span>
+<span class="tb">int</span> main() {
+    SQLHENV env; SQLHDBC dbc; SQLHSTMT st;
+    SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &amp;env);
+    SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, <span class="tn">0</span>);
+    SQLAllocHandle(SQL_HANDLE_DBC, env, &amp;dbc);
+    SQLDriverConnectW(dbc, NULL, (SQLWCHAR*)L<span class="ts">"DSN=politsiya;"</span>, SQL_NTS,
+                      NULL, <span class="tn">0</span>, NULL, SQL_DRIVER_NOPROMPT);
+    SQLSetConnectAttr(dbc, SQL_ATTR_AUTOCOMMIT, (SQLPOINTER)SQL_AUTOCOMMIT_OFF, <span class="tn">0</span>);
+    SQLAllocHandle(SQL_HANDLE_STMT, dbc, &amp;st);
+
+    SQLPrepareW(st, (SQLWCHAR*)L<span class="ts">"UPDATE gumonlanuvchilar SET holat = ? WHERE id = ?"</span>, SQL_NTS);
+    SQLWCHAR holat[] = L<span class="ts">"ushlandi"</span>;  SQLLEN holatLen = SQL_NTS;
+    SQLINTEGER id = <span class="tn">2</span>;              SQLLEN idLen = <span class="tn">0</span>;
+    SQLBindParameter(st, <span class="tn">1</span>, SQL_PARAM_INPUT, SQL_C_WCHAR, SQL_WVARCHAR, <span class="tn">30</span>, <span class="tn">0</span>, holat, <span class="tn">0</span>, &amp;holatLen);
+    SQLBindParameter(st, <span class="tn">2</span>, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER,  <span class="tn">0</span>, <span class="tn">0</span>, &amp;id,   <span class="tn">0</span>, &amp;idLen);
+
+    SQLRETURN rc = SQLExecute(st);           <span class="tc">// SQL_SUCCESS, SQL_NO_DATA yoki SQL_ERROR</span>
+    SQLLEN n = <span class="tn">0</span>;
+    <span class="tk">if</span> (SQL_SUCCEEDED(rc)) SQLRowCount(st, &amp;n);
+    <span class="tk">if</span> (n == <span class="tn">1</span>) { SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT);   std::cout &lt;&lt; <span class="ts">"Saqlandi\n"</span>; }
+    <span class="tk">else</span>        { SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_ROLLBACK); std::cout &lt;&lt; <span class="ts">"Bekor qilindi: "</span> &lt;&lt; n &lt;&lt; <span class="ts">" ta qator\n"</span>; }
+
+    SQLFreeHandle(SQL_HANDLE_STMT, st);
+    SQLDisconnect(dbc);
+    SQLFreeHandle(SQL_HANDLE_DBC, dbc);
+    SQLFreeHandle(SQL_HANDLE_ENV, env);
+}</pre>
+  <div class="w-py" data-title="Namuna 2: ODBC mantiqining Python egizagi" data-stdin="2" data-desc="2 ni, keyin 9 ni kiriting. isolation_level=None + BEGIN — ODBC’dagi AUTOCOMMIT_OFF ning o‘xshashi; rowcount — SQLRowCount.">
+  <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:", isolation_level=None)
+con.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, manzil TEXT, holat TEXT DEFAULT 'qidiruvda');
+INSERT INTO gumonlanuvchilar(fio, manzil) VALUES ('Jasur Karimov','Andijon'), ('Anvar Toshev','Asaka'), ('Sardor Aliyev','Shahrixon');
+""")
+gid = int(input())
+con.execute("BEGIN")                                    # SQL_AUTOCOMMIT_OFF
+cur = con.execute("UPDATE gumonlanuvchilar SET holat = ? WHERE id = ?", ("ushlandi", gid))
+n = cur.rowcount                                        # SQLRowCount
+if n == 1:
+    con.execute("COMMIT"); print("Saqlandi")            # SQLEndTran(SQL_COMMIT)
+else:
+    con.execute("ROLLBACK"); print("Bekor qilindi:", n, "ta qator")
+print(con.execute("SELECT id, fio, holat FROM gumonlanuvchilar").fetchall())
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"EOF dan keyin MoveNext","task":"<pre class=\"code\">while (!rs-&gt;EndOfFile) rs-&gt;MoveNext();\nrs-&gt;MoveNext();</pre>","predict":{"q":"Oxirgi qator nima qiladi?","o":["Hech narsa — kursor joyida qoladi","3021-xato (_com_error)","Birinchi yozuvga qaytadi","Bo‘sh yozuv yaratadi"],"a":1},"result":"<code>_com_error</code> 3021: Either BOF or EOF is True…","why":"EOF holatida joriy yozuv yo‘q; undan keyinga o‘tish mumkin emas.","more":"Xatoni <code>try/catch (_com_error&amp;)</code> bilan ushlang yoki siklni EOF bilan to‘g‘ri yakunlang."},
+   {"t":"Standart Recordset","task":"<pre class=\"code\">rs-&gt;Open(L\"SELECT * FROM gumonlanuvchilar\", _variant_t((IDispatch*)con, true),\n         adOpenForwardOnly, adLockReadOnly, adCmdText);\nrs-&gt;AddNew();</pre>","predict":{"q":"Nima bo‘ladi?","o":["Yangi qator qo‘shiladi","Xato: recordset yangilashni qo‘llab-quvvatlamaydi","Faqat xotirada qo‘shiladi","Qator oxirgi yozuv nusxasi bilan qo‘shiladi"],"a":1},"result":"<code>_com_error</code> (3251): Current Recordset does not support updating…","why":"ReadOnly qulf — o‘zgartirish taqiqlangan. Bu ADO’ning standart (default) sozlamasi!","more":"Tahrirlash uchun kamida <code>adOpenKeyset, adLockOptimistic</code>."},
+   {"t":"ODBC: hech kimga tegmagan UPDATE","task":"<pre class=\"code\">// id = 999 yo‘q\nrc = SQLExecute(st);   // UPDATE … WHERE id = ?</pre>","predict":{"q":"rc nima bo‘ladi?","o":["SQL_SUCCESS (0)","SQL_NO_DATA (100)","SQL_ERROR (-1)","SQL_INVALID_HANDLE (-2)"],"a":1},"result":"<code>SQL_NO_DATA</code>","why":"ODBC 3.x: qidiruvli UPDATE/DELETE hech bir qatorga ta’sir qilmasa, SQL_NO_DATA qaytaradi. <code>SQL_SUCCEEDED</code> makrosi uni muvaffaqiyat deb hisoblamaydi.","more":"Shuning uchun natijani <code>rc</code> va <code>SQLRowCount</code> bo‘yicha birga tahlil qiling."},
+   {"t":"Katakdan chiqmasdan saqlash","task":"<pre class=\"code\">// Foydalanuvchi DataGridView katagini tahrirladi, Enter bosmadi\nint n = adapter-&gt;Update(jadval);</pre>","predict":{"q":"n nimaga teng bo‘lishi mumkin?","o":["0 — tahrir hali DataTable’ga tushmagan","1","Xato chiqadi","-1"],"a":0},"result":"<code>0</code> ta qator","why":"Tahrir katak/qator darajasida «ochiq» turibdi; DataRow hali Modified emas.","more":"Saqlashdan oldin <code>dataGridView1-&gt;EndEdit(); bindingSource-&gt;EndEdit();</code> chaqiring."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Windows Forms Data" data-sub="19.2-mavzu">
+  <h2>C++ da Windows From Data Controldan foydalanish</h2>
+  <p class="lead-p">Konsol dasturi tergovchiga noqulay. Unga oyna kerak: jadval, maydonlar, «oldingi/keyingi» tugmalari va «Saqlash». Windows Forms’da buning uchun tayyor <b>ma’lumot boshqaruv elementlari</b> (data controls) bor; C++ da ular <b>C++/CLI</b> (.NET bilan ishlaydigan C++ kengaytmasi) orqali ishlatiladi. (Eski VB6/MFC ilovalarida shu vazifani «ADO Data Control» ActiveX elementi bajargan.)</p>
+  <div class="table-wrap"><div class="cap">19.2-jadval. Windows Forms ma’lumot elementlari</div>
+  <table><thead><tr><th>Element</th><th>Vazifasi</th><th>Asosiy xossa / metod</th></tr></thead><tbody>
+    <tr><td><b>DataGridView</b></td><td>Jadvalni katakchalar ko‘rinishida ko‘rsatish va tahrirlash</td><td><code>DataSource</code>, <code>EndEdit()</code></td></tr>
+    <tr><td><b>BindingSource</b></td><td>Manba (DataTable) va elementlar orasidagi vositachi: joriy qator, saralash, filtr</td><td><code>DataSource</code>, <code>Position</code>, <code>Filter</code>, <code>EndEdit()</code></td></tr>
+    <tr><td><b>BindingNavigator</b></td><td>|◀ ◀ «3 / 10» ▶ ▶| ➕ ✖ paneli</td><td><code>BindingSource</code></td></tr>
+    <tr><td><b>TextBox, ComboBox</b> (+DataBindings)</td><td>Joriy qatorning bitta maydonini ko‘rsatish/tahrirlash</td><td><code>DataBindings-&gt;Add("Text", bs, "fio")</code></td></tr>
+    <tr><td><b>OdbcDataAdapter</b></td><td>SELECT bilan DataTable’ni to‘ldirish va o‘zgarishlarni bazaga qaytarish</td><td><code>Fill()</code>, <code>Update()</code></td></tr>
+    <tr><td><b>OdbcCommandBuilder</b></td><td>SELECT asosida INSERT/UPDATE/DELETE buyruqlarini avtomatik yasash (SELECT’da birlamchi kalit bo‘lishi shart)</td><td>adapterga bog‘lanadi</td></tr>
+  </tbody></table></div>
+
+  <h3>Namunaviy topshiriq 3. «Gumonlanuvchilar» oynasi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Loyiha</div><p>Visual Studio Installer’da «Desktop development with C++» va <b>C++/CLI support</b> komponentlarini belgilang. Loyiha: <b>CLR Empty Project (.NET Framework)</b> → Add → New Item → UI → <b>Windows Form</b>.</p></li>
+    <li><div class="st-title">Elementlarni joylash</div><p>Toolbox’dan formaga DataGridView, BindingNavigator, ikkita TextBox va «Saqlash» tugmasini sudrab tashlang.</p></li>
+    <li><div class="st-title">Form1_Load: ma’lumotni yuklash</div><p>Ulanish → adapter (SELECT) → CommandBuilder → <code>Fill</code> → BindingSource → elementlarga bog‘lash.</p></li>
+    <li><div class="st-title">Saqlash tugmasi</div><p><code>EndEdit</code> (ochiq tahrirni yopish) → <code>adapter-&gt;Update(jadval)</code> → nechta qator saqlanganini ko‘rsatish. Xatoni <code>try/catch</code> bilan ushlash.</p></li>
+  </ol>
+  <pre class="code"><span class="code-cap">C++/CLI · MyForm.h (asosiy qismlar)</span><span class="tk">using namespace</span> System;
+<span class="tk">using namespace</span> System::Data;
+<span class="tk">using namespace</span> System::Data::Odbc;
+<span class="tk">using namespace</span> System::Windows::Forms;
+
+<span class="tc">// Forma sinfining a’zolari</span>
+OdbcDataAdapter^ adapter;
+DataTable^       jadval;
+BindingSource^   bs;
+
+<span class="tb">void</span> MyForm_Load(Object^ sender, EventArgs^ e) {
+    OdbcConnection^ con = <span class="tk">gcnew</span> OdbcConnection(<span class="ts">"DSN=politsiya"</span>);
+    adapter = <span class="tk">gcnew</span> OdbcDataAdapter(<span class="ts">"SELECT id, fio, manzil, holat FROM gumonlanuvchilar"</span>, con);
+    <span class="tk">gcnew</span> OdbcCommandBuilder(adapter);          <span class="tc">// INSERT/UPDATE/DELETE avtomatik</span>
+    jadval = <span class="tk">gcnew</span> DataTable();
+    adapter-&gt;Fill(jadval);                     <span class="tc">// ulanishni o‘zi ochib-yopadi</span>
+
+    bs = <span class="tk">gcnew</span> BindingSource();
+    bs-&gt;DataSource = jadval;
+    dataGridView1-&gt;DataSource = bs;
+    bindingNavigator1-&gt;BindingSource = bs;
+    textBoxFio-&gt;DataBindings-&gt;Add(<span class="ts">"Text"</span>, bs, <span class="ts">"fio"</span>);
+    textBoxHolat-&gt;DataBindings-&gt;Add(<span class="ts">"Text"</span>, bs, <span class="ts">"holat"</span>);
+}
+
+<span class="tb">void</span> btnSaqlash_Click(Object^ sender, EventArgs^ e) {
+    <span class="tk">try</span> {
+        dataGridView1-&gt;EndEdit();
+        bs-&gt;EndEdit();
+        <span class="tb">int</span> n = adapter-&gt;Update(jadval);       <span class="tc">// RowState → SQL</span>
+        MessageBox::Show(n + <span class="ts">" ta qator saqlandi"</span>);
+    } <span class="tk">catch</span> (DBConcurrencyException^ ex) {
+        MessageBox::Show(<span class="ts">"Konflikt: qatorni boshqa foydalanuvchi o‘zgartirgan.\n"</span> + ex-&gt;Message);
+    } <span class="tk">catch</span> (OdbcException^ ex) {
+        MessageBox::Show(<span class="ts">"Baza xatosi: "</span> + ex-&gt;Message);
+    }
+}</pre>
+  <div class="callout info"><p><b>Optimistik qulf qanday ishlaydi?</b> CommandBuilder yasagan UPDATE va DELETE’ning WHERE qismida faqat <code>id</code> emas, <b>barcha ustunlarning asl (yuklangandagi) qiymatlari</b> ham bor: <code>UPDATE … SET … WHERE id = ? AND fio = ? AND …</code>. Agar oraliqda kimdir qatorni o‘zgartirgan bo‘lsa, WHERE hech narsaga mos kelmaydi, 0 ta qator o‘zgaradi va adapter <code>DBConcurrencyException</code> («Concurrency violation: the UpdateCommand affected 0 of the expected 1 records») tashlaydi.</p></div>
+
+  <h3>Laboratoriya 2: Windows Forms oynasi simulyatori</h3>
+  <p>Bu — haqiqiy formaning brauzerdagi maketi. Kataklarni bevosita tahrirlang (bosib yozing), ➕ / ✖ tugmalaridan foydalaning va har bir qatorning <b>RowState</b> rangini kuzating. «💾 Saqlash» bosilganda adapter yuboradigan SQL ro‘yxati chiqadi. «Hamkasb o‘zgartirdi» belgisini qo‘yib, konfliktni ham sinab ko‘ring.</p>
+  <div class="card" id="a19-wf">
+    <style>
+      #a19-wf .a19-win{border:1px solid var(--line-2);border-radius:10px;overflow:hidden;background:var(--surface)}
+      #a19-wf .a19-tt{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:linear-gradient(90deg,#2b3a55,#1e293b);color:#E5E7EB;font:600 .85rem var(--f-body)}
+      #a19-wf .a19-tt i{font-style:normal;opacity:.8;letter-spacing:6px}
+      #a19-wf .a19-nav{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--surface-2);font:500 .85rem var(--f-mono)}
+      #a19-wf .a19-nav button{min-width:32px;padding:4px 8px;border-radius:6px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);cursor:pointer;font:600 .85rem var(--f-mono)}
+      #a19-wf .a19-nav button:hover{border-color:var(--accent)}
+      #a19-wf .a19-nav .sp{flex:1}
+      #a19-wf table{width:100%;border-collapse:collapse;font:500 .84rem var(--f-mono)}
+      #a19-wf th,#a19-wf td{padding:5px 8px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:left}
+      #a19-wf th:first-child,#a19-wf td:first-child{width:22px;text-align:center;color:var(--accent)}
+      #a19-wf td[contenteditable]{outline:none;cursor:text} #a19-wf td[contenteditable]:focus{box-shadow:inset 0 0 0 2px var(--accent)}
+      #a19-wf tr.Added td{background:rgba(52,211,153,.14)} #a19-wf tr.Modified td{background:rgba(251,191,36,.14)}
+      #a19-wf tr.sel td:first-child{background:rgba(var(--accent-rgb),.25)}
+      #a19-wf .st{font-size:.72rem;padding:1px 6px;border-radius:99px;border:1px solid var(--line-2)}
+      #a19-wf .a19-det{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px 10px;align-items:center;padding:10px;font:500 .85rem var(--f-mono)}
+      #a19-wf .a19-det input{padding:5px 8px;border-radius:6px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:500 .85rem var(--f-mono)}
+      #a19-wf .a19-out{margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--code-bg);color:#E5E7EB;font:500 .78rem/1.55 var(--f-mono);white-space:pre-wrap;min-height:3em}
+      #a19-wf .a19-out .s{color:#F2C14E} #a19-wf .a19-out .e{color:#FB7185} #a19-wf .a19-out .o{color:#34D399}
+      #a19-wf .a19-delq{font-size:.82rem;color:var(--bad);padding:0 10px 8px}
+    </style>
+    <div class="a19-win">
+      <div class="a19-tt"><span>🗔 MyForm — Gumonlanuvchilar (DSN=politsiya)</span><i>_ ▢ ✕</i></div>
+      <div class="a19-nav">
+        <button type="button" data-n="first" title="MoveFirstItem">|◀</button><button type="button" data-n="prev" title="MovePreviousItem">◀</button>
+        <span id="a19-pos">1 / 4</span>
+        <button type="button" data-n="next" title="MoveNextItem">▶</button><button type="button" data-n="last" title="MoveLastItem">▶|</button>
+        <button type="button" data-n="add" title="AddNewItem">➕</button><button type="button" data-n="del" title="DeleteItem">✖</button>
+        <span class="sp"></span>
+        <label style="font-size:.8rem"><input type="checkbox" id="a19-konf"> hamkasb 1-qatorni o‘zgartirgan</label>
+        <button type="button" data-n="save" title="adapter->Update">💾 Saqlash</button><button type="button" data-n="reset" title="Fill">⟲ Fill</button>
+      </div>
+      <div class="table-wrap" style="margin:0;border:0;border-radius:0"><table><thead><tr><th></th><th>id</th><th>fio</th><th>manzil</th><th>holat</th><th>RowState</th></tr></thead><tbody id="a19-gr"></tbody></table></div>
+      <div class="a19-delq" id="a19-delq"></div>
+      <div class="a19-det"><span>fio:</span><input id="a19-tf"><span>holat:</span><input id="a19-th"></div>
+    </div>
+    <div class="a19-out" id="a19-out">— «💾 Saqlash» bosilganda adapter-&gt;Update(jadval) yuboradigan SQL shu yerda chiqadi —</div>
+  </div>
+  <script>
+  (function(){
+    var W=document.getElementById('a19-wf'); if(!W) return;
+    function $(s){return W.querySelector(s);}
+    var BOSH=[[1,'Jasur Karimov','Andijon','qidiruvda'],[2,'Anvar Toshev','Asaka','qidiruvda'],[3,'Malika Qodirova','Xonobod','guvoh'],[4,'Sardor Aliyev','Shahrixon','qidiruvda']];
+    var C=['fio','manzil','holat'], rows, dels, pos, nid;
+    function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+    function q(v){return v==null||v===''?'NULL':"'"+String(v).replace(/'/g,"''")+"'";}
+    function fill(){ rows=BOSH.map(function(r){ return {id:r[0],cur:r.slice(1),orig:r.slice(1),st:'Unchanged'}; }); dels=[]; pos=0; nid=5; draw(); }
+    function vis(){ return rows; }
+    function draw(){
+      var h=''; rows.forEach(function(r,i){
+        h+='<tr class="'+r.st+(i===pos?' sel':'')+'" data-i="'+i+'"><td>'+(i===pos?'▶':'')+'</td><td>'+(r.id==null?'<i style="opacity:.6">(yangi)</i>':r.id)+'</td>'+
+          r.cur.map(function(v,j){ return '<td contenteditable="true" data-j="'+j+'">'+esc(v)+'</td>'; }).join('')+'<td><span class="st">'+r.st+'</span></td></tr>';
+      });
+      $('#a19-gr').innerHTML=h||'<tr><td colspan="6" style="color:var(--muted)">(bo‘sh)</td></tr>';
+      $('#a19-pos').textContent=(rows.length?pos+1:0)+' / '+rows.length;
+      $('#a19-delq').textContent=dels.length?'O‘chirilgan (Deleted, hali bazada): '+dels.map(function(d){return '#'+d.id+' '+d.orig[0];}).join(', '):'';
+      var r=rows[pos]; $('#a19-tf').value=r?r.cur[0]:''; $('#a19-th').value=r?r.cur[2]:'';
+    }
+    function setVal(i,j,v){ var r=rows[i]; if(!r||r.cur[j]===v) return; r.cur[j]=v; if(r.st==='Unchanged') r.st='Modified'; }
+    $('#a19-gr').addEventListener('focusin',function(e){ var tr=e.target.closest('tr[data-i]'); if(tr){ var i=+tr.getAttribute('data-i'); if(i!==pos){ pos=i; var r=rows[pos]; $('#a19-tf').value=r.cur[0]; $('#a19-th').value=r.cur[2]; $('#a19-pos').textContent=(pos+1)+' / '+rows.length; W.querySelectorAll('#a19-gr tr').forEach(function(t,k){ t.classList.toggle('sel',k===pos); t.firstChild.textContent=k===pos?'▶':''; }); } } });
+    $('#a19-gr').addEventListener('focusout',function(e){ var td=e.target.closest('td[data-j]'); if(!td) return; var i=+td.parentNode.getAttribute('data-i'); setVal(i,+td.getAttribute('data-j'),td.textContent.trim()); draw(); });
+    $('#a19-gr').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); e.target.blur(); } });
+    function det(id,j){ $(id).addEventListener('change',function(){ setVal(pos,j,this.value); draw(); }); }
+    det('#a19-tf',0); det('#a19-th',2);
+    W.querySelector('.a19-nav').addEventListener('click',function(e){
+      var b=e.target.closest('button[data-n]'); if(!b) return; var n=b.getAttribute('data-n');
+      if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      if(n==='first') pos=0; else if(n==='prev') pos=Math.max(0,pos-1); else if(n==='next') pos=Math.min(rows.length-1,pos+1); else if(n==='last') pos=rows.length-1;
+      else if(n==='add'){ rows.push({id:null,cur:['','','qidiruvda'],orig:null,st:'Added'}); pos=rows.length-1; }
+      else if(n==='del'){ var r=rows[pos]; if(!r) return; rows.splice(pos,1); if(r.st!=='Added'){ r.st='Deleted'; dels.push(r); } pos=Math.max(0,Math.min(pos,rows.length-1)); }
+      else if(n==='reset'){ fill(); $('#a19-out').innerHTML='adapter-&gt;Fill(jadval) — barcha o‘zgarishlar tashlandi, ma’lumot bazadan qayta yuklandi.'; return; }
+      else if(n==='save'){ save(); }
+      draw();
+    });
+    function where(r){ return 'WHERE ((id = '+r.id+') AND (fio = '+q(r.orig[0])+') AND (manzil = '+q(r.orig[1])+') AND (holat = '+q(r.orig[2])+'))'; }
+    function save(){
+      var konf=$('#a19-konf').checked, out=['<span class="o">bs-&gt;EndEdit(); int n = adapter-&gt;Update(jadval);</span>'], n=0, xato=null;
+      var navbat=rows.concat(dels);
+      for(var k=0;k<navbat.length;k++){ var r=navbat[k];
+        if(r.st==='Unchanged') continue;
+        if(r.st==='Added'){ if(!r.cur[0]){ xato='OdbcException: NOT NULL constraint failed: gumonlanuvchilar.fio (yangi qatorda fio bo‘sh)'; break; }
+          r.id=nid++; out.push('<span class="s">INSERT INTO gumonlanuvchilar (fio, manzil, holat) VALUES ('+r.cur.map(q).join(', ')+')</span>   → 1 qator'); n++; }
+        else if(r.st==='Modified'){ out.push('<span class="s">UPDATE gumonlanuvchilar SET fio = '+q(r.cur[0])+', manzil = '+q(r.cur[1])+', holat = '+q(r.cur[2])+'\n   '+where(r)+'</span>');
+          if(konf && r.id===1){ out.push('   → 0 qator!'); xato='DBConcurrencyException: Concurrency violation: the UpdateCommand affected 0 of the expected 1 records.'; break; }
+          out[out.length-1]+='   → 1 qator'; n++; }
+        else if(r.st==='Deleted'){ out.push('<span class="s">DELETE FROM gumonlanuvchilar '+where(r)+'</span>');
+          if(konf && r.id===1){ out.push('   → 0 qator!'); xato='DBConcurrencyException: Concurrency violation: the DeleteCommand affected 0 of the expected 1 records.'; break; }
+          out[out.length-1]+='   → 1 qator'; n++; }
+        r.done=true;
+      }
+      if(xato){ out.push('<span class="e">✖ '+esc(xato)+'</span>\n<span class="e">  Oldingi muvaffaqiyatli qatorlar saqlandi, qolganlari kutmoqda (ContinueUpdateOnError = false).</span>'); }
+      else out.push('<span class="o">MessageBox: «'+n+' ta qator saqlandi»</span>'+(n===0?'  — o‘zgarish yo‘q edi (yoki EndEdit unutilgan)':''));
+      rows.concat(dels).forEach(function(r){ if(r.done){ r.orig=r.cur.slice(); r.st='Unchanged'; delete r.done; } });
+      dels=dels.filter(function(d){ return d.st==='Deleted'; });
+      $('#a19-out').innerHTML=out.join('\n');
+    }
+    fill();
+  })();
+  </script>
+
+  <h3>Sinov ishi: elementlarni moslang</h3>
+  <div class="w-match" data-title="Windows Forms: kim nima qiladi?"><script type="application/json">
+  [["DataGridView","Jadvalni katakchalarda ko‘rsatadi va tahrirlatadi"],["BindingSource","Joriy qatorni biladi, manba va elementlar orasida vositachi"],["BindingNavigator","|◀ ◀ ▶ ▶| ➕ ✖ tugmalari paneli"],["OdbcDataAdapter","Fill bilan yuklaydi, Update bilan bazaga qaytaradi"],["OdbcCommandBuilder","SELECT asosida INSERT/UPDATE/DELETE ni yasaydi"],["DataRow.RowState","Qaysi SQL buyruq kerakligini belgilaydi"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq, oson → qiyin. Hammasi avtomatik tekshiriladi: tartiblash va moslash, ADO/Forms ortidagi yashirin SQL (w-sql), Recordset va DataAdapter mantiqining Python egizaklari (w-py).</p>
+
+  <div class="w-order" data-title="1. ADO: to‘g‘ri tartibni tiklang"><script type="application/json">
+  ["CoInitialize(nullptr) — COM’ni ishga tushirish","_ConnectionPtr yaratish va con->Open(\"Provider=MSDASQL;DSN=politsiya;\")","_RecordsetPtr yaratish va rs->Open(SELECT…, con, adOpenKeyset, adLockOptimistic)","rs->AddNew() — yangi bufer","Fields->GetItem(\"fio\")->Value = … — maydonlarni to‘ldirish","rs->Update() — INSERT bazaga ketadi","rs->Close(); con->Close();","CoUninitialize()"]
+  </script></div>
+
+  <div class="w-match" data-title="2. ADO konstantalari va metodlari"><script type="application/json">
+  [["adOpenKeyset","Kalitlar to‘plami ochilganda qotiriladi, kursor erkin yuradi"],["adOpenForwardOnly","Faqat oldinga yuruvchi, eng tezkor (standart) kursor"],["adLockOptimistic","Qulf faqat Update chaqirilganda qo‘yiladi"],["adLockReadOnly","O‘zgartirish taqiqlangan (standart qulf)"],["rs->Delete(adAffectCurrent)","Joriy yozuvni o‘chiradi"],["rs->CancelUpdate()","Buferdagi o‘zgarishlarni bekor qiladi"],["rs->EndOfFile","Kursor oxirgi yozuvdan keyin turganini bildiradi"]]
+  </script></div>
+
+  <div class="w-sql" data-title="3. Recordset jurnalidan SQL tiklang" data-desc="Tergovchi dasturining jurnali: (1) rs-&gt;AddNew(); fio = «Botir Sobirov», manzil = «Asaka»; rs-&gt;Update(); (2) Find(«fio = 'Jasur Karimov'»); holat = «ushlandi»; rs-&gt;Update(); (3) Find(«fio = 'Anvar Toshev'»); rs-&gt;Delete(adAffectCurrent). ADO yuborgan uchta SQL buyruqni yozing (holat ustuni yangi qatorda DEFAULT qiymat oladi)." data-tekshir="SELECT fio, manzil, holat FROM gumonlanuvchilar ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, manzil TEXT, holat TEXT DEFAULT 'qidiruvda');
+INSERT INTO gumonlanuvchilar(fio, manzil, holat) VALUES ('Jasur Karimov','Andijon','qidiruvda'),('Anvar Toshev','Asaka','qidiruvda'),('Malika Qodirova','Xonobod','guvoh'),('Sardor Aliyev','Shahrixon','qidiruvda');
+  </script>
+  <script type="text/plain" class="kod">
+-- (1) AddNew + Update
+
+-- (2) Find + Update
+
+-- (3) Find + Delete
+
+SELECT * FROM gumonlanuvchilar;
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO gumonlanuvchilar(fio, manzil) VALUES ('Botir Sobirov', 'Asaka');
+UPDATE gumonlanuvchilar SET holat = 'ushlandi' WHERE fio = 'Jasur Karimov';
+DELETE FROM gumonlanuvchilar WHERE fio = 'Anvar Toshev';
+SELECT * FROM gumonlanuvchilar;
+  </script></div>
+
+  <div class="w-sql" data-title="4. Optimistik UPDATE: kim yutadi?" data-desc="Ikki tergovchi formani soat 10:00 da ochgan (o‘shanda 2-qatorning holati «qidiruvda» edi). 10:05 da birinchisi saqladi, 10:07 da ikkinchisi. CommandBuilder uslubida (WHERE’da id VA asl holat) ikkala UPDATE’ni ketma-ket yozing: 1) holat = «ushlandi» (asl: «qidiruvda»); 2) holat = «ozod qilindi» (asl: «qidiruvda»). Ikkinchisi 0 qatorga ta’sir qilishi kerak — ya’ni yakuniy holat «ushlandi»." data-tekshir="SELECT id, holat FROM gumonlanuvchilar ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, manzil TEXT, holat TEXT DEFAULT 'qidiruvda');
+INSERT INTO gumonlanuvchilar(fio, manzil, holat) VALUES ('Jasur Karimov','Andijon','qidiruvda'),('Anvar Toshev','Asaka','qidiruvda'),('Malika Qodirova','Xonobod','guvoh');
+  </script>
+  <script type="text/plain" class="kod">
+-- 10:05 — birinchi tergovchi
+UPDATE gumonlanuvchilar SET holat = 'ushlandi' WHERE id = 2;
+-- 10:07 — ikkinchi tergovchi (u ham 'qidiruvda' ni ko‘rgan edi)
+UPDATE gumonlanuvchilar SET holat = 'ozod qilindi' WHERE id = 2;
+SELECT * FROM gumonlanuvchilar;
+  </script>
+  <script type="text/plain" class="yechim">
+UPDATE gumonlanuvchilar SET holat = 'ushlandi' WHERE id = 2 AND holat = 'qidiruvda';
+UPDATE gumonlanuvchilar SET holat = 'ozod qilindi' WHERE id = 2 AND holat = 'qidiruvda';
+SELECT * FROM gumonlanuvchilar;
+  </script></div>
+
+  <div class="w-sql" data-title="5. Filter + Sort = SELECT" data-desc="Formada: bs-&gt;Filter = «holat = 'qidiruvda' AND manzil LIKE 'A%'»; bs-&gt;Sort = «fio DESC». BindingSource xotirada qiladigan ishni bitta SELECT bilan bazada bajaring: ustunlar id, fio, manzil." data-tartib>
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, manzil TEXT, holat TEXT DEFAULT 'qidiruvda');
+INSERT INTO gumonlanuvchilar(fio, manzil, holat) VALUES ('Jasur Karimov','Andijon','qidiruvda'),('Anvar Toshev','Asaka','qidiruvda'),('Malika Qodirova','Xonobod','guvoh'),('Sardor Aliyev','Shahrixon','qidiruvda'),('Bekzod Ergashev','Asaka','ushlandi'),('Rustam Nazarov','Andijon','qidiruvda');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT id, fio, manzil
+FROM gumonlanuvchilar;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT id, fio, manzil
+FROM gumonlanuvchilar
+WHERE holat = 'qidiruvda' AND manzil LIKE 'A%'
+ORDER BY fio DESC;
+  </script></div>
+
+  <div class="w-py" data-title="6. Kursor sikli: MoveNext bilan yangilash" data-desc="Recordset sikli egizagi: jadvaldagi qatorlarni id bo‘yicha tartibda «kursor» bilan aylanib chiqing. Manzili kiritilgan tumanga teng va holati «qidiruvda» bo‘lgan har bir qatorni «tekshirilmoqda» ga o‘zgartiring va «#id fio: qidiruvda → tekshirilmoqda» chiqaring. Oxirida «O‘zgardi: k ta». Hech kim bo‘lmasa — faqat «O‘zgardi: 0 ta»." data-stdin="Asaka">
+  <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, manzil TEXT, holat TEXT);
+INSERT INTO gumonlanuvchilar(fio, manzil, holat) VALUES ('Jasur Karimov','Andijon','qidiruvda'),
+ ('Anvar Toshev','Asaka','qidiruvda'), ('Malika Qodirova','Asaka','guvoh'),
+ ('Sardor Aliyev','Shahrixon','qidiruvda'), ('Bekzod Ergashev','Asaka','qidiruvda');
+""")
+tuman = input()
+rs = con.execute("SELECT id, fio, manzil, holat FROM gumonlanuvchilar ORDER BY id").fetchall()   # «recordset»
+k = 0
+for gid, fio, manzil, holat in rs:          # MoveFirst … MoveNext … EndOfFile
+    pass  # shartni tekshiring va UPDATE … WHERE id = ? yuboring
+print(f"O‘zgardi: {k} ta")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"Asaka","out":"#2 Anvar Toshev: qidiruvda → tekshirilmoqda\n#5 Bekzod Ergashev: qidiruvda → tekshirilmoqda\nO‘zgardi: 2 ta","nom":"Asaka (guvoh o‘zgarmaydi)"},{"in":"Andijon","out":"#1 Jasur Karimov: qidiruvda → tekshirilmoqda\nO‘zgardi: 1 ta"},{"in":"Marhamat","out":"O‘zgardi: 0 ta"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, manzil TEXT, holat TEXT);
+INSERT INTO gumonlanuvchilar(fio, manzil, holat) VALUES ('Jasur Karimov','Andijon','qidiruvda'),
+ ('Anvar Toshev','Asaka','qidiruvda'), ('Malika Qodirova','Asaka','guvoh'),
+ ('Sardor Aliyev','Shahrixon','qidiruvda'), ('Bekzod Ergashev','Asaka','qidiruvda');
+""")
+tuman = input()
+rs = con.execute("SELECT id, fio, manzil, holat FROM gumonlanuvchilar ORDER BY id").fetchall()
+k = 0
+for gid, fio, manzil, holat in rs:
+    if manzil == tuman and holat == "qidiruvda":
+        con.execute("UPDATE gumonlanuvchilar SET holat = ? WHERE id = ?", ("tekshirilmoqda", gid))
+        print(f"#{gid} {fio}: {holat} → tekshirilmoqda")
+        k += 1
+con.commit()
+print(f"O‘zgardi: {k} ta")
+  </script></div>
+
+  <div class="w-py" data-title="7. Mini CommandBuilder: RowState aniqlash" data-desc="Birinchi qatorda n, so‘ng n ta ASL qator «id|fio|holat» (bazadan yuklangan). Keyin m, so‘ng m ta JORIY qator (formadagi holat): id=0 — yangi qator. Har bir qatorning holatini aniqlab chiqaring: avval o‘chirilganlar «- id» (id o‘sishida), keyin o‘zgarganlar «~ id: ustunlar» (o‘zgargan ustunlar vergul bilan, fio,holat tartibida; id o‘sishida), so‘ng yangilar «+ fio» (kiritilish tartibida). Oxirida «Jami: d o‘chirildi, u o‘zgardi, i qo‘shildi»." data-stdin="3\n1|Jasur Karimov|qidiruvda\n2|Anvar Toshev|qidiruvda\n3|Malika Qodirova|guvoh\n3\n1|Jasur Karimov|ushlandi\n3|Malika Qodirova|guvoh\n0|Botir Sobirov|qidiruvda">
+  <script type="text/plain" class="kod">
+n = int(input())
+asl = {}
+for _ in range(n):
+    i, fio, holat = input().split("|")
+    asl[int(i)] = (fio, holat)
+m = int(input())
+joriy = []
+for _ in range(m):
+    i, fio, holat = input().split("|")
+    joriy.append((int(i), fio, holat))
+# Deleted, Modified, Added ni aniqlang
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n1|Jasur Karimov|qidiruvda\n2|Anvar Toshev|qidiruvda\n3|Malika Qodirova|guvoh\n3\n1|Jasur Karimov|ushlandi\n3|Malika Qodirova|guvoh\n0|Botir Sobirov|qidiruvda","out":"- 2\n~ 1: holat\n+ Botir Sobirov\nJami: 1 o‘chirildi, 1 o‘zgardi, 1 qo‘shildi"},{"in":"2\n1|A|x\n2|B|y\n2\n2|BB|yy\n1|A|x","out":"~ 2: fio,holat\nJami: 0 o‘chirildi, 1 o‘zgardi, 0 qo‘shildi","nom":"ikki ustun, tartib boshqacha"},{"in":"2\n5|A|x\n3|B|y\n2\n0|C|z\n0|D|w","out":"- 3\n- 5\n+ C\n+ D\nJami: 2 o‘chirildi, 0 o‘zgardi, 2 qo‘shildi"},{"in":"1\n1|A|x\n1\n1|A|x","out":"Jami: 0 o‘chirildi, 0 o‘zgardi, 0 qo‘shildi","nom":"hech narsa o‘zgarmagan"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+asl = {}
+for _ in range(n):
+    i, fio, holat = input().split("|")
+    asl[int(i)] = (fio, holat)
+m = int(input())
+joriy = []
+for _ in range(m):
+    i, fio, holat = input().split("|")
+    joriy.append((int(i), fio, holat))
+bor = {i: (f, h) for i, f, h in joriy if i != 0}
+ochir = sorted(i for i in asl if i not in bor)
+ozgar = []
+for i in sorted(bor):
+    ustun = [nom for nom, a, b in zip(("fio", "holat"), asl[i], bor[i]) if a != b]
+    if ustun:
+        ozgar.append((i, ustun))
+yangi = [f for i, f, h in joriy if i == 0]
+for i in ochir:
+    print(f"- {i}")
+for i, ustun in ozgar:
+    print(f"~ {i}: " + ",".join(ustun))
+for f in yangi:
+    print(f"+ {f}")
+print(f"Jami: {len(ochir)} o‘chirildi, {len(ozgar)} o‘zgardi, {len(yangi)} qo‘shildi")
+  </script></div>
+
+  <div class="w-py" data-title="8. Konflikt detektori (optimistik qulf)" data-desc="Bazada 3 ta gumonlanuvchi bor. Birinchi qatorda k, keyin k ta saqlash so‘rovi «id|kutilgan_holat|yangi_holat» (forma yuklangandagi holat va yangisi). Har birini UPDATE … WHERE id = ? AND holat = ? bilan bajaring: muvaffaqiyatli bo‘lsa «OK #id: yangi», 0 qator bo‘lsa «Konflikt #id: bazada endi «haqiqiy_holat»» (id umuman yo‘q bo‘lsa — «Konflikt #id: qator o‘chirilgan»)." data-stdin="3\n2|qidiruvda|ushlandi\n2|qidiruvda|ozod qilindi\n9|qidiruvda|ushlandi">
+  <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT, holat TEXT);
+INSERT INTO gumonlanuvchilar VALUES (1,'Jasur Karimov','qidiruvda'), (2,'Anvar Toshev','qidiruvda'), (3,'Malika Qodirova','guvoh');
+""")
+k = int(input())
+for _ in range(k):
+    gid, kutilgan, yangi = input().split("|")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n2|qidiruvda|ushlandi\n2|qidiruvda|ozod qilindi\n9|qidiruvda|ushlandi","out":"OK #2: ushlandi\nKonflikt #2: bazada endi «ushlandi»\nKonflikt #9: qator o‘chirilgan"},{"in":"2\n3|guvoh|gumonlanuvchi\n3|gumonlanuvchi|ushlandi","out":"OK #3: gumonlanuvchi\nOK #3: ushlandi","nom":"ketma-ket to‘g‘ri saqlash"},{"in":"1\n1|ushlandi|ozod qilindi","out":"Konflikt #1: bazada endi «qidiruvda»"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT, holat TEXT);
+INSERT INTO gumonlanuvchilar VALUES (1,'Jasur Karimov','qidiruvda'), (2,'Anvar Toshev','qidiruvda'), (3,'Malika Qodirova','guvoh');
+""")
+k = int(input())
+for _ in range(k):
+    gid, kutilgan, yangi = input().split("|")
+    gid = int(gid)
+    cur = con.execute("UPDATE gumonlanuvchilar SET holat = ? WHERE id = ? AND holat = ?", (yangi, gid, kutilgan))
+    if cur.rowcount == 1:
+        print(f"OK #{gid}: {yangi}")
+    else:
+        r = con.execute("SELECT holat FROM gumonlanuvchilar WHERE id = ?", (gid,)).fetchone()
+        if r is None:
+            print(f"Konflikt #{gid}: qator o‘chirilgan")
+        else:
+            print(f"Konflikt #{gid}: bazada endi «{r[0]}»")
+con.commit()
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>#import</code> da <code>rename("EOF","EndOfFile")</code> yo‘q</td><td>EOF makrosi bilan to‘qnashuv — kompilyatsiya xatolari</td><td><code>no_namespace rename("EOF", "EndOfFile")</code></td></tr>
+    <tr><td><code>CoInitialize</code> chaqirilmagan</td><td>Connection obyektini yaratishda xato (COM ishga tushmagan)</td><td>dastur boshida CoInitialize, oxirida CoUninitialize</td></tr>
+    <tr><td>Recordset standart parametrlar bilan ochilgan</td><td>ForwardOnly + ReadOnly: AddNew/Update — xato</td><td><code>adOpenKeyset, adLockOptimistic</code></td></tr>
+    <tr><td>EOF tekshirilmasdan maydon o‘qiladi</td><td>3021-xato</td><td><code>if (!rs-&gt;EndOfFile)</code> / <code>while (!rs-&gt;EndOfFile)</code></td></tr>
+    <tr><td>Tahrirdan keyin boshqa yozuvga o‘tish</td><td>ADO o‘zgarishni avtomatik saqlab yuboradi</td><td>ataylab <code>Update</code> yoki <code>CancelUpdate</code></td></tr>
+    <tr><td>ODBC’da <code>SQL_SUCCEEDED</code> bilan UPDATE natijasini baholash</td><td>SQL_NO_DATA (0 qator) «muvaffaqiyatsiz» deb tushuniladi yoki aksincha</td><td><code>rc</code> + <code>SQLRowCount</code> ni birga tekshirish</td></tr>
+    <tr><td>Adapter SELECT’ida birlamchi kalit yo‘q</td><td>CommandBuilder UPDATE/DELETE yasay olmaydi (InvalidOperationException)</td><td>SELECT’ga <code>id</code> ni qo‘shing</td></tr>
+    <tr><td>Saqlashdan oldin <code>EndEdit</code> yo‘q</td><td>«0 ta qator saqlandi»</td><td><code>dataGridView1-&gt;EndEdit(); bs-&gt;EndEdit();</code></td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: Recordset’ning Python egizagi</h3>
+    <p>Tergov bo‘limi eski ADO dasturini qayta yozmoqda. Sizdan — <b>keyset kursor</b>ni modellashtiruvchi buyruq talqinchisi. Recordset ochilganda id’lar ro‘yxati (kalitlar to‘plami) qotiriladi va kursor birinchi yozuvda turadi. Birinchi qatorda n, keyin n ta buyruq: <span class="xp">+70 XP</span></p>
+    <div class="table-wrap"><table><thead><tr><th>Buyruq</th><th>Ma’nosi</th><th>Chiqish</th></tr></thead><tbody>
+      <tr><td><code>FIRST</code> / <code>LAST</code></td><td>birinchi / oxirgi kalitga o‘tish</td><td>—</td></tr>
+      <tr><td><code>NEXT</code> / <code>PREV</code></td><td>bitta oldinga / orqaga; oxirgidan keyin — EOF, birinchidan oldin — BOF</td><td>EOF holatida NEXT (yoki BOF da PREV) — <code>Xato 3021</code></td></tr>
+      <tr><td><code>SHOW</code></td><td>joriy yozuvni bazadan o‘qish</td><td><code>#id fio [holat]</code>; <code>BOF</code>; <code>EOF</code>; o‘chirilgan bo‘lsa <code>#id &lt;o‘chirilgan&gt;</code></td></tr>
+      <tr><td><code>SET ustun=qiymat</code></td><td>buferga yozish (fio yoki holat)</td><td>BOF/EOF/o‘chirilganda — <code>Xato 3021</code></td></tr>
+      <tr><td><code>UPDATE</code></td><td>buferni UPDATE bilan saqlash</td><td><code>Saqlandi #id</code>; bufer bo‘sh — <code>O‘zgarish yo‘q</code>; BOF/EOF/o‘chirilgan — <code>Xato 3021</code></td></tr>
+      <tr><td><code>ADDNEW fio|holat</code></td><td>INSERT, kalit ro‘yxat oxiriga qo‘shiladi, kursor unga o‘tadi</td><td><code>+ #id</code></td></tr>
+      <tr><td><code>DELETE</code></td><td>joriy yozuvni o‘chirish (kalit ro‘yxatda qoladi)</td><td><code>- #id</code>; BOF/EOF/o‘chirilgan — <code>Xato 3021</code></td></tr>
+    </tbody></table></div>
+    <p><b>ADO qoidasi:</b> buferda saqlanmagan o‘zgarish bor paytda FIRST/LAST/NEXT/PREV/ADDNEW bajarilsa, avval avtomatik saqlanadi va <code>Saqlandi #id (avtomatik)</code> chiqadi. Barcha SQL — parametrli.</p>
+    <div class="w-py" data-title="Keyset kursor" data-stdin="9\nSHOW\nSET holat=ushlandi\nNEXT\nSHOW\nDELETE\nSHOW\nLAST\nNEXT\nNEXT" data-rows="18">
+    <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE gumon(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, holat TEXT);
+INSERT INTO gumon VALUES (1,'Jasur Karimov','qidiruvda'), (2,'Anvar Toshev','qidiruvda'), (3,'Malika Qodirova','guvoh');
+""")
+kalitlar = [r[0] for r in con.execute("SELECT id FROM gumon ORDER BY id")]
+pos = 0          # -1 = BOF, len(kalitlar) = EOF
+bufer = {}
+n = int(input())
+for _ in range(n):
+    buyruq = input()
+    # talqinchini yozing
+    </script>
+    <script type="application/json" class="testlar">[{"in":"9\nSHOW\nSET holat=ushlandi\nNEXT\nSHOW\nDELETE\nSHOW\nLAST\nNEXT\nNEXT","out":"#1 Jasur Karimov [qidiruvda]\nSaqlandi #1 (avtomatik)\n#2 Anvar Toshev [qidiruvda]\n- #2\n#2 <o‘chirilgan>\nXato 3021","nom":"avtomatik saqlash, o‘chirilgan yozuv, EOF"},{"in":"6\nPREV\nSHOW\nPREV\nSET fio=X\nNEXT\nSHOW","out":"BOF\nXato 3021\nXato 3021\n#1 Jasur Karimov [qidiruvda]","nom":"BOF chegarasi"},{"in":"7\nADDNEW Botir Sobirov|qidiruvda\nSHOW\nSET holat=ushlandi\nUPDATE\nUPDATE\nFIRST\nSHOW","out":"+ #4\n#4 Botir Sobirov [qidiruvda]\nSaqlandi #4\nO‘zgarish yo‘q\n#1 Jasur Karimov [qidiruvda]","nom":"AddNew va Update"},{"in":"8\nLAST\nSET fio=Malika Qodirova-Aliyeva\nADDNEW O'tkir Qodirov|guvoh\nPREV\nSHOW\nLAST\nNEXT\nSHOW","out":"Saqlandi #3 (avtomatik)\n+ #4\n#3 Malika Qodirova-Aliyeva [guvoh]\nEOF","nom":"ADDNEW oldidan avtomatik saqlash"},{"in":"4\nDELETE\nDELETE\nUPDATE\nSHOW","out":"- #1\nXato 3021\nXato 3021\n#1 <o‘chirilgan>"}]</script>
+    <script type="text/plain" class="yechim">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE gumon(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, holat TEXT);
+INSERT INTO gumon VALUES (1,'Jasur Karimov','qidiruvda'), (2,'Anvar Toshev','qidiruvda'), (3,'Malika Qodirova','guvoh');
+""")
+kalitlar = [r[0] for r in con.execute("SELECT id FROM gumon ORDER BY id")]
+pos = 0
+bufer = {}
+
+def joriy():
+    if pos < 0 or pos >= len(kalitlar):
+        return None
+    return con.execute("SELECT id, fio, holat FROM gumon WHERE id = ?", (kalitlar[pos],)).fetchone()
+
+def saqla(avto):
+    global bufer
+    if not bufer:
+        return False
+    i = kalitlar[pos]
+    for ustun in ("fio", "holat"):
+        if ustun in bufer:
+            con.execute(f"UPDATE gumon SET {ustun} = ? WHERE id = ?", (bufer[ustun], i))
+    bufer = {}
+    print(f"Saqlandi #{i}" + (" (avtomatik)" if avto else ""))
+    return True
+
+n = int(input())
+for _ in range(n):
+    buyruq = input()
+    soz, _, arg = buyruq.partition(" ")
+    if soz in ("FIRST", "LAST", "NEXT", "PREV", "ADDNEW"):
+        saqla(True)
+    if soz == "FIRST":
+        pos = 0
+    elif soz == "LAST":
+        pos = len(kalitlar) - 1
+    elif soz == "NEXT":
+        if pos >= len(kalitlar):
+            print("Xato 3021")
+        else:
+            pos += 1
+    elif soz == "PREV":
+        if pos < 0:
+            print("Xato 3021")
+        else:
+            pos -= 1
+    elif soz == "SHOW":
+        if pos < 0:
+            print("BOF")
+        elif pos >= len(kalitlar):
+            print("EOF")
+        else:
+            r = joriy()
+            print(f"#{kalitlar[pos]} <o‘chirilgan>" if r is None else f"#{r[0]} {r[1]} [{r[2]}]")
+    elif soz == "SET":
+        if joriy() is None:
+            print("Xato 3021")
+        else:
+            ustun, _, qiymat = arg.partition("=")
+            bufer[ustun] = qiymat
+    elif soz == "UPDATE":
+        if joriy() is None:
+            print("Xato 3021")
+        elif not saqla(False):
+            print("O‘zgarish yo‘q")
+    elif soz == "ADDNEW":
+        fio, holat = arg.split("|")
+        cur = con.execute("INSERT INTO gumon(fio, holat) VALUES (?, ?)", (fio, holat))
+        kalitlar.append(cur.lastrowid)
+        pos = len(kalitlar) - 1
+        print(f"+ #{cur.lastrowid}")
+    elif soz == "DELETE":
+        if joriy() is None:
+            print("Xato 3021")
+        else:
+            con.execute("DELETE FROM gumon WHERE id = ?", (kalitlar[pos],))
+            bufer = {}
+            print(f"- #{kalitlar[pos]}")
+con.commit()
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"ADO Recordset’da yangi qator qo‘shishning to‘g‘ri ketma-ketligi qaysi?","o":["<code>AddNew</code> → maydonlarga qiymat → <code>Update</code>","<code>Update</code> → <code>AddNew</code>","<code>Insert</code> → <code>Commit</code>","<code>MoveLast</code> → maydonlarga qiymat"],"a":0,"e":"AddNew bufer ochadi, Update esa INSERT ni yuboradi. Oxirgi variant mavjud qatorni o‘zgartiradi."},
+   {"q":"Tahrirlash mumkin bo‘lishi uchun Recordset qanday ochilishi kerak?","o":["<code>adOpenKeyset, adLockOptimistic</code>","<code>adOpenForwardOnly, adLockReadOnly</code>","faqat <code>adCmdText</code> bilan","<code>adOpenStatic, adLockReadOnly</code>"],"a":0,"e":"ReadOnly qulf bilan o‘zgartirish taqiqlangan; ForwardOnly+ReadOnly — standart."},
+   {"q":"<code>OdbcDataAdapter::Update</code> qaysi qatorlar uchun DELETE yuboradi?","o":["RowState = Deleted bo‘lganlar uchun","Formada ko‘rinmayotgan barcha qatorlar uchun","RowState = Modified bo‘lganlar uchun","Hech qachon — DELETE’ni qo‘lda yozish kerak"],"a":0,"e":"Adapter har bir qatorning RowState’iga qaraydi: Added → INSERT, Modified → UPDATE, Deleted → DELETE."},
+   {"q":"<code>DBConcurrencyException</code> nimani bildiradi?","o":["UPDATE/DELETE kutilgan 1 ta o‘rniga 0 ta qatorga ta’sir qildi — qatorni boshqa foydalanuvchi o‘zgartirgan yoki o‘chirgan","Ulanish uzildi","SQL sintaksis xatosi","DataGridView’da bo‘sh katak bor"],"a":0,"e":"Optimistik qulf: WHERE’dagi asl qiymatlar bazadagilarga mos kelmadi."},
+   {"q":"ODBC’da tranzaksiyani qo‘lda boshqarish uchun nima qilinadi?","o":["<code>SQL_ATTR_AUTOCOMMIT</code> ni <code>SQL_AUTOCOMMIT_OFF</code> qilib, oxirida <code>SQLEndTran</code>","<code>SQLExecute</code> ni ikki marta chaqirish","<code>SQLRowCount</code> chaqirish","<code>SQLFreeHandle</code> chaqirish"],"a":0,"e":"Avtokommit o‘chirilgach, SQLEndTran(SQL_COMMIT yoki SQL_ROLLBACK) tranzaksiyani yakunlaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>ADO’ning asosiy obyektlarini sanang va vazifasini ayting.</summary><p>Connection — MBBT bilan ulanish; Command — buyruqni (parametrlar bilan) bajarish; Recordset — so‘rov natijasi va kursor; Field/Fields — joriy yozuvning maydonlari; Parameter — Command parametri.</p></details>
+    <details class="qa"><summary>C++ da ADO qanday ulanadi va nima uchun <code>rename("EOF","EndOfFile")</code> kerak?</summary><p><code>#import "…\msado15.dll" no_namespace rename("EOF","EndOfFile")</code> — kompilyator tur kutubxonasidan aqlli ko‘rsatkich sinflarini yasaydi. Recordset’ning EOF xossasi C standart kutubxonasidagi <code>EOF</code> makrosi bilan to‘qnashmasligi uchun nomi o‘zgartiriladi.</p></details>
+    <details class="qa"><summary>CursorType va LockType turlarini ayting. Tahrir uchun qaysilari tanlanadi?</summary><p>CursorType: ForwardOnly, Keyset, Dynamic, Static. LockType: ReadOnly, Pessimistic, Optimistic, BatchOptimistic. Odatda tahrir uchun Keyset + Optimistic.</p></details>
+    <details class="qa"><summary>BOF va EOF nima? 3021-xato qachon chiqadi?</summary><p>BOF — kursor birinchi yozuvdan oldin, EOF — oxirgisidan keyin. Shu holatda yoki joriy yozuv o‘chirilgan bo‘lsa, maydonga murojaat, Update, Delete yoki chegaradan tashqariga siljish 3021-xatoni beradi.</p></details>
+    <details class="qa"><summary>ODBC orqali parametrli UPDATE bajarish bosqichlarini sanang.</summary><p>SQLAllocHandle (ENV, DBC) → SQLDriverConnect → (AUTOCOMMIT_OFF) → SQLAllocHandle (STMT) → SQLPrepare → SQLBindParameter (har ? uchun) → SQLExecute → SQLRowCount → SQLEndTran → SQLFreeHandle / SQLDisconnect.</p></details>
+    <details class="qa"><summary>Windows Forms’da DataGridView bazaga qanday bog‘lanadi?</summary><p>OdbcDataAdapter (SELECT) bilan DataTable to‘ldiriladi (<code>Fill</code>), BindingSource’ning DataSource’i — shu jadval, DataGridView va BindingNavigator esa BindingSource’ga bog‘lanadi. O‘zgarishlar <code>adapter-&gt;Update(jadval)</code> bilan qaytariladi; INSERT/UPDATE/DELETE ni OdbcCommandBuilder yasaydi.</p></details>
+    <details class="qa"><summary>DataRow.RowState qanday qiymatlarni oladi va ular qaysi SQL’ga mos?</summary><p>Unchanged — hech narsa; Added — INSERT; Modified — UPDATE; Deleted — DELETE; (Detached — jadvalga qo‘shilmagan qator).</p></details>
+    <details class="qa"><summary>Optimistik qulf pessimistikdan nimasi bilan farq qiladi?</summary><p>Pessimistik — tahrir boshlanishi bilan qator qulflanadi, boshqalar kutadi. Optimistik — qulf qo‘yilmaydi; saqlash paytida qator o‘zgarmaganmi, tekshiriladi (WHERE’da asl qiymatlar). O‘zgargan bo‘lsa — konflikt.</p></details>
+    <details class="qa"><summary>«Saqlash» bosilganda 0 ta qator saqlanishining ikki sababini ayting.</summary><p>1) Tahrir hali katakda (EndEdit chaqirilmagan), DataTable’da o‘zgarish yo‘q. 2) Umuman o‘zgarish bo‘lmagan (barcha qatorlar Unchanged).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«C++ va SQL orqali yangi ma’lumotlar qo‘shish, o‘zgartirish va o‘chirish»</b> (6 soat). Variantingiz bo‘yicha: (1) ODBC DSN yarating; (2) ADO Recordset yoki ODBC API bilan konsol dasturida qo‘shish/o‘zgartirish/o‘chirish; (3) C++/CLI Windows Forms oynasi: DataGridView + BindingNavigator + kamida 2 ta bog‘langan TextBox + «Saqlash» (EndEdit, Update, konflikt xabari). Hisobotga oynaning ekran rasmlari va har bir amal uchun bazaga ketgan SQL’ni (masalan, MBBT jurnalidan yoki CommandBuilder buyruqlaridan) qo‘shing.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Avtomobillar qidiruvi: avtomobillar (raqam, marka, rang, holat). Holatni «qidiruvda → topildi» ga o‘zgartirish formasi.",
+   "Yo‘qolgan hujjatlar byurosi: hujjatlar va egalar. Topilgan hujjatni egasiga topshirish (holat + sana).",
+   "Talabalar davomati: talabalar va qoldirilgan darslar. Sababli/sababsiz belgisini tahrirlash.",
+   "Kutubxona fondi: kitoblar va nusxalar. Nusxani hisobdan chiqarish (DELETE) va inventar raqamini o‘zgartirish.",
+   "Sport klubi: sportchilar va musobaqalar. Natijani kiritish va diskvalifikatsiya qilingan natijani o‘chirish.",
+   "Dorixona: dorilar ro‘yxati. Qoldiqni tahrirlash, yangi dori qo‘shish, sotuvdan olingan dorini o‘chirish.",
+   "Ijara uylari: kvartiralar va ijarachilar. Ijarachini almashtirish, oylik to‘lovni yangilash.",
+   "Avtoservis: buyurtmalar. Buyurtma holati (qabul → ta’mir → tayyor) bo‘yicha BindingSource->Filter bilan saralangan forma.",
+   "Mehmonxona: xonalar va bronlar. Bron qo‘shish, sanani o‘zgartirish, bekor qilish; konfliktni ko‘rsatish.",
+   "Universitet kafedrasi: o‘qituvchilar va fanlar. O‘qituvchiga fan biriktirish (INSERT), soatini o‘zgartirish (UPDATE).",
+   "Telefon ma’lumotnomasi: kontaktlar. Qidiruv maydoni (Filter) + qo‘shish/o‘zgartirish/o‘chirish.",
+   "Ombor: mahsulotlar. Kirim/chiqim bilan qoldiqni o‘zgartirish; qoldiq manfiy bo‘lsa saqlashni rad etish."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>DSN va baza to‘g‘ri sozlangan, ulanish xatolari ushlanadi</td><td>1</td></tr>
+    <tr><td>ADO yoki ODBC konsol dasturi: qo‘shish, o‘zgartirish, o‘chirish (parametrlar/tekshiruvlar bilan)</td><td>1.5</td></tr>
+    <tr><td>Windows Forms oynasi: DataGridView, BindingNavigator, bog‘langan maydonlar, saqlash va konflikt xabari</td><td>1.5</td></tr>
+    <tr><td>Hisobot: ekran rasmlari, har amalga mos SQL, xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>SQL yashirin, lekin bor</b>Recordset’ning Update’i ham, adapter’ning Update’i ham INSERT/UPDATE/DELETE yuboradi.</div>
+    <div><b>Kursor tartibi</b>Tahrir uchun Keyset + Optimistic; AddNew → maydonlar → Update.</div>
+    <div><b>BOF/EOF</b>Chegarada maydonga tegish — 3021. Siklni <code>while (!rs-&gt;EndOfFile)</code> bilan yuriting.</div>
+    <div><b>Avtomatik saqlash</b>ADO tahrirlangan yozuvdan ketishda Update’ni o‘zi chaqiradi; bekor qilish — CancelUpdate.</div>
+    <div><b>ODBC</b>Dastaklar zanjiri, BindParameter, SQL_NO_DATA va SQLRowCount, SQLEndTran.</div>
+    <div><b>Windows Forms</b>DataGridView ← BindingSource ← DataTable ← DataAdapter; saqlashdan oldin EndEdit.</div>
+    <div><b>Optimistik qulf</b>WHERE’dagi asl qiymatlar — konfliktni ushlaydigan «tuzoq».</div>
+  </div>
+</section>

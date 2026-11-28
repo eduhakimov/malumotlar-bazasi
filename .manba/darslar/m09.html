@@ -1,0 +1,773 @@
+<!--meta
+{
+  "lead": "3-noyabr kuni Aziz do‘stiga 500 000 so‘m o‘tkazdi. Uning kartasidan pul yechildi — lekin hech kimga tushmadi. Bank «tizim xatosi» deydi, Aziz esa — «pulimni qaytaring!». Bu darsda 500 ming qayerga «g‘oyib» bo‘lganini tergov qilasiz va bunday holat qaytarilmasligi uchun <b>tranzaksiyalar</b> — «hammasi yoki hech biri» qoidasini o‘rganasiz: ACID xossalari, BEGIN/COMMIT/ROLLBACK/SAVEPOINT, izolyatsiya darajalari va baza so‘rovni qanday qayta ishlashi.",
+  "goals": [
+    "tranzaksiya tushunchasini va ACID xossalarini (atomarlik, izchillik, izolyatsiya, chidamlilik) hayotiy misollarda tushuntira olasiz",
+    "BEGIN, COMMIT, ROLLBACK, SAVEPOINT va ROLLBACK TO buyruqlari bilan tranzaksiyalarni boshqara olasiz",
+    "pul o‘tkazish kabi ko‘p bosqichli amallarni xavfsiz (atomar) SQL skript ko‘rinishida yoza olasiz",
+    "parallel tranzaksiyalardagi anomaliyalarni (iflos o‘qish, takrorlanmas o‘qish, fantom, yo‘qolgan yangilanish) va izolyatsiya darajalarini farqlay olasiz",
+    "MySQL/PostgreSQL’dagi qulflash (SELECT … FOR UPDATE) va SQLite’dagi muqobillarni bilasiz",
+    "so‘rovning qayta ishlanish bosqichlarini (tahlil, tekshiruv, optimallash, bajarish) va EXPLAIN QUERY PLAN natijasini tushuntira olasiz"
+  ],
+  "z": "Hammasi yoki hech biri",
+  "pyto": "Stajyor, bugungi dalil — pullar. Har bir tajribadan keyin <code>SELECT SUM(balans) FROM hisoblar;</code> bilan tekshiring: o‘tkazmalar to‘g‘ri bo‘lsa, umumiy summa <b>27 050 000</b> so‘mdan o‘zgarmaydi. Bu — bizning «qonun»imiz (invariant). Summa kamaydimi — demak, pul g‘oyib bo‘ldi."
+}
+-->
+<div class="hook"><b class="q">📁 ISH № 09 — «Yarim yo‘lda qolgan 500 ming»</b><p>Pul o‘tkazish — bitta amal emas, <b>ikkita</b>: bir hisobdan yechish va boshqasiga qo‘shish. Agar birinchisi bajarilib, ikkinchisidan oldin server o‘chsa, xato chiqsa yoki karta raqami noto‘g‘ri bo‘lsa-chi? Pul «havoda» qoladi. Payme, Click va har qanday bank shu muammoni har soniyada minglab marta yechadi — va yechimning nomi <b>tranzaksiya</b>. Bugun siz tranzaksiya qanday ishlashini dalillar asosida ko‘rasiz va Azizning pulini qaytarasiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Tranzaksiya (transaction)","d":"Bitta mantiqiy ish birligi sifatida bajariladigan SQL amallar ketma-ketligi: yo hammasi bajariladi, yo hech biri."},
+   {"t":"COMMIT","d":"Tranzaksiyani tasdiqlash: barcha o‘zgarishlar doimiy bo‘ladi va boshqalarga ko‘rinadi."},
+   {"t":"ROLLBACK","d":"Tranzaksiyani bekor qilish: BEGIN’dan keyingi barcha o‘zgarishlar orqaga qaytariladi."},
+   {"t":"SAVEPOINT","d":"Tranzaksiya ichidagi «saqlash nuqtasi». <code>ROLLBACK TO</code> bilan butun tranzaksiyani emas, faqat shu nuqtadan keyingi qismni bekor qilish mumkin."},
+   {"t":"ACID","d":"Ishonchli tranzaksiyaning 4 xossasi: Atomicity (atomarlik), Consistency (izchillik), Isolation (izolyatsiya), Durability (chidamlilik)."},
+   {"t":"Avtokommit (autocommit)","d":"Sukut bo‘yicha rejim: BEGIN yozilmasa, har bir SQL buyruq o‘zi alohida tranzaksiya bo‘lib, darhol tasdiqlanadi."},
+   {"t":"Izolyatsiya darajasi","d":"Parallel tranzaksiyalar bir-birining o‘zgarishlarini qanchalik «ko‘rishi» mumkinligi: READ UNCOMMITTED, READ COMMITTED, REPEATABLE READ, SERIALIZABLE."},
+   {"t":"Qulf (lock)","d":"Satr yoki jadvalni vaqtincha boshqa tranzaksiyalardan «band» qilish mexanizmi. Masalan, <code>SELECT … FOR UPDATE</code>."},
+   {"t":"Jurnal (log, WAL)","d":"O‘zgarishlar diskka yozilishidan oldin qayd etiladigan fayl. Uzilishdan keyin bazani to‘g‘ri holatga tiklash uchun kerak."},
+   {"t":"So‘rov rejasi (query plan)","d":"Optimallashtiruvchi tanlagan bajarish yo‘li: qaysi indeks, qaysi tartibda. SQLite’da <code>EXPLAIN QUERY PLAN</code> bilan ko‘riladi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Tranzaksiya tushunchasi" data-sub="9.1-mavzu">
+  <h2>SQL muhitida tranzaksiya tushunchasi</h2>
+  <p class="lead-p">Avval dalillarni ko‘ramiz: hisoblar va o‘tkazmalar jurnali. 4-o‘tkazmaga e’tibor bering — u <b>6-hisobga</b> yuborilgan. Bunday hisob esa umuman yo‘q.</p>
+  <div class="w-sql" data-title="Dalillar: hisoblar va o‘tkazmalar" data-desc="Bajaring. So‘ng ikkinchi so‘rov o‘rniga SELECT SUM(balans) FROM hisoblar; yozib, umumiy summani eslab qoling." data-rows="3">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
+  balans INTEGER NOT NULL CHECK (balans >= 0));
+INSERT INTO hisoblar VALUES
+(1,'Aziz Karimov','8600 **** 1201',1500000),
+(2,'Malika Yusupova','9860 **** 3302',400000),
+(3,'Jasur Tursunov','8600 **** 7703',150000),
+(4,'Uzum Market','9860 **** 0004',5000000),
+(5,'ADU stipendiya fondi','8600 **** 0005',20000000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER,
+  summa INTEGER CHECK (summa > 0), sana TEXT, holat TEXT);
+INSERT INTO otkazmalar VALUES
+(1,1,4,249000,'2026-11-01','ok'),
+(2,5,2,500000,'2026-11-01','ok'),
+(3,2,1,100000,'2026-11-02','ok'),
+(4,1,6,500000,'2026-11-03','xato'),
+(5,3,4,99000,'2026-11-03','ok'),
+(6,1,2,50000,'2026-11-04','ok');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT * FROM hisoblar;
+SELECT * FROM otkazmalar;
+  </script></div>
+  <p>Widget faqat <b>oxirgi</b> SELECT natijasini ko‘rsatadi — birinchisini ko‘rish uchun ikkinchi qatorni o‘chiring. Endi Azizning o‘tkazmasini xuddi bank dasturi qilgandek, <b>tranzaksiyasiz</b> takrorlaymiz:</p>
+  <div class="w-sql" data-title="Tajriba: tranzaksiyasiz o‘tkazma" data-desc="Bajaring: birinchi UPDATE 1 ta satrni o‘zgartiradi, ikkinchisi — 0 ta (6-hisob yo‘q!). Umumiy summa 500 000 ga kamaydi: pul yo‘qoldi." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
+  balans INTEGER NOT NULL CHECK (balans >= 0));
+INSERT INTO hisoblar VALUES
+(1,'Aziz Karimov','8600 **** 1201',1500000),
+(2,'Malika Yusupova','9860 **** 3302',400000),
+(3,'Jasur Tursunov','8600 **** 7703',150000),
+(4,'Uzum Market','9860 **** 0004',5000000),
+(5,'ADU stipendiya fondi','8600 **** 0005',20000000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER,
+  summa INTEGER CHECK (summa > 0), sana TEXT, holat TEXT);
+INSERT INTO otkazmalar VALUES
+(1,1,4,249000,'2026-11-01','ok'),
+(2,5,2,500000,'2026-11-01','ok'),
+(3,2,1,100000,'2026-11-02','ok'),
+(4,1,6,500000,'2026-11-03','xato'),
+(5,3,4,99000,'2026-11-03','ok'),
+(6,1,2,50000,'2026-11-04','ok');
+  </script>
+  <script type="text/plain" class="kod">
+UPDATE hisoblar SET balans = balans - 500000 WHERE id = 1;   -- Azizdan yechildi
+UPDATE hisoblar SET balans = balans + 500000 WHERE id = 6;   -- ... hech kimga qo‘shilmadi
+SELECT SUM(balans) AS jami FROM hisoblar;                    -- 27 050 000 edi
+  </script></div>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Tranzaksiya</strong> — ma’lumotlar bazasini bir izchil holatdan boshqa izchil holatga o‘tkazuvchi, <b>bo‘linmas</b> deb qaraladigan amallar ketma-ketligi. Tranzaksiya yo to‘liq tasdiqlanadi (<code>COMMIT</code>), yo to‘liq bekor qilinadi (<code>ROLLBACK</code>) — «yarim bajarilgan» holat tashqariga hech qachon chiqmaydi.</p></div>
+
+  <h3>ACID: ishonchli tranzaksiyaning to‘rt ustuni</h3>
+  <div class="table-wrap"><div class="cap">9.1-jadval. ACID xossalari</div>
+  <table><thead><tr><th>Xossa</th><th>Ma’nosi</th><th>Payme misolida</th><th>Kim ta’minlaydi</th></tr></thead><tbody>
+    <tr><td><b>A</b>tomicity — atomarlik</td><td>hammasi yoki hech biri</td><td>yechish va qo‘shish — ikkalasi birga yoki hech biri</td><td>ROLLBACK, undo-jurnal</td></tr>
+    <tr><td><b>C</b>onsistency — izchillik</td><td>tranzaksiya bazani faqat to‘g‘ri holatga o‘tkazadi</td><td>balans manfiy bo‘lmaydi, umumiy summa saqlanadi</td><td>cheklovlar (CHECK, FK) + dastur mantig‘i</td></tr>
+    <tr><td><b>I</b>solation — izolyatsiya</td><td>parallel tranzaksiyalar bir-biriga xalal bermaydi</td><td>bir vaqtda ikki to‘lov bir xil balansni «buzmaydi»</td><td>qulflar, versiyalar (MVCC)</td></tr>
+    <tr><td><b>D</b>urability — chidamlilik</td><td>COMMIT’dan keyin ma’lumot yo‘qolmaydi</td><td>«To‘lov amalga oshdi» degan xabardan keyin svet o‘chsa ham pul o‘tgan</td><td>jurnal (WAL, redo-log), diskka yozish</td></tr>
+  </tbody></table></div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 660 200" role="img" aria-label="Tranzaksiya holatlari diagrammasi">
+      <defs><marker id="m09ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C9BBA0"/></marker></defs>
+      <g font-family="Fira Code, monospace" font-size="13" text-anchor="middle">
+        <rect x="10" y="80" width="110" height="44" rx="10" fill="none" stroke="#F2C14E" stroke-width="2"/><text x="65" y="107" fill="#F2C14E">BEGIN</text>
+        <rect x="170" y="80" width="130" height="44" rx="10" fill="none" stroke="#60A5FA" stroke-width="2"/><text x="235" y="101" fill="#60A5FA">faol</text><text x="235" y="117" fill="#8F826C" font-size="11">UPDATE, INSERT…</text>
+        <rect x="350" y="20" width="140" height="44" rx="10" fill="none" stroke="#60A5FA" stroke-dasharray="5 3"/><text x="420" y="41" fill="#C9BBA0">qisman</text><text x="420" y="56" fill="#8F826C" font-size="11">tasdiqlangan</text>
+        <rect x="350" y="140" width="140" height="44" rx="10" fill="none" stroke="#FB7185" stroke-dasharray="5 3"/><text x="420" y="167" fill="#FB7185">xato</text>
+        <rect x="530" y="20" width="120" height="44" rx="10" fill="rgba(52,211,153,.12)" stroke="#34D399" stroke-width="2"/><text x="590" y="47" fill="#34D399">COMMIT ✓</text>
+        <rect x="530" y="140" width="120" height="44" rx="10" fill="rgba(251,113,133,.12)" stroke="#FB7185" stroke-width="2"/><text x="590" y="167" fill="#FB7185">ROLLBACK ↺</text>
+        <path d="M120 102 H166" stroke="#C9BBA0" stroke-width="2" marker-end="url(#m09ar)"/>
+        <path d="M300 92 L346 50" stroke="#C9BBA0" stroke-width="2" marker-end="url(#m09ar)"/>
+        <path d="M300 112 L346 155" stroke="#C9BBA0" stroke-width="2" marker-end="url(#m09ar)"/>
+        <path d="M490 42 H526" stroke="#C9BBA0" stroke-width="2" marker-end="url(#m09ar)"/>
+        <path d="M490 162 H526" stroke="#C9BBA0" stroke-width="2" marker-end="url(#m09ar)"/>
+        <path d="M420 64 L560 138" stroke="#8F826C" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#m09ar)"/>
+      </g>
+    </svg>
+    <figcaption><b>9.1-rasm.</b> Tranzaksiyaning hayot sikli: faol → qisman tasdiqlangan → COMMIT, yoki xato/bekor qilish → ROLLBACK (qisman tasdiqlangandan ham diskka yozishda xato bo‘lsa — ROLLBACK)</figcaption>
+  </figure>
+
+  <h3>Avtokommit: ko‘rinmas tranzaksiyalar</h3>
+  <p>Biz yuqorida BEGIN yozmadik — demak tranzaksiya yo‘qmidi? Aslida bor edi: SQLite, MySQL va PostgreSQL <b>avtokommit</b> rejimida ishlaydi — har bir alohida buyruq o‘zining kichik tranzaksiyasi bo‘lib, darhol tasdiqlanadi. Bitta UPDATE ichida atomarlik saqlanadi (masalan, 1000 satrli UPDATE yarmida xato bo‘lsa, birorta satr ham o‘zgarmaydi), lekin <b>ikki UPDATE orasida</b> himoya yo‘q. Ikki buyruqni bitta ish birligiga birlashtirish uchun aniq tranzaksiya ochiladi.</p>
+  <div class="callout info"><span class="ct">Oracle — istisno</span><p>Oracle’da avtokommit sukut bo‘yicha o‘chiq: birinchi DML buyrug‘i tranzaksiyani o‘zi boshlaydi va siz <code>COMMIT</code> yozmaguningizcha o‘zgarishlar boshqa sessiyalarga ko‘rinmaydi. SQL*Plus’dan COMMIT’siz chiqib ketish — klassik «nega ma’lumotlarim saqlanmadi?» savolining sababi.</p></div>
+
+  <div class="w-match" data-title="ACID xossasini toping"><script type="application/json">
+  [["To‘lovdan so‘ng svet o‘chdi, lekin pul baribir o‘tgan","Durability — chidamlilik"],["Yechildi, lekin qo‘shilmadi — demak hech biri bo‘lmasligi kerak","Atomicity — atomarlik"],["Balans CHECK (balans &gt;= 0) tufayli manfiy bo‘la olmaydi","Consistency — izchillik"],["Ikki kassir bir vaqtda bitta hisobni o‘zgartirsa ham natija to‘g‘ri","Isolation — izolyatsiya"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Tranzaksiyalarni boshqarish" data-sub="9.2-mavzu">
+  <h2>SQL muhitida tranzaksiyalarni boshqarish</h2>
+  <p class="lead-p">Tranzaksiyani boshqarish uchun TCL (Transaction Control Language) buyruqlari ishlatiladi. Ular har qanday MBBTda bor, faqat yozilishi biroz farq qiladi.</p>
+  <div class="table-wrap"><div class="cap">9.2-jadval. Tranzaksiyani boshqarish buyruqlari</div>
+  <table><thead><tr><th>Vazifa</th><th>SQLite</th><th>MySQL</th><th>PostgreSQL / Oracle</th></tr></thead><tbody>
+    <tr><td>Boshlash</td><td><code>BEGIN [DEFERRED|IMMEDIATE|EXCLUSIVE];</code></td><td><code>START TRANSACTION;</code> yoki <code>BEGIN;</code></td><td><code>BEGIN;</code> / Oracle’da avtomatik</td></tr>
+    <tr><td>Tasdiqlash</td><td colspan="3"><code>COMMIT;</code></td></tr>
+    <tr><td>Bekor qilish</td><td colspan="3"><code>ROLLBACK;</code></td></tr>
+    <tr><td>Saqlash nuqtasi</td><td colspan="3"><code>SAVEPOINT nom;</code> → <code>ROLLBACK TO [SAVEPOINT] nom;</code> → <code>RELEASE [SAVEPOINT] nom;</code></td></tr>
+    <tr><td>Avtokommitni o‘chirish</td><td>yo‘q (BEGIN ishlatiladi)</td><td><code>SET autocommit = 0;</code></td><td>klient sozlamasi</td></tr>
+  </tbody></table></div>
+
+  <h3>ROLLBACK: vaqtni orqaga qaytarish</h3>
+  <p>Endi o‘sha xato o‘tkazmani tranzaksiya ichida takrorlaymiz. Ikkinchi UPDATE’dan keyin SQLite’ning <code>changes()</code> funksiyasi oxirgi buyruq nechta satrni o‘zgartirganini aytadi: 0 bo‘lsa — qabul qiluvchi topilmagan, tranzaksiyani bekor qilamiz.</p>
+  <div class="w-sql" data-title="Tajriba: ROLLBACK qutqaradi" data-desc="Bajaring: SELECT changes() 0 ni ko‘rsatsa, ROLLBACK ishlaydi va umumiy summa 27 050 000 bo‘lib qoladi. Keyin ROLLBACK ni COMMIT ga almashtirib, farqni ko‘ring." data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
+  balans INTEGER NOT NULL CHECK (balans >= 0));
+INSERT INTO hisoblar VALUES
+(1,'Aziz Karimov','8600 **** 1201',1500000),
+(2,'Malika Yusupova','9860 **** 3302',400000),
+(3,'Jasur Tursunov','8600 **** 7703',150000),
+(4,'Uzum Market','9860 **** 0004',5000000),
+(5,'ADU stipendiya fondi','8600 **** 0005',20000000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER,
+  summa INTEGER CHECK (summa > 0), sana TEXT, holat TEXT);
+INSERT INTO otkazmalar VALUES
+(1,1,4,249000,'2026-11-01','ok'),
+(2,5,2,500000,'2026-11-01','ok'),
+(3,2,1,100000,'2026-11-02','ok'),
+(4,1,6,500000,'2026-11-03','xato'),
+(5,3,4,99000,'2026-11-03','ok'),
+(6,1,2,50000,'2026-11-04','ok');
+  </script>
+  <script type="text/plain" class="kod">
+BEGIN;
+UPDATE hisoblar SET balans = balans - 500000 WHERE id = 1;
+UPDATE hisoblar SET balans = balans + 500000 WHERE id = 6;
+SELECT changes();          -- 0 → qabul qiluvchi yo‘q!
+ROLLBACK;                  -- hammasini bekor qilamiz
+SELECT SUM(balans) AS jami FROM hisoblar;
+  </script></div>
+
+  <div class="callout warn"><span class="ct">Brauzerdagi SQLite haqida</span><p>Mashqlardagi SQL muhiti buyruqlarni bittadan bajaradi. Shuning uchun <code>BEGIN</code> skriptning <b>boshida</b> (yoki oldingi tranzaksiya COMMIT/ROLLBACK bilan yopilgandan keyin) turishi kerak: oldin INSERT/UPDATE bajarilib, keyin BEGIN yozilsa, «cannot start a transaction within a transaction» xatosi chiqadi. Haqiqiy MBBTlarda ham ichma-ich BEGIN mumkin emas — buning uchun SAVEPOINT bor.</p></div>
+
+  <h3>Cheklov — izchillik qo‘riqchisi</h3>
+  <p>Jasurning balansida 150 000 so‘m bor. U 300 000 so‘m o‘tkazmoqchi. <code>CHECK (balans &gt;= 0)</code> cheklovi UPDATE’ni rad etadi — bu <b>izchillik</b> (C) ning amalda ishlashi. Xato bilan to‘xtagan tranzaksiyani dastur ROLLBACK qilishi kerak.</p>
+  <div class="w-sql" data-bug data-title="Tajriba: CHECK to‘xtatadi" data-desc="Bajaring: ikkinchi qatordagi UPDATE «CHECK constraint failed» xatosini beradi va skript to‘xtaydi. Haqiqiy dasturda bu yerda ROLLBACK chaqiriladi." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
+  balans INTEGER NOT NULL CHECK (balans >= 0));
+INSERT INTO hisoblar VALUES
+(1,'Aziz Karimov','8600 **** 1201',1500000),
+(2,'Malika Yusupova','9860 **** 3302',400000),
+(3,'Jasur Tursunov','8600 **** 7703',150000),
+(4,'Uzum Market','9860 **** 0004',5000000),
+(5,'ADU stipendiya fondi','8600 **** 0005',20000000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER,
+  summa INTEGER CHECK (summa > 0), sana TEXT, holat TEXT);
+INSERT INTO otkazmalar VALUES
+(1,1,4,249000,'2026-11-01','ok'),
+(2,5,2,500000,'2026-11-01','ok'),
+(3,2,1,100000,'2026-11-02','ok'),
+(4,1,6,500000,'2026-11-03','xato'),
+(5,3,4,99000,'2026-11-03','ok'),
+(6,1,2,50000,'2026-11-04','ok');
+  </script>
+  <script type="text/plain" class="kod">
+BEGIN;
+UPDATE hisoblar SET balans = balans - 300000 WHERE id = 3;
+UPDATE hisoblar SET balans = balans + 300000 WHERE id = 4;
+COMMIT;
+  </script></div>
+
+  <div class="w-sql" data-title="Topshiriq 1: to‘g‘ri o‘tkazma" data-tekshir="SELECT 'h' AS jadval, id, balans AS qiymat, NULL AS izoh FROM hisoblar UNION ALL SELECT 'o', id, summa, kimdan || '→' || kimga || ' ' || holat FROM otkazmalar ORDER BY 1, 2" data-desc="Bitta tranzaksiyada: Aziz (1) Malika (2) ga 200 000 so‘m o‘tkazsin va o‘tkazmalar jurnaliga yozuv qo‘shilsin: id 7, kimdan 1, kimga 2, summa 200000, sana '2026-11-05', holat 'ok'. COMMIT bilan yakunlang." data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
+  balans INTEGER NOT NULL CHECK (balans >= 0));
+INSERT INTO hisoblar VALUES
+(1,'Aziz Karimov','8600 **** 1201',1500000),
+(2,'Malika Yusupova','9860 **** 3302',400000),
+(3,'Jasur Tursunov','8600 **** 7703',150000),
+(4,'Uzum Market','9860 **** 0004',5000000),
+(5,'ADU stipendiya fondi','8600 **** 0005',20000000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER,
+  summa INTEGER CHECK (summa > 0), sana TEXT, holat TEXT);
+INSERT INTO otkazmalar VALUES
+(1,1,4,249000,'2026-11-01','ok'),
+(2,5,2,500000,'2026-11-01','ok'),
+(3,2,1,100000,'2026-11-02','ok'),
+(4,1,6,500000,'2026-11-03','xato'),
+(5,3,4,99000,'2026-11-03','ok'),
+(6,1,2,50000,'2026-11-04','ok');
+  </script>
+  <script type="text/plain" class="kod">
+BEGIN;
+-- 1) Azizdan yechish
+-- 2) Malikaga qo‘shish
+-- 3) jurnalga yozish
+COMMIT;
+  </script>
+  <script type="text/plain" class="yechim">
+BEGIN;
+UPDATE hisoblar SET balans = balans - 200000 WHERE id = 1;
+UPDATE hisoblar SET balans = balans + 200000 WHERE id = 2;
+INSERT INTO otkazmalar (id, kimdan, kimga, summa, sana, holat)
+VALUES (7, 1, 2, 200000, '2026-11-05', 'ok');
+COMMIT;
+  </script></div>
+
+  <div class="w-sql" data-title="Topshiriq 2: Azizning pulini qaytaring" data-tekshir="SELECT 'h' AS jadval, id, balans AS qiymat, NULL AS izoh FROM hisoblar UNION ALL SELECT 'o', id, summa, holat FROM otkazmalar ORDER BY 1, 2" data-desc="Tergov xulosasi: 4-o‘tkazma mavjud bo‘lmagan hisobga ketgan. Bitta tranzaksiyada Azizning (1) balansiga 500 000 so‘m qaytaring va 4-o‘tkazmaning holatini 'qaytarildi' ga o‘zgartiring." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
+  balans INTEGER NOT NULL CHECK (balans >= 0));
+INSERT INTO hisoblar VALUES
+(1,'Aziz Karimov','8600 **** 1201',1500000),
+(2,'Malika Yusupova','9860 **** 3302',400000),
+(3,'Jasur Tursunov','8600 **** 7703',150000),
+(4,'Uzum Market','9860 **** 0004',5000000),
+(5,'ADU stipendiya fondi','8600 **** 0005',20000000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER,
+  summa INTEGER CHECK (summa > 0), sana TEXT, holat TEXT);
+INSERT INTO otkazmalar VALUES
+(1,1,4,249000,'2026-11-01','ok'),
+(2,5,2,500000,'2026-11-01','ok'),
+(3,2,1,100000,'2026-11-02','ok'),
+(4,1,6,500000,'2026-11-03','xato'),
+(5,3,4,99000,'2026-11-03','ok'),
+(6,1,2,50000,'2026-11-04','ok');
+  </script>
+  <script type="text/plain" class="kod">
+BEGIN;
+
+COMMIT;
+  </script>
+  <script type="text/plain" class="yechim">
+BEGIN;
+UPDATE hisoblar SET balans = balans + 500000 WHERE id = 1;
+UPDATE otkazmalar SET holat = 'qaytarildi' WHERE id = 4;
+COMMIT;
+  </script></div>
+
+  <h3>SAVEPOINT: tranzaksiya ichidagi «saqlash»</h3>
+  <p>O‘yinlardagi «checkpoint»ni eslang: yutqazsangiz, butun o‘yinni emas, oxirgi saqlangan joydan boshlaysiz. <code>SAVEPOINT</code> ham shunday: uzun tranzaksiya ichida nuqta qo‘yasiz va xato bo‘lsa, faqat o‘sha nuqtagacha qaytasiz — oldingi ishlar saqlanib qoladi. Yakunda baribir <code>COMMIT</code> yoki <code>ROLLBACK</code> kerak.</p>
+  <pre class="code"><span class="code-cap">sxema</span><span class="tk">BEGIN</span>;
+  <span class="tc">-- A qism (to‘g‘ri)</span>
+  <span class="tk">SAVEPOINT</span> s1;
+  <span class="tc">-- B qism (xato bo‘lib chiqdi)</span>
+  <span class="tk">ROLLBACK TO</span> s1;     <span class="tc">-- B bekor, A saqlanadi</span>
+<span class="tk">COMMIT</span>;              <span class="tc">-- faqat A tasdiqlanadi</span></pre>
+
+  <div class="w-sql" data-title="Topshiriq 3: stipendiya to‘lovi" data-tekshir="SELECT id, balans FROM hisoblar ORDER BY id" data-desc="Stipendiya fondi (5) uch talabaga 600 000 so‘mdan to‘laydi: Aziz (1), Malika (2), Jasur (3). Jasurga to‘lovdan oldin SAVEPOINT qo‘ying. Keyin ma’lum bo‘ldi: Jasur bu oy stipendiya olmaydi — faqat uning to‘lovini ROLLBACK TO bilan bekor qilib, qolganini COMMIT qiling." data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
+  balans INTEGER NOT NULL CHECK (balans >= 0));
+INSERT INTO hisoblar VALUES
+(1,'Aziz Karimov','8600 **** 1201',1500000),
+(2,'Malika Yusupova','9860 **** 3302',400000),
+(3,'Jasur Tursunov','8600 **** 7703',150000),
+(4,'Uzum Market','9860 **** 0004',5000000),
+(5,'ADU stipendiya fondi','8600 **** 0005',20000000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER,
+  summa INTEGER CHECK (summa > 0), sana TEXT, holat TEXT);
+INSERT INTO otkazmalar VALUES
+(1,1,4,249000,'2026-11-01','ok'),
+(2,5,2,500000,'2026-11-01','ok'),
+(3,2,1,100000,'2026-11-02','ok'),
+(4,1,6,500000,'2026-11-03','xato'),
+(5,3,4,99000,'2026-11-03','ok'),
+(6,1,2,50000,'2026-11-04','ok');
+  </script>
+  <script type="text/plain" class="kod">
+BEGIN;
+UPDATE hisoblar SET balans = balans - 600000 WHERE id = 5;
+UPDATE hisoblar SET balans = balans + 600000 WHERE id = 1;
+-- Malika ...
+-- SAVEPOINT ...
+-- Jasur ...
+-- ROLLBACK TO ...
+COMMIT;
+  </script>
+  <script type="text/plain" class="yechim">
+BEGIN;
+UPDATE hisoblar SET balans = balans - 600000 WHERE id = 5;
+UPDATE hisoblar SET balans = balans + 600000 WHERE id = 1;
+UPDATE hisoblar SET balans = balans - 600000 WHERE id = 5;
+UPDATE hisoblar SET balans = balans + 600000 WHERE id = 2;
+SAVEPOINT jasur;
+UPDATE hisoblar SET balans = balans - 600000 WHERE id = 5;
+UPDATE hisoblar SET balans = balans + 600000 WHERE id = 3;
+ROLLBACK TO jasur;
+COMMIT;
+  </script></div>
+
+  <h3>Parallel tranzaksiyalar va izolyatsiya darajalari</h3>
+  <p>Payme serverida bir vaqtning o‘zida minglab tranzaksiya ishlaydi. Agar ular bir-birining <b>tugallanmagan</b> o‘zgarishlarini ko‘rsa yoki bir xil satrni bir vaqtda yangilasa, g‘alati natijalar — <b>anomaliyalar</b> — paydo bo‘ladi. SQL standarti to‘rtta izolyatsiya darajasini belgilaydi: daraja qanchalik yuqori bo‘lsa, anomaliya shunchalik kam, lekin parallellik (tezlik) ham pasayadi.</p>
+  <div class="table-wrap"><div class="cap">9.3-jadval. Izolyatsiya darajalari va anomaliyalar (SQL standarti bo‘yicha; «✓» — anomaliya bo‘lishi mumkin)</div>
+  <table><thead><tr><th>Daraja</th><th>Iflos o‘qish (dirty read)</th><th>Takrorlanmas o‘qish</th><th>Fantom satrlar</th></tr></thead><tbody>
+    <tr><td><code>READ UNCOMMITTED</code></td><td>✓</td><td>✓</td><td>✓</td></tr>
+    <tr><td><code>READ COMMITTED</code> (PostgreSQL, Oracle, SQL Server sukuti)</td><td>—</td><td>✓</td><td>✓</td></tr>
+    <tr><td><code>REPEATABLE READ</code> (MySQL InnoDB sukuti)</td><td>—</td><td>—</td><td>✓ (InnoDB’da amalda ko‘p hollarda oldi olinadi)</td></tr>
+    <tr><td><code>SERIALIZABLE</code></td><td>—</td><td>—</td><td>—</td></tr>
+  </tbody></table></div>
+  <ul>
+    <li><b>Iflos o‘qish</b> — boshqa tranzaksiyaning hali COMMIT qilinmagan (va balki ROLLBACK bo‘ladigan) o‘zgarishini o‘qish.</li>
+    <li><b>Takrorlanmas o‘qish</b> — bitta tranzaksiyada bir satrni ikki marta o‘qiganda turli qiymat olish (orada boshqasi COMMIT qildi).</li>
+    <li><b>Fantom</b> — bir xil shart bilan ikki marta so‘ralganda yangi satrlar «paydo bo‘lishi».</li>
+    <li><b>Yo‘qolgan yangilanish</b> (lost update) — ikki tranzaksiya bir qiymatni o‘qib, har biri o‘z hisobini yozadi; birining o‘zgarishi ikkinchisi tomonidan ustidan yoziladi.</li>
+  </ul>
+  <p>Quyidagi simulyatorda ikki «kassir» — <b>T1</b> va <b>T2</b> — bitta hisob bilan ishlaydi. Ssenariy va izolyatsiya darajasini tanlang, so‘ng qadamma-qadam yuring.</p>
+
+  <div class="card" id="m09-sim">
+    <style>
+      #m09-sim{border:1px dashed var(--line-2)}
+      #m09-sim .m09-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+      #m09-sim select{padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:.88rem var(--f-mono)}
+      #m09-sim select option{background:var(--bg);color:var(--text)}
+      #m09-sim .m09-g{display:grid;grid-template-columns:1fr 150px 1fr;gap:10px;margin-top:12px}
+      @media (max-width:700px){#m09-sim .m09-g{grid-template-columns:1fr}}
+      #m09-sim .m09-col h5{margin:0 0 6px;font:700 .85rem var(--f-mono)}
+      #m09-sim .m09-t1 h5{color:#60A5FA} #m09-sim .m09-t2 h5{color:#F2C14E}
+      #m09-sim .m09-op{font:.82rem/1.45 var(--f-mono);padding:6px 8px;margin-bottom:6px;border-radius:8px;background:var(--surface);border-left:3px solid var(--line);opacity:.25;transition:opacity .3s}
+      #m09-sim .m09-op.on{opacity:1} #m09-sim .m09-op.cur{box-shadow:0 0 0 2px rgba(var(--accent-rgb),.6)}
+      #m09-sim .m09-t1 .m09-op{border-left-color:#60A5FA} #m09-sim .m09-t2 .m09-op{border-left-color:#F2C14E}
+      #m09-sim .m09-op.err{border-left-color:var(--bad);color:var(--bad)}
+      #m09-sim .m09-db{text-align:center;padding:12px 8px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);align-self:start}
+      #m09-sim .m09-db b{display:block;font:700 1.2rem var(--f-mono);color:var(--accent)}
+      #m09-sim .m09-db small{color:var(--muted)}
+      #m09-sim .m09-xul{margin-top:12px;padding:10px 14px;border-radius:10px;background:var(--surface-2)}
+      #m09-sim .m09-xul.bad{border:1px solid var(--bad)} #m09-sim .m09-xul.ok{border:1px solid var(--ok)}
+    </style>
+    <h4 style="margin-top:0">⚖ Ikki kassir simulyatori: izolyatsiya darajalari</h4>
+    <div class="m09-top">
+      <label>Ssenariy: <select class="m09-s" aria-label="ssenariy"><option value="lost">Yo‘qolgan yangilanish</option><option value="dirty">Iflos o‘qish</option><option value="nonrep">Takrorlanmas o‘qish</option></select></label>
+      <label>Daraja: <select class="m09-l" aria-label="izolyatsiya darajasi"><option value="0">READ UNCOMMITTED</option><option value="1" selected>READ COMMITTED</option><option value="2">REPEATABLE READ</option><option value="3">SERIALIZABLE</option></select></label>
+    </div>
+    <div class="m09-g">
+      <div class="m09-col m09-t1"><h5>T1</h5><div class="m09-l1"></div></div>
+      <div class="m09-db"><small>bazadagi (tasdiqlangan) balans</small><b class="m09-bal">1 000 000</b><small class="m09-unc"></small></div>
+      <div class="m09-col m09-t2"><h5>T2</h5><div class="m09-l2"></div></div>
+    </div>
+    <div class="m09-xul">Ssenariy va darajani tanlab, «Keyingi qadam»ni bosing.</div>
+    <div class="row" style="margin-top:10px"><button class="btn sm primary m09-next" type="button">Keyingi qadam →</button> <button class="btn sm m09-all" type="button">⏩ Oxirigacha</button> <button class="btn sm m09-reset" type="button">↺ Qayta</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m09-sim'); if(!w) return;
+    function f(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' '); }
+    var S={
+      lost:{chegara:2,
+        bad:[[1,'BEGIN; SELECT balans → 1 000 000','1000000',''],[2,'BEGIN; SELECT balans → 1 000 000','1000000',''],[1,'UPDATE balans = 1 000 000 − 200 000 (Uzum’ga to‘lov)','1000000','T1 da: 800 000 (tasdiqlanmagan)'],[1,'COMMIT','800000',''],[2,'UPDATE balans = 1 000 000 + 500 000 (stipendiya) — eski o‘qilgan qiymat bilan!','800000','T2 da: 1 500 000 (tasdiqlanmagan)'],[2,'COMMIT','1500000','']],
+        good:[[1,'BEGIN; SELECT balans → 1 000 000','1000000',''],[2,'BEGIN; SELECT balans → 1 000 000','1000000',''],[1,'UPDATE balans = 800 000','1000000','T1 da: 800 000 (tasdiqlanmagan)'],[1,'COMMIT','800000',''],[2,'UPDATE … → ⛔ XATO: satr boshqa tranzaksiya tomonidan o‘zgartirilgan (serialization failure). T2 ROLLBACK.','800000','','err'],[2,'Qayta urinish: BEGIN; SELECT → 800 000; UPDATE = 1 300 000; COMMIT','1300000','']],
+        xbad:'💀 Yo‘qolgan yangilanish! Kutilgan natija 1 000 000 − 200 000 + 500 000 = 1 300 000, bazada esa 1 500 000. T1 ning to‘lovi «izsiz» yo‘qoldi — bank 200 000 so‘m zarar ko‘rdi.',
+        xgood:'✅ Yuqori darajada baza T2 ning «eskirgan» yozuvini rad etdi, dastur tranzaksiyani qayta bajardi: 1 300 000 — to‘g‘ri. (PostgreSQL REPEATABLE READ/SERIALIZABLE shunday ishlaydi. MySQL InnoDB’ning REPEATABLE READ’ida oddiy SELECT bunday himoya bermaydi — u yerda SELECT … FOR UPDATE yoki balans = balans + 500000 ko‘rinishidagi atomar UPDATE yoziladi.)'},
+      dirty:{chegara:1,
+        bad:[[1,'BEGIN; UPDATE balans = 1 000 000 − 300 000 (Aziz o‘tkazma qilmoqda)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'BEGIN; SELECT balans → 700 000 (tasdiqlanmagan qiymat!)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'900 000 lik xarid: 700 000 &lt; 900 000 → «Mablag‘ yetarli emas» ❌','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[1,'Karta raqami xato → ROLLBACK','1000000',''],[2,'COMMIT (xarid rad etilgan holda)','1000000','']],
+        good:[[1,'BEGIN; UPDATE balans = 700 000 (tasdiqlanmagan)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'BEGIN; SELECT balans → 1 000 000 (faqat tasdiqlangan qiymat)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'900 000 lik xarid ruxsat etildi (T1 tugashini kutadi yoki keyin tekshiradi)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[1,'Karta raqami xato → ROLLBACK','1000000',''],[2,'UPDATE balans = 100 000; COMMIT','100000','']],
+        xbad:'💀 Iflos o‘qish! T2 hech qachon mavjud bo‘lmagan (ROLLBACK qilingan) balansni o‘qib, mijozga noto‘g‘ri rad javobini berdi.',
+        xgood:'✅ READ COMMITTED va undan yuqorida T2 faqat tasdiqlangan ma’lumotni ko‘radi. Mijozning xaridi to‘g‘ri bajarildi.'},
+      nonrep:{chegara:2,
+        bad:[[1,'BEGIN; SELECT balans → 1 000 000 (hisobotning 1-sahifasi)','1000000',''],[2,'BEGIN; UPDATE balans = 600 000; COMMIT','600000',''],[1,'SELECT balans → 600 000 (hisobotning 2-sahifasi)','600000',''],[1,'COMMIT','600000','']],
+        good:[[1,'BEGIN; SELECT balans → 1 000 000 (hisobotning 1-sahifasi)','1000000',''],[2,'BEGIN; UPDATE balans = 600 000; COMMIT','600000',''],[1,'SELECT balans → 1 000 000 (tranzaksiya boshidagi «surat» — snapshot)','600000',''],[1,'COMMIT (endi T1 ham yangi qiymatni ko‘radi)','600000','']],
+        xbad:'💀 Takrorlanmas o‘qish! Bitta hisobotning ikki sahifasida bitta hisobning balansi turlicha: 1 000 000 va 600 000. Auditor bunday hisobotga ishonmaydi.',
+        xgood:'✅ REPEATABLE READ va SERIALIZABLE’da T1 butun tranzaksiya davomida bir xil «suratni» ko‘radi — hisobot izchil.'}
+    };
+    var qad=0, l1=w.querySelector('.m09-l1'), l2=w.querySelector('.m09-l2'), xul=w.querySelector('.m09-xul');
+    function joriy(){ var s=S[w.querySelector('.m09-s').value], lv=+w.querySelector('.m09-l').value; return {s:s, q:lv<s.chegara?s.bad:s.good, yomon:lv<s.chegara}; }
+    function chiz(){
+      var j=joriy(); l1.innerHTML=''; l2.innerHTML='';
+      j.q.forEach(function(o,i){ var d=document.createElement('div'); d.className='m09-op'+(i<qad?' on':'')+(i===qad-1?' cur':'')+(o[4]?' '+o[4]:''); d.innerHTML=(i+1)+'. '+o[1]; (o[0]===1?l1:l2).appendChild(d);
+        var b=document.createElement('div'); b.className='m09-op'; b.style.visibility='hidden'; b.innerHTML=(i+1)+'. '+o[1]; (o[0]===1?l2:l1).appendChild(b); });
+      var o=qad?j.q[qad-1]:null;
+      w.querySelector('.m09-bal').textContent=f(o?o[2]:'1000000');
+      w.querySelector('.m09-unc').textContent=o?o[3]:'';
+      if(qad>=j.q.length){ xul.className='m09-xul '+(j.yomon?'bad':'ok'); xul.textContent=j.yomon?j.s.xbad:j.s.xgood; }
+      else { xul.className='m09-xul'; xul.textContent='Qadam '+qad+' / '+j.q.length+'. Vaqt yuqoridan pastga oqadi: har bir qatorda faqat bitta tranzaksiya ishlaydi.'; }
+    }
+    w.querySelector('.m09-next').addEventListener('click',function(){ if(qad<joriy().q.length){qad++;chiz();} });
+    w.querySelector('.m09-all').addEventListener('click',function(){ qad=joriy().q.length; chiz(); });
+    w.querySelector('.m09-reset').addEventListener('click',function(){ qad=0; chiz(); });
+    w.querySelectorAll('select').forEach(function(s){ s.addEventListener('change',function(){ qad=0; chiz(); }); });
+    chiz();
+  })();
+  </script>
+
+  <h3>Qulflar: SELECT … FOR UPDATE va SQLite muqobili</h3>
+  <p>Server MBBTlarida «o‘qidim — endi o‘zgartiraman» stsenariysi uchun satrni oldindan qulflash mumkin. Boshqa tranzaksiya shu satrni o‘zgartirmoqchi bo‘lsa, birinchisi tugashini <b>kutadi</b>:</p>
+  <pre class="code"><span class="code-cap">MySQL / PostgreSQL</span><span class="tk">SET TRANSACTION ISOLATION LEVEL</span> READ COMMITTED;   <span class="tc">-- keyingi tranzaksiya uchun daraja</span>
+<span class="tk">START TRANSACTION</span>;
+<span class="tk">SELECT</span> balans <span class="tk">FROM</span> hisoblar <span class="tk">WHERE</span> id = <span class="tn">1</span> <span class="tk">FOR UPDATE</span>;   <span class="tc">-- satr qulflandi</span>
+<span class="tk">UPDATE</span> hisoblar <span class="tk">SET</span> balans = balans - <span class="tn">200000</span> <span class="tk">WHERE</span> id = <span class="tn">1</span>;
+<span class="tk">COMMIT</span>;                                                  <span class="tc">-- qulf ochildi</span></pre>
+  <div class="callout warn"><span class="ct">SQLite’dagi eng yaqin muqobili</span><p>SQLite’da satr darajasidagi qulflar va <code>SET TRANSACTION ISOLATION LEVEL</code> yo‘q: u bir vaqtda faqat <b>bitta yozuvchi</b>ga ruxsat beradi, tranzaksiyalari esa sukut bo‘yicha <b>SERIALIZABLE</b> (ketma-ket bajarilgandek). Yozish qulfini oldindan olish uchun <code>BEGIN IMMEDIATE;</code> yoziladi — bu <code>FOR UPDATE</code> ning eng yaqin o‘xshashi. WAL rejimida (<code>PRAGMA journal_mode = WAL;</code>) o‘quvchilar yozuvchini kutmaydi. Brauzer mashqlarida esa bitta ulanish bor, shuning uchun parallellikni yuqoridagi simulyatorda ko‘rdik.</p></div>
+  <div class="callout tip"><span class="ct">Tergovchi maslahati: atomar UPDATE</span><p>Ko‘p hollarda qulfsiz ham bo‘ladi: qiymatni dasturda hisoblab yozish (<code>SET balans = 1300000</code>) o‘rniga, hisobni bazaga topshiring: <code>SET balans = balans + 500000</code>. Bitta UPDATE buyrug‘i atomar — yo‘qolgan yangilanish bo‘lmaydi. Yetarlilikni ham shu yerda tekshiring: <code>WHERE id = 3 AND balans &gt;= 300000</code>.</p></div>
+
+  <div class="w-sql" data-title="Topshiriq 4: shartli o‘tkazma (changes())" data-tekshir="SELECT id, balans FROM hisoblar ORDER BY id" data-desc="Bitta tranzaksiyada ikki to‘lov: Jasur (3) → Uzum (4) 300 000 va Malika (2) → Uzum (4) 300 000. Balans yetmasa yechilmasin VA qo‘shilmasin. Xato chiqmasligi kerak (CHECK’ga urilmang!). Maslahat: yechishda WHERE … AND balans &gt;= 300000, qo‘shishda WHERE … AND changes() = 1." data-rows="9">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
+  balans INTEGER NOT NULL CHECK (balans >= 0));
+INSERT INTO hisoblar VALUES
+(1,'Aziz Karimov','8600 **** 1201',1500000),
+(2,'Malika Yusupova','9860 **** 3302',400000),
+(3,'Jasur Tursunov','8600 **** 7703',150000),
+(4,'Uzum Market','9860 **** 0004',5000000),
+(5,'ADU stipendiya fondi','8600 **** 0005',20000000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER,
+  summa INTEGER CHECK (summa > 0), sana TEXT, holat TEXT);
+INSERT INTO otkazmalar VALUES
+(1,1,4,249000,'2026-11-01','ok'),
+(2,5,2,500000,'2026-11-01','ok'),
+(3,2,1,100000,'2026-11-02','ok'),
+(4,1,6,500000,'2026-11-03','xato'),
+(5,3,4,99000,'2026-11-03','ok'),
+(6,1,2,50000,'2026-11-04','ok');
+  </script>
+  <script type="text/plain" class="kod">
+BEGIN;
+-- Jasur → Uzum
+
+-- Malika → Uzum
+
+COMMIT;
+  </script>
+  <script type="text/plain" class="yechim">
+BEGIN;
+UPDATE hisoblar SET balans = balans - 300000 WHERE id = 3 AND balans >= 300000;
+UPDATE hisoblar SET balans = balans + 300000 WHERE id = 4 AND changes() = 1;
+UPDATE hisoblar SET balans = balans - 300000 WHERE id = 2 AND balans >= 300000;
+UPDATE hisoblar SET balans = balans + 300000 WHERE id = 4 AND changes() = 1;
+COMMIT;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="So‘rovlarni qayta ishlash" data-sub="9.3-mavzu">
+  <h2>So‘rovlar yaratish va qayta ishlash</h2>
+  <p class="lead-p">Siz <code>SELECT …</code> yozib Enter bosganingizda baza ichida kichik «zavod» ishga tushadi. U so‘rovni o‘qiydi, tekshiradi, eng tez bajarish yo‘lini tanlaydi va shundan keyingina ma’lumotga tegadi. Bu jarayonni bilish sekin so‘rovlarni tezlashtirishning kaliti.</p>
+  <ol class="steps">
+    <li><div class="st-title">Sintaktik tahlil (parsing)</div><p>Matn tokenlarga bo‘linadi va grammatika tekshiriladi. <code>SELEC * FORM t</code> shu bosqichda «syntax error» bilan to‘xtaydi. Natija — so‘rov daraxti.</p></li>
+    <li><div class="st-title">Semantik tekshiruv</div><p>Jadval va ustunlar mavjudmi, turlar mosmi, foydalanuvchida huquq bormi? «no such column», «permission denied» xatolari shu yerda.</p></li>
+    <li><div class="st-title">Qayta yozish (rewriting)</div><p>VIEW’lar o‘z ta’rifi bilan almashtiriladi, ifodalar soddalashtiriladi (<code>WHERE 1=1 AND …</code>).</p></li>
+    <li><div class="st-title">Optimallash</div><p>Optimallashtiruvchi bir nechta reja tuzadi (to‘liq ko‘rib chiqish yoki indeks, jadvallarni birlashtirish tartibi) va statistikaga ko‘ra eng arzonini tanlaydi.</p></li>
+    <li><div class="st-title">Bajarish</div><p>Reja bajariladi: SQLite’da u VDBE (virtual mashina) baytkodiga aylantiriladi, natija satrma-satr qaytariladi. Tranzaksiya ichida bo‘lsa — qulflar va jurnal ham ishlaydi.</p></li>
+  </ol>
+
+  <div class="card" id="m09-qp">
+    <style>
+      #m09-qp{border:1px dashed var(--line-2)}
+      #m09-qp .m09-st{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+      #m09-qp .m09-st span{font:600 .8rem var(--f-mono);padding:6px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);transition:all .3s}
+      #m09-qp .m09-st span.ok{border-color:var(--ok);color:var(--ok)} #m09-qp .m09-st span.no{border-color:var(--bad);color:var(--bad);background:rgba(251,113,133,.12)}
+      #m09-qp .m09-q{font:.9rem var(--f-mono);background:var(--code-bg);color:#E5E7EB;padding:8px 12px;border-radius:10px;white-space:pre-wrap}
+      #m09-qp .m09-m{padding:10px 14px;border-radius:10px;background:var(--surface-2)}
+    </style>
+    <h4 style="margin-top:0">🏭 So‘rov zavodi: qaysi bosqichda to‘xtaydi?</h4>
+    <div class="row"><button class="btn sm" type="button" data-i="0">SELEC * FROM hisoblar</button> <button class="btn sm" type="button" data-i="1">SELECT pul FROM hisoblar</button> <button class="btn sm" type="button" data-i="2">DELETE FROM hisoblar (o‘qish huquqi bilan)</button> <button class="btn sm" type="button" data-i="3">SELECT * FROM hisoblar WHERE id = 3</button></div>
+    <div class="m09-q" style="margin-top:10px">← so‘rovni tanlang</div>
+    <div class="m09-st"><span>1. Tahlil</span><span>2. Tekshiruv</span><span>3. Qayta yozish</span><span>4. Optimallash</span><span>5. Bajarish</span></div>
+    <div class="m09-m">…</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m09-qp'); if(!w) return;
+    var D=[['SELEC * FROM hisoblar;',0,'⛔ 1-bosqich: near "SELEC": syntax error. Baza so‘rovni tushunmadi — hali jadvalga umuman tegilmadi.'],
+      ['SELECT pul FROM hisoblar;',1,'⛔ 2-bosqich: no such column: pul. Grammatika to‘g‘ri, lekin bunday ustun yo‘q (ustun — balans).'],
+      ['DELETE FROM hisoblar;   -- foydalanuvchida faqat SELECT huquqi',1,'⛔ 2-bosqich: huquq tekshiruvi. MySQL: «DELETE command denied to user…». GRANT/REVOKE shu yerda ishlaydi (SQLite’da bu bosqichda huquq yo‘q).'],
+      ['SELECT * FROM hisoblar WHERE id = 3;',5,'✅ Barcha bosqichlar o‘tdi. Optimallashtiruvchi id — PRIMARY KEY ekanini ko‘rib, butun jadvalni emas, kalit bo‘yicha bitta satrni qidirdi: SEARCH hisoblar USING INTEGER PRIMARY KEY (rowid=?).']];
+    w.querySelectorAll('button[data-i]').forEach(function(b){ b.addEventListener('click',function(){
+      var d=D[+b.getAttribute('data-i')]; w.querySelector('.m09-q').textContent=d[0];
+      w.querySelectorAll('.m09-st span').forEach(function(s,i){ s.className=i<d[1]?'ok':(i===d[1]?'no':''); });
+      w.querySelector('.m09-m').textContent=d[2]; }); });
+  })();
+  </script>
+
+  <h3>EXPLAIN QUERY PLAN: optimallashtiruvchining qaroriga qarash</h3>
+  <p>SQLite’da so‘rov oldiga <code>EXPLAIN QUERY PLAN</code> yozilsa, ma’lumot o‘rniga tanlangan reja ko‘rsatiladi. <code>SCAN</code> — butun jadvalni boshidan oxirigacha ko‘rib chiqish, <code>SEARCH … USING INDEX</code> — indeks bo‘yicha tez qidirish (kitobdagi mundarija kabi). MySQL va PostgreSQL’da bunga <code>EXPLAIN</code> / <code>EXPLAIN ANALYZE</code> mos keladi.</p>
+  <div class="w-sql" data-title="Reja: indekssiz va indeks bilan" data-desc="Bajaring: reja «SCAN otkazmalar» — barcha satrlar ko‘rib chiqiladi. Keyin CREATE INDEX qatoridagi «--» ni o‘chirib, qayta bajaring: reja SEARCH … USING INDEX ga o‘zgaradi." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
+  balans INTEGER NOT NULL CHECK (balans >= 0));
+INSERT INTO hisoblar VALUES
+(1,'Aziz Karimov','8600 **** 1201',1500000),
+(2,'Malika Yusupova','9860 **** 3302',400000),
+(3,'Jasur Tursunov','8600 **** 7703',150000),
+(4,'Uzum Market','9860 **** 0004',5000000),
+(5,'ADU stipendiya fondi','8600 **** 0005',20000000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER,
+  summa INTEGER CHECK (summa > 0), sana TEXT, holat TEXT);
+INSERT INTO otkazmalar VALUES
+(1,1,4,249000,'2026-11-01','ok'),
+(2,5,2,500000,'2026-11-01','ok'),
+(3,2,1,100000,'2026-11-02','ok'),
+(4,1,6,500000,'2026-11-03','xato'),
+(5,3,4,99000,'2026-11-03','ok'),
+(6,1,2,50000,'2026-11-04','ok');
+  </script>
+  <script type="text/plain" class="kod">
+-- CREATE INDEX idx_otk_kimdan ON otkazmalar(kimdan);
+EXPLAIN QUERY PLAN
+SELECT * FROM otkazmalar WHERE kimdan = 1;
+  </script></div>
+  <p>Indekslar 10–11-amaliy mashg‘ulotlarda batafsil o‘rganiladi. Hozir muhimi: bir xil natija beruvchi so‘rovlar turlicha tezlikda bajarilishi mumkin, va optimallashtiruvchi mavjud indekslar asosida yo‘l tanlaydi. Tranzaksiyalar uchun bu ayniqsa muhim: uzun so‘rov — uzun tranzaksiya — uzoq ushlab turilgan qulflar — navbatda kutayotgan boshqa mijozlar.</p>
+
+  <h3>Tergov so‘rovlari: qayta ishlashga tayyor</h3>
+  <p>Endi o‘tkazmalar ma’lumotlari bo‘yicha auditorlik so‘rovlarini yozamiz. Ular tranzaksiyalar to‘g‘ri ishlaganini tekshirishga yordam beradi.</p>
+  <div class="w-sql" data-title="Topshiriq 5: kim qancha jo‘natgan?" data-desc="Faqat muvaffaqiyatli ('ok') o‘tkazmalar bo‘yicha har bir jo‘natuvchi (kimdan) uchun o‘tkazmalar soni (soni) va jami summa (jami) ni chiqaring; jami kamayish tartibida." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
+  balans INTEGER NOT NULL CHECK (balans >= 0));
+INSERT INTO hisoblar VALUES
+(1,'Aziz Karimov','8600 **** 1201',1500000),
+(2,'Malika Yusupova','9860 **** 3302',400000),
+(3,'Jasur Tursunov','8600 **** 7703',150000),
+(4,'Uzum Market','9860 **** 0004',5000000),
+(5,'ADU stipendiya fondi','8600 **** 0005',20000000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER,
+  summa INTEGER CHECK (summa > 0), sana TEXT, holat TEXT);
+INSERT INTO otkazmalar VALUES
+(1,1,4,249000,'2026-11-01','ok'),
+(2,5,2,500000,'2026-11-01','ok'),
+(3,2,1,100000,'2026-11-02','ok'),
+(4,1,6,500000,'2026-11-03','xato'),
+(5,3,4,99000,'2026-11-03','ok'),
+(6,1,2,50000,'2026-11-04','ok');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT kimdan, ...
+FROM otkazmalar
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT kimdan, COUNT(*) AS soni, SUM(summa) AS jami
+FROM otkazmalar
+WHERE holat = 'ok'
+GROUP BY kimdan
+ORDER BY jami DESC;
+  </script></div>
+
+  <div class="w-sql" data-title="Topshiriq 6: o‘rtachadan boy hisoblar" data-desc="Balansi barcha hisoblarning o‘rtacha balansidan katta bo‘lgan hisoblarning egasi va balansini chiqaring (balans kamayish tartibida). O‘rtachani qism so‘rov bilan hisoblang." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
+  balans INTEGER NOT NULL CHECK (balans >= 0));
+INSERT INTO hisoblar VALUES
+(1,'Aziz Karimov','8600 **** 1201',1500000),
+(2,'Malika Yusupova','9860 **** 3302',400000),
+(3,'Jasur Tursunov','8600 **** 7703',150000),
+(4,'Uzum Market','9860 **** 0004',5000000),
+(5,'ADU stipendiya fondi','8600 **** 0005',20000000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER,
+  summa INTEGER CHECK (summa > 0), sana TEXT, holat TEXT);
+INSERT INTO otkazmalar VALUES
+(1,1,4,249000,'2026-11-01','ok'),
+(2,5,2,500000,'2026-11-01','ok'),
+(3,2,1,100000,'2026-11-02','ok'),
+(4,1,6,500000,'2026-11-03','xato'),
+(5,3,4,99000,'2026-11-03','ok'),
+(6,1,2,50000,'2026-11-04','ok');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT egasi, balans
+FROM hisoblar
+WHERE balans > ( ... );
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT egasi, balans
+FROM hisoblar
+WHERE balans > (SELECT AVG(balans) FROM hisoblar)
+ORDER BY balans DESC;
+  </script></div>
+
+  <div class="boss">
+    <h3>Boss level: «yetim» o‘tkazmalar auditi</h3>
+    <p>Tergov yakuni: jurnaldagi shunday o‘tkazmalarni toping, ularning <b>qabul qiluvchisi</b> (kimga) hisoblar jadvalida mavjud emas. id, kimdan, kimga va summa ustunlarini chiqaring. Qism so‘rov bilan <code>NOT IN</code> yoki <code>NOT EXISTS</code> ishlating. Bunday so‘rov har kecha avtomatik ishga tushsa, Azizning holati bir kunda aniqlangan bo‘lardi. <span class="xp">+50 XP</span></p>
+    <div class="w-sql" data-title="Boss: yetim o‘tkazmalar" data-rows="5">
+    <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
+  balans INTEGER NOT NULL CHECK (balans >= 0));
+INSERT INTO hisoblar VALUES
+(1,'Aziz Karimov','8600 **** 1201',1500000),
+(2,'Malika Yusupova','9860 **** 3302',400000),
+(3,'Jasur Tursunov','8600 **** 7703',150000),
+(4,'Uzum Market','9860 **** 0004',5000000),
+(5,'ADU stipendiya fondi','8600 **** 0005',20000000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER,
+  summa INTEGER CHECK (summa > 0), sana TEXT, holat TEXT);
+INSERT INTO otkazmalar VALUES
+(1,1,4,249000,'2026-11-01','ok'),
+(2,5,2,500000,'2026-11-01','ok'),
+(3,2,1,100000,'2026-11-02','ok'),
+(4,1,6,500000,'2026-11-03','xato'),
+(5,3,4,99000,'2026-11-03','ok'),
+(6,1,2,50000,'2026-11-04','ok');
+    </script>
+    <script type="text/plain" class="kod">
+SELECT id, kimdan, kimga, summa
+FROM otkazmalar
+WHERE ...;
+    </script>
+    <script type="text/plain" class="yechim">
+SELECT id, kimdan, kimga, summa
+FROM otkazmalar
+WHERE kimga NOT IN (SELECT id FROM hisoblar);
+    </script></div>
+    <p style="margin-bottom:0">Aslida bunday «yetim» yozuvlar umuman paydo bo‘lmasligi kerak edi: <code>kimga INTEGER REFERENCES hisoblar(id)</code> — tashqi kalit (FOREIGN KEY) cheklovi bunga yo‘l qo‘ymaydi (SQLite’da <code>PRAGMA foreign_keys = ON;</code> bilan). Izchillik (C) — cheklovlar bilan, atomarlik (A) — tranzaksiyalar bilan.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Bog‘liq UPDATE’larni BEGIN’siz yozish</td><td>oradagi xatoda «yarim» o‘tkazma — pul yo‘qoladi</td><td><code>BEGIN; … COMMIT;</code></td></tr>
+    <tr><td>COMMIT’ni unutish</td><td>o‘zgarishlar ulanish yopilganda bekor bo‘ladi, qulflar uzoq ushlanadi</td><td>har bir BEGIN — COMMIT yoki ROLLBACK bilan yopiladi</td></tr>
+    <tr><td>Tranzaksiya ichida foydalanuvchini kutish («Tasdiqlaysizmi?»)</td><td>qulflar daqiqalab ushlanadi, boshqalar navbatda</td><td>avval ma’lumot yig‘ing, keyin qisqa tranzaksiya oching</td></tr>
+    <tr><td>Balansni dasturda hisoblab yozish: <code>SET balans = 1300000</code></td><td>parallel tranzaksiyalarda yo‘qolgan yangilanish</td><td><code>SET balans = balans + 500000</code> yoki FOR UPDATE</td></tr>
+    <tr><td>Ichma-ich <code>BEGIN</code></td><td>«cannot start a transaction within a transaction»</td><td>ichki qism uchun <code>SAVEPOINT</code></td></tr>
+    <tr><td>DDL ni ROLLBACK bilan qaytarishga ishonish</td><td>MySQL va Oracle’da CREATE/DROP avtomatik COMMIT qiladi</td><td>DDL’ni alohida, zaxira nusxa bilan bajaring (SQLite va PostgreSQL’da DDL tranzaksion)</td></tr>
+  </tbody></table></div>
+  <div class="w-trials" data-title="Bashorat qiling, keyin tekshiring"><script type="application/json">
+  [{"t":"ROLLBACK TO dan keyin","task":"<pre class=\"code\">BEGIN;\nUPDATE hisoblar SET balans = 0 WHERE id = 1;\nSAVEPOINT a;\nUPDATE hisoblar SET balans = 0 WHERE id = 2;\nROLLBACK TO a;\nCOMMIT;\nSELECT id, balans FROM hisoblar WHERE id &lt;= 2;</pre>","predict":{"q":"Natijada 1- va 2-hisob balanslari qanday?","o":["0 va 400 000","0 va 0","1 500 000 va 400 000","1 500 000 va 0"],"a":0},"result":"<code>1 | 0</code>, <code>2 | 400000</code>","why":"ROLLBACK TO a faqat SAVEPOINT’dan keyingi o‘zgarishni bekor qildi, birinchi UPDATE esa COMMIT bilan tasdiqlandi.","more":"Pastdagi laboratoriyada sinab ko‘ring."},
+   {"t":"Xato DELETE va ROLLBACK","task":"<pre class=\"code\">BEGIN;\nDELETE FROM otkazmalar;\nROLLBACK;\nSELECT COUNT(*) FROM otkazmalar;</pre>","predict":{"q":"Nechta satr qoladi?","o":["0","6","Xato","3"],"a":1},"result":"<code>6</code>","why":"DELETE tranzaksiya ichida edi — ROLLBACK uni butunlay bekor qildi. Tranzaksiyalar — «xato DELETE»ga qarshi eng yaxshi sug‘urta.","more":"Avtokommit rejimida (BEGIN’siz) bu DELETE darhol va qaytarib bo‘lmas tarzda bajarilgan bo‘lardi."},
+   {"t":"Xato va atomarlik","task":"<pre class=\"code\">UPDATE hisoblar SET balans = balans - 200000;\nSELECT SUM(balans) FROM hisoblar;</pre>","predict":{"q":"Jasurda 150 000 bor. Bitta UPDATE barcha 5 ta hisobdan 200 000 yechmoqchi. Nima bo‘ladi?","o":["Xato; hech bir hisob o‘zgarmaydi","4 ta hisob o‘zgaradi, Jasurniki yo‘q","Jasurning balansi 0 bo‘ladi","Hammasi o‘zgaradi, Jasur manfiyda"],"a":0},"result":"<b>CHECK constraint failed</b>, umumiy summa o‘zgarmaydi","why":"Bitta SQL buyruq — o‘zi atomar: bitta satrda cheklov buzilsa, butun buyruq bekor qilinadi.","more":"Laboratoriyada ikkinchi qatorni alohida bajarib tekshiring."}]
+  </script></div>
+  <div class="w-sql" data-bug data-title="Laboratoriya: sinov ishlari uchun" data-desc="Sinovlarni shu yerda bajaring. Baza har safar yangidan yaratiladi." data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
+  balans INTEGER NOT NULL CHECK (balans >= 0));
+INSERT INTO hisoblar VALUES
+(1,'Aziz Karimov','8600 **** 1201',1500000),
+(2,'Malika Yusupova','9860 **** 3302',400000),
+(3,'Jasur Tursunov','8600 **** 7703',150000),
+(4,'Uzum Market','9860 **** 0004',5000000),
+(5,'ADU stipendiya fondi','8600 **** 0005',20000000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER,
+  summa INTEGER CHECK (summa > 0), sana TEXT, holat TEXT);
+INSERT INTO otkazmalar VALUES
+(1,1,4,249000,'2026-11-01','ok'),
+(2,5,2,500000,'2026-11-01','ok'),
+(3,2,1,100000,'2026-11-02','ok'),
+(4,1,6,500000,'2026-11-03','xato'),
+(5,3,4,99000,'2026-11-03','ok'),
+(6,1,2,50000,'2026-11-04','ok');
+  </script>
+  <script type="text/plain" class="kod">
+BEGIN;
+UPDATE hisoblar SET balans = 0 WHERE id = 1;
+SAVEPOINT a;
+UPDATE hisoblar SET balans = 0 WHERE id = 2;
+ROLLBACK TO a;
+COMMIT;
+SELECT id, balans FROM hisoblar WHERE id <= 2;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Tranzaksiya — «hammasi yoki hech biri»: <code>BEGIN … COMMIT</code> yoki <code>ROLLBACK</code>.</li>
+    <li>ACID: Atomarlik, Izchillik, Izolyatsiya, Chidamlilik.</li>
+    <li>Avtokommit: BEGIN bo‘lmasa, har bir buyruq alohida tasdiqlanadi.</li>
+    <li><code>SAVEPOINT</code> + <code>ROLLBACK TO</code> — qisman bekor qilish; ichma-ich BEGIN yo‘q.</li>
+    <li>Izolyatsiya: READ UNCOMMITTED &lt; READ COMMITTED &lt; REPEATABLE READ &lt; SERIALIZABLE; SQLite — serializable, <code>BEGIN IMMEDIATE</code>.</li>
+    <li>So‘rov yo‘li: tahlil → tekshiruv → qayta yozish → optimallash → bajarish; <code>EXPLAIN QUERY PLAN</code>.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">💳</span><b>Payme / Click</b>Har bir o‘tkazma — tranzaksiya: yechish + qo‘shish + jurnal yozuvi.</div>
+    <div><span class="e">🎟</span><b>Kino va poyezd chiptalari</b>Bir o‘rinni ikki kishi bir vaqtda sotib olmasligi — izolyatsiya va qulflar.</div>
+    <div><span class="e">🛒</span><b>Uzum savati</b>Buyurtma berish: ombor qoldig‘ini kamaytirish + buyurtma yaratish + to‘lov — bittasi bo‘lmasa, hech biri yo‘q.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"ROLLBACK COMMIT qilingan o‘zgarishlarni ham bekor qila oladi.","a":false,"e":"COMMIT’dan keyin o‘zgarish doimiy (chidamlilik). Uni faqat yangi, teskari tranzaksiya bilan tuzatish mumkin."},
+   {"s":"SAVEPOINT’ga ROLLBACK TO qilinganda tranzaksiya tugaydi.","a":false,"e":"Tranzaksiya davom etadi — oxirida baribir COMMIT yoki ROLLBACK kerak."},
+   {"s":"READ COMMITTED darajasida iflos o‘qish bo‘lmaydi.","a":true,"e":"Faqat tasdiqlangan ma’lumot o‘qiladi. Lekin takrorlanmas o‘qish bo‘lishi mumkin."},
+   {"s":"SQLite’da SELECT … FOR UPDATE ishlaydi.","a":false,"e":"SQLite’da yo‘q. Eng yaqin muqobili — BEGIN IMMEDIATE (yozish qulfini oldindan olish)."},
+   {"s":"Bitta UPDATE buyrug‘i ham atomar: bir satrda xato bo‘lsa, butun buyruq bekor bo‘ladi.","a":true,"e":"Har bir SQL buyruq avtomatik ravishda o‘zining kichik tranzaksiyasida bajariladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="9-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Tranzaksiyaning asosiy g‘oyasi qaysi?","o":["Hammasi yoki hech biri","Har bir buyruq alohida tasdiqlanadi","So‘rovlarni tezlashtirish","Jadvallarni birlashtirish"],"a":0,"e":"Atomarlik: bo‘linmas ish birligi."},
+   {"q":"ACID dagi «D» harfi nimani anglatadi?","o":["Durability — chidamlilik","Data — ma’lumot","Delete — o‘chirish","Distribution — taqsimlanish"],"a":0,"e":"COMMIT qilingan ma’lumot uzilishlardan keyin ham saqlanadi."},
+   {"q":"Tranzaksiyadagi barcha o‘zgarishlarni bekor qiluvchi buyruq?","o":["ROLLBACK","COMMIT","REVOKE","DROP"],"a":0,"e":"ROLLBACK — BEGIN’dan keyingi hammasini qaytaradi."},
+   {"q":"<code>BEGIN; A; SAVEPOINT s; B; ROLLBACK TO s; C; COMMIT;</code> dan keyin qaysi o‘zgarishlar saqlanadi?","o":["A va C","Faqat A","A, B, C","Hech biri"],"a":0,"e":"B bekor qilindi, A va C COMMIT bilan tasdiqlandi."},
+   {"q":"Boshqa tranzaksiyaning tasdiqlanmagan o‘zgarishini o‘qish qanday ataladi?","o":["Iflos o‘qish","Fantom o‘qish","Takrorlanmas o‘qish","Yo‘qolgan yangilanish"],"a":0,"e":"Dirty read — faqat READ UNCOMMITTED’da."},
+   {"q":"Barcha anomaliyalardan himoya qiluvchi eng yuqori izolyatsiya darajasi?","o":["SERIALIZABLE","READ COMMITTED","REPEATABLE READ","READ UNCOMMITTED"],"a":0,"e":"Natija tranzaksiyalar ketma-ket bajarilgandek bo‘ladi."},
+   {"q":"Avtokommit rejimida <code>UPDATE …;</code> buyrug‘i qachon tasdiqlanadi?","o":["Darhol, buyruq tugashi bilan","COMMIT yozilganda","Ulanish yopilganda","Hech qachon"],"a":0,"e":"Har bir buyruq alohida tranzaksiya."},
+   {"q":"MySQL’da o‘qilgan satrni o‘zgartirish uchun oldindan qulflash usuli?","o":["<code>SELECT … FOR UPDATE</code>","<code>SELECT … LOCKED</code>","<code>LOCK ROW …</code>","<code>SELECT … WITH COMMIT</code>"],"a":0,"e":"Boshqa tranzaksiyalar shu satrni o‘zgartirish uchun kutadi."},
+   {"q":"«no such column» xatosi so‘rovni qayta ishlashning qaysi bosqichida chiqadi?","o":["Semantik tekshiruv","Sintaktik tahlil","Optimallash","Bajarish"],"a":0,"e":"Grammatika to‘g‘ri, lekin ob’ekt mavjud emas — bu semantik xato."},
+   {"q":"SQLite’da so‘rov rejasini ko‘rish buyrug‘i?","o":["<code>EXPLAIN QUERY PLAN SELECT …</code>","<code>SHOW PLAN SELECT …</code>","<code>DESCRIBE SELECT …</code>","<code>PLAN SELECT …</code>"],"a":0,"e":"SCAN — to‘liq ko‘rish, SEARCH … USING INDEX — indeks bo‘yicha."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Tranzaksiya nima? Hayotiy misol keltiring.</summary><p>Bo‘linmas deb qaraladigan amallar ketma-ketligi: pul o‘tkazish — yechish, qo‘shish va jurnalga yozish birga bajariladi yoki hech biri bajarilmaydi.</p></details>
+    <details class="qa"><summary>ACID xossalarini sanab, har birini tushuntiring.</summary><p>Atomarlik — hammasi yoki hech biri; Izchillik — cheklovlar buzilmaydi; Izolyatsiya — parallel tranzaksiyalar xalal bermaydi; Chidamlilik — COMMIT’dan keyin ma’lumot yo‘qolmaydi.</p></details>
+    <details class="qa"><summary>COMMIT va ROLLBACK ning farqi nimada?</summary><p>COMMIT o‘zgarishlarni doimiy qiladi va boshqalarga ko‘rsatadi; ROLLBACK tranzaksiya boshidan beri qilingan barcha o‘zgarishlarni bekor qiladi.</p></details>
+    <details class="qa"><summary>SAVEPOINT qachon kerak bo‘ladi?</summary><p>Uzun tranzaksiyada xato bo‘lgan qismnigina bekor qilish uchun: <code>ROLLBACK TO nom</code> oldingi ishlarni saqlab qoladi.</p></details>
+    <details class="qa"><summary>Avtokommit rejimi nima?</summary><p>BEGIN yozilmasa, har bir buyruq avtomatik alohida tranzaksiya sifatida bajariladi va darhol tasdiqlanadi. Oracle’da sukut bo‘yicha o‘chiq.</p></details>
+    <details class="qa"><summary>To‘rtta izolyatsiya darajasi va ular oldini oladigan anomaliyalar qaysilar?</summary><p>READ UNCOMMITTED (hech biri), READ COMMITTED (iflos o‘qish), REPEATABLE READ (+ takrorlanmas o‘qish), SERIALIZABLE (+ fantomlar).</p></details>
+    <details class="qa"><summary>Yo‘qolgan yangilanish qanday yuzaga keladi va qanday oldi olinadi?</summary><p>Ikki tranzaksiya bir qiymatni o‘qib, har biri eski qiymat asosida yozadi. Oldini olish: <code>SELECT … FOR UPDATE</code>, yuqoriroq izolyatsiya yoki <code>SET balans = balans + x</code> kabi atomar UPDATE.</p></details>
+    <details class="qa"><summary>SQLite’da tranzaksiyalar va qulflash qanday tashkil etilgan?</summary><p>Bir vaqtda bitta yozuvchi, tranzaksiyalar serializable. <code>BEGIN DEFERRED/IMMEDIATE/EXCLUSIVE</code> qulfni qachon olishni belgilaydi; WAL rejimida o‘quvchilar yozuvchini kutmaydi.</p></details>
+    <details class="qa"><summary>So‘rov qanday bosqichlarda qayta ishlanadi?</summary><p>Sintaktik tahlil → semantik tekshiruv (ob’ektlar, huquqlar) → qayta yozish (VIEW’lar) → optimallash (reja tanlash) → bajarish.</p></details>
+    <details class="qa"><summary>EXPLAIN QUERY PLAN natijasidagi SCAN va SEARCH nimani bildiradi?</summary><p>SCAN — jadvalni to‘liq ko‘rib chiqish; SEARCH … USING INDEX — indeks yordamida faqat kerakli satrlarni topish (tezroq).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Tranzaksiyalarni boshqarishda SQL so‘rovlaridan foydalanish»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Variantingizdagi predmet sohasi uchun 2–3 jadvalli kichik baza tuzing (CHECK va boshqa cheklovlar bilan), kamida 10 ta boshlang‘ich yozuv kiriting.</li>
+    <li>Variantdagi ko‘p bosqichli amalni <b>tranzaksiya</b> sifatida yozing: muvaffaqiyatli holat (COMMIT) va xato holati (ROLLBACK) uchun alohida skriptlar.</li>
+    <li>SAVEPOINT bilan kamida bitta «qisman bekor qilish» ssenariysini ko‘rsating.</li>
+    <li>Invariantni (masalan, umumiy summa yoki ombor qoldig‘i) tekshiruvchi SELECT yozing va har bir skriptdan oldin/keyin natijasini keltiring.</li>
+    <li>Hisobotda: amalingiz uchun qaysi izolyatsiya darajasi kerakligini va qaysi anomaliya xavfli ekanini asoslang; MySQL’da <code>SELECT … FOR UPDATE</code> bilan qanday yozilishini ko‘rsating.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq (tranzaksiya ssenariysi)"><script type="application/json">
+  ["Bank o‘tkazmasi: ikki hisob orasida pul o‘tkazish + jurnal; balans manfiy bo‘lmasin.","Uzum buyurtmasi: ombor qoldig‘ini kamaytirish + buyurtma yaratish; qoldiq yetmasa — ROLLBACK.","Kinoteatr: o‘rinni band qilish + chipta yaratish; bir o‘rin ikki marta sotilmasin.","Temir yo‘l chiptasi: vagon joyi + yo‘lovchi + to‘lov yozuvi; to‘lov rad etilsa — joy bo‘shatiladi.","Stipendiya: fonddan 10 ta talabaga to‘lov; fond yetmay qolsa — SAVEPOINT bilan oxirgi to‘lovlarni bekor qilish.","Kutubxona: kitobni berish (nusxa −1) + formuga yozuv; nusxa qolmagan bo‘lsa — rad.","Mehmonxona: xonani band qilish + avans to‘lovi; xona band bo‘lsa — ROLLBACK.","Dorixona: retsept bo‘yicha 3 xil dori sotish; bittasi qolmagan bo‘lsa — butun savdo bekor.","Ombor ko‘chirish: mahsulotni A ombordan B omborga o‘tkazish; umumiy qoldiq o‘zgarmasin.","Imtihon natijalari: baho qo‘yish + reytingni yangilash + qayd yozuvi; baho 0–100 oralig‘ida bo‘lsin.","Mobil operator: paket sotib olish — balansdan yechish + paketni faollashtirish + SMS jurnali.","Taksi: safar yakuni — yo‘lovchidan yechish, haydovchiga 80%, kompaniyaga 20%; summa saqlanishini tekshiring."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Baza va cheklovlar to‘g‘ri, boshlang‘ich ma’lumotlar kiritilgan</td><td>1</td></tr>
+    <tr><td>COMMIT va ROLLBACK ssenariylari to‘g‘ri ishlaydi, invariant saqlanadi</td><td>2</td></tr>
+    <tr><td>SAVEPOINT ssenariysi va natijalar skrinshotlari</td><td>1</td></tr>
+    <tr><td>Izolyatsiya darajasi va anomaliyalar tahlili, MySQL varianti</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <p>📁 <b>ISH № 09 yopildi.</b> 500 ming «g‘oyib» bo‘lmagan edi — u tranzaksiyasiz yozilgan kod tufayli yarim yo‘lda qolgandi. Siz pulni bitta atomar tranzaksiyada qaytardingiz, «yetim» o‘tkazmalarni topadigan audit so‘rovini yozdingiz va bunday holat takrorlanmasligi uchun nima kerakligini bilasiz: tranzaksiyalar, cheklovlar va to‘g‘ri izolyatsiya. Keyingi ishda (10-ma’ruza) baza o‘zi «kuzatuvchi»ga aylanadi — <b>triggerlar</b>.</p>
+  <div class="takeaways">
+    <div><b>Tranzaksiya</b>Bo‘linmas ish birligi: BEGIN … COMMIT / ROLLBACK.</div>
+    <div><b>ACID</b>Atomarlik, izchillik, izolyatsiya, chidamlilik.</div>
+    <div><b>Avtokommit</b>BEGIN’siz har bir buyruq alohida tasdiqlanadi — bog‘liq buyruqlar himoyasiz.</div>
+    <div><b>SAVEPOINT</b>Qisman bekor qilish: ROLLBACK TO nom; oxirida baribir COMMIT.</div>
+    <div><b>Anomaliyalar</b>Iflos o‘qish, takrorlanmas o‘qish, fantom, yo‘qolgan yangilanish.</div>
+    <div><b>Izolyatsiya</b>RU &lt; RC &lt; RR &lt; SERIALIZABLE; SQLite — serializable, BEGIN IMMEDIATE.</div>
+    <div><b>Atomar UPDATE</b>balans = balans + x va WHERE balans &gt;= x — qulfsiz ham xavfsiz.</div>
+    <div><b>So‘rov yo‘li</b>Tahlil → tekshiruv → qayta yozish → optimallash → bajarish; EXPLAIN QUERY PLAN.</div>
+  </div>
+</section>

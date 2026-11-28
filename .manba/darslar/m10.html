@@ -1,0 +1,614 @@
+<!--meta
+{
+  "lead": "Dekanat bazasida tunda kimdir 14 ta talabaning bahosini o‘zgartirdi — va hech qanday iz qolmadi. Bugungi «jinoyat ishi»da bazaning o‘zini <b>guvohga</b> aylantiramiz. Buning quroli — <b>trigger</b>: jadvalda hodisa (INSERT, UPDATE, DELETE) ro‘y berganda o‘zi ishga tushadigan SQL kod. Uni yozishni, ichida NEW va OLD bilan ishlashni hamda audit, tekshiruv va avtomatik hisob-kitob uchun qo‘llashni shu sahifadagi SQLite’da o‘rganasiz.",
+  "goals": [
+    "trigger nima ekanini, u qachon va nima sababli ishga tushishini (hodisa, vaqt, daraja) tushuntira olasiz",
+    "BEFORE, AFTER va INSTEAD OF triggerlarining farqini va NEW / OLD qiymatlaridan qachon foydalanish mumkinligini ayta olasiz",
+    "SQLite’da CREATE TRIGGER sintaksisi bilan audit, arxiv va hisob-kitob triggerlarini yoza olasiz",
+    "WHEN sharti va RAISE() funksiyasi yordamida noto‘g‘ri ma’lumotni bazaga kiritmaslikni ta’minlay olasiz",
+    "MySQL, PostgreSQL, Oracle va SQL Server’dagi trigger sintaksisi farqlarini taniy olasiz",
+    "triggerni qachon ishlatish va qachon ishlatmaslik kerakligini asoslab bera olasiz"
+  ],
+  "z": "Baza — o‘zi guvoh",
+  "pyto": "Detektiv qoidasi: <b>jinoyatchi iz qoldirmasa — iz qoldiradigan tizim quring</b>. Trigger aynan shunday tizim: hech kim chaqirmasa ham, hodisa ro‘y bergan zahoti ishga tushadi. Har bir SQL oynada kodni o‘zgartirib ko‘ring — <b>↺ Asl so‘rov</b> hammasini joyiga qaytaradi."
+}
+-->
+<div class="hook"><b class="q">Ish №10: «Tungi baholar». Kim o‘zgartirdi?</b><p>Dushanba, 08:40. Dekanatga shikoyat: «Ma’lumotlar bazasi» fanidan 14 ta talabaning bali tunda 50 dan 90 ga «ko‘tarilgan». Tizimda faqat oxirgi holat saqlangan — <b>eski ball ham, o‘zgartirgan odam ham, vaqt ham</b> yo‘q. Tergov boshi berk ko‘chaga kirdi. Agar bazada har bir o‘zgarishni o‘zi yozib boradigan «yashirin kamera» bo‘lganida edi… Bunday kamera bor — u <b>trigger</b> deyiladi. Bugun uni o‘rnatamiz va keyingi «jinoyat» iz qoldirmasdan o‘tolmaydi.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Dalillar papkasini ochishdan oldin atamalarni eslab oling. Kartani bosing — orqasida ta’rif.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Trigger (trigger, триггер)","d":"Jadvalda belgilangan hodisa (INSERT, UPDATE yoki DELETE) ro‘y berganda MBBT tomonidan <b>avtomatik</b> bajariladigan, bazada saqlanadigan SQL kod."},
+   {"t":"Hodisa (event)","d":"Triggerni «uyg‘otadigan» amal: <code>INSERT</code>, <code>UPDATE</code> (yoki <code>UPDATE OF ustun</code>), <code>DELETE</code>."},
+   {"t":"BEFORE trigger","d":"Amal jadvalga yozilishidan <b>oldin</b> ishlaydi. Tekshiruv (validatsiya) va qiymatni rad etish uchun qulay."},
+   {"t":"AFTER trigger","d":"Amal jadvalga yozilgandan <b>keyin</b> ishlaydi. Audit jurnali, boshqa jadvallarni yangilash uchun ishlatiladi."},
+   {"t":"INSTEAD OF trigger","d":"Amal <b>o‘rniga</b> ishlaydi. SQLite, PostgreSQL, Oracle va SQL Server’da asosan <b>ko‘rinish (VIEW)</b> ustida qo‘llanadi."},
+   {"t":"NEW va OLD","d":"Trigger ichidagi maxsus nomlar: <code>NEW.ustun</code> — yozilayotgan yangi qiymat, <code>OLD.ustun</code> — o‘zgarishdan oldingi eski qiymat."},
+   {"t":"FOR EACH ROW","d":"Qator darajasidagi trigger: amal tegib o‘tgan <b>har bir qator</b> uchun alohida ishlaydi. SQLite’da faqat shu tur bor."},
+   {"t":"WHEN sharti","d":"Trigger tanasi faqat shart rost bo‘lganda bajariladi: <code>WHEN NEW.ball &lt;&gt; OLD.ball</code>."},
+   {"t":"RAISE()","d":"SQLite trigger ichida xato chiqarish yoki qatorni o‘tkazib yuborish: <code>RAISE(ABORT, 'xabar')</code>, <code>RAISE(IGNORE)</code>. MySQL’da o‘xshashi — <code>SIGNAL</code>."},
+   {"t":"Audit jurnali (audit log)","d":"Kim, qachon, qaysi qiymatni nimaga o‘zgartirganini yozib boradigan jadval. Triggerlarning eng mashhur qo‘llanishi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Triggerlar haqida" data-sub="10.1-mavzu">
+  <h2>Triggerlar haqida</h2>
+  <p class="lead-p">Telefoningizda «Kartangizdan 45 000 so‘m yechildi» degan SMS hech qachon kechikmaydi. Bank dasturchisi har to‘lovdan keyin SMS yuborishni «eslab qolishi» shart emas: to‘lovlar jadvaliga yangi qator tushishi bilan bazaning o‘zi xabar navbatiga yozuv qo‘shadi. Bu — trigger ishining eng tanish ko‘rinishi.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Trigger</strong> (ingl. <i>trigger</i> — «tepki, ishga tushirgich»; rus. <i>триггер</i>) — ma’lum jadval bilan bog‘langan va shu jadvalda belgilangan hodisa (<code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>) ro‘y berganda MBBT tomonidan <b>avtomatik ravishda</b> bajariladigan, ma’lumotlar bazasining o‘zida saqlanadigan SQL kod bo‘lagi. Triggerni foydalanuvchi ham, dastur ham <b>to‘g‘ridan-to‘g‘ri chaqirmaydi</b> — uni hodisa «uyg‘otadi».</p></div>
+
+  <p>Triggerni xonadagi <b>xavfsizlik signalizatsiyasi</b>ga o‘xshatish mumkin: eshik ochilsa (hodisa), sensor ishlaydi (trigger) va sirena chalinadi yoki qo‘riqchiga xabar ketadi (harakat). Signalizatsiyani bir marta o‘rnatasiz — keyin u eshikni kim, qaysi kalit bilan ochganidan qat’i nazar ishlayveradi. Xuddi shunday, trigger ham ma’lumot qayerdan kelganiga qaramaydi: veb-sayt, mobil ilova, Excel’dan import yoki administratorning qo‘lda yozgan so‘rovi — hammasi bir xil «kamera» oldidan o‘tadi.</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 700 250" role="img" aria-label="Trigger ishlash tartibi: so‘rov, BEFORE trigger, jadvalga yozish, AFTER trigger">
+      <rect x="0" y="0" width="700" height="250" rx="16" fill="#201A14"/>
+      <defs><marker id="m10ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#F2C14E"/></marker></defs>
+      <g font-family="Fira Code, monospace" font-size="13" text-anchor="middle">
+        <rect x="20" y="85" width="120" height="70" rx="10" fill="#2B231B" stroke="#C9BBA0"/>
+        <text x="80" y="113" fill="#F3EAD8">UPDATE</text><text x="80" y="133" fill="#8F826C" font-size="11">so‘rov keldi</text>
+        <rect x="185" y="85" width="135" height="70" rx="10" fill="#2B231B" stroke="#E2554F" stroke-width="2"/>
+        <text x="252" y="110" fill="#E2554F">BEFORE</text><text x="252" y="128" fill="#F3EAD8" font-size="11">tekshiruv</text><text x="252" y="144" fill="#8F826C" font-size="11">NEW ni o‘zgartirish</text>
+        <rect x="365" y="85" width="135" height="70" rx="10" fill="#3A2E20" stroke="#F2C14E" stroke-width="2"/>
+        <text x="432" y="113" fill="#F2C14E">JADVAL</text><text x="432" y="133" fill="#F3EAD8" font-size="11">qator yoziladi</text>
+        <rect x="545" y="85" width="135" height="70" rx="10" fill="#2B231B" stroke="#34D399" stroke-width="2"/>
+        <text x="612" y="110" fill="#34D399">AFTER</text><text x="612" y="128" fill="#F3EAD8" font-size="11">audit, hisob</text><text x="612" y="144" fill="#8F826C" font-size="11">boshqa jadvallar</text>
+        <line x1="140" y1="120" x2="182" y2="120" stroke="#F2C14E" stroke-width="2" marker-end="url(#m10ar)"/>
+        <line x1="320" y1="120" x2="362" y2="120" stroke="#F2C14E" stroke-width="2" marker-end="url(#m10ar)"/>
+        <line x1="500" y1="120" x2="542" y2="120" stroke="#F2C14E" stroke-width="2" marker-end="url(#m10ar)"/>
+        <path d="M252 155 C252 215, 80 215, 80 160" fill="none" stroke="#E2554F" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#m10ar)"/>
+        <text x="166" y="232" fill="#E2554F" font-size="11">RAISE(ABORT) → amal bekor, jadval o‘zgarmaydi</text>
+        <text x="350" y="40" fill="#F3EAD8" font-size="15">Bitta qator uchun trigger «yo‘li»</text>
+        <text x="350" y="62" fill="#8F826C" font-size="11">hammasi bitta tranzaksiya ichida: AFTER’da xato bo‘lsa ham butun amal orqaga qaytadi</text>
+      </g>
+    </svg>
+    <figcaption><b>10.1-rasm.</b> So‘rov → BEFORE trigger → jadvalga yozish → AFTER trigger. Trigger so‘rov bilan <b>bitta tranzaksiyada</b> bajariladi.</figcaption>
+  </figure>
+
+  <h3>Triggerning uchta «koordinatasi»</h3>
+  <p>Har bir trigger uchta savolga javob beradi: <b>qaysi hodisada?</b> (INSERT / UPDATE / DELETE), <b>qachon?</b> (BEFORE / AFTER / INSTEAD OF) va <b>qaysi darajada?</b> (har bir qator uchun — <code>FOR EACH ROW</code> yoki butun so‘rov uchun bir marta — <code>FOR EACH STATEMENT</code>). SQLite va MySQL faqat qator darajasidagi triggerlarni biladi; PostgreSQL va Oracle ikkalasini ham.</p>
+  <div class="table-wrap"><div class="cap">10.1-jadval. Trigger ichida NEW va OLD qachon mavjud?</div>
+  <table><thead><tr><th>Hodisa</th><th>OLD</th><th>NEW</th><th>Tipik qo‘llanish</th></tr></thead><tbody>
+    <tr><td><code>INSERT</code></td><td>✕ yo‘q (eski qator yo‘q)</td><td>✓ yangi qator</td><td>qiymatni tekshirish, qoldiqni kamaytirish, xabar navbatiga yozish</td></tr>
+    <tr><td><code>UPDATE</code></td><td>✓ eski qiymatlar</td><td>✓ yangi qiymatlar</td><td>audit (eski → yangi), narx tarixi, «yangilangan vaqt»</td></tr>
+    <tr><td><code>DELETE</code></td><td>✓ o‘chirilayotgan qator</td><td>✕ yo‘q (yangi qator yo‘q)</td><td>arxivga ko‘chirish, o‘chirishni taqiqlash</td></tr>
+  </tbody></table></div>
+
+  <h3>SQLite’da trigger sintaksisi</h3>
+  <pre class="code"><span class="code-cap">CREATE TRIGGER — SQLite</span><span class="tk">CREATE TRIGGER</span> [<span class="tk">IF NOT EXISTS</span>] tg_nomi          <span class="tc">-- noyob nom</span>
+  { <span class="tk">BEFORE</span> | <span class="tk">AFTER</span> | <span class="tk">INSTEAD OF</span> }                <span class="tc">-- qachon?</span>
+  { <span class="tk">INSERT</span> | <span class="tk">DELETE</span> | <span class="tk">UPDATE</span> [<span class="tk">OF</span> ustun1, ustun2] }  <span class="tc">-- qaysi hodisa?</span>
+  <span class="tk">ON</span> jadval_nomi
+  [<span class="tk">FOR EACH ROW</span>]                               <span class="tc">-- SQLite’da baribir har qator uchun</span>
+  [<span class="tk">WHEN</span> shart]                                 <span class="tc">-- ixtiyoriy filtr</span>
+<span class="tk">BEGIN</span>
+  sql_buyruq1;                                  <span class="tc">-- INSERT / UPDATE / DELETE / SELECT</span>
+  sql_buyruq2;
+<span class="tk">END</span>;</pre>
+  <p>Birinchi dalilimiz — <b>audit triggeri</b>. U <code>baholar</code> jadvalidagi <code>ball</code> ustuni o‘zgarganda eski va yangi qiymatni <code>audit</code> jadvaliga yozadi. Ishga tushiring: oxirgi <code>SELECT</code> jurnalni ko‘rsatadi. Keyin <code>WHEN</code> qatorini olib tashlab, ball o‘zgarmagan UPDATE ham jurnalga tushishini kuzating.</p>
+  <div class="w-sql" data-title="Dalil №1: audit triggeri" data-rows="14" data-desc="Trigger yaratiladi, keyin ikki UPDATE bajariladi va audit jurnali ko‘rsatiladi.">
+  <script type="text/plain" class="baza">
+CREATE TABLE baholar (id INTEGER PRIMARY KEY, talaba TEXT, fan TEXT, ball INTEGER);
+INSERT INTO baholar VALUES (1,'Aziz Karimov','MB',62),(2,'Malika Tursunova','MB',88),(3,'Jasur Aliyev','Fizika',54),(4,'Nodira Qodirova','Fizika',71),(5,'Bekzod Sobirov','MB',49);
+CREATE TABLE audit (id INTEGER PRIMARY KEY AUTOINCREMENT, jadval TEXT, yozuv_id INTEGER, eski INTEGER, yangi INTEGER, vaqt TEXT DEFAULT CURRENT_TIMESTAMP);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TRIGGER tg_audit_ball
+AFTER UPDATE OF ball ON baholar
+FOR EACH ROW
+WHEN OLD.ball <> NEW.ball
+BEGIN
+  INSERT INTO audit (jadval, yozuv_id, eski, yangi)
+  VALUES ('baholar', OLD.id, OLD.ball, NEW.ball);
+END;
+
+UPDATE baholar SET ball = 90 WHERE talaba = 'Bekzod Sobirov';
+UPDATE baholar SET ball = ball + 5 WHERE fan = 'Fizika';
+SELECT * FROM audit;
+  </script></div>
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>Haqiqiy tizimlarda audit jadvaliga «kim» ham yoziladi. MySQL’da buning uchun <code>CURRENT_USER()</code> yoki <code>USER()</code>, PostgreSQL’da <code>current_user</code>, Oracle’da <code>USER</code> yoki <code>SYS_CONTEXT('USERENV','OS_USER')</code> ishlatiladi. SQLite — fayl ichidagi «bir kishilik» baza, unda foydalanuvchi tushunchasi yo‘q, shuning uchun biz faqat vaqtni yozdik.</p></div>
+
+  <h3>Laboratoriya: trigger simulyatori</h3>
+  <p>Quyidagi «dalil xonasi»da <code>baholar</code> jadvali va uchta trigger bor. Triggerlarni yoqib-o‘chiring, qator tanlab UPDATE yoki DELETE bajaring va har bir qadam qanday tartibda ishlashini kuzating. Keyin <b>«🌙 Tungi hujum»</b> tugmasini bosing — o‘sha jinoyatchi qaytadan harakat qiladi. Audit yoqilgan bo‘lsa, u endi iz qoldiradi.</p>
+  <div class="card" id="m10-sim">
+    <style>
+      #m10-sim .m10-g{display:grid;grid-template-columns:1.1fr 1fr;gap:14px}
+      @media (max-width:760px){#m10-sim .m10-g{grid-template-columns:1fr}}
+      #m10-sim table{width:100%;border-collapse:collapse;font-size:.86rem}
+      #m10-sim th,#m10-sim td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+      #m10-sim tr.sel td{background:rgba(var(--accent-rgb),.16)}
+      #m10-sim tr.flash td{animation:m10f 1.2s}
+      @keyframes m10f{0%{background:rgba(52,211,153,.45)}100%{background:transparent}}
+      #m10-sim tbody tr{cursor:pointer}
+      #m10-sim .m10-tg{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+      #m10-sim .m10-tg label{display:flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid var(--line-2);border-radius:10px;font:600 .82rem var(--f-mono);cursor:pointer}
+      #m10-sim .m10-tg label.on{border-color:var(--accent);background:rgba(var(--accent-rgb),.10)}
+      #m10-sim .m10-log{font:.82rem/1.55 var(--f-mono);background:var(--code-bg);color:#E6E1D3;border-radius:12px;padding:10px 12px;min-height:150px;max-height:260px;overflow:auto}
+      #m10-sim .m10-log div{opacity:0;transform:translateY(4px);transition:all .3s}
+      #m10-sim .m10-log div.v{opacity:1;transform:none}
+      #m10-sim .m10-log .b{color:#FB7185}#m10-sim .m10-log .a{color:#34D399}#m10-sim .m10-log .j{color:#F2C14E}#m10-sim .m10-log .s{color:#93C5FD}
+      #m10-sim .m10-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+      #m10-sim .m10-ctl input{width:80px;padding:6px 8px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font-family:var(--f-mono)}
+      #m10-sim h5{margin:10px 0 4px;font-size:.85rem;color:var(--accent)}
+      #m10-sim .m10-no{border:1px solid var(--line-2);border-radius:10px;padding:6px 10px;font:.8rem var(--f-mono);margin-top:6px}
+    </style>
+    <h4 style="margin-top:0">🕵️ Dalil xonasi: triggerlar qanday «uyg‘onadi»?</h4>
+    <div class="m10-tg">
+      <label class="on"><input type="checkbox" data-t="chk" checked> BEFORE UPDATE: tg_ball_tekshir</label>
+      <label class="on"><input type="checkbox" data-t="aud" checked> AFTER UPDATE: tg_audit</label>
+      <label class="on"><input type="checkbox" data-t="arx" checked> AFTER DELETE: tg_arxiv</label>
+    </div>
+    <div class="m10-g">
+      <div>
+        <h5>baholar (qatorni bosib tanlang)</h5>
+        <table><thead><tr><th>id</th><th>talaba</th><th>ball</th></tr></thead><tbody class="m10-tb"></tbody></table>
+        <div class="m10-ctl">
+          <span>yangi ball:</span><input type="number" class="m10-v" value="95">
+          <button class="btn sm primary m10-up" type="button">UPDATE</button>
+          <button class="btn sm m10-del" type="button">DELETE</button>
+          <button class="btn sm m10-hack" type="button">🌙 Tungi hujum</button>
+          <button class="btn sm m10-rs" type="button">↺ Qayta</button>
+        </div>
+        <div class="m10-no">NEW: <b class="m10-new">—</b> &nbsp; | &nbsp; OLD: <b class="m10-old">—</b></div>
+      </div>
+      <div>
+        <h5>Bajarilish tartibi</h5>
+        <div class="m10-log"><div class="v">Qator tanlang va amal bajaring…</div></div>
+        <h5>audit</h5>
+        <table><thead><tr><th>id</th><th>eski</th><th>yangi</th><th>vaqt</th></tr></thead><tbody class="m10-au"></tbody></table>
+        <h5>arxiv</h5>
+        <table><thead><tr><th>id</th><th>talaba</th><th>ball</th></tr></thead><tbody class="m10-ar"></tbody></table>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m10-sim'); if(!w) return;
+    var BASE=[[1,'Aziz',62],[2,'Malika',88],[3,'Jasur',54],[4,'Nodira',71],[5,'Bekzod',49]];
+    var rows, audit, arxiv, sel, busy=false, soat=0;
+    function $(s){return w.querySelector(s);}
+    function on(t){return w.querySelector('input[data-t="'+t+'"]').checked;}
+    function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+    function reset(){rows=BASE.map(function(r){return r.slice();});audit=[];arxiv=[];sel=0;soat=0;draw();$('.m10-log').innerHTML='<div class="v">Qator tanlang va amal bajaring…</div>';$('.m10-new').textContent='—';$('.m10-old').textContent='—';}
+    function vaqt(){soat++;var m=(soat*7)%60;return '02:'+(m<10?'0':'')+m;}
+    function draw(flashId){
+      $('.m10-tb').innerHTML=rows.map(function(r,i){return '<tr data-i="'+i+'" class="'+(i===sel?'sel ':'')+(r[0]===flashId?'flash':'')+'"><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+r[2]+'</td></tr>';}).join('')||'<tr><td colspan="3">(bo‘sh)</td></tr>';
+      $('.m10-au').innerHTML=audit.map(function(a,i){return '<tr><td>'+a[0]+'</td><td>'+a[1]+'</td><td>'+a[2]+'</td><td>'+a[3]+'</td></tr>';}).join('')||'<tr><td colspan="4" style="color:var(--muted)">(bo‘sh)</td></tr>';
+      $('.m10-ar').innerHTML=arxiv.map(function(a){return '<tr><td>'+a[0]+'</td><td>'+esc(a[1])+'</td><td>'+a[2]+'</td></tr>';}).join('')||'<tr><td colspan="3" style="color:var(--muted)">(bo‘sh)</td></tr>';
+    }
+    function play(steps,done){
+      busy=true; var L=$('.m10-log'); L.innerHTML='';
+      steps.forEach(function(s,i){var d=document.createElement('div');d.className=s[0];d.innerHTML=s[1];L.appendChild(d);setTimeout(function(){d.classList.add('v');L.scrollTop=L.scrollHeight;if(s[2])s[2]();if(i===steps.length-1){busy=false;if(done)done();}},350+i*520);});
+    }
+    function update(i,v,cb){
+      var r=rows[i]; if(!r){return;}
+      var st=[['s','▶ <b>UPDATE</b> baholar SET ball = '+v+' WHERE id = '+r[0]+';']];
+      $('.m10-new').textContent='ball='+v; $('.m10-old').textContent='ball='+r[2];
+      st.push(['','  NEW.ball = '+v+',  OLD.ball = '+r[2]]);
+      if(on('chk')){
+        if(v<0||v>100){st.push(['b','① BEFORE tg_ball_tekshir: NEW.ball='+v+' — 0..100 oralig‘ida emas!']);st.push(['b','  RAISE(ABORT, \'Ball 0..100 bo‘lishi kerak\') ✖ amal bekor qilindi, jadval o‘zgarmadi']);play(st,cb);return;}
+        st.push(['a','① BEFORE tg_ball_tekshir: '+v+' — to‘g‘ri qiymat ✓']);
+      } else st.push(['','① BEFORE trigger yo‘q (o‘chirilgan)']);
+      var id=r[0], old=r[2];
+      st.push(['j','② Jadvalga yozildi: id='+id+' ball '+old+' → '+v,function(){r[2]=v;draw(id);}]);
+      if(on('aud')){
+        if(old===v) st.push(['','③ AFTER tg_audit: WHEN OLD.ball &lt;&gt; NEW.ball — yolg‘on, jurnalga yozilmadi']);
+        else st.push(['a','③ AFTER tg_audit: INSERT INTO audit VALUES ('+id+', '+old+', '+v+', …) ✓',function(){audit.push([id,old,v,vaqt()]);draw();}]);
+      } else st.push(['b','③ AFTER audit o‘chirilgan — iz qolmadi!']);
+      st.push(['s','✔ COMMIT — tranzaksiya yakunlandi']);
+      play(st,cb);
+    }
+    function del(i){
+      var r=rows[i]; if(!r) return;
+      var st=[['s','▶ <b>DELETE</b> FROM baholar WHERE id = '+r[0]+';']];
+      $('.m10-old').textContent='id='+r[0]+', ball='+r[2]; $('.m10-new').textContent='(DELETE’da NEW yo‘q)';
+      st.push(['j','① Qator jadvaldan o‘chirildi',function(){rows.splice(rows.indexOf(r),1);sel=0;draw();}]);
+      if(on('arx')) st.push(['a','② AFTER tg_arxiv: INSERT INTO arxiv VALUES (OLD.id='+r[0]+', OLD.talaba, OLD.ball) ✓',function(){arxiv.push(r.slice());draw();}]);
+      else st.push(['b','② Arxiv triggeri o‘chirilgan — ma’lumot butunlay yo‘qoldi!']);
+      st.push(['s','✔ COMMIT']);
+      play(st);
+    }
+    w.addEventListener('click',function(e){
+      var tr=e.target.closest('.m10-tb tr[data-i]'); if(tr&&!busy){sel=+tr.dataset.i;draw();}
+    });
+    w.querySelectorAll('.m10-tg input').forEach(function(c){c.addEventListener('change',function(){c.parentNode.classList.toggle('on',c.checked);});});
+    $('.m10-up').addEventListener('click',function(){if(busy)return;var v=parseInt($('.m10-v').value,10);if(isNaN(v))return;update(sel,v);});
+    $('.m10-del').addEventListener('click',function(){if(busy)return;del(sel);});
+    $('.m10-rs').addEventListener('click',function(){if(!busy)reset();});
+    $('.m10-hack').addEventListener('click',function(){
+      if(busy)return; var q=[]; rows.forEach(function(r,i){if(r[2]<60)q.push(i);});
+      if(!q.length){play([['','Jinoyatchi nishon topa olmadi: 60 dan past ball yo‘q.']]);return;}
+      (function next(k){ if(k>=q.length){ var L=$('.m10-log'),d=document.createElement('div');d.className='v '+(on('aud')?'a':'b');d.innerHTML=on('aud')?'🕵️ Xulosa: '+q.length+' ta o‘zgarish audit jurnalida — eski ballar, vaqt, yozuv raqami bor. Ish ochildi!':'🕵️ Xulosa: audit o‘chirilgan — o‘zgarishlar izsiz o‘tdi. Ish yopilmadi.';L.appendChild(d);L.scrollTop=L.scrollHeight;return;} update(q[k],90,function(){next(k+1);}); })(0);
+    });
+    reset();
+  })();
+  </script>
+
+  <h3>Boshqa MBBT’larda triggerlar</h3>
+  <p>Trigger g‘oyasi SQL standartida (SQL:1999) bor, ammo har bir MBBT uni o‘zicha amalga oshiradi. Brauzerda biz SQLite’dan foydalanamiz; ish joyingizda MySQL, PostgreSQL yoki Oracle uchrashi mumkin — farqlarni bilib qo‘ying.</p>
+  <div class="table-wrap"><div class="cap">10.2-jadval. Triggerlar: MBBT’lar bo‘yicha taqqoslash</div>
+  <table><thead><tr><th>MBBT</th><th>Vaqti</th><th>Darajasi</th><th>Xususiyati</th></tr></thead><tbody>
+    <tr><td>SQLite</td><td>BEFORE, AFTER, INSTEAD OF (faqat VIEW)</td><td>faqat qator</td><td>tana <code>BEGIN … END</code> ichida; xato — <code>RAISE()</code></td></tr>
+    <tr><td>MySQL</td><td>BEFORE, AFTER</td><td>faqat qator</td><td>INSTEAD OF yo‘q; xato — <code>SIGNAL SQLSTATE '45000'</code>; <code>DELIMITER</code> kerak</td></tr>
+    <tr><td>PostgreSQL</td><td>BEFORE, AFTER, INSTEAD OF</td><td>qator va so‘rov</td><td>trigger alohida <b>trigger-funksiyani</b> chaqiradi (<code>RETURNS trigger</code>)</td></tr>
+    <tr><td>Oracle</td><td>BEFORE, AFTER, INSTEAD OF</td><td>qator va so‘rov</td><td><code>:NEW</code>, <code>:OLD</code> (ikki nuqta bilan); tizim hodisalari (LOGON, DDL) uchun ham trigger bor</td></tr>
+    <tr><td>SQL Server</td><td>AFTER, INSTEAD OF</td><td>faqat so‘rov</td><td>NEW/OLD o‘rniga <code>inserted</code> va <code>deleted</code> virtual jadvallari</td></tr>
+  </tbody></table></div>
+  <div class="tabs">
+    <div class="tab" data-label="MySQL"><pre class="code"><span class="code-cap">MySQL 8 — kompyuterda (brauzerda emas)</span><span class="tk">DELIMITER</span> $$
+<span class="tk">CREATE TRIGGER</span> tg_ball_tekshir
+<span class="tk">BEFORE UPDATE ON</span> baholar
+<span class="tk">FOR EACH ROW</span>
+<span class="tk">BEGIN</span>
+  <span class="tk">IF</span> NEW.ball &lt; <span class="tn">0</span> <span class="tk">OR</span> NEW.ball &gt; <span class="tn">100</span> <span class="tk">THEN</span>
+    <span class="tk">SIGNAL SQLSTATE</span> <span class="ts">'45000'</span>
+      <span class="tk">SET MESSAGE_TEXT</span> = <span class="ts">'Ball 0..100 oralig‘ida bo‘lishi kerak'</span>;
+  <span class="tk">END IF</span>;
+<span class="tk">END</span>$$
+<span class="tk">DELIMITER</span> ;</pre><p><code>DELIMITER</code> mysql mijoziga «so‘rov oxiri endi <code>$$</code>» deydi — aks holda tana ichidagi birinchi <code>;</code> da buyruq uzilib qoladi.</p></div>
+    <div class="tab" data-label="PostgreSQL"><pre class="code"><span class="code-cap">PostgreSQL — ikki qadam</span><span class="tk">CREATE FUNCTION</span> fn_audit() <span class="tk">RETURNS trigger AS</span> $$
+<span class="tk">BEGIN</span>
+  <span class="tk">INSERT INTO</span> audit(yozuv_id, eski, yangi, kim)
+  <span class="tk">VALUES</span> (OLD.id, OLD.ball, NEW.ball, current_user);
+  <span class="tk">RETURN</span> NEW;
+<span class="tk">END</span>; $$ <span class="tk">LANGUAGE</span> plpgsql;
+
+<span class="tk">CREATE TRIGGER</span> tg_audit <span class="tk">AFTER UPDATE ON</span> baholar
+<span class="tk">FOR EACH ROW EXECUTE FUNCTION</span> fn_audit();</pre></div>
+    <div class="tab" data-label="Oracle"><pre class="code"><span class="code-cap">Oracle PL/SQL</span><span class="tk">CREATE OR REPLACE TRIGGER</span> tg_audit
+<span class="tk">AFTER UPDATE OF</span> ball <span class="tk">ON</span> baholar
+<span class="tk">FOR EACH ROW</span>
+<span class="tk">WHEN</span> (NEW.ball &lt;&gt; OLD.ball)          <span class="tc">-- WHEN ichida ikki nuqtasiz</span>
+<span class="tk">BEGIN</span>
+  <span class="tk">INSERT INTO</span> audit(yozuv_id, eski, yangi, kim, vaqt)
+  <span class="tk">VALUES</span> (:OLD.id, :OLD.ball, :NEW.ball, <span class="tk">USER</span>, <span class="tk">SYSDATE</span>);
+<span class="tk">END</span>;
+/</pre></div>
+    <div class="tab" data-label="SQL Server"><pre class="code"><span class="code-cap">SQL Server (T-SQL)</span><span class="tk">CREATE TRIGGER</span> tg_audit <span class="tk">ON</span> baholar
+<span class="tk">AFTER UPDATE AS</span>
+<span class="tk">BEGIN</span>
+  <span class="tk">INSERT INTO</span> audit(yozuv_id, eski, yangi, kim)
+  <span class="tk">SELECT</span> d.id, d.ball, i.ball, SUSER_SNAME()
+  <span class="tk">FROM</span> deleted d <span class="tk">JOIN</span> inserted i <span class="tk">ON</span> i.id = d.id
+  <span class="tk">WHERE</span> i.ball &lt;&gt; d.ball;     <span class="tc">-- butun so‘rov uchun bir marta</span>
+<span class="tk">END</span>;</pre></div>
+  </div>
+
+  <div class="boss">
+    <h3>Mini-topshiriq: «dalillarni yo‘q qilmang»</h3>
+    <p>Ba’zi xodimlar o‘zlariga yoqmagan baholarni shunchaki <b>o‘chirib</b> yuborishmoqda. <code>baholar</code> jadvalidan qator o‘chirilganda uni <code>arxiv</code> jadvaliga (<code>id, talaba, fan, ball</code>) ko‘chiruvchi <code>tg_arxiv</code> triggerini yozing. Pastdagi sinov qatorini o‘chirmang — tekshiruv aynan undan keyingi <code>arxiv</code> holatini solishtiradi. <span class="xp">+30 XP</span></p>
+    <div class="w-sql" data-title="tg_arxiv: o‘chirilganni arxivlash" data-rows="11" data-tekshir="SELECT id, talaba, fan, ball FROM arxiv ORDER BY id">
+    <script type="text/plain" class="baza">
+CREATE TABLE baholar (id INTEGER PRIMARY KEY, talaba TEXT, fan TEXT, ball INTEGER);
+INSERT INTO baholar VALUES (1,'Aziz Karimov','MB',62),(2,'Malika Tursunova','MB',88),(3,'Jasur Aliyev','Fizika',54),(4,'Nodira Qodirova','Fizika',71),(5,'Bekzod Sobirov','MB',49);
+CREATE TABLE arxiv (id INTEGER, talaba TEXT, fan TEXT, ball INTEGER);
+    </script>
+    <script type="text/plain" class="kod">
+-- triggerni shu yerga yozing
+
+
+-- ↓ sinov (o‘chirmang)
+DELETE FROM baholar WHERE ball < 55;
+SELECT * FROM arxiv;
+    </script>
+    <script type="text/plain" class="yechim">
+CREATE TRIGGER tg_arxiv
+AFTER DELETE ON baholar
+BEGIN
+  INSERT INTO arxiv VALUES (OLD.id, OLD.talaba, OLD.fan, OLD.ball);
+END;
+DELETE FROM baholar WHERE ball < 55;
+SELECT * FROM arxiv;
+    </script></div>
+  </div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 10.1-mavzu"><script type="application/json">
+  [{"s":"Triggerni dastur <code>CALL tg_audit();</code> kabi buyruq bilan chaqiradi.","a":false,"e":"Trigger hech qachon to‘g‘ridan-to‘g‘ri chaqirilmaydi — uni jadvaldagi hodisa (INSERT/UPDATE/DELETE) ishga tushiradi. CALL — protsedura uchun (12-ma’ruza)."},
+   {"s":"INSERT triggeri ichida <code>OLD.ball</code> ga murojaat qilib bo‘lmaydi.","a":true,"e":"Yangi qator qo‘shilganda «eski» qator yo‘q, faqat NEW bor."},
+   {"s":"SQLite’da <code>FOR EACH STATEMENT</code> triggerlari ham bor.","a":false,"e":"SQLite (va MySQL) faqat qator darajasidagi triggerlarni qo‘llaydi. So‘rov darajasi PostgreSQL, Oracle, SQL Server’da bor."},
+   {"s":"AFTER triggerida xato chiqsa, asosiy UPDATE ham bekor qilinadi.","a":true,"e":"Trigger so‘rov bilan bitta tranzaksiyada ishlaydi: biror qismi muvaffaqiyatsiz bo‘lsa, hammasi orqaga qaytariladi."},
+   {"s":"SQL Server’da NEW va OLD o‘rniga <code>inserted</code> va <code>deleted</code> jadvallari ishlatiladi.","a":true,"e":"SQL Server triggerlari so‘rov darajasida ishlaydi, shuning uchun o‘zgargan barcha qatorlar shu virtual jadvallarda bo‘ladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Triggerlardan foydalanish" data-sub="10.2-mavzu">
+  <h2>Triggerlardan foydalanish</h2>
+  <p class="lead-p">Trigger — «hamma narsaga» yechim emas, lekin ba’zi vazifalarda uning o‘rnini hech narsa bosa olmaydi: qoida <b>bitta joyda</b> yoziladi va bazaga qaysi yo‘l bilan murojaat qilinmasin, <b>albatta</b> bajariladi. Quyida beshta klassik «ish» turini ko‘rib chiqamiz.</p>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>Audit va tarix</h4><p>Kim, qachon, nimani o‘zgartirdi? Narxlar tarixi, ballar jurnali, bank amallari izi.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Validatsiya</h4><p>CHECK bilan ifodalab bo‘lmaydigan qoidalar: boshqa jadvalga qarab tekshirish, «ombordagidan ko‘p sotib bo‘lmaydi».</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Hosila qiymatlar</h4><p>Ombor qoldig‘i, buyurtma summasi, postdagi layklar soni — har o‘zgarishda avtomatik qayta hisob.</p></div>
+    <div class="feature"><div class="ic">4</div><h4>Arxiv va «yumshoq o‘chirish»</h4><p>O‘chirilgan qatorni arxivga ko‘chirish yoki o‘chirishni umuman taqiqlash.</p></div>
+    <div class="feature"><div class="ic">5</div><h4>Ko‘rinishni «yoziladigan» qilish</h4><p>INSTEAD OF trigger bilan VIEW’ga yozilgan INSERT’ni asl jadvallarga taqsimlash.</p></div>
+    <div class="feature"><div class="ic">6</div><h4>Xabar navbati</h4><p>To‘lov tushsa — SMS navbatiga yozuv, buyurtma kelsa — kuryerga vazifa (keyin alohida dastur yuboradi).</p></div>
+  </div>
+
+  <h3>1. Validatsiya: RAISE() bilan «to‘xtang!»</h3>
+  <p>SQLite trigger ichida <code>SELECT RAISE(…)</code> ifodasi uch xil ishlaydi: <code>RAISE(ABORT, 'xabar')</code> — joriy buyruqni bekor qilib xato qaytaradi (eng ko‘p ishlatiladi); <code>RAISE(FAIL, 'xabar')</code> — buyruqni to‘xtatadi, lekin undan oldin o‘zgargan qatorlarni qoldiradi; <code>RAISE(IGNORE)</code> — joriy qatorni <b>jimgina o‘tkazib yuboradi</b>, xato chiqmaydi. Odatda shart <code>WHEN</code> ga yoki <code>CASE</code> ichiga yoziladi. Ishga tushiring: ikkinchi INSERT xato bilan to‘xtaydi va «Payme» o‘tkazmasi jadvalga tushmaydi.</p>
+  <div class="w-sql" data-bug data-title="Validatsiya: manfiy o‘tkazma taqiqlanadi" data-rows="12">
+  <script type="text/plain" class="baza">
+CREATE TABLE otkazma (id INTEGER PRIMARY KEY, kimdan TEXT, kimga TEXT, summa INTEGER);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TRIGGER tg_summa_tekshir
+BEFORE INSERT ON otkazma
+WHEN NEW.summa <= 0
+BEGIN
+  SELECT RAISE(ABORT, 'Summa musbat bo‘lishi kerak');
+END;
+
+INSERT INTO otkazma (kimdan, kimga, summa) VALUES ('Aziz', 'Malika', 150000);
+INSERT INTO otkazma (kimdan, kimga, summa) VALUES ('Jasur', 'Payme', -50000);
+SELECT * FROM otkazma;
+  </script></div>
+  <div class="callout tip"><span class="ct">Maslahat</span><p>Oddiy qoidalarni (<code>summa &gt; 0</code>) trigger emas, <b>CHECK cheklovi</b> bilan yozing — u tezroq va jadval tuzilishida ko‘rinib turadi (11-ma’ruza). Trigger <b>boshqa jadvalga qarash kerak bo‘lgan</b> qoidalar uchun: «kartada mablag‘ yetarlimi?», «talaba bu fanga yozilganmi?».</p></div>
+
+  <p>Endi o‘zingiz yozing. Uzum Market buyurtmalari jadvalida ba’zan <b>miqdori 0 yoki manfiy</b> bo‘lgan «axlat» qatorlar paydo bo‘lyapti (eski mobil ilova xatosi). Xato chiqarmasdan, ularni <b>jimgina tashlab yuboradigan</b> trigger kerak.</p>
+  <div class="w-sql" data-title="Topshiriq: noto‘g‘ri buyurtmani jimgina rad etish" data-rows="12" data-desc="BEFORE INSERT triggeri tg_miqdor yozing: NEW.miqdor &lt;= 0 bo‘lsa RAISE(IGNORE). Sinov qatorlarini o‘chirmang." data-tekshir="SELECT id, mahsulot, miqdor FROM buyurtma ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE buyurtma (id INTEGER PRIMARY KEY, mahsulot TEXT, miqdor INTEGER);
+  </script>
+  <script type="text/plain" class="kod">
+-- tg_miqdor triggerini yozing
+
+
+-- ↓ sinov (o‘chirmang)
+INSERT INTO buyurtma VALUES (1, 'Quloqchin', 2);
+INSERT INTO buyurtma VALUES (2, 'Powerbank', 0);
+INSERT INTO buyurtma VALUES (3, 'Sichqoncha', -1);
+INSERT INTO buyurtma VALUES (4, 'Klaviatura', 1);
+SELECT * FROM buyurtma;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TRIGGER tg_miqdor
+BEFORE INSERT ON buyurtma
+WHEN NEW.miqdor <= 0
+BEGIN
+  SELECT RAISE(IGNORE);
+END;
+INSERT INTO buyurtma VALUES (1, 'Quloqchin', 2);
+INSERT INTO buyurtma VALUES (2, 'Powerbank', 0);
+INSERT INTO buyurtma VALUES (3, 'Sichqoncha', -1);
+INSERT INTO buyurtma VALUES (4, 'Klaviatura', 1);
+SELECT * FROM buyurtma;
+  </script></div>
+
+  <h3>2. Hosila qiymat: ombor qoldig‘i o‘zi kamayadi</h3>
+  <p>Do‘konda har sotuvdan keyin ombordagi qoldiqni qo‘lda kamaytirish — xatoga ochiq eshik: kassir unutadi, ilova «osilib» qoladi. Triggerda esa bu qoida <b>bir marta</b> yoziladi. Diqqat qiling: INSERT’da faqat <code>NEW</code> ishlatiladi.</p>
+  <div class="w-sql" data-title="Sotuv → qoldiq kamayadi" data-rows="12">
+  <script type="text/plain" class="baza">
+CREATE TABLE mahsulot (id INTEGER PRIMARY KEY, nom TEXT, qoldiq INTEGER);
+INSERT INTO mahsulot VALUES (1,'Non',120),(2,'Sut',40),(3,'Choy',25);
+CREATE TABLE sotuv (id INTEGER PRIMARY KEY, mahsulot_id INTEGER, soni INTEGER);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TRIGGER tg_sotuv
+AFTER INSERT ON sotuv
+BEGIN
+  UPDATE mahsulot SET qoldiq = qoldiq - NEW.soni
+  WHERE id = NEW.mahsulot_id;
+END;
+
+INSERT INTO sotuv (mahsulot_id, soni) VALUES (1, 20), (2, 5), (1, 3);
+SELECT * FROM mahsulot;
+  </script></div>
+
+  <h3>3. INSTEAD OF: ko‘rinishga «yozish»</h3>
+  <p>Ko‘rinish (VIEW) — saqlangan SELECT. SQLite’da VIEW’ga to‘g‘ridan-to‘g‘ri INSERT qilib bo‘lmaydi, lekin <code>INSTEAD OF</code> trigger «VIEW’ga yozilgan» qatorni kerakli jadvallarga o‘zi taqsimlaydi. Bu usul 12-ma’ruzada protseduralarning SQLite’dagi o‘rinbosari sifatida yana uchraydi.</p>
+  <div class="w-sql" data-title="INSTEAD OF trigger: VIEW orqali yangi talaba" data-rows="16">
+  <script type="text/plain" class="baza">
+CREATE TABLE guruh (id INTEGER PRIMARY KEY, nom TEXT UNIQUE);
+INSERT INTO guruh VALUES (1,'KI-21'),(2,'KI-22');
+CREATE TABLE talaba (id INTEGER PRIMARY KEY, fio TEXT, guruh_id INTEGER REFERENCES guruh(id));
+INSERT INTO talaba VALUES (1,'Aziz Karimov',1);
+CREATE VIEW v_talaba AS SELECT t.id, t.fio, g.nom AS guruh FROM talaba t JOIN guruh g ON g.id = t.guruh_id;
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TRIGGER tg_v_talaba_ins
+INSTEAD OF INSERT ON v_talaba
+BEGIN
+  -- guruh yo‘q bo‘lsa, avval uni yaratamiz
+  INSERT OR IGNORE INTO guruh (nom) VALUES (NEW.guruh);
+  INSERT INTO talaba (fio, guruh_id)
+  VALUES (NEW.fio, (SELECT id FROM guruh WHERE nom = NEW.guruh));
+END;
+
+INSERT INTO v_talaba (fio, guruh) VALUES ('Malika Tursunova', 'KI-22');
+INSERT INTO v_talaba (fio, guruh) VALUES ('Sardor Usmonov', 'KI-23');
+SELECT * FROM v_talaba;
+  </script></div>
+
+  <h3>Triggerlarni boshqarish</h3>
+  <div class="table-wrap"><div class="cap">10.3-jadval. Triggerlarni ko‘rish va o‘chirish</div>
+  <table><thead><tr><th>Vazifa</th><th>SQLite</th><th>MySQL</th></tr></thead><tbody>
+    <tr><td>Ro‘yxatini ko‘rish</td><td><code>SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger';</code></td><td><code>SHOW TRIGGERS;</code></td></tr>
+    <tr><td>O‘chirish</td><td><code>DROP TRIGGER IF EXISTS tg_nomi;</code></td><td><code>DROP TRIGGER IF EXISTS tg_nomi;</code></td></tr>
+    <tr><td>O‘zgartirish</td><td>ALTER TRIGGER yo‘q → o‘chirib, qayta yaratiladi</td><td>xuddi shunday (Oracle’da <code>CREATE OR REPLACE</code>)</td></tr>
+    <tr><td>Vaqtincha o‘chirish</td><td>imkoni yo‘q (DROP + CREATE)</td><td>imkoni yo‘q; Oracle: <code>ALTER TRIGGER … DISABLE</code></td></tr>
+    <tr><td>Jadval o‘chirilsa</td><td colspan="2">unga tegishli triggerlar ham avtomatik o‘chadi</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-title="Bazadagi barcha triggerlar" data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE t (id INTEGER PRIMARY KEY, x INTEGER);
+CREATE TABLE log (msg TEXT);
+CREATE TRIGGER tg_ins AFTER INSERT ON t BEGIN INSERT INTO log VALUES ('qo‘shildi ' || NEW.id); END;
+CREATE TRIGGER tg_del AFTER DELETE ON t BEGIN INSERT INTO log VALUES ('o‘chirildi ' || OLD.id); END;
+  </script>
+  <script type="text/plain" class="kod">
+SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger';
+  </script></div>
+
+  <h3>Qachon trigger ishlatmaslik kerak?</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--ok)">✓ Trigger o‘rinli</h4><ul><li>audit — kim nimani o‘zgartirdi (chetlab o‘tib bo‘lmasligi muhim)</li><li>boshqa jadvalga bog‘liq yaxlitlik qoidalari</li><li>hosila qiymatlar (qoldiq, jami summa)</li><li>VIEW orqali yozish (INSTEAD OF)</li></ul></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--bad)">✕ Trigger o‘rinsiz</h4><ul><li>oddiy qoidalar — CHECK, NOT NULL, UNIQUE, FOREIGN KEY yetarli</li><li>murakkab biznes-mantiq — uni kod ichida ko‘rish qiyin («yashirin sehr»)</li><li>tashqi tizimga murojaat (e-mail, HTTP) — trigger tranzaksiyani sekinlashtiradi</li><li>har qatorda og‘ir hisob — ommaviy UPDATE juda sekinlashadi</li></ul></div>
+  </div>
+  <div class="callout warn"><span class="ct">Diqqat: triggerlar zanjiri</span><p>A jadvalidagi trigger B jadvalini o‘zgartiradi, B’dagi trigger esa A’ni… Bunday zanjir cheksiz aylanishi mumkin. SQLite’da sukut bo‘yicha <code>PRAGMA recursive_triggers = OFF</code> — trigger o‘zini qayta ishga tushirmaydi. MySQL esa trigger o‘zi bog‘langan jadvalni o‘zgartirishini umuman taqiqlaydi. Zanjirlarni chizib, rejalashtiring.</p></div>
+
+  <div class="w-trials" data-title="Bashorat qiling, keyin tekshiring"><script type="application/json">
+  [{"t":"WHEN filtri","task":"<p><code>tg_audit_ball</code> (Dalil №1) bor. Bajariladi: <code>UPDATE baholar SET ball = ball;</code> (5 ta qator).</p>","predict":{"q":"Audit jadvaliga nechta yozuv tushadi?","o":["5","0","1","Xato chiqadi"],"a":1},"result":"<b>0 ta</b>","why":"UPDATE 5 ta qatorga tegdi va trigger 5 marta «uyg‘ondi», lekin har safar <code>WHEN OLD.ball &lt;&gt; NEW.ball</code> yolg‘on bo‘ldi — tana bajarilmadi.","more":"Dalil №1 oynasida sinab ko‘ring: oxiriga shu UPDATE’ni qo‘shing."},
+   {"t":"Ko‘p qatorli INSERT","task":"<p><code>tg_sotuv</code> bor. Bajariladi: <code>INSERT INTO sotuv (mahsulot_id, soni) VALUES (1,10),(1,10),(1,10);</code></p>","predict":{"q":"Non qoldig‘i 120 edi. Endi qancha?","o":["110","90","120","Xato"],"a":1},"result":"<b>90</b>","why":"Bitta INSERT uchta qator qo‘shdi; qator darajasidagi trigger <b>har bir qator uchun</b> alohida ishlaydi: 120 − 10 − 10 − 10 = 90."},
+   {"t":"Abort va tranzaksiya","task":"<p><code>tg_summa_tekshir</code> bor. Bajariladi: <code>INSERT INTO otkazma (kimdan,kimga,summa) VALUES ('A','B',100), ('C','D',-5), ('E','F',300);</code></p>","predict":{"q":"Jadvalda nechta yangi qator qoladi?","o":["2","1","0","3"],"a":2},"result":"<b>0 ta</b> — xato: Summa musbat bo‘lishi kerak","why":"<code>RAISE(ABORT)</code> butun INSERT buyrug‘ini bekor qiladi — undan oldin qo‘shilgan ('A','B',100) qatori ham orqaga qaytariladi.","more":"<code>RAISE(FAIL)</code> bo‘lganida birinchi qator qolardi, <code>RAISE(IGNORE)</code> bo‘lganida esa 1- va 3-qatorlar qo‘shilardi."},
+   {"t":"DELETE’da NEW","task":"<pre class=\"code\">CREATE TRIGGER t1 AFTER DELETE ON baholar\nBEGIN\n  INSERT INTO arxiv VALUES (NEW.id, NEW.talaba, NEW.fan, NEW.ball);\nEND;</pre>","predict":{"q":"Birinchi DELETE bajarilganda nima bo‘ladi?","o":["Xato chiqadi va DELETE bekor qilinadi","Arxivga NULL’lar yoziladi","Hammasi ishlaydi","Faqat id yoziladi"],"a":0},"result":"<b>Error</b>: no such column: NEW.id","why":"DELETE’da yangi qator yo‘q — faqat OLD. SQLite triggerni yaratib qo‘yadi, lekin u birinchi marta ishga tushganda NEW topilmaydi va butun DELETE orqaga qaytariladi.","more":"Xato yaratish paytida emas, ishlash paytida chiqadi — shuning uchun har bir triggerni darhol sinov so‘rovi bilan tekshiring."}]
+  </script></div>
+
+  <div class="boss">
+    <h3>Boss: «Ombor auditori»</h3>
+    <p>Do‘kon bazasida <code>mahsulot(id, nom, qoldiq)</code> va <code>sotuv(id, mahsulot_id, soni)</code> bor. Ikkita trigger yozing: <b>tg_sotildi</b> — sotuv qo‘shilganda qoldiqni kamaytiradi; <b>tg_qaytarildi</b> — sotuv <b>o‘chirilganda</b> (mijoz tovarni qaytardi) qoldiqni tiklaydi. Sinov qatorlari 4 ta sotuv qo‘shadi va bittasini o‘chiradi. Tekshiruv <code>mahsulot</code> jadvalining yakuniy holatini solishtiradi. <span class="xp">+50 XP</span></p>
+    <div class="w-sql" data-title="Boss: ikki trigger" data-rows="14" data-tekshir="SELECT id, nom, qoldiq FROM mahsulot ORDER BY id">
+    <script type="text/plain" class="baza">
+CREATE TABLE mahsulot (id INTEGER PRIMARY KEY, nom TEXT, qoldiq INTEGER);
+INSERT INTO mahsulot VALUES (1,'Telefon',10),(2,'Chexol',50),(3,'Zaryadka',30);
+CREATE TABLE sotuv (id INTEGER PRIMARY KEY, mahsulot_id INTEGER, soni INTEGER);
+    </script>
+    <script type="text/plain" class="kod">
+-- 1) tg_sotildi: AFTER INSERT ON sotuv
+
+-- 2) tg_qaytarildi: AFTER DELETE ON sotuv
+
+-- ↓ sinov (o‘chirmang)
+INSERT INTO sotuv VALUES (1, 1, 2), (2, 2, 5), (3, 2, 4), (4, 3, 1);
+DELETE FROM sotuv WHERE id = 2;
+SELECT * FROM mahsulot;
+    </script>
+    <script type="text/plain" class="yechim">
+CREATE TRIGGER tg_sotildi AFTER INSERT ON sotuv
+BEGIN
+  UPDATE mahsulot SET qoldiq = qoldiq - NEW.soni WHERE id = NEW.mahsulot_id;
+END;
+CREATE TRIGGER tg_qaytarildi AFTER DELETE ON sotuv
+BEGIN
+  UPDATE mahsulot SET qoldiq = qoldiq + OLD.soni WHERE id = OLD.mahsulot_id;
+END;
+INSERT INTO sotuv VALUES (1, 1, 2), (2, 2, 5), (3, 2, 4), (4, 3, 1);
+DELETE FROM sotuv WHERE id = 2;
+SELECT * FROM mahsulot;
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>INSERT triggerida <code>OLD.x</code>, DELETE’da <code>NEW.x</code></td><td>trigger ishga tushganda xato: <code>no such column: NEW.x</code>, asosiy amal bekor bo‘ladi</td><td>INSERT → NEW, DELETE → OLD, UPDATE → ikkalasi</td></tr>
+    <tr><td><code>END</code> dan keyin yoki tana ichida <code>;</code> unutilgan</td><td>syntax error / buyruq tugamaydi</td><td>har bir ichki buyruq va <code>END;</code> nuqtali vergul bilan</td></tr>
+    <tr><td><code>WHERE id = NEW.id</code> (boshqa jadvalda)</td><td>boshqa mahsulot qoldig‘i o‘zgarib ketadi</td><td>bog‘lovchi ustun: <code>WHERE id = NEW.mahsulot_id</code></td></tr>
+    <tr><td>UPDATE triggerida <code>WHEN</code> yo‘q</td><td>o‘zgarmagan qiymatlar ham jurnalni to‘ldiradi</td><td><code>WHEN OLD.x IS NOT NEW.x</code> (NULL’ni ham hisobga oladi)</td></tr>
+    <tr><td>MySQL’da <code>DELIMITER</code> o‘zgartirilmagan</td><td>trigger tanasi birinchi <code>;</code> da uziladi</td><td><code>DELIMITER $$ … END$$ DELIMITER ;</code></td></tr>
+    <tr><td>Oddiy qoida uchun trigger</td><td>sekin va yashirin</td><td>CHECK / NOT NULL / FOREIGN KEY</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: qoldiq triggeri buzilgan" data-rows="12" data-desc="Triggerda 3 ta xato bor: noto‘g‘ri psevdo-qator (NEW/OLD), noto‘g‘ri bog‘lovchi ustun va tushib qolgan tinish belgisi. Tuzating — Non qoldig‘i 100, Sut 35 bo‘lishi kerak." data-tekshir="SELECT id, nom, qoldiq FROM mahsulot ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE mahsulot (id INTEGER PRIMARY KEY, nom TEXT, qoldiq INTEGER);
+INSERT INTO mahsulot VALUES (1,'Non',120),(2,'Sut',40),(3,'Choy',25);
+CREATE TABLE sotuv (id INTEGER PRIMARY KEY, mahsulot_id INTEGER, soni INTEGER);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TRIGGER tg_qoldiq AFTER INSERT ON sotuv
+BEGIN
+  UPDATE mahsulot SET qoldiq = qoldiq - OLD.soni
+  WHERE id = NEW.id
+END;
+
+INSERT INTO sotuv (mahsulot_id, soni) VALUES (1, 20), (2, 5);
+SELECT * FROM mahsulot;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TRIGGER tg_qoldiq AFTER INSERT ON sotuv
+BEGIN
+  UPDATE mahsulot SET qoldiq = qoldiq - NEW.soni
+  WHERE id = NEW.mahsulot_id;
+END;
+
+INSERT INTO sotuv (mahsulot_id, soni) VALUES (1, 20), (2, 5);
+SELECT * FROM mahsulot;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Trigger = <b>hodisa</b> (INSERT/UPDATE/DELETE) + <b>vaqt</b> (BEFORE/AFTER/INSTEAD OF) + <b>tana</b> (BEGIN … END).</li>
+    <li>Uni hech kim chaqirmaydi — hodisa uyg‘otadi; so‘rov bilan bitta tranzaksiyada ishlaydi.</li>
+    <li>INSERT → NEW; DELETE → OLD; UPDATE → NEW va OLD.</li>
+    <li><code>WHEN</code> — filtr; <code>RAISE(ABORT/FAIL/IGNORE)</code> — rad etish.</li>
+    <li>Audit, hosila qiymat, arxiv, INSTEAD OF — klassik qo‘llanishlar; oddiy qoidalar uchun CHECK yetarli.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">💳</span><b>Bank SMS</b>To‘lov jadvaliga qator tushdi → AFTER INSERT trigger SMS navbatiga yozdi → alohida xizmat xabarni yubordi.</div>
+    <div><span class="e">🎓</span><b>HEMIS / dekanat</b>Bahoning har bir o‘zgarishi audit jurnalida: kim, qachon, eski va yangi ball.</div>
+    <div><span class="e">❤️</span><b>Instagram layklar</b>Layk qo‘shilsa/o‘chirilsa — postdagi «layklar soni» hisoblagichi avtomatik yangilanadi.</div>
+  </div>
+  <div class="w-match" data-title="Vazifa ↔ trigger turi"><script type="application/json">
+  [["Ball 0..100 dan tashqarida bo‘lsa, yozuvni rad etish","BEFORE INSERT/UPDATE + RAISE(ABORT)"],["Narx o‘zgarganda eski narxni tarix jadvaliga yozish","AFTER UPDATE OF narx"],["O‘chirilgan mijozni arxivga ko‘chirish","AFTER DELETE (OLD bilan)"],["VIEW orqali kiritilgan qatorni ikki jadvalga taqsimlash","INSTEAD OF INSERT ON view"],["Sotuvdan keyin ombor qoldig‘ini kamaytirish","AFTER INSERT (NEW bilan)"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="10-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Trigger qanday ishga tushadi?","o":["Jadvalda belgilangan hodisa (INSERT/UPDATE/DELETE) ro‘y berganda avtomatik","CALL buyrug‘i bilan","Har kuni belgilangan vaqtda","Faqat administrator ruxsat berganda"],"a":0,"e":"Triggerni hodisa uyg‘otadi. Vaqt bo‘yicha ishlaydigan vazifalar — «event scheduler», cron kabi boshqa mexanizmlar."},
+   {"q":"UPDATE triggerida o‘zgarishdan oldingi qiymat qanday olinadi?","o":["OLD.ustun","NEW.ustun","PREV.ustun","ustun_old"],"a":0,"e":"OLD — eski, NEW — yangi qator."},
+   {"q":"Qaysi trigger turi qiymatni jadvalga yozilishidan oldin tekshirish uchun eng mos?","o":["BEFORE","AFTER","INSTEAD OF","FOR EACH STATEMENT"],"a":0,"e":"BEFORE — yozuvdan oldin; xato bo‘lsa amalni to‘xtatadi."},
+   {"q":"SQLite’da INSTEAD OF triggerini qayerda yaratish mumkin?","o":["Faqat ko‘rinish (VIEW) ustida","Faqat jadval ustida","Har ikkisida","Hech qayerda"],"a":0,"e":"SQLite’da INSTEAD OF faqat VIEW uchun; jadvallar uchun BEFORE/AFTER."},
+   {"q":"<code>RAISE(IGNORE)</code> nima qiladi?","o":["Joriy qatorni xatosiz o‘tkazib yuboradi","Butun tranzaksiyani bekor qiladi","Xabar chiqarib davom etadi","Triggerni o‘chirib qo‘yadi"],"a":0,"e":"Qator jadvalga yozilmaydi, xato ham chiqmaydi."},
+   {"q":"Bitta INSERT 4 ta qator qo‘shdi. SQLite’dagi AFTER INSERT triggeri necha marta ishlaydi?","o":["4","1","0","Qator soniga bog‘liq emas, 2"],"a":0,"e":"Qator darajasidagi trigger — har bir qator uchun bir marta."},
+   {"q":"MySQL’da trigger ichidan xato chiqarish uchun nima ishlatiladi?","o":["SIGNAL SQLSTATE '45000'","RAISE(ABORT)","THROW","EXIT TRIGGER"],"a":0,"e":"SIGNAL — MySQL’ning xato chiqarish operatori; RAISE() — SQLite’niki."},
+   {"q":"SQL Server triggerlarida NEW va OLD o‘rnini nima bosadi?","o":["inserted va deleted virtual jadvallari",":NEW va :OLD","@new va @old","NEW_TABLE va OLD_TABLE ustunlari"],"a":0,"e":"SQL Server so‘rov darajasida ishlaydi; o‘zgargan qatorlar inserted/deleted jadvallarida."},
+   {"q":"Qaysi holatda trigger o‘rniga CHECK cheklovidan foydalanish yaxshiroq?","o":["narx &gt; 0 kabi faqat shu qatorga bog‘liq oddiy qoida","boshqa jadvaldagi qoldiqqa qarab tekshirish","o‘zgarishlar tarixini yozish","VIEW orqali yozish"],"a":0,"e":"Bir qatorning o‘ziga bog‘liq qoidalar uchun CHECK tezroq va ko‘rinarli."},
+   {"q":"SQLite’da mavjud triggerni o‘zgartirish uchun nima qilinadi?","o":["DROP TRIGGER, so‘ng qayta CREATE TRIGGER","ALTER TRIGGER","UPDATE sqlite_master","REPLACE TRIGGER"],"a":0,"e":"SQLite’da ALTER TRIGGER yo‘q."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Trigger nima va u saqlangan protseduradan nimasi bilan farq qiladi?</summary><p>Trigger — jadvaldagi hodisada avtomatik bajariladigan SQL kod. Protsedurani foydalanuvchi yoki dastur <code>CALL</code> bilan aniq chaqiradi, triggerni esa hech kim chaqirmaydi — uni INSERT/UPDATE/DELETE uyg‘otadi. Trigger parametr qabul qilmaydi, natija qaytarmaydi.</p></details>
+    <details class="qa"><summary>Triggerni tavsiflovchi uchta «koordinata»ni ayting.</summary><p>Hodisa (INSERT, UPDATE [OF ustun], DELETE), vaqt (BEFORE, AFTER, INSTEAD OF) va daraja (FOR EACH ROW yoki FOR EACH STATEMENT).</p></details>
+    <details class="qa"><summary>NEW va OLD qaysi hodisalarda mavjud?</summary><p>INSERT — faqat NEW; DELETE — faqat OLD; UPDATE — ikkalasi ham.</p></details>
+    <details class="qa"><summary>BEFORE va AFTER triggerlarini qachon tanlaysiz?</summary><p>BEFORE — qiymatni yozishdan oldin tekshirish yoki rad etish uchun; AFTER — muvaffaqiyatli yozilgan o‘zgarish asosida boshqa jadvallarni yangilash (audit, qoldiq, arxiv) uchun.</p></details>
+    <details class="qa"><summary>WHEN sharti nima beradi?</summary><p>Trigger tanasini faqat kerakli holatlarda bajaradi (masalan, ball haqiqatan o‘zgarganda). Bu ortiqcha yozuvlarni va sekinlashuvni kamaytiradi.</p></details>
+    <details class="qa"><summary>RAISE(ABORT), RAISE(FAIL) va RAISE(IGNORE) ning farqi nimada?</summary><p>ABORT — joriy buyruqni to‘liq orqaga qaytaradi va xato beradi; FAIL — buyruqni to‘xtatadi, oldin o‘zgargan qatorlar qoladi; IGNORE — faqat joriy qatorni xatosiz o‘tkazib yuboradi.</p></details>
+    <details class="qa"><summary>INSTEAD OF trigger nima uchun kerak?</summary><p>Bir nechta jadvaldan tuzilgan VIEW’ga INSERT/UPDATE/DELETE qilishni ta’minlash uchun: trigger amalni asl jadvallarga taqsimlaydi.</p></details>
+    <details class="qa"><summary>Audit triggeri qanday ma’lumotlarni yozishi kerak?</summary><p>Jadval va yozuv identifikatori, eski va yangi qiymat, vaqt, foydalanuvchi (MBBT imkon bersa), amal turi (INSERT/UPDATE/DELETE).</p></details>
+    <details class="qa"><summary>Triggerlardan haddan tashqari ko‘p foydalanishning xavfi nimada?</summary><p>Mantiq «yashirin» bo‘lib qoladi, xatolarni topish qiyinlashadi, triggerlar zanjiri cheksiz aylanishi mumkin, ommaviy o‘zgarishlar sekinlashadi.</p></details>
+    <details class="qa"><summary>MySQL va SQL Server triggerlarining asosiy farqi nimada?</summary><p>MySQL — BEFORE/AFTER, qator darajasi, NEW/OLD; SQL Server — AFTER/INSTEAD OF, so‘rov darajasi, inserted/deleted jadvallari.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Ma’lumotlar bazasida munosabatlar bilan ishlash»</b> (6 soat). Triggerlar jadvallar orasidagi munosabatlarni (qoldiq ↔ sotuv, talaba ↔ baho, buyurtma ↔ to‘lov) avtomatik ravishda izchil saqlashning asosiy vositasidir.</p>
+  <ol class="num-list">
+    <li>Variantingizdagi soha uchun kamida 3 ta o‘zaro bog‘langan jadval loyihalang (PRIMARY KEY, FOREIGN KEY ko‘rsatilsin) va ER-sxemasini chizing.</li>
+    <li>Kamida 3 ta trigger yozing: bittasi <b>validatsiya</b> (BEFORE + RAISE), bittasi <b>audit yoki arxiv</b> (AFTER), bittasi <b>hosila qiymat</b> (bog‘langan jadvaldagi jami/qoldiq).</li>
+    <li>Har bir trigger uchun sinov skripti tuzing: trigger ishlaydigan va ishlamaydigan (WHEN yolg‘on) holatlar. Natijalarni ekran rasmi bilan hisobotga qo‘shing.</li>
+    <li>Qisqa xulosa: qaysi qoidani trigger o‘rniga CHECK yoki FOREIGN KEY bilan yozish mumkin edi?</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Kutubxona: kitob(nusxalar_soni), ijara, kitobxon — ijara berilganda nusxalar kamaysin, qaytarilganda ortsin; nusxa 0 bo‘lsa ijara rad etilsin.","Onlayn do‘kon: mahsulot, buyurtma, buyurtma_qatori — buyurtma summasi avtomatik hisoblansin; narx o‘zgarishlari tarixga yozilsin.","Bank: hisob, tranzaksiya — balans avtomatik yangilansin; balansdan ortiq yechish taqiqlansin; har amal audit jurnaliga tushsin.","Dekanat: talaba, fan, baho — ball 0..100 bo‘lsin; har o‘zgarish auditga yozilsin; talabaning o‘rtacha bali alohida jadvalda yangilanib tursin.","Poliklinika: shifokor, bemor, qabul — shifokorning bir vaqtdagi ikki qabuli taqiqlansin; bekor qilingan qabul arxivga ko‘chsin.","Avtoturargoh: joy, avtomobil, tashrif — band joyga ikkinchi avtomobil qo‘yilmasin; chiqishda to‘lov avtomatik hisoblansin.","Mehmonxona: xona, mijoz, bron — sanalari kesishgan bron rad etilsin; bron o‘chirilsa arxivga tushsin.","Telegram-kanal: post, layk, izoh — layk va izohlar soni postda avtomatik yangilansin; o‘chirilgan izohlar arxivlansin.","Ombor: mahsulot, kirim, chiqim — qoldiq avtomatik; qoldiqdan ko‘p chiqim taqiqlansin; qoldiq 5 dan kam bo‘lsa «buyurtma_kerak» jadvaliga yozuv tushsin.","Sport klubi: a’zo, abonement, tashrif — muddati o‘tgan abonement bilan tashrif rad etilsin; tashriflar soni hisoblansin.","Taksi xizmati: haydovchi, safar, reyting — safar yakunlanganda haydovchining o‘rtacha reytingi yangilansin; manfiy masofa taqiqlansin.","Universitet yotoqxonasi: xona(sig‘im), talaba, joylashuv — xona to‘lganda yangi joylashuv rad etilsin; ko‘chishlar tarixi yozilsin."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Jadvallar to‘g‘ri bog‘langan (PK/FK), ER-sxema bor</td><td>1</td></tr>
+    <tr><td>3 ta trigger xatosiz yaratiladi va vazifasini bajaradi</td><td>2</td></tr>
+    <tr><td>Sinov skripti har bir trigger uchun ishlaydigan va ishlamaydigan holatni ko‘rsatadi</td><td>1</td></tr>
+    <tr><td>Hisobot: ekran rasmlari, CHECK/FK bilan taqqoslash xulosasi</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Trigger</b>Jadvaldagi hodisada avtomatik ishlaydigan, bazada saqlanadigan SQL kod.</div>
+    <div><b>Uch koordinata</b>Hodisa (INSERT/UPDATE/DELETE), vaqt (BEFORE/AFTER/INSTEAD OF), daraja (ROW/STATEMENT).</div>
+    <div><b>NEW / OLD</b>INSERT → NEW, DELETE → OLD, UPDATE → ikkalasi.</div>
+    <div><b>WHEN va RAISE</b>WHEN — filtr; RAISE(ABORT) — rad etish, RAISE(IGNORE) — jim o‘tkazish.</div>
+    <div><b>Bitta tranzaksiya</b>Trigger so‘rov bilan birga: xato bo‘lsa hammasi orqaga qaytadi.</div>
+    <div><b>Qo‘llanish</b>Audit, validatsiya, hosila qiymat, arxiv, INSTEAD OF bilan VIEW’ga yozish.</div>
+    <div><b>MBBT farqlari</b>MySQL — SIGNAL, DELIMITER; PostgreSQL — trigger-funksiya; Oracle — :NEW; SQL Server — inserted/deleted.</div>
+    <div><b>Me’yor</b>Oddiy qoidaga — CHECK/FK; triggerni faqat chetlab o‘tib bo‘lmaydigan qoidalar uchun.</div>
+  </div>
+</section>

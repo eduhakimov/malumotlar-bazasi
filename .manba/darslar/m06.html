@@ -1,0 +1,536 @@
+<!--meta
+{
+  "lead": "Bitta ulkan Excel jadvali — tergovchining dushmani: bir joyda telefon raqami yangilanadi, boshqa joyda eski qoladi; bitta qator o‘chsa, butun bir xodim «g‘oyib bo‘ladi». Bu jinoyatlarning nomi — <b>anomaliyalar</b>, qurol esa — <b>normallashtirish</b>. Bu darsda jadvalni 1NF, 2NF, 3NF bosqichlari orqali «tergovdan» o‘tkazasiz va loyihani ER-diagramma tilida chizishni o‘rganasiz.",
+  "goals": [
+    "qo‘shish, o‘zgartirish va o‘chirish anomaliyalarini misolda ko‘rsatib, ularning sababini tushuntira olasiz",
+    "funksional bog‘liqlik (X → Y), to‘liq, qisman va tranzitiv bog‘liqliklarni aniqlay olasiz",
+    "jadvalni birinchi, ikkinchi va uchinchi normal formaga keltira olasiz",
+    "dekompozitsiyani SQL’da bajarib, uning yo‘qotishsiz ekanini JOIN bilan tekshira olasiz",
+    "ER modelining asosiy tushunchalarini (mohiyat, atribut, aloqa, kardinallik) ta’riflab, oddiy ER-diagramma chiza olasiz",
+    "ER-diagrammani relyatsion jadvallarga o‘tkazish qoidalarini qo‘llay olasiz"
+  ],
+  "z": "Har bir fakt — bitta joyda",
+  "pyto": "Normallashtirishning butun falsafasi bitta gapda: <b>«Kalit, butun kalit va faqat kalitdan boshqa hech narsa»</b> (the key, the whole key, and nothing but the key). Dars oxirida bu jumla siz uchun uchta normal formaning qisqa xulosasiga aylanadi."
+}
+-->
+<div class="hook"><b class="q">Ish №6: «Bitta jadvaldagi uch jinoyat»</b><p>Tuman bo‘limidagi barcha ma’lumot bitta katta jadvalda saqlanardi: ish raqami, sana, tergovchi familiyasi, uning telefoni, bo‘limi, gumondorlar… Bir kuni tergovchi Qodirov raqamini almashtirdi. Kotiba uni <b>bitta</b> qatorda yangiladi — qolgan 40 qatorda eski raqam qoldi (<b>1-jinoyat</b>). Keyin yangi tergovchi ishga keldi, lekin unga hali ish berilmagani uchun uni jadvalga yozib bo‘lmadi (<b>2-jinoyat</b>). Oxirida stajyor yopilgan yagona ishini o‘chirdi — va tergovchi To‘xtayev haqidagi barcha ma’lumot ham yo‘qoldi (<b>3-jinoyat</b>). Uchala jinoyatning «buyurtmachisi» bitta — <b>yomon loyihalangan jadval</b>.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Normallashtirish o‘z «jinoyat kodeksi»ga ega. Atamani avval o‘zingiz eslang, keyin kartani bosing.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Normallashtirish (normalization)","d":"Jadvallarni ortiqcha takrorlanish va anomaliyalardan xalos qilish uchun ularni ketma-ket qoidalar (normal formalar) asosida bo‘laklarga ajratish jarayoni."},
+   {"t":"Anomaliya","d":"Yomon tuzilgan jadvalda ma’lumot qo‘shish, o‘zgartirish yoki o‘chirishda yuzaga keladigan qarama-qarshilik yoki ma’lumot yo‘qolishi."},
+   {"t":"Funksional bog‘liqlik X → Y","d":"X ning har bir qiymatiga Y ning <b>faqat bitta</b> qiymati mos keladi. Misol: <code>talaba_id → ism</code>."},
+   {"t":"Qisman bog‘liqlik","d":"Kalit bo‘lmagan atribut tarkibiy kalitning faqat <b>bir qismiga</b> bog‘liq: (talaba_id, fan_id) kalitda <code>talaba_id → ism</code>."},
+   {"t":"Tranzitiv bog‘liqlik","d":"Atribut kalitga boshqa kalit bo‘lmagan atribut orqali bog‘liq: <code>talaba_id → guruh → kurator</code>."},
+   {"t":"Atomar qiymat","d":"Ma’no jihatidan bo‘linmaydigan qiymat. «Jasur, Sardor» yoki «90-123-45-67; 93-…» — atomar emas."},
+   {"t":"Dekompozitsiya","d":"Jadvalni bir nechta kichik jadvalga ajratish. <b>Yo‘qotishsiz</b> bo‘lishi kerak: JOIN qilinsa, asl jadval aynan tiklanadi."},
+   {"t":"Mohiyat (entity)","d":"Ma’lumot saqlanadigan real yoki abstrakt obyekt turi: Talaba, Tergovchi, Jinoyat ishi."},
+   {"t":"Aloqa (relationship)","d":"Mohiyatlar orasidagi bog‘lanish: Tergovchi <i>olib boradi</i> Ishni."},
+   {"t":"Kardinallik","d":"Aloqada bir mohiyat nusxasiga ikkinchisining nechta nusxasi mos kelishi: 1:1, 1:N, M:N."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Birinchi normal forma" data-sub="6.1-mavzu">
+  <h2>Birinchi normal forma</h2>
+  <p class="lead-p">Normal formalarga o‘tishdan oldin ikki «dalil» bilan tanishamiz: <b>anomaliyalar</b> (nima uchun normallashtirish kerak) va <b>funksional bog‘liqlik</b> (qanday normallashtiriladi). Keyin birinchi qadam — 1NF.</p>
+
+  <h3>Dalil №1: anomaliyalar — jonli namoyish</h3>
+  <p>Quyidagi <code>jurnal</code> jadvalida har bir qator — bitta ish. Tergovchi familiyasi va telefoni har qatorda takrorlanadi. Qodirovning yangi raqami <b>faqat bitta</b> ishda yangilangan. So‘rovni ishga tushiring: bazaning o‘zi qarama-qarshi «guvohlik» beradi.</p>
+  <div class="w-sql" data-title="O‘zgartirish anomaliyasi" data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE jurnal(ish_raqami TEXT, sana TEXT, tergovchi TEXT, telefon TEXT, bolim TEXT);
+INSERT INTO jurnal VALUES ('A-101','2025-02-11','Qodirov','90-111-22-33','Jinoyat qidiruv'),('A-102','2025-03-05','Rahimova','93-555-44-11','Iqtisodiy'),('A-103','2025-03-19','Qodirov','90-111-22-33','Jinoyat qidiruv'),('A-104','2025-04-02','To‘xtayev','97-700-80-90','Yo‘l harakati'),('A-105','2025-05-14','Qodirov','90-111-22-33','Jinoyat qidiruv');
+UPDATE jurnal SET telefon = '99-000-77-77' WHERE ish_raqami = 'A-105';
+  </script>
+  <script type="text/plain" class="kod">
+-- Qodirovning telefoni qaysi?
+SELECT DISTINCT tergovchi, telefon FROM jurnal WHERE tergovchi = 'Qodirov';
+  </script></div>
+  <p>Endi o‘chirish anomaliyasini o‘zingiz «sodir eting»: To‘xtayevning yagona ishi A-104 ni o‘chiring, so‘ng tergovchilar ro‘yxatini so‘rang. To‘xtayev ham g‘oyib bo‘ladi — vaholanki, u ishdan bo‘shamagan!</p>
+  <div class="w-sql" data-title="O‘chirish anomaliyasi" data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE jurnal(ish_raqami TEXT, sana TEXT, tergovchi TEXT, telefon TEXT, bolim TEXT);
+INSERT INTO jurnal VALUES ('A-101','2025-02-11','Qodirov','90-111-22-33','Jinoyat qidiruv'),('A-102','2025-03-05','Rahimova','93-555-44-11','Iqtisodiy'),('A-103','2025-03-19','Qodirov','90-111-22-33','Jinoyat qidiruv'),('A-104','2025-04-02','To‘xtayev','97-700-80-90','Yo‘l harakati'),('A-105','2025-05-14','Qodirov','90-111-22-33','Jinoyat qidiruv');
+  </script>
+  <script type="text/plain" class="kod">
+DELETE FROM jurnal WHERE ish_raqami = 'A-104';
+SELECT DISTINCT tergovchi, bolim FROM jurnal;
+  </script></div>
+
+  <div class="table-wrap"><div class="cap">6.1-jadval. Uch anomaliya</div>
+  <table><thead><tr><th>Anomaliya</th><th>Nima bo‘ladi</th><th>Sababi</th></tr></thead><tbody>
+    <tr><td>O‘zgartirish (update)</td><td>Bir fakt ko‘p joyda saqlangani uchun hammasini yangilash kerak; birortasi qolsa — qarama-qarshilik</td><td>Takrorlanish (redundancy)</td></tr>
+    <tr><td>Qo‘shish (insert)</td><td>Bir faktni boshqa fakt bo‘lmaguncha kiritib bo‘lmaydi (ishsiz tergovchi)</td><td>Ikki xil mohiyat bitta jadvalda</td></tr>
+    <tr><td>O‘chirish (delete)</td><td>Bir faktni o‘chirsangiz, boshqa fakt ham yo‘qoladi</td><td>Ikki xil mohiyat bitta jadvalda</td></tr>
+  </tbody></table></div>
+
+  <h3>Dalil №2: funksional bog‘liqlik</h3>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Funksional bog‘liqlik</strong> (functional dependency) <code>X → Y</code>: jadvaldagi istalgan ikki qatorda X qiymatlari bir xil bo‘lsa, Y qiymatlari ham albatta bir xil bo‘ladi. «X Y ni aniqlaydi». Misollar: <code>JSHSHIR → F.I.Sh.</code>, <code>avtomobil_raqami → egasi</code>, <code>guruh → kurator</code>.</p></div>
+  <p>FD — bu <b>biznes qoidasi</b>, jadvaldagi tasodif emas. Ma’lumotlar faqat FD ni <b>rad eta oladi</b> (ikki qarama-qarshi qator topilsa), lekin hech qachon isbotlay olmaydi. Quyidagi «FD detektori» da sinab ko‘ring: chap tomonni (X) va o‘ng tomonni (Y) tanlang — detektor jadvalda qarama-qarshi «guvohlar» bor-yo‘qligini qidiradi.</p>
+
+  <div class="card" id="m06-fd">
+    <style>
+      #m06-fd .m06-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+      @media (max-width:640px){#m06-fd .m06-cols{grid-template-columns:1fr}}
+      #m06-fd fieldset{border:1px dashed var(--line-2);border-radius:12px;padding:8px 12px}
+      #m06-fd legend{font:700 .9rem var(--f-mono);color:var(--accent);padding:0 6px}
+      #m06-fd label{display:inline-flex;align-items:center;gap:4px;margin:3px 10px 3px 0;font-size:.9rem}
+      #m06-fd table{font-size:.86rem}
+      #m06-fd tr.m06-x td{background:rgba(226,85,79,.22)}
+      #m06-fd td.m06-y{outline:2px solid #E2554F;outline-offset:-2px}
+      #m06-fd .m06-res{margin:10px 0;padding:10px 12px;border-radius:10px;font-weight:600}
+      #m06-fd .m06-res.ok{border:1px solid #34D399}
+      #m06-fd .m06-res.no{border:1px solid #FB7185}
+    </style>
+    <h4 style="margin-top:0">🔍 FD detektori: X → Y bajariladimi?</h4>
+    <div class="m06-cols"><fieldset class="m06-X"><legend>X (chap tomon)</legend></fieldset><fieldset class="m06-Y"><legend>Y (o‘ng tomon)</legend></fieldset></div>
+    <div class="row" style="margin-top:8px"><button type="button" class="btn sm primary m06-go">🔍 Tekshirish</button><span class="m06-sug" style="font-size:.88rem;color:var(--text-2)">Sinab ko‘ring: talaba_id → kurator, fan → oqituvchi, ism → fan, guruh → kurator, fan → baho</span></div>
+    <div class="m06-res" hidden></div>
+    <div class="m06-tab"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m06-fd'); if(!w) return;
+    var C=['talaba_id','ism','guruh','kurator','fan','oqituvchi','baho'];
+    var D=[[1,'Aziz','KI-21','Karimov','Ma’lumotlar bazasi','Yunusov',5],[1,'Aziz','KI-21','Karimov','Algoritmlar','Hakimov',4],[2,'Malika','KI-21','Karimov','Ma’lumotlar bazasi','Yunusov',5],[3,'Sardor','KI-22','Rahimova','Ma’lumotlar bazasi','Yunusov',3],[3,'Sardor','KI-22','Rahimova','Tarmoqlar','Qosimov',4],[4,'Nodira','KI-22','Rahimova','Algoritmlar','Hakimov',5]];
+    function q(c){return w.querySelector(c);}
+    q('.m06-X').innerHTML+=C.map(function(c,i){return '<label><input type="checkbox" value="'+i+'"'+(i===0?' checked':'')+'> '+c+'</label>';}).join('');
+    q('.m06-Y').innerHTML+=C.map(function(c,i){return '<label><input type="radio" name="m06y" value="'+i+'"'+(i===3?' checked':'')+'> '+c+'</label>';}).join('');
+    function draw(bad,y){var h='<div class="table-wrap"><table><thead><tr>'+C.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr></thead><tbody>';
+      D.forEach(function(r,i){h+='<tr'+(bad.indexOf(i)>=0?' class="m06-x"':'')+'>'+r.map(function(v,j){return '<td'+(bad.indexOf(i)>=0&&j===y?' class="m06-y"':'')+'>'+v+'</td>';}).join('')+'</tr>';});
+      q('.m06-tab').innerHTML=h+'</tbody></table></div>';}
+    function go(){
+      var X=[].map.call(w.querySelectorAll('.m06-X input:checked'),function(x){return +x.value;}),yEl=w.querySelector('.m06-Y input:checked'),y=yEl?+yEl.value:-1,res=q('.m06-res');res.hidden=false;
+      if(!X.length||y<0){res.className='m06-res no';res.textContent='X uchun kamida bitta ustun va Y uchun bitta ustun tanlang.';draw([],-1);return;}
+      var nom='{'+X.map(function(i){return C[i];}).join(', ')+'} → '+C[y];
+      if(X.indexOf(y)>=0){res.className='m06-res ok';res.textContent=nom+' — trivial bog‘liqlik: Y X ning ichida, u har doim bajariladi.';draw([],-1);return;}
+      var bad=[];for(var a=0;a<D.length;a++)for(var b=a+1;b<D.length;b++){if(X.every(function(i){return D[a][i]===D[b][i];})&&D[a][y]!==D[b][y]){bad=[a,b];a=D.length;break;}}
+      if(bad.length){res.className='m06-res no';res.textContent='✕ '+nom+' BAJARILMAYDI. Guvohlar: '+(bad[0]+1)+' va '+(bad[1]+1)+'-qatorlarda X bir xil ('+X.map(function(i){return D[bad[0]][i];}).join(', ')+'), lekin '+C[y]+' har xil: «'+D[bad[0]][y]+'» va «'+D[bad[1]][y]+'».';}
+      else{res.className='m06-res ok';res.textContent='✓ Ushbu ma’lumotlarda '+nom+' buzilmaydi. Diqqat: bu FD ni isbotlamaydi! U biznes qoidasi bo‘lsagina (masalan, «har bir guruhning bitta kuratori bor») haqiqiy FD hisoblanadi.';}
+      draw(bad,y);
+    }
+    q('.m06-go').addEventListener('click',go);go();
+  })();
+  </script>
+
+  <h3>1NF: «har bir katakda — bitta qiymat»</h3>
+  <div class="callout def"><span class="ct">Ta’rif</span><p>Jadval <strong>birinchi normal formada (1NF)</strong> bo‘ladi, agar: (1) har bir katakdagi qiymat <b>atomar</b> (bo‘linmas) bo‘lsa; (2) <b>takrorlanuvchi guruhlar</b> (gumondor1, gumondor2, gumondor3 kabi ustunlar) bo‘lmasa; (3) har bir qatorni yagona aniqlovchi <b>birlamchi kalit</b> bo‘lsa. Bu formani Kodd 1970-yilda relyatsion model bilan birga kiritgan.</p></div>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--bad)">✕ Normallashmagan (UNF)</h4>
+    <div class="table-wrap"><table><thead><tr><th>ish_id</th><th>sana</th><th>tergovchi</th><th>gumondorlar</th></tr></thead><tbody>
+      <tr><td>A-101</td><td>11.02</td><td>Qodirov</td><td>Jasur (90-12…), Sardor (93-44…)</td></tr>
+      <tr><td>A-102</td><td>05.03</td><td>Rahimova</td><td>Malika (99-71…)</td></tr>
+    </tbody></table></div><p style="margin:0">Bitta katakda bir nechta odam va telefon — qidirib, saralab bo‘lmaydi.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--ok)">✓ 1NF</h4>
+    <div class="table-wrap"><table><thead><tr><th><u>ish_id</u></th><th><u>gumondor_id</u></th><th>sana</th><th>tergovchi</th><th>gumondor</th><th>tel</th></tr></thead><tbody>
+      <tr><td>A-101</td><td>7</td><td>11.02</td><td>Qodirov</td><td>Jasur</td><td>90-12…</td></tr>
+      <tr><td>A-101</td><td>9</td><td>11.02</td><td>Qodirov</td><td>Sardor</td><td>93-44…</td></tr>
+      <tr><td>A-102</td><td>4</td><td>05.03</td><td>Rahimova</td><td>Malika</td><td>99-71…</td></tr>
+    </tbody></table></div><p style="margin:0">Har katakda bitta qiymat, kalit — (ish_id, gumondor_id).</p></div>
+  </div>
+  <p>E’tibor bering: 1NF takrorlanishni <b>kamaytirmadi</b>, aksincha ko‘paytirdi (sana va tergovchi endi ikki marta yozilgan). 1NF — faqat «tartibli jadval» sharti. Takrorlanishga qarshi asosiy kurash 2NF va 3NF’da bo‘ladi.</p>
+
+  <div class="w-quiz" data-title="1NF tekshiruvi"><script type="application/json">
+  [{"q":"Qaysi ustun 1NF ni buzadi?","o":["<code>telefonlar = '90-111-22-33, 93-555-44-11'</code>","<code>telefon = '90-111-22-33'</code>","<code>yosh = 19</code>","<code>shahar = 'Andijon'</code>"],"a":0,"e":"Bitta katakda ikki telefon — qiymat atomar emas. Yechim: alohida telefonlar jadvali."},
+   {"q":"<code>fan1, fan2, fan3</code> ustunli jadvalda qanday muammo bor?","o":["Takrorlanuvchi guruh — 1NF buzilgan","Hech qanday muammo yo‘q","3NF buzilgan, 1NF esa bajarilgan","Faqat birlamchi kalit yo‘q"],"a":0,"e":"Takrorlanuvchi ustunlar guruhi 1NF ga zid. To‘rtinchi fan qo‘shish uchun jadval tuzilmasini o‘zgartirish kerak bo‘lib qoladi."},
+   {"q":"<code>tugilgan_sana = '2006-05-14'</code> atomar qiymatmi?","o":["Ha — odatda sana bitta qiymat sifatida ishlatiladi","Yo‘q — uni yil, oy, kunga bo‘lish shart","Faqat MySQL’da atomar","Sana hech qachon atomar emas"],"a":0,"e":"Atomarlik ma’noga bog‘liq: agar biz sanani doim bir butun sifatida ishlatsak, u atomar. Ism-familiyani bitta ustunda saqlash ham ko‘pincha maqbul."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ikkinchi normal forma" data-sub="6.2-mavzu">
+  <h2>Ikkinchi normal forma</h2>
+  <p class="lead-p">2NF bitta «jinoyat turi» bilan kurashadi: <b>qisman bog‘liqlik</b>. U faqat birlamchi kaliti <b>tarkibiy</b> (bir nechta ustundan iborat) jadvallarda uchraydi.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p>Jadval <strong>ikkinchi normal formada (2NF)</strong> bo‘ladi, agar u 1NF da bo‘lsa va har bir kalit bo‘lmagan atribut birlamchi kalitga <b>to‘liq</b> funksional bog‘liq bo‘lsa — ya’ni kalitning <b>bir qismiga</b> bog‘liq atribut bo‘lmasa. Kalit bitta ustundan iborat 1NF jadval avtomatik ravishda 2NF da bo‘ladi.</p></div>
+  <p>1NF dagi jadvalimizni ko‘raylik. Kalit — <code>(ish_id, gumondor_id)</code>. Bog‘liqliklar:</p>
+  <pre class="code"><span class="code-cap">funksional bog‘liqliklar</span>ish_id                → sana, tergovchi         <span class="tc">-- kalitning bir qismiga! (qisman)</span>
+gumondor_id           → gumondor, tel           <span class="tc">-- kalitning bir qismiga! (qisman)</span>
+(ish_id, gumondor_id) → roli                    <span class="tc">-- butun kalitga (to‘liq) ✓</span></pre>
+  <figure class="fig">
+    <svg viewBox="0 0 640 170" role="img" aria-label="Qisman bog‘liqliklar sxemasi" class="m06-svg">
+      <style>
+        .m06-svg rect{fill:var(--surface-2);stroke:var(--line-2);stroke-width:1.3}
+        .m06-svg rect.k{fill:rgba(242,193,78,.25);stroke:#F2C14E}
+        .m06-svg text{fill:var(--text);font:600 13px var(--f-mono)}
+        .m06-svg .p{fill:none;stroke:#E2554F;stroke-width:2}
+        .m06-svg .f{fill:none;stroke:#34D399;stroke-width:2}
+        .m06-svg .t{fill:none;stroke:#60A5FA;stroke-width:2;stroke-dasharray:6 4}
+        .m06-svg .s{fill:var(--text-2);font:400 12px var(--f-body)}
+      </style>
+      <rect class="k" x="10" y="70" width="80" height="34"/><text x="50" y="92" text-anchor="middle">ish_id</text>
+      <rect class="k" x="90" y="70" width="110" height="34"/><text x="145" y="92" text-anchor="middle">gumondor_id</text>
+      <rect x="200" y="70" width="70" height="34"/><text x="235" y="92" text-anchor="middle">sana</text>
+      <rect x="270" y="70" width="90" height="34"/><text x="315" y="92" text-anchor="middle">tergovchi</text>
+      <rect x="360" y="70" width="90" height="34"/><text x="405" y="92" text-anchor="middle">gumondor</text>
+      <rect x="450" y="70" width="60" height="34"/><text x="480" y="92" text-anchor="middle">tel</text>
+      <rect x="510" y="70" width="70" height="34"/><text x="545" y="92" text-anchor="middle">roli</text>
+      <path class="p" d="M50,70 C50,30 235,30 235,68"/><path class="p" d="M50,70 C50,20 315,20 315,68"/>
+      <path class="p" d="M145,104 C145,145 405,145 405,106"/><path class="p" d="M145,104 C145,160 480,160 480,106"/>
+      <path class="f" d="M95,70 C120,5 545,5 545,68"/>
+      <text class="s" x="590" y="40">— to‘liq</text><text class="s" x="590" y="140">— qisman</text>
+      <line x1="590" y1="150" x2="635" y2="150" stroke="#E2554F" stroke-width="2"/><line x1="590" y1="50" x2="635" y2="50" stroke="#34D399" stroke-width="2"/>
+    </svg>
+    <figcaption><b>6.1-rasm.</b> Qizil yoylar — qisman bog‘liqliklar (2NF buzilishi), yashil — butun kalitga bog‘liqlik</figcaption>
+  </figure>
+  <p><b>Davolash</b>: kalitning har bir qismi o‘zining «oilasini» alohida jadvalga olib ketadi:</p>
+  <pre class="code"><span class="code-cap">2NF</span>ISH          (<u>ish_id</u>, sana, tergovchi)
+GUMONDOR     (<u>gumondor_id</u>, gumondor, tel)
+ISH_GUMONDOR (<u>ish_id</u>, <u>gumondor_id</u>, roli)</pre>
+
+  <h3>SQL’da dekompozitsiya</h3>
+  <p>Universitet misolida mashq qilamiz. <code>baholar</code> jadvalining kaliti — <code>(talaba_id, fan_id)</code>, lekin <code>fan_nomi</code> faqat <code>fan_id</code> ga bog‘liq (qisman bog‘liqlik). <code>fanlar</code> jadvalini yarating va unga har bir fanni <b>bir martadan</b> ko‘chiring. Maslahat: <code>CREATE TABLE fanlar AS SELECT DISTINCT …</code>.</p>
+  <div class="w-sql" data-title="2NF: fanlarni ajratish" data-tekshir="SELECT fan_id, fan_nomi FROM fanlar ORDER BY fan_id" data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE baholar(talaba_id INTEGER, fan_id INTEGER, talaba TEXT, fan_nomi TEXT, baho INTEGER, PRIMARY KEY(talaba_id, fan_id));
+INSERT INTO baholar VALUES (1,10,'Aziz','Ma’lumotlar bazasi',5),(1,20,'Aziz','Algoritmlar',4),(2,10,'Malika','Ma’lumotlar bazasi',5),(3,10,'Sardor','Ma’lumotlar bazasi',3),(3,30,'Sardor','Tarmoqlar',4),(4,20,'Nodira','Algoritmlar',5);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE fanlar AS
+SELECT
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE fanlar AS
+SELECT DISTINCT fan_id, fan_nomi FROM baholar;
+  </script></div>
+  <div class="w-sql" data-title="2NF: talabalarni ajratish" data-desc="Xuddi shunday, talabalar jadvalini (talaba_id, talaba) yarating — har bir talaba bir marta." data-tekshir="SELECT talaba_id, talaba FROM talabalar ORDER BY talaba_id" data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE baholar(talaba_id INTEGER, fan_id INTEGER, talaba TEXT, fan_nomi TEXT, baho INTEGER, PRIMARY KEY(talaba_id, fan_id));
+INSERT INTO baholar VALUES (1,10,'Aziz','Ma’lumotlar bazasi',5),(1,20,'Aziz','Algoritmlar',4),(2,10,'Malika','Ma’lumotlar bazasi',5),(3,10,'Sardor','Ma’lumotlar bazasi',3),(3,30,'Sardor','Tarmoqlar',4),(4,20,'Nodira','Algoritmlar',5);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE talabalar AS
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE talabalar AS
+SELECT DISTINCT talaba_id, talaba FROM baholar;
+  </script></div>
+
+  <div class="callout warn"><span class="ct">Yo‘qotishsiz dekompozitsiya</span><p>Jadvalni bo‘lish xavfsiz bo‘lishi uchun bo‘laklar <b>umumiy ustun</b> (kalit) orqali qayta birlashtirilganda asl jadval <b>aynan</b> tiklanishi kerak — ortiqcha «soxta» qatorlarsiz. Bunga kafolat: umumiy ustun bo‘laklardan kamida bittasida kalit bo‘lishi. Quyidagi topshiriqda buni o‘zingiz isbotlaysiz.</p></div>
+  <div class="w-sql" data-title="Isbot: bo‘laklardan asl jadvalni tiklang" data-desc="Uch jadvalni JOIN qilib, asl ko‘rinishni (talaba_id, fan_id, talaba, fan_nomi, baho) tiklang. Natija asl 6 qatorga aynan teng bo‘lishi kerak." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar(talaba_id INTEGER PRIMARY KEY, talaba TEXT);
+INSERT INTO talabalar VALUES (1,'Aziz'),(2,'Malika'),(3,'Sardor'),(4,'Nodira');
+CREATE TABLE fanlar(fan_id INTEGER PRIMARY KEY, fan_nomi TEXT);
+INSERT INTO fanlar VALUES (10,'Ma’lumotlar bazasi'),(20,'Algoritmlar'),(30,'Tarmoqlar');
+CREATE TABLE baholar(talaba_id INTEGER, fan_id INTEGER, baho INTEGER, PRIMARY KEY(talaba_id, fan_id));
+INSERT INTO baholar VALUES (1,10,5),(1,20,4),(2,10,5),(3,10,3),(3,30,4),(4,20,5);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT b.talaba_id, b.fan_id, t.talaba, f.fan_nomi, b.baho
+FROM baholar b
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT b.talaba_id, b.fan_id, t.talaba, f.fan_nomi, b.baho
+FROM baholar b
+JOIN talabalar t ON t.talaba_id = b.talaba_id
+JOIN fanlar f ON f.fan_id = b.fan_id;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Uchinchi normal forma" data-sub="6.3-mavzu">
+  <h2>Uchinchi normal forma</h2>
+  <p class="lead-p">2NF dan keyin ham jinoyatchi qolishi mumkin: <b>tranzitiv bog‘liqlik</b>. Bu — «vositachi orqali» bog‘liqlik: atribut kalitga emas, kalit bo‘lmagan boshqa atributga bog‘liq.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p>Jadval <strong>uchinchi normal formada (3NF)</strong> bo‘ladi, agar u 2NF da bo‘lsa va hech bir kalit bo‘lmagan atribut birlamchi kalitga <b>tranzitiv</b> bog‘liq bo‘lmasa — ya’ni kalit bo‘lmagan atributlar faqat kalitga bog‘liq bo‘lsa, bir-biriga emas. 2NF va 3NF ni Kodd 1971-yilda ta’riflagan.</p></div>
+  <p>2NF dagi <code>ISH</code> jadvalimizga tergovchi bo‘limi va bo‘lim telefonini qo‘shaylik:</p>
+  <pre class="code"><span class="code-cap">tranzitiv zanjir</span>ISH(<u>ish_id</u>, sana, tergovchi, bolim, bolim_tel)
+
+ish_id → tergovchi → bolim → bolim_tel      <span class="tc">-- zanjir!</span></pre>
+  <p>Oqibat — yana o‘sha anomaliyalar: Qodirov 40 ta ishda bo‘lsa, uning bo‘limi 40 marta yoziladi; bo‘lim telefoni o‘zgarsa — yana 40 ta UPDATE. <b>Davolash</b>: zanjirning har bir bo‘g‘ini o‘z jadvaliga:</p>
+  <pre class="code"><span class="code-cap">3NF</span>ISH       (<u>ish_id</u>, sana, <i>tergovchi_id</i>)
+TERGOVCHI (<u>tergovchi_id</u>, familiya, <i>bolim_id</i>)
+BOLIM     (<u>bolim_id</u>, nomi, telefon)</pre>
+
+  <div class="callout tip"><span class="ct">Eslab qolish uchun</span><p>Har bir kalit bo‘lmagan atribut quyidagilarga bog‘liq bo‘lishi kerak: <b>kalitga</b> (1NF — kalit bor), <b>butun kalitga</b> (2NF — qisman bog‘liqlik yo‘q) va <b>faqat kalitga</b> (3NF — tranzitiv bog‘liqlik yo‘q). «The key, the whole key, and nothing but the key».</p></div>
+
+  <h3>Normallashtirish pazli</h3>
+  <p>Endi siz — normallashtirish bo‘yicha ekspert. Har bir jadvalda birlamchi kalit (sariq) berilgan. Har bir kalit bo‘lmagan atribut uchun bog‘liqlik turini tanlang. Hammasi to‘g‘ri bo‘lsa, detektiv sizga to‘g‘ri dekompozitsiyani ko‘rsatadi.</p>
+  <div class="card" id="m06-nf">
+    <style>
+      #m06-nf .m06-hd{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+      #m06-nf .m06-sx{font:600 .95rem var(--f-mono);margin:8px 0;word-break:break-word}
+      #m06-nf .m06-sx u{color:#F2C14E}
+      #m06-nf .m06-fd{font:500 .85rem var(--f-mono);color:var(--text-2);margin-bottom:10px;white-space:pre-wrap}
+      #m06-nf .m06-r{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+      @media (max-width:640px){#m06-nf .m06-r{grid-template-columns:1fr}}
+      #m06-nf .m06-r b{font-family:var(--f-mono)}
+      #m06-nf .m06-r.ok b{color:#34D399}#m06-nf .m06-r.no b{color:#FB7185}
+      #m06-nf .m06-bt{display:flex;flex-wrap:wrap;gap:6px}
+      #m06-nf .m06-bt button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+      #m06-nf .m06-out{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--surface-2);display:none;white-space:pre-wrap;font-family:var(--f-mono);font-size:.88rem}
+    </style>
+    <div class="m06-hd"><h4 style="margin:0">🧩 Normallashtirish pazli</h4><span class="m06-no" style="font:600 .9rem var(--f-mono)"></span></div>
+    <div class="m06-sx"></div>
+    <div class="m06-fd"></div>
+    <div class="m06-rows"></div>
+    <div class="row" style="margin-top:10px"><button type="button" class="btn sm primary m06-chk">🧪 Tekshirish</button><button type="button" class="btn sm m06-nx">Keyingi jadval →</button></div>
+    <div class="m06-out"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m06-nf'); if(!w) return;
+    var T=['to‘liq bog‘liq ✓','qisman (2NF ✕)','tranzitiv (3NF ✕)'];
+    var P=[
+      {sx:'BAHOLAR(<u>talaba_id</u>, <u>fan_id</u>, ism, fan_nomi, baho)',fd:'talaba_id → ism\nfan_id → fan_nomi\n(talaba_id, fan_id) → baho',a:[['ism',1],['fan_nomi',1],['baho',0]],res:'TALABA(talaba_id, ism)\nFAN(fan_id, fan_nomi)\nBAHO(talaba_id, fan_id, baho)'},
+      {sx:'TALABA(<u>talaba_id</u>, ism, guruh, kurator, kurator_tel)',fd:'talaba_id → ism, guruh\nguruh → kurator\nkurator → kurator_tel',a:[['ism',0],['guruh',0],['kurator',2],['kurator_tel',2]],res:'TALABA(talaba_id, ism, guruh)\nGURUH(guruh, kurator)\nKURATOR(kurator, kurator_tel)\n\nKalit bitta ustun — qisman bog‘liqlik bo‘lishi mumkin emas, jadval 2NF da edi.'},
+      {sx:'BUYURTMA_QATORI(<u>buyurtma_id</u>, <u>mahsulot_id</u>, soni, mahsulot_nomi, narx, buyurtma_sanasi)',fd:'buyurtma_id → buyurtma_sanasi\nmahsulot_id → mahsulot_nomi, narx\n(buyurtma_id, mahsulot_id) → soni',a:[['soni',0],['mahsulot_nomi',1],['narx',1],['buyurtma_sanasi',1]],res:'BUYURTMA(buyurtma_id, buyurtma_sanasi)\nMAHSULOT(mahsulot_id, mahsulot_nomi, narx)\nBUYURTMA_QATORI(buyurtma_id, mahsulot_id, soni)\n\nAmaliy eslatma: agar narx keyinchalik o‘zgarsa, eski buyurtmadagi narxni saqlash uchun «sotilgan_narx» ni BUYURTMA_QATORI ga qo‘shish mumkin — bu boshqa fakt, takror emas.'},
+      {sx:'ISH(<u>ish_id</u>, sana, tergovchi_id, tergovchi_fio, bolim_id, bolim_nomi)',fd:'ish_id → sana, tergovchi_id\ntergovchi_id → tergovchi_fio, bolim_id\nbolim_id → bolim_nomi',a:[['sana',0],['tergovchi_id',0],['tergovchi_fio',2],['bolim_id',2],['bolim_nomi',2]],res:'ISH(ish_id, sana, tergovchi_id)\nTERGOVCHI(tergovchi_id, tergovchi_fio, bolim_id)\nBOLIM(bolim_id, bolim_nomi)'}
+    ];
+    var k=0,tan=[];
+    function q(c){return w.querySelector(c);}
+    function show(){
+      var p=P[k];tan=p.a.map(function(){return -1;});q('.m06-no').textContent='Jadval '+(k+1)+' / '+P.length;
+      q('.m06-sx').innerHTML=p.sx;q('.m06-fd').textContent='Bog‘liqliklar:\n'+p.fd;q('.m06-out').style.display='none';
+      var h='';p.a.forEach(function(x,i){h+='<div class="m06-r" data-i="'+i+'"><b>'+x[0]+'</b><div class="m06-bt">'+T.map(function(t,j){return '<button type="button" class="btn sm" data-j="'+j+'">'+t+'</button>';}).join('')+'</div></div>';});
+      q('.m06-rows').innerHTML=h;
+      [].forEach.call(w.querySelectorAll('.m06-r'),function(r){var i=+r.getAttribute('data-i');[].forEach.call(r.querySelectorAll('button'),function(b){b.addEventListener('click',function(){tan[i]=+b.getAttribute('data-j');[].forEach.call(r.querySelectorAll('button'),function(x){x.classList.remove('on');});b.classList.add('on');r.className='m06-r';});});});
+    }
+    q('.m06-chk').addEventListener('click',function(){
+      var p=P[k],ok=0;[].forEach.call(w.querySelectorAll('.m06-r'),function(r){var i=+r.getAttribute('data-i'),g=tan[i]===p.a[i][1];if(g) ok++;r.className='m06-r '+(g?'ok':'no');});
+      var o=q('.m06-out');o.style.display='block';
+      o.textContent=ok===p.a.length?'✅ To‘g‘ri! 3NF dagi dekompozitsiya:\n\n'+p.res:'❌ '+ok+' / '+p.a.length+' to‘g‘ri. Qizil atributlarni qayta ko‘ring. Savol bering: bu atribut butun kalitga bog‘liqmi, kalitning bir qismigami yoki boshqa kalit bo‘lmagan atributgami?';
+    });
+    q('.m06-nx').addEventListener('click',function(){k=(k+1)%P.length;show();});
+    show();
+  })();
+  </script>
+
+  <h3>SQL’da 3NF ga keltirish va anomaliyani yo‘qotish</h3>
+  <p><code>talabalar</code> jadvalida <code>guruh → kurator</code> tranzitiv bog‘liqligi bor. <code>guruhlar</code> jadvalini (guruh, kurator) yarating — har bir guruh bir marta.</p>
+  <div class="w-sql" data-title="3NF: guruhlarni ajratish" data-tekshir="SELECT guruh, kurator FROM guruhlar ORDER BY guruh" data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar(talaba_id INTEGER PRIMARY KEY, ism TEXT, guruh TEXT, kurator TEXT);
+INSERT INTO talabalar VALUES (1,'Aziz','KI-21','Karimov'),(2,'Malika','KI-21','Karimov'),(3,'Sardor','KI-22','Rahimova'),(4,'Nodira','KI-22','Rahimova'),(5,'Bekzod','KI-23','Yo‘ldoshev'),(6,'Laylo','KI-21','Karimov');
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE guruhlar AS
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE guruhlar AS
+SELECT DISTINCT guruh, kurator FROM talabalar;
+  </script></div>
+  <p>Normallashtirilgan bazada KI-21 guruhining kuratori almashdi: endi <b>Abdullayev</b>. Faqat <b>bitta</b> UPDATE bilan buni qayd eting — va barcha KI-21 talabalari uchun kurator avtomatik yangilanganiga ishonch hosil qiling.</p>
+  <div class="w-sql" data-title="Anomaliyasiz yangilash" data-tekshir="SELECT t.ism, g.kurator FROM talabalar t JOIN guruhlar g ON g.guruh = t.guruh ORDER BY t.talaba_id" data-rows="3">
+  <script type="text/plain" class="baza">
+CREATE TABLE guruhlar(guruh TEXT PRIMARY KEY, kurator TEXT);
+INSERT INTO guruhlar VALUES ('KI-21','Karimov'),('KI-22','Rahimova'),('KI-23','Yo‘ldoshev');
+CREATE TABLE talabalar(talaba_id INTEGER PRIMARY KEY, ism TEXT, guruh TEXT REFERENCES guruhlar(guruh));
+INSERT INTO talabalar VALUES (1,'Aziz','KI-21'),(2,'Malika','KI-21'),(3,'Sardor','KI-22'),(4,'Nodira','KI-22'),(5,'Bekzod','KI-23'),(6,'Laylo','KI-21');
+  </script>
+  <script type="text/plain" class="kod">
+UPDATE
+  </script>
+  <script type="text/plain" class="yechim">
+UPDATE guruhlar SET kurator = 'Abdullayev' WHERE guruh = 'KI-21';
+  </script></div>
+
+  <div class="callout info"><span class="ct">Bilasizmi? 3NF dan keyin ham hayot bor</span><p>Bois–Kodd normal formasi (<b>BCNF</b>, 1974) — 3NF ning qat’iyroq varianti: har bir aniqlovchi (FD ning chap tomoni) potensial kalit bo‘lishi kerak. 4NF va 5NF ko‘p qiymatli va birlashish bog‘liqliklari bilan ishlaydi. Amaliyotda ko‘pchilik bazalar uchun <b>3NF yetarli</b> hisoblanadi. Ba’zan esa, hisobot tezligi uchun, ataylab <b>denormallashtirish</b> qilinadi (masalan, ma’lumotlar omborlarida) — lekin bu ongli qaror bo‘lishi kerak, beparvolik emas.</p></div>
+
+  <div class="w-trials" data-title="Bashorat qiling: qaysi normal forma?"><script type="application/json">
+  [{"t":"Bitta kalitli jadval","task":"<p><code>TALABA(<u>id</u>, ism, telefon)</code>, bog‘liqliklar: <code>id → ism, telefon</code>. Barcha qiymatlar atomar.</p>","predict":{"q":"Eng yuqori normal formasi?","o":["1NF","2NF","3NF","Normallashmagan"],"a":2},"result":"3NF","why":"Kalit bitta ustun → qisman bog‘liqlik yo‘q (2NF); ism va telefon bir-biriga bog‘liq emas → tranzitiv yo‘q (3NF)."},
+   {"t":"Shahar va viloyat","task":"<p><code>MIJOZ(<u>id</u>, ism, shahar, viloyat)</code>, <code>id → shahar</code>, <code>shahar → viloyat</code>.</p>","predict":{"q":"Qaysi forma buziladi?","o":["1NF","2NF","3NF","Hech biri"],"a":2},"result":"3NF buzilgan (jadval 2NF da)","why":"id → shahar → viloyat — tranzitiv zanjir. Yechim: SHAHAR(shahar, viloyat) jadvali.","more":"Andijon shahri har doim Andijon viloyatida — bu fakt bir marta saqlanishi kerak."},
+   {"t":"Tarkibiy kalit va qisman bog‘liqlik","task":"<p><code>DAVOMAT(<u>talaba_id</u>, <u>sana</u>, keldi, talaba_ismi)</code>, <code>talaba_id → talaba_ismi</code>.</p>","predict":{"q":"Eng yuqori normal formasi?","o":["1NF","2NF","3NF","BCNF"],"a":0},"result":"1NF","why":"talaba_ismi kalitning faqat bir qismiga (talaba_id) bog‘liq — 2NF buzilgan."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="ER modeli" data-sub="6.4-mavzu">
+  <h2>ER(Entity-Relationship) modelining asosiy tushunchalari</h2>
+  <p class="lead-p">Normallashtirish — «pastdan yuqoriga»: tayyor jadvalni tuzatish. ER modeli esa — «yuqoridan pastga»: jadvallar haqida o‘ylamasdan, avval dunyoni <b>mohiyatlar va aloqalar</b> sifatida chizish. Detektivning devoridagi «ip va fotosuratlar» doskasini eslang — ER-diagramma aynan shunday.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>«Mohiyat – aloqa» modeli</strong> (Entity-Relationship, ER) — predmet sohasini mohiyatlar, ularning atributlari va mohiyatlar orasidagi aloqalar orqali tasvirlovchi konseptual model. 1976-yilda Piter Chen (Peter Chen) taklif qilgan. Uning grafik ko‘rinishi — <b>ER-diagramma</b>.</p></div>
+
+  <div class="table-wrap"><div class="cap">6.2-jadval. ER modelining asosiy elementlari (Chen notatsiyasi)</div>
+  <table><thead><tr><th>Element</th><th>Belgisi</th><th>Misol</th></tr></thead><tbody>
+    <tr><td>Mohiyat (kuchli)</td><td>to‘rtburchak</td><td>TERGOVCHI, ISH, GUMONDOR</td></tr>
+    <tr><td>Kuchsiz mohiyat</td><td>qo‘sh to‘rtburchak</td><td>DALIL_NUSXASI — ishsiz mavjud bo‘lmaydi, kaliti egasiga bog‘liq</td></tr>
+    <tr><td>Atribut</td><td>oval</td><td>familiya, sana</td></tr>
+    <tr><td>Kalit atribut</td><td>tagiga chizilgan oval</td><td><u>ish_id</u></td></tr>
+    <tr><td>Ko‘p qiymatli atribut</td><td>qo‘sh oval</td><td>telefonlar (bir nechta)</td></tr>
+    <tr><td>Hosila atribut</td><td>punktir oval</td><td>yosh (tug‘ilgan sanadan hisoblanadi)</td></tr>
+    <tr><td>Tarkibiy atribut</td><td>oval, ichidan ovallar chiqadi</td><td>manzil → ko‘cha, uy, shahar</td></tr>
+    <tr><td>Aloqa</td><td>romb</td><td>«olib boradi», «gumon qilinadi»</td></tr>
+  </tbody></table></div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 760 270" role="img" aria-label="Tergov bo‘limi ER-diagrammasi" class="m06-er">
+      <style>
+        .m06-er .e{fill:rgba(242,193,78,.18);stroke:#F2C14E;stroke-width:1.8}
+        .m06-er .r{fill:rgba(226,85,79,.16);stroke:#E2554F;stroke-width:1.8}
+        .m06-er .a{fill:var(--surface-2);stroke:var(--line-2);stroke-width:1.3}
+        .m06-er .d{fill:var(--surface-2);stroke:var(--line-2);stroke-width:1.3;stroke-dasharray:5 4}
+        .m06-er line{stroke:var(--muted);stroke-width:1.5}
+        .m06-er text{fill:var(--text);font:600 12.5px var(--f-body)}
+        .m06-er .k{text-decoration:underline}
+        .m06-er .c{fill:#F2C14E;font:700 14px var(--f-mono)}
+      </style>
+      <line x1="110" y1="135" x2="190" y2="135"/><line x1="290" y1="135" x2="360" y2="135"/><line x1="460" y1="135" x2="520" y2="135"/><line x1="620" y1="135" x2="650" y2="135"/>
+      <line x1="60" y1="118" x2="40" y2="70"/><line x1="70" y1="118" x2="110" y2="70"/><line x1="410" y1="118" x2="380" y2="70"/><line x1="410" y1="118" x2="460" y2="70"/><line x1="570" y1="152" x2="560" y2="210"/><line x1="700" y1="152" x2="695" y2="210"/><line x1="240" y1="160" x2="240" y2="210"/>
+      <rect class="e" x="10" y="118" width="100" height="34"/><text x="60" y="140" text-anchor="middle">TERGOVCHI</text>
+      <polygon class="r" points="240,108 290,135 240,162 190,135"/><text x="240" y="139" text-anchor="middle">olib boradi</text>
+      <rect class="e" x="360" y="118" width="100" height="34"/><text x="410" y="140" text-anchor="middle">ISH</text>
+      <polygon class="r" points="570,108 620,135 570,162 520,135"/><text x="570" y="139" text-anchor="middle">gumon</text>
+      <rect class="e" x="650" y="118" width="100" height="34"/><text x="700" y="140" text-anchor="middle">GUMONDOR</text>
+      <ellipse class="a" cx="40" cy="55" rx="38" ry="16"/><text x="40" y="59" text-anchor="middle" class="k">t_id</text>
+      <ellipse class="a" cx="115" cy="55" rx="40" ry="16"/><text x="115" y="59" text-anchor="middle">familiya</text>
+      <ellipse class="a" cx="375" cy="55" rx="40" ry="16"/><text x="375" y="59" text-anchor="middle" class="k">ish_id</text>
+      <ellipse class="a" cx="465" cy="55" rx="36" ry="16"/><text x="465" y="59" text-anchor="middle">sana</text>
+      <ellipse class="a" cx="555" cy="225" rx="34" ry="16"/><text x="555" y="229" text-anchor="middle">roli</text>
+      <ellipse class="d" cx="695" cy="225" rx="48" ry="16"/><text x="695" y="229" text-anchor="middle">ishlar_soni</text>
+      <ellipse class="a" cx="240" cy="225" rx="58" ry="16"/><text x="240" y="229" text-anchor="middle">tayinlangan_sana</text>
+      <text class="c" x="125" y="128">1</text><text class="c" x="340" y="128">N</text><text class="c" x="475" y="128">M</text><text class="c" x="630" y="128">N</text>
+    </svg>
+    <figcaption><b>6.2-rasm.</b> Tergov bo‘limining ER-diagrammasi (Chen notatsiyasi): TERGOVCHI 1 : N ISH, ISH M : N GUMONDOR. Aloqalarning ham atributi bo‘lishi mumkin (roli, tayinlangan_sana); punktir — hosila atribut</figcaption>
+  </figure>
+
+  <h3>Kardinallik va ishtirok</h3>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1:1</div><h4>Birga-bir</h4><p>Bir fuqaro — bitta biometrik pasport (amaldagi). Jadvalda: tashqi kalit + <code>UNIQUE</code>.</p></div>
+    <div class="feature"><div class="ic">1:N</div><h4>Birga-ko‘p</h4><p>Bir tergovchi — ko‘p ish; bir guruh — ko‘p talaba. Jadvalda: «ko‘p» tomonga tashqi kalit.</p></div>
+    <div class="feature"><div class="ic">M:N</div><h4>Ko‘pga-ko‘p</h4><p>Bir ishda ko‘p gumondor, bir gumondor ko‘p ishda. Jadvalda: alohida <b>bog‘lovchi jadval</b>.</p></div>
+  </div>
+  <p><b>Ishtirok</b> (participation) — mohiyatning har bir nusxasi aloqada qatnashishi shartmi: <b>to‘liq</b> (har bir ishning tergovchisi bo‘lishi shart — Chen’da qo‘sh chiziq) yoki <b>qisman</b> (yangi tergovchida hali ish bo‘lmasligi mumkin). Amaliy dasturlarda (MySQL Workbench, draw.io, dbdiagram.io) ko‘pincha <b>«qarg‘a oyog‘i»</b> (crow’s foot) notatsiyasi ishlatiladi: chiziq uchidagi «panja» — «ko‘p», chiziqcha — «bitta», doiracha — «nol bo‘lishi mumkin».</p>
+
+  <h3>ER-diagrammadan jadvallarga</h3>
+  <div class="table-wrap"><div class="cap">6.3-jadval. O‘tkazish qoidalari</div>
+  <table><thead><tr><th>ER elementi</th><th>Relyatsion sxemada</th></tr></thead><tbody>
+    <tr><td>Kuchli mohiyat</td><td>Jadval; kalit atribut → birlamchi kalit</td></tr>
+    <tr><td>1 : N aloqa</td><td>N tomondagi jadvalga 1 tomonning kaliti tashqi kalit sifatida qo‘shiladi</td></tr>
+    <tr><td>M : N aloqa</td><td>Yangi bog‘lovchi jadval: ikkala kalit + aloqa atributlari; birlamchi kalit — ikkala kalit birgalikda</td></tr>
+    <tr><td>1 : 1 aloqa</td><td>Bir tomonga tashqi kalit + <code>UNIQUE</code> (odatda to‘liq ishtirok etuvchi tomonga)</td></tr>
+    <tr><td>Ko‘p qiymatli atribut</td><td>Alohida jadval (egasining kaliti + qiymat) — 1NF talabi!</td></tr>
+    <tr><td>Tarkibiy atribut</td><td>Tarkibiy qismlar alohida ustunlar</td></tr>
+    <tr><td>Hosila atribut</td><td>Odatda saqlanmaydi, so‘rovda hisoblanadi</td></tr>
+    <tr><td>Kuchsiz mohiyat</td><td>Jadval; kaliti = egasining kaliti + qisman kalit</td></tr>
+  </tbody></table></div>
+  <p>Diagrammadagi <code>ISH M:N GUMONDOR</code> aloqasi uchun bog‘lovchi jadval yarating: <code>ish_gumondor</code>, ustunlari aynan shu tartibda — <code>ish_id</code>, <code>gumondor_id</code>, <code>roli</code>; birlamchi kalit — (ish_id, gumondor_id), ikkala id ham tegishli jadvallarga tashqi kalit.</p>
+  <div class="w-sql" data-title="M:N aloqani jadvalga o‘tkazish" data-tekshir="SELECT name, pk FROM pragma_table_info('ish_gumondor') ORDER BY cid" data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE ish(ish_id INTEGER PRIMARY KEY, sana TEXT);
+CREATE TABLE gumondor(gumondor_id INTEGER PRIMARY KEY, ism TEXT);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE ish_gumondor (
+  ish_id INTEGER REFERENCES ish(ish_id),
+  -- davom ettiring
+);
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE ish_gumondor (
+  ish_id INTEGER REFERENCES ish(ish_id),
+  gumondor_id INTEGER REFERENCES gumondor(gumondor_id),
+  roli TEXT,
+  PRIMARY KEY (ish_id, gumondor_id)
+);
+  </script></div>
+
+  <div class="w-match" data-title="Kardinallikni aniqlang"><script type="application/json">
+  [["Talaba — Talabalik guvohnomasi (amaldagi)","1 : 1"],["Guruh — Talaba","1 : N"],["Talaba — Fan (o‘qiydi)","M : N"],["Viloyat — Tuman","1 : N"],["Aktyor — Film","M : N"]]
+  </script></div>
+  <div class="callout note"><span class="ct">ER va normallashtirish — do‘stlar</span><p>To‘g‘ri chizilgan ER-diagrammadan olingan jadvallar odatda allaqachon 3NF ga yaqin bo‘ladi. Normallashtirish esa ER loyihani <b>tekshirish</b> vositasi: agar jadvalda qisman yoki tranzitiv bog‘liqlik topilsa, demak ER’da bir mohiyat «yashirinib» qolgan. Batafsil ER-diagramma qurishni 1-amaliy mashg‘ulotda bajargansiz; bu yerda uning nazariy asosini mustahkamladik.</p></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Nima uchun noto‘g‘ri</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Bitta katakka vergul bilan bir nechta qiymat yozish</td><td>1NF buziladi, qidiruv va saralash imkonsiz</td><td>Alohida jadval yoki qatorlar</td></tr>
+    <tr><td><code>tel1, tel2, tel3</code> ustunlari</td><td>Takrorlanuvchi guruh; 4-telefon uchun joy yo‘q</td><td><code>telefonlar(egasi_id, telefon)</code> jadvali</td></tr>
+    <tr><td>FD ni bitta jadvaldagi ma’lumotdan «isbotlash»</td><td>Ma’lumot faqat rad eta oladi</td><td>FD — biznes qoidasidan aniqlanadi</td></tr>
+    <tr><td>Bitta kalitli jadvalda 2NF buzilishini qidirish</td><td>Qisman bog‘liqlik faqat tarkibiy kalitda bo‘ladi</td><td>Bitta kalitda tranzitiv bog‘liqlikni tekshiring</td></tr>
+    <tr><td>Hosila atributni (yosh, jami summa) saqlash</td><td>Vaqt o‘tib eskiradi, qarama-qarshilik yuzaga keladi</td><td>So‘rovda hisoblang</td></tr>
+    <tr><td>M:N aloqani bitta tashqi kalit bilan ifodalash</td><td>Bitta ishga faqat bitta gumondor sig‘adi</td><td>Bog‘lovchi jadval</td></tr>
+    <tr><td>«Ko‘proq jadval — har doim yaxshiroq» deb o‘ylash</td><td>Haddan tashqari bo‘lish so‘rovlarni murakkablashtiradi</td><td>Odatda 3NF yetarli; denormallashtirish — ongli qaror</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Anomaliyalar: o‘zgartirish, qo‘shish, o‘chirish — sababi takrorlanish va aralash mohiyatlar.</li>
+    <li>FD <code>X → Y</code>: X bir xil → Y bir xil. Ma’lumot FD ni rad etadi, biznes qoidasi esa belgilaydi.</li>
+    <li>1NF — atomar qiymatlar, takrorlanuvchi guruhlarsiz, kalit bor.</li>
+    <li>2NF — 1NF + qisman bog‘liqlik yo‘q (faqat tarkibiy kalitda muhim).</li>
+    <li>3NF — 2NF + tranzitiv bog‘liqlik yo‘q: «kalit, butun kalit va faqat kalit».</li>
+    <li>ER: mohiyat (to‘rtburchak), atribut (oval), aloqa (romb); 1:1, 1:N, M:N; M:N → bog‘lovchi jadval.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">📱</span><b>Telegram kontaktlari</b>Bitta odamda bir nechta raqam — shuning uchun «kontakt» va «raqamlar» alohida saqlanadi (1NF).</div>
+    <div><span class="e">🛒</span><b>Uzum buyurtmasi</b>Mahsulot nomi va narxi mahsulotlar jadvalida, buyurtmada esa faqat mahsulot_id va soni (2NF).</div>
+    <div><span class="e">🎓</span><b>HEMIS</b>Talaba → guruh → kurator zanjiri: kurator guruhlar jadvalida saqlanadi (3NF).</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Har qanday 3NF jadval 2NF da ham bo‘ladi.","a":true,"e":"Normal formalar ichma-ich: 3NF ⊂ 2NF ⊂ 1NF."},
+   {"s":"Birlamchi kaliti bitta ustundan iborat 1NF jadval avtomatik 2NF da bo‘ladi.","a":true,"e":"Kalitning «bir qismi» yo‘q — qisman bog‘liqlik mumkin emas."},
+   {"s":"<code>guruh → kurator</code> bog‘liqligi talabalar jadvalida 2NF ni buzadi.","a":false,"e":"Bu tranzitiv bog‘liqlik (talaba_id → guruh → kurator) — 3NF buziladi."},
+   {"s":"ER modelini Piter Chen 1976-yilda taklif qilgan.","a":true,"e":"«The Entity-Relationship Model — Toward a Unified View of Data» maqolasi."},
+   {"s":"M:N aloqa jadvallarga o‘tkazilganda bog‘lovchi jadval hosil bo‘ladi.","a":true,"e":"Bog‘lovchi jadval ikkala mohiyat kalitini va aloqa atributlarini saqlaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="6-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Jadvalda tergovchi telefoni 40 ta qatorda takrorlanadi va bitta qatordagina yangilandi. Bu qaysi anomaliya?","o":["O‘zgartirish anomaliyasi","Qo‘shish anomaliyasi","O‘chirish anomaliyasi","Anomaliya emas"],"a":0,"e":"Bir fakt ko‘p joyda — yangilashda qarama-qarshilik."},
+   {"q":"<code>X → Y</code> nimani bildiradi?","o":["X qiymati Y qiymatini yagona aniqlaydi","Y qiymati X ni aniqlaydi","X va Y teng","X Y ga tashqi kalit"],"a":0,"e":"Bir xil X — bir xil Y."},
+   {"q":"1NF ning talabi qaysi?","o":["Har bir katakda atomar qiymat","Tranzitiv bog‘liqlik yo‘q","Qisman bog‘liqlik yo‘q","Har bir aniqlovchi — kalit"],"a":0,"e":"Qolganlari 2NF, 3NF, BCNF talablari."},
+   {"q":"Qisman bog‘liqlik qaysi jadvallarda bo‘lishi mumkin?","o":["Tarkibiy birlamchi kalitli","Faqat bitta ustunli","Kalitsiz","Faqat 3NF dagi"],"a":0,"e":"Kalitning «qismi» faqat tarkibiy kalitda bor."},
+   {"q":"<code>MIJOZ(<u>id</u>, shahar, viloyat)</code>, <code>shahar → viloyat</code>. Qaysi forma buzilgan?","o":["3NF","1NF","2NF","Hech biri"],"a":0,"e":"Tranzitiv bog‘liqlik id → shahar → viloyat."},
+   {"q":"Dekompozitsiya yo‘qotishsiz bo‘lishi nimani anglatadi?","o":["Bo‘laklar JOIN qilinsa, asl jadval aynan tiklanadi","Bo‘laklarning umumiy hajmi kichik","Bo‘laklarda NULL bo‘lmaydi","Bo‘laklar soni ikkitadan oshmaydi"],"a":0,"e":"Ortiqcha soxta qatorlarsiz va yo‘qotishsiz tiklanish."},
+   {"q":"Chen notatsiyasida aloqa qanday shaklda chiziladi?","o":["Romb","To‘rtburchak","Oval","Qo‘sh oval"],"a":0,"e":"To‘rtburchak — mohiyat, oval — atribut."},
+   {"q":"Ko‘p qiymatli atribut (masalan, telefonlar) jadvalga qanday o‘tkaziladi?","o":["Alohida jadval sifatida","Vergul bilan bitta ustunda","tel1, tel2, tel3 ustunlari","Umuman saqlanmaydi"],"a":0,"e":"1NF talabiga muvofiq alohida jadval."},
+   {"q":"1 : N aloqada tashqi kalit qaysi jadvalga qo‘yiladi?","o":["N («ko‘p») tomondagi jadvalga","1 tomondagi jadvalga","Ikkalasiga","Bog‘lovchi jadvalga"],"a":0,"e":"Har bir ish o‘z tergovchisining id sini saqlaydi."},
+   {"q":"«Kalit, butun kalit va faqat kalit» iborasi nimani qisqa ifodalaydi?","o":["1NF, 2NF va 3NF talablarini","SQL sintaksisini","ER notatsiyasini","Indekslash qoidalarini"],"a":0,"e":"Kalit — 1NF, butun kalit — 2NF, faqat kalit — 3NF."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Normallashtirish nima va u qanday muammolarni hal qiladi?</summary><p>Jadvallarni normal formalar qoidalari asosida bo‘lish jarayoni; takrorlanishni va qo‘shish, o‘zgartirish, o‘chirish anomaliyalarini yo‘qotadi.</p></details>
+    <details class="qa"><summary>Uch anomaliyaga misol keltiring.</summary><p>O‘zgartirish — telefon bir qatorda yangilanib, boshqasida eski qoladi; qo‘shish — ishsiz tergovchini kiritib bo‘lmaydi; o‘chirish — oxirgi ishni o‘chirganda tergovchi ham yo‘qoladi.</p></details>
+    <details class="qa"><summary>Funksional bog‘liqlik nima? Qisman va tranzitiv bog‘liqlikni farqlang.</summary><p>X → Y: X Y ni yagona aniqlaydi. Qisman — atribut tarkibiy kalitning bir qismiga bog‘liq; tranzitiv — atribut kalitga boshqa kalit bo‘lmagan atribut orqali bog‘liq.</p></details>
+    <details class="qa"><summary>1NF ning talablarini ayting.</summary><p>Atomar qiymatlar, takrorlanuvchi guruhlar yo‘q, har bir qatorni aniqlovchi birlamchi kalit bor.</p></details>
+    <details class="qa"><summary>2NF ga keltirish qanday bajariladi?</summary><p>Kalitning qismiga bog‘liq atributlar o‘sha qism bilan birga alohida jadvalga chiqariladi; asl jadvalda butun kalitga bog‘liq atributlar qoladi.</p></details>
+    <details class="qa"><summary>3NF ga keltirish qanday bajariladi?</summary><p>Tranzitiv zanjirdagi «vositachi» atribut va unga bog‘liq atributlar alohida jadvalga chiqariladi, asl jadvalda vositachi tashqi kalit sifatida qoladi.</p></details>
+    <details class="qa"><summary>Yo‘qotishsiz dekompozitsiya nima va uni qanday tekshirasiz?</summary><p>Bo‘laklar JOIN qilinganda asl jadval aynan tiklanadi; umumiy ustun bo‘laklardan birida kalit bo‘lishi kerak. SQL’da JOIN natijasini asl jadval bilan solishtirib tekshiriladi.</p></details>
+    <details class="qa"><summary>ER modelining asosiy elementlari qaysilar?</summary><p>Mohiyat (kuchli/kuchsiz), atribut (oddiy, kalit, tarkibiy, ko‘p qiymatli, hosila), aloqa, kardinallik va ishtirok.</p></details>
+    <details class="qa"><summary>1:1, 1:N va M:N aloqalar jadvallarga qanday o‘tkaziladi?</summary><p>1:1 — tashqi kalit + UNIQUE; 1:N — «ko‘p» tomonga tashqi kalit; M:N — ikkala kalitli bog‘lovchi jadval.</p></details>
+    <details class="qa"><summary>Denormallashtirish qachon oqlanadi?</summary><p>O‘qish juda ko‘p, yozish kam bo‘lgan tizimlarda (hisobotlar, ma’lumotlar omborlari) tezlik uchun — takrorlanish nazorat ostida bo‘lishi sharti bilan.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Amaliyotda ma’lumotlar bazasini qurishda ma’lumotlar modelini yaratish»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Variantingizdagi «tartibsiz» hujjat (blanka, Excel jadval) asosida normallashmagan jadvalni kamida 8 qator ma’lumot bilan tuzing.</li>
+    <li>Barcha funksional bog‘liqliklarni yozing va har bir anomaliya turiga o‘z jadvalingizdan misol keltiring.</li>
+    <li>Jadvalni 1NF → 2NF → 3NF ga bosqichma-bosqich keltiring; har bosqichda nima o‘zgarganini izohlang.</li>
+    <li>Natijaviy sxema uchun ER-diagramma chizing (Chen yoki crow’s foot; draw.io / dbdiagram.io), kardinalliklarni ko‘rsating.</li>
+    <li>Jadvallarni SQLite’da yarating, ma’lumotlarni INSERT … SELECT bilan ko‘chiring va JOIN orqali asl jadval yo‘qotishsiz tiklanishini ko‘rsating.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq (boshlang‘ich «tartibsiz» hujjat)"><script type="application/json">
+  ["Imtihon qaydnomasi: talaba, guruh, kurator, fan, o‘qituvchi, kafedra, baho","Poliklinika qabul jurnali: bemor, manzil, shifokor, mutaxassislik, kabinet, tashxis, dorilar","Kutubxona formulyari: kitobxon, fakultet, kitob, mualliflar, nashriyot, berilgan va qaytarilgan sana","Onlayn do‘kon cheki: mijoz, telefonlar, mahsulotlar, toifa, sotuvchi, narx, soni","Avtoservis buyurtmasi: mijoz, avtomobil, model, ishlab chiqaruvchi, ustalar, xizmatlar, narxlar","Mehmonxona broni: mehmon, pasport, xona, xona turi, narx, qo‘shimcha xizmatlar","Futbol bayonnomasi: o‘yin, jamoalar, stadion, shahar, gol urganlar, daqiqa","Taksi safarlari: haydovchi, avtomobil, yo‘lovchi, manzillar, tarif, to‘lov turi","Sport zali abonementi: a’zo, trener, mashg‘ulot turi, zal, jadval, to‘lovlar","Kinoteatr chiptalari: film, janrlar, rejissyor, zal, seans, o‘rin, narx","Ombor yuk xati: yetkazib beruvchi, shahar, mahsulotlar, o‘lchov birligi, ombor, mas’ul","Konferensiya ro‘yxati: ishtirokchi, OTM, shahar, ma’ruza, seksiya, rais"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>FD lar to‘liq va to‘g‘ri, anomaliyalar misollari bor</td><td>1</td></tr>
+    <tr><td>1NF, 2NF, 3NF bosqichlari to‘g‘ri va izohlangan</td><td>2</td></tr>
+    <tr><td>ER-diagramma sxemaga mos, kardinalliklar to‘g‘ri</td><td>1</td></tr>
+    <tr><td>SQL’da yaratilgan, yo‘qotishsiz tiklanish ko‘rsatilgan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Anomaliyalar</b>O‘zgartirish, qo‘shish, o‘chirish — yomon loyihaning uch «jinoyati».</div>
+    <div><b>Funksional bog‘liqlik</b>X → Y — normallashtirishning asosiy quroli; biznes qoidasidan aniqlanadi.</div>
+    <div><b>1NF</b>Atomar qiymatlar, takrorlanuvchi guruhlarsiz, kalit bilan.</div>
+    <div><b>2NF</b>Qisman bog‘liqlik yo‘q — kalitning qismiga bog‘liqlar alohida jadvalga.</div>
+    <div><b>3NF</b>Tranzitiv bog‘liqlik yo‘q — «kalit, butun kalit va faqat kalit».</div>
+    <div><b>Yo‘qotishsiz</b>Bo‘laklar JOIN bilan asl jadvalni aynan tiklashi shart.</div>
+    <div><b>ER modeli</b>Mohiyat, atribut, aloqa, kardinallik; Chen (1976) va crow’s foot notatsiyalari.</div>
+    <div><b>ER → jadvallar</b>1:N — tashqi kalit, M:N — bog‘lovchi jadval, ko‘p qiymatli atribut — alohida jadval.</div>
+  </div>
+</section>

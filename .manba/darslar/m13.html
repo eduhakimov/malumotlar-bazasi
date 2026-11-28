@@ -1,0 +1,671 @@
+<!--meta
+{
+  "lead": "<b>13-ish: «Arxivdagi kartoteka».</b> Agentlikning eski Windows dasturida gumonlanuvchi kartochkasi ochiladi, «Keyingi» tugmasi bosilsa — keyingi yozuv, maydonni o‘zgartirib «Saqlash» bosilsa — o‘zgarish bazaga yoziladi. Shu forma ortida <b>ADO</b> (ActiveX Data Objects) va C++ turadi. Bu darsda dastur bilan baza o‘rtasidagi «ko‘prik»ni qurishni, forma maydonlarini jadval ustunlariga bog‘lashni va C++ orqali yozuvlarni o‘zgartirishni tergov qilamiz.",
+  "goals": [
+    "dastur va MBBT o‘rtasidagi vositachi qatlamlar (ADO, OLE DB, ODBC) vazifasini tushuntira olasiz",
+    "ADO obyektlari (Connection, Command, Recordset, Field, Error) ning rolini farqlay olasiz",
+    "C++ da ulanish satri yozib, Recordset ochib, maydon qiymatlarini o‘qiy olasiz",
+    "maydonlarni o‘zgaruvchilarga ikki usulda bog‘lay olasiz: Fields kolleksiyasi va IADORecordBinding",
+    "AddNew, PutValue, Update, CancelUpdate, Delete yordamida yozuvlarni o‘zgartira olasiz",
+    "xatolarni _com_error orqali ushlab, tranzaksiya bilan himoyalay olasiz"
+  ],
+  "z": "Forma ↔ jadval ko‘prigi",
+  "pyto": "Tergovchi qoidasi: <b>C++ kodini brauzerda ishga tushirib bo‘lmaydi</b>, shuning uchun har bir ADO usulining «egizagi»ni Python’ning sqlite3 modulida sinaymiz, SQL qismini esa SQLite konsolida. Mantiq bir xil — faqat sintaksis boshqa."
+}
+-->
+<div class="hook"><b class="q">Forma qanday qilib jadvalni «his qiladi»?</b><p>Detektiv kartochkadagi «Tuman» maydoniga <i>Asaka</i> o‘rniga <i>Baliqchi</i> deb yozib, «Saqlash»ni bosdi. Bir soniyadan keyin boshqa xonadagi hamkasbi ham yangilangan yozuvni ko‘rdi. Dasturchi bitta ham <code>UPDATE</code> so‘rovi yozmagan edi. Unda o‘zgarishni bazaga kim yetkazdi? Javob — maydonni ustunga <b>bog‘lagan</b> ADO obyekti. Bugun shu «ko‘rinmas kuryer»ning izidan boramiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Har bir atama — ishdagi dalil. Avval ma’nosini o‘zingiz eslang, keyin kartani ochib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"ADO (ActiveX Data Objects)","d":"Microsoft’ning ma’lumotlarga murojaat uchun yuqori darajali COM-obyektlar kutubxonasi. C++, C#, VB, VBScript dan bir xil obyektlar bilan ishlatiladi."},
+   {"t":"OLE DB","d":"ADO ostidagi past darajali interfeys. Har bir MBBT uchun alohida <b>provayder</b> (provider) bo‘ladi: SQLOLEDB, Microsoft.ACE.OLEDB.12.0, MSDASQL (ODBC orqali)."},
+   {"t":"COM (Component Object Model)","d":"Windows’dagi komponentlar texnologiyasi. ADO obyektlari COM obyektlari, shuning uchun ishlatishdan oldin <code>CoInitialize()</code> chaqiriladi."},
+   {"t":"Connection (ulanish)","d":"Ma’lumotlar manbai bilan ochiq aloqa. Ulanish satri (connection string) orqali ochiladi, tranzaksiyalar ham shu obyektda boshqariladi."},
+   {"t":"Recordset (yozuvlar to‘plami)","d":"So‘rov natijasidagi qatorlar to‘plami va unga kursor. Bir vaqtning o‘zida faqat bitta <b>joriy yozuv</b> bo‘ladi."},
+   {"t":"Field (maydon)","d":"Joriy yozuvdagi bitta ustun qiymati: nomi, turi, o‘lchami va <code>Value</code> xossasi. Fields — barcha maydonlar kolleksiyasi."},
+   {"t":"Kursor (cursor)","d":"Natija qatorlari bo‘ylab yuruvchi «ko‘rsatkich». Turi: ForwardOnly, Static, Keyset, Dynamic — harakat va o‘zgarishlarni ko‘rish imkoniyatini belgilaydi."},
+   {"t":"BOF / EOF","d":"Begin/End Of File: kursor birinchi yozuvdan oldinda yoki oxirgisidan keyinda. Bo‘sh Recordset’da ikkalasi ham True."},
+   {"t":"Maydonga bog‘lash (binding)","d":"Ustun qiymatini dastur o‘zgaruvchisi yoki forma elementi bilan avtomatik ulash. C++ da — <code>IADORecordBinding</code> interfeysi."},
+   {"t":"_com_error","d":"C++ da ADO xatolari tashlaydigan istisno (exception) klassi. <code>e.Description()</code> — xato matni, <code>e.Error()</code> — HRESULT kodi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="ADO va maydonlar" data-sub="13.1-mavzu">
+  <h2>ADO texnologiyasini maydonlarga bog‘lash</h2>
+  <p class="lead-p">Dastur MBBT bilan «to‘g‘ridan-to‘g‘ri» gaplashmaydi. Ular o‘rtasida tarjimonlar zanjiri bor: dastur ADO obyektlariga buyruq beradi, ADO — OLE DB provayderiga, provayder esa aniq MBBTning tiliga tarjima qiladi. Xuddi Click ilovasi bankning ichki tizimini bilmaydi, lekin standart «to‘lov API» orqali istalgan bankka pul o‘tkazadi.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>ADO (ActiveX Data Objects)</strong> — Windows platformasida ilovalarning turli ma’lumotlar manbalariga (SQL Server, Access, Oracle, Excel, ODBC orqali MySQL…) yagona obyektli interfeys orqali murojaat qilishini ta’minlovchi COM-texnologiya. ADO <b>yuqori darajali</b> qatlam: u OLE DB provayderlari ustida ishlaydi va dasturchiga ulanish, so‘rov va natija bilan oddiy obyektlar sifatida ishlash imkonini beradi.</p></div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 700 200" role="img" aria-label="ADO arxitekturasi: C++ ilova, ADO, OLE DB provayder, MBBT">
+      <g font-family="Fira Code, monospace" font-size="13" fill="currentColor">
+        <rect x="10" y="60" width="120" height="70" rx="12" fill="rgba(242,193,78,.12)" stroke="#F2C14E" stroke-width="2"/>
+        <text x="70" y="90" text-anchor="middle" font-weight="700">C++ ilova</text><text x="70" y="110" text-anchor="middle" font-size="11">forma, kod</text>
+        <rect x="175" y="60" width="130" height="70" rx="12" fill="rgba(226,85,79,.12)" stroke="#E2554F" stroke-width="2"/>
+        <text x="240" y="85" text-anchor="middle" font-weight="700">ADO</text><text x="240" y="103" text-anchor="middle" font-size="11">Connection</text><text x="240" y="118" text-anchor="middle" font-size="11">Recordset, Field</text>
+        <rect x="350" y="60" width="140" height="70" rx="12" fill="rgba(96,165,250,.12)" stroke="#60A5FA" stroke-width="2"/>
+        <text x="420" y="88" text-anchor="middle" font-weight="700">OLE DB</text><text x="420" y="108" text-anchor="middle" font-size="11">provayder</text>
+        <rect x="540" y="10" width="150" height="44" rx="10" fill="rgba(52,211,153,.10)" stroke="#34D399"/><text x="615" y="37" text-anchor="middle">SQL Server</text>
+        <rect x="540" y="73" width="150" height="44" rx="10" fill="rgba(52,211,153,.10)" stroke="#34D399"/><text x="615" y="100" text-anchor="middle">MS Access</text>
+        <rect x="540" y="136" width="150" height="44" rx="10" fill="rgba(52,211,153,.10)" stroke="#34D399"/><text x="615" y="155" text-anchor="middle" font-size="11">MSDASQL → ODBC</text><text x="615" y="171" text-anchor="middle" font-size="11">(MySQL, Oracle…)</text>
+        <path d="M130 95 H170 M305 95 H345" stroke="#F2C14E" stroke-width="2" marker-end="url(#m13ar)"/>
+        <path d="M490 95 L535 32 M490 95 H535 M490 95 L535 158" stroke="#60A5FA" stroke-width="1.6" marker-end="url(#m13ar)"/>
+        <defs><marker id="m13ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#F2C14E"/></marker></defs>
+      </g>
+    </svg>
+    <figcaption><b>13.1-rasm.</b> ADO qatlamlari: dastur faqat ADO obyektlarini biladi, aniq MBBT bilan provayder gaplashadi</figcaption>
+  </figure>
+
+  <h3>ADO obyekt modeli</h3>
+  <div class="table-wrap"><div class="cap">13.1-jadval. ADO’ning asosiy obyektlari va C++ dagi «aqlli ko‘rsatkich»lari</div>
+  <table><thead><tr><th>Obyekt</th><th>C++ turi</th><th>Vazifasi</th><th>Detektiv o‘xshatishi</th></tr></thead><tbody>
+    <tr><td><b>Connection</b></td><td><code>_ConnectionPtr</code></td><td>Manba bilan ulanish, tranzaksiya (BeginTrans/CommitTrans/RollbackTrans)</td><td>Arxivga kirish ruxsatnomasi</td></tr>
+    <tr><td><b>Command</b></td><td><code>_CommandPtr</code></td><td>SQL buyruq yoki saqlanadigan protsedurani parametrlar bilan bajarish</td><td>Arxivchiga yozma topshiriq</td></tr>
+    <tr><td><b>Recordset</b></td><td><code>_RecordsetPtr</code></td><td>Natija qatorlari, kursor, navigatsiya va tahrir</td><td>Qo‘ldagi kartochkalar dastasi</td></tr>
+    <tr><td><b>Field / Fields</b></td><td><code>FieldPtr</code>, <code>FieldsPtr</code></td><td>Joriy yozuvdagi ustun qiymati va xususiyatlari</td><td>Kartochkadagi bitta katak</td></tr>
+    <tr><td><b>Parameter</b></td><td><code>_ParameterPtr</code></td><td>Command uchun parametr (<code>?</code> o‘rniga qiymat)</td><td>Topshiriqdagi bo‘sh joy</td></tr>
+    <tr><td><b>Error / Errors</b></td><td><code>ErrorPtr</code></td><td>Provayder qaytargan xatolar ro‘yxati</td><td>Arxivchining rad javobi</td></tr>
+  </tbody></table></div>
+
+  <h3>C++ dasturini ADO ga ulash</h3>
+  <p>Visual C++ da ADO kutubxonasi <code>#import</code> direktivasi orqali ulanadi: kompilyator <code>msado15.dll</code> ichidagi tur kutubxonasini o‘qib, <code>_ConnectionPtr</code> kabi tayyor «aqlli ko‘rsatkich» klasslarini yaratadi. <code>rename("EOF", "EndOfFile")</code> qismi shart: aks holda ADO’dagi <code>EOF</code> xossasi C kutubxonasidagi <code>EOF</code> makrosi bilan to‘qnashadi.</p>
+  <pre class="code"><span class="code-cap">C++ · ADO bilan ulanish va o‘qish (Visual Studio, Windows)</span><span class="tk">#import</span> <span class="ts">"C:\Program Files\Common Files\System\ado\msado15.dll"</span> \
+        no_namespace rename(<span class="ts">"EOF"</span>, <span class="ts">"EndOfFile"</span>)
+<span class="tk">#include</span> &lt;iostream&gt;
+
+<span class="tk">int</span> main() {
+    ::CoInitialize(NULL);                              <span class="tc">// COM ni ishga tushirish</span>
+    <span class="tk">try</span> {
+        _ConnectionPtr pConn;
+        pConn.CreateInstance(__uuidof(Connection));
+        pConn-&gt;Open(<span class="ts">"Provider=SQLOLEDB;Data Source=localhost;"</span>
+                    <span class="ts">"Initial Catalog=agentlik;Integrated Security=SSPI;"</span>,
+                    <span class="ts">""</span>, <span class="ts">""</span>, adConnectUnspecified);
+
+        _RecordsetPtr pRs;
+        pRs.CreateInstance(__uuidof(Recordset));
+        pRs-&gt;Open(<span class="ts">"SELECT id, ism, tuman, yosh FROM gumonlanuvchilar"</span>,
+                  _variant_t((IDispatch*)pConn, <span class="tk">true</span>),
+                  adOpenKeyset, adLockOptimistic, adCmdText);
+
+        <span class="tk">while</span> (!pRs-&gt;EndOfFile) {                      <span class="tc">// EOF gacha</span>
+            _bstr_t ism  = pRs-&gt;Fields-&gt;GetItem(<span class="ts">"ism"</span>)-&gt;Value;
+            <span class="tk">long</span>    yosh = pRs-&gt;Fields-&gt;GetItem(<span class="ts">"yosh"</span>)-&gt;Value;
+            std::wcout &lt;&lt; (<span class="tk">const wchar_t</span>*)ism &lt;&lt; L<span class="ts">" - "</span> &lt;&lt; yosh &lt;&lt; L<span class="ts">"\n"</span>;
+            pRs-&gt;MoveNext();                               <span class="tc">// keyingi kartochka</span>
+        }
+        pRs-&gt;Close();
+        pConn-&gt;Close();
+    }
+    <span class="tk">catch</span> (_com_error&amp; e) {
+        std::wcout &lt;&lt; L<span class="ts">"Xato: "</span> &lt;&lt; (<span class="tk">const wchar_t</span>*)e.Description() &lt;&lt; L<span class="ts">"\n"</span>;
+    }
+    ::CoUninitialize();
+}</pre>
+
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">🔑 Ulanish satri (connection string)</h4><p style="margin:0">«kalit=qiymat;» juftliklari. <b>Provider</b> — qaysi provayder, <b>Data Source</b> — server yoki fayl, <b>Initial Catalog</b> — baza nomi, <b>Integrated Security=SSPI</b> — Windows hisobi bilan kirish (parol kodda saqlanmaydi).</p></div>
+    <div class="card"><h4 style="margin-top:0">🧹 Resurslarni yopish</h4><p style="margin:0"><code>_RecordsetPtr</code> — aqlli ko‘rsatkich: obyekt o‘zi tozalanadi. Lekin <code>Close()</code> ni aniq chaqirish yaxshi odat: ulanish serverda «osilib» qolmaydi va boshqa foydalanuvchilarga joy bo‘shaydi.</p></div>
+  </div>
+
+  <div class="table-wrap"><div class="cap">13.2-jadval. Turli manbalar uchun ADO ulanish satrlari</div>
+  <table><thead><tr><th>Manba</th><th>Ulanish satri namunasi</th></tr></thead><tbody>
+    <tr><td>SQL Server</td><td><code>Provider=SQLOLEDB;Data Source=SERVER01;Initial Catalog=agentlik;User ID=detektiv;Password=…;</code></td></tr>
+    <tr><td>MS Access (.accdb)</td><td><code>Provider=Microsoft.ACE.OLEDB.12.0;Data Source=D:\arxiv\agentlik.accdb;</code></td></tr>
+    <tr><td>ODBC manbai (DSN orqali)</td><td><code>Provider=MSDASQL;DSN=AgentlikDSN;UID=detektiv;PWD=…;</code></td></tr>
+    <tr><td>Excel fayli</td><td><code>Provider=Microsoft.ACE.OLEDB.12.0;Data Source=dalillar.xlsx;Extended Properties="Excel 12.0 Xml;HDR=YES";</code></td></tr>
+  </tbody></table></div>
+
+  <h3>Kursor turi va qulflash turi</h3>
+  <p><code>pRs-&gt;Open(...)</code> ning 3- va 4-argumentlari Recordset’ning «xulqi»ni belgilaydi. Noto‘g‘ri tanlov eng ko‘p uchraydigan xato: ForwardOnly kursorda <code>MovePrevious</code> ishlamaydi, ReadOnly qulfda esa <code>Update</code> xato beradi.</p>
+  <div class="table-wrap"><div class="cap">13.3-jadval. CursorType va LockType qiymatlari</div>
+  <table><thead><tr><th>Konstanta</th><th>Ma’nosi</th><th>Qachon ishlatiladi</th></tr></thead><tbody>
+    <tr><td><code>adOpenForwardOnly</code> (0)</td><td>Faqat oldinga, bir marta o‘tish; eng tez</td><td>Hisobot chiqarish, eksport</td></tr>
+    <tr><td><code>adOpenKeyset</code> (1)</td><td>Ikki tomonga harakat; boshqalar o‘zgartirgan qiymatlar ko‘rinadi, yangi qo‘shilganlar ko‘rinmaydi</td><td>Tahrirlash formalari</td></tr>
+    <tr><td><code>adOpenDynamic</code> (2)</td><td>Barcha o‘zgarishlar (qo‘shish, o‘chirish ham) ko‘rinadi</td><td>Ko‘p foydalanuvchili jonli ro‘yxatlar</td></tr>
+    <tr><td><code>adOpenStatic</code> (3)</td><td>Natijaning «surati»; o‘zgarishlar ko‘rinmaydi</td><td>Qidiruv, statistika</td></tr>
+    <tr><td><code>adLockReadOnly</code> (1)</td><td>Faqat o‘qish</td><td>Tahrir kerak bo‘lmaganda (sukut bo‘yicha)</td></tr>
+    <tr><td><code>adLockPessimistic</code> (2)</td><td>Tahrir boshlanishi bilan yozuv qulflanadi</td><td>To‘qnashuv ehtimoli yuqori bo‘lsa</td></tr>
+    <tr><td><code>adLockOptimistic</code> (3)</td><td>Faqat <code>Update</code> paytida qulflanadi</td><td>Odatiy tahrirlash</td></tr>
+    <tr><td><code>adLockBatchOptimistic</code> (4)</td><td>O‘zgarishlar to‘planib, <code>UpdateBatch</code> bilan yuboriladi</td><td>Paketli tahrir</td></tr>
+  </tbody></table></div>
+
+  <h3>Maydonlarga bog‘lashning ikki usuli</h3>
+  <p class="lead-p">«Bog‘lash» — jadval ustunini dastur o‘zgaruvchisiga ulash. ADO’da buning ikki yo‘li bor.</p>
+  <div class="tabs">
+    <div class="tab" data-label="1. Fields kolleksiyasi (dinamik)">
+      <p>Har safar kerakli maydonni <b>nomi yoki tartib raqami</b> bo‘yicha so‘raysiz. Qiymat <code>_variant_t</code> ko‘rinishida keladi — u istalgan SQL turini (son, matn, sana, NULL) saqlay oladigan «universal quti».</p>
+      <pre class="code"><span class="code-cap">nomi va indeksi bo‘yicha</span>_variant_t v = pRs-&gt;Fields-&gt;GetItem(<span class="ts">"tuman"</span>)-&gt;Value;   <span class="tc">// nomi bo‘yicha</span>
+_variant_t w = pRs-&gt;Fields-&gt;GetItem(<span class="tn">0L</span>)-&gt;Value;        <span class="tc">// 0-ustun (id)</span>
+<span class="tk">if</span> (v.vt == VT_NULL)                                    <span class="tc">// NULL tekshiruvi!</span>
+    std::wcout &lt;&lt; L<span class="ts">"(tuman noma’lum)"</span>;
+<span class="tk">else</span>
+    std::wcout &lt;&lt; (<span class="tk">const wchar_t</span>*)_bstr_t(v);
+<span class="tk">long</span> n = pRs-&gt;Fields-&gt;Count;                            <span class="tc">// ustunlar soni</span>
+_bstr_t nom = pRs-&gt;Fields-&gt;GetItem(<span class="tn">1L</span>)-&gt;Name;            <span class="tc">// "ism"</span></pre>
+      <p>Afzalligi — moslashuvchan (ustunlar oldindan noma’lum bo‘lsa ham ishlaydi). Kamchiligi — har murojaatda qidiruv va tur aylantirish.</p>
+    </div>
+    <div class="tab" data-label="2. IADORecordBinding (statik)">
+      <p>Oldindan C++ klassi yoziladi va uning a’zolari makroslar yordamida ustunlarga <b>bir marta</b> bog‘lanadi. Shundan keyin har <code>MoveNext()</code> da o‘zgaruvchilar <b>avtomatik</b> yangi qiymatlar bilan to‘ladi.</p>
+      <pre class="code"><span class="code-cap">icrsint.h · bog‘lash klassi</span><span class="tk">#include</span> <span class="ts">"icrsint.h"</span>
+
+<span class="tk">class</span> CGumon : <span class="tk">public</span> CADORecordBinding {
+BEGIN_ADO_BINDING(CGumon)
+    ADO_FIXED_LENGTH_ENTRY2   (<span class="tn">1</span>, adInteger, m_id, FALSE)
+    ADO_VARIABLE_LENGTH_ENTRY2(<span class="tn">2</span>, adVarChar, m_ism,   <span class="tk">sizeof</span>(m_ism),   m_ismSt,   TRUE)
+    ADO_VARIABLE_LENGTH_ENTRY2(<span class="tn">3</span>, adVarChar, m_tuman, <span class="tk">sizeof</span>(m_tuman), m_tumanSt, TRUE)
+    ADO_FIXED_LENGTH_ENTRY2   (<span class="tn">4</span>, adInteger, m_yosh, TRUE)
+END_ADO_BINDING()
+<span class="tk">public</span>:
+    LONG  m_id;    CHAR m_ism[<span class="tn">51</span>];   ULONG m_ismSt;
+    CHAR  m_tuman[<span class="tn">31</span>];               ULONG m_tumanSt;
+    LONG  m_yosh;
+};
+
+<span class="tc">// ishlatilishi</span>
+CGumon rec;
+IADORecordBindingPtr picRs(pRs);          <span class="tc">// Recordset’dan interfeys olish</span>
+picRs-&gt;BindToRecordset(&amp;rec);             <span class="tc">// bir marta bog‘lash</span>
+<span class="tk">while</span> (!pRs-&gt;EndOfFile) {
+    <span class="tk">if</span> (rec.m_tumanSt == adFldNull) strcpy_s(rec.m_tuman, <span class="ts">"?"</span>);
+    printf(<span class="ts">"%ld %s %s %ld\n"</span>, rec.m_id, rec.m_ism, rec.m_tuman, rec.m_yosh);
+    pRs-&gt;MoveNext();                      <span class="tc">// rec o‘zi yangilanadi</span>
+}</pre>
+      <p>Makros argumentlari: <b>tartib raqami</b> (1 dan), <b>ADO turi</b>, <b>bufer</b>, (o‘zgaruvchan uzunlikda) <b>bufer o‘lchami</b> va <b>holat</b> o‘zgaruvchisi (<code>adFldOK</code> yoki <code>adFldNull</code>), oxirida — <b>o‘zgartirishga ruxsat</b> (TRUE/FALSE). <code>m_id</code> uchun FALSE: kalit maydon tahrirlanmaydi.</p>
+    </div>
+  </div>
+
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>ADO 1996-yilda paydo bo‘lgan va hozir ham Windows’ning tarkibiy qismi (MDAC/Windows DAC) sifatida yetkaziladi. .NET dunyosida uning vorisi — <b>ADO.NET</b> (nomi o‘xshash, lekin arxitekturasi boshqa). Eski buxgalteriya, ombor va arxiv dasturlarining ko‘pi hanuz klassik ADO’da ishlaydi — ularni qo‘llab-quvvatlash ham dasturchining ishi.</p></div>
+
+  <h3>Python egizagi: sqlite3 kursori = Recordset</h3>
+  <p>Python’ning <code>sqlite3</code> moduli ham xuddi shu g‘oyada qurilgan: ulanish (<code>connect</code> ≈ Connection), so‘rov natijasi bo‘ylab yuruvchi kursor (≈ Recordset) va ustunga nomi bo‘yicha murojaat (<code>row["ism"]</code> ≈ <code>Fields-&gt;GetItem("ism")</code>). Kodni ishga tushiring va C++ variant bilan qatorma-qator solishtiring.</p>
+  <div class="w-py" data-title="Recordset’ning Python egizagi" data-desc="Kod sqlite3 modulida xotiradagi baza yaratadi va C++ dagi while (!EOF) siklini takrorlaydi.">
+  <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:")            # pConn->Open(...)
+con.row_factory = sqlite3.Row                # ustunga nomi bo‘yicha murojaat
+con.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER);
+INSERT INTO gumonlanuvchilar VALUES (1,'Aziz Karimov','Asaka',34),(2,'Malika Tursunova','Xonobod',29),
+ (3,'Bobur Rahimov','Andijon',41),(4,'Dilnoza Ergasheva',NULL,25),(5,'Jasur Qodirov','Asaka',38);
+""")
+rs = con.execute("SELECT id, ism, tuman, yosh FROM gumonlanuvchilar")   # pRs->Open(...)
+print("Ustunlar:", [d[0] for d in rs.description])                     # Fields->GetItem(i)->Name
+for row in rs:                                                          # while (!pRs->EndOfFile)
+    tuman = row["tuman"] if row["tuman"] is not None else "(noma’lum)"  # VT_NULL tekshiruvi
+    print(row["id"], row["ism"], "-", tuman, row["yosh"])
+  </script></div>
+
+  <h3>🔎 Tergov stoli: Recordset simulyatori</h3>
+  <p>Quyida haqiqiy ADO formasining modeli. Chapdagi maydonlar joriy yozuvga <b>bog‘langan</b>. Tugmalarni bosing, maydonni o‘zgartiring (Enter yoki boshqa joyni bosing) — o‘ngdagi «C++ jurnali»da shu harakatga mos keladigan ADO kodi paydo bo‘ladi. Sinab ko‘ring: oxirgi yozuvdan keyin yana <b>MoveNext</b> bossangiz nima bo‘ladi? Tahrir paytida boshqa yozuvga o‘tsangiz-chi?</p>
+  <div class="card" id="m13-ado">
+    <style>
+      #m13-ado .m13-g{display:grid;grid-template-columns:1.05fr 1fr;gap:14px}
+      @media (max-width:760px){#m13-ado .m13-g{grid-template-columns:1fr}}
+      #m13-ado .m13-form{padding:14px;border-radius:14px;border:1px dashed var(--line-2);background:var(--surface-2)}
+      #m13-ado .m13-form label{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px;margin:6px 0;font:600 .9rem var(--f-mono)}
+      #m13-ado .m13-form input{padding:7px 10px;border-radius:9px;border:1px solid var(--line-2);background:var(--bg);color:var(--text);font:14px var(--f-mono)}
+      #m13-ado .m13-form input:disabled{opacity:.45}
+      #m13-ado .m13-bt{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+      #m13-ado .m13-st{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font:.8rem var(--f-mono);color:var(--text-2)}
+      #m13-ado .m13-hot{color:var(--accent-2)}
+      #m13-ado .m13-msg{margin-top:8px;font-size:.9rem;color:var(--accent);min-height:1.3em}
+      #m13-ado .m13-log{height:220px;overflow:auto;padding:10px 12px;border-radius:12px;background:#05080F;color:#CFFFE3;font:12.5px/1.55 var(--f-mono)}
+      #m13-ado .m13-log code{color:#CFFFE3;background:none;padding:0}
+      #m13-ado .m13-log .m13-err{color:#FB7185}
+      #m13-ado .m13-log .m13-note{color:#8F9BBF}
+      #m13-ado table{font-size:.85rem}
+      #m13-ado tr.m13-cur td{background:rgba(var(--accent-rgb),.18)}
+      #m13-ado select{padding:6px 8px;border-radius:9px;background:var(--bg);color:var(--text);border:1px solid var(--line-2)}
+    </style>
+    <div class="row" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+      <h4 style="margin:0">🗂 Kartochka: <span style="font-family:var(--f-mono)">gumonlanuvchilar</span></h4>
+      <label style="font-size:.85rem">Bog‘lash usuli: <select class="m13-mode"><option value="f">Fields kolleksiyasi</option><option value="b">IADORecordBinding</option></select></label>
+    </div>
+    <div class="m13-g" style="margin-top:10px">
+      <div>
+        <div class="m13-form">
+          <label>id <input class="m13-id" disabled></label>
+          <label>ism <input class="m13-f-ism"></label>
+          <label>tuman <input class="m13-f-tuman"></label>
+          <label>yosh <input class="m13-f-yosh" inputmode="numeric"></label>
+          <div class="m13-bt">
+            <button class="btn sm" type="button" data-a="first">⏮ MoveFirst</button>
+            <button class="btn sm" type="button" data-a="prev">◀ MovePrevious</button>
+            <button class="btn sm" type="button" data-a="next">MoveNext ▶</button>
+            <button class="btn sm" type="button" data-a="last">MoveLast ⏭</button>
+          </div>
+          <div class="m13-bt">
+            <button class="btn sm" type="button" data-a="add">＋ AddNew</button>
+            <button class="btn sm primary" type="button" data-a="upd">💾 Update</button>
+            <button class="btn sm" type="button" data-a="cancel">↩ CancelUpdate</button>
+            <button class="btn sm" type="button" data-a="del">🗑 Delete</button>
+            <button class="btn sm" type="button" data-a="reset">⟲ Qayta</button>
+          </div>
+          <div class="m13-st"></div>
+          <div class="m13-msg"></div>
+        </div>
+      </div>
+      <div>
+        <div class="m13-log" aria-live="polite"></div>
+        <div class="table-wrap" style="margin-top:10px"><div class="cap">Serverdagi jadval (faqat Update’dan keyin o‘zgaradi)</div><table class="m13-tb"></table></div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m13-ado'); if(!w) return;
+    var ASL=[{id:1,ism:'Aziz Karimov',tuman:'Asaka',yosh:34},{id:2,ism:'Malika Tursunova',tuman:'Xonobod',yosh:29},{id:3,ism:'Bobur Rahimov',tuman:'Andijon',yosh:41},{id:4,ism:'Dilnoza Ergasheva',tuman:'Shahrixon',yosh:25},{id:5,ism:'Jasur Qodirov',tuman:'Asaka',yosh:38}];
+    var db,pos,ed,del,mode='f',F=['ism','tuman','yosh'];
+    function q(s){return w.querySelector(s);}
+    function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+    function log(t,c){var d=document.createElement('div');if(c)d.className=c;d.innerHTML=t;var L=q('.m13-log');L.appendChild(d);L.scrollTop=L.scrollHeight;}
+    function cpp(s){log('<code>'+esc(s)+'</code>');}
+    function xato(s){log('⛔ '+esc(s),'m13-err');}
+    function izoh(s){log('// '+esc(s),'m13-note');}
+    function bof(){return db.length===0||pos<0;}
+    function eof(){return db.length===0||pos>=db.length;}
+    function joriy(){return !del&&!bof()&&!eof();}
+    function chip(n,v){return '<span>'+n+': <b class="'+(v?'m13-hot':'')+'">'+(v?'True':'False')+'</b></span>';}
+    function render(){
+      var r=ed?ed.buf:(joriy()?db[pos]:null);
+      q('.m13-id').value=r?r.id:'';
+      F.forEach(function(f){var i=q('.m13-f-'+f);i.value=r?(r[f]==null?'':r[f]):'';i.disabled=!r;});
+      var em=ed?(ed.mode==='add'?'adEditAdd':'adEditInProgress'):'adEditNone';
+      var ap=(ed&&ed.mode==='add')||del?'adPosUnknown (-1)':bof()?'adPosBOF (-2)':eof()?'adPosEOF (-3)':(pos+1);
+      q('.m13-st').innerHTML=chip('BOF',bof())+chip('EOF',eof())+'<span>AbsolutePosition: <b>'+ap+'</b></span><span>RecordCount: <b>'+db.length+'</b></span><span>EditMode: <b class="'+(ed?'m13-hot':'')+'">'+em+'</b></span>';
+      q('.m13-msg').textContent=ed?(ed.mode==='add'?'Yangi yozuv faqat buferda. Maydonlarni to‘ldirib, Update bosing.':'Bufer o‘zgardi, lekin serverga hali yozilmadi — Update kerak.'):del?'Joriy yozuv o‘chirildi. Kursor «bo‘shliqda» — biror Move… bosing.':(bof()&&eof())?'Recordset bo‘sh: BOF = EOF = True.':bof()?'Kursor birinchi yozuvdan OLDINDA (BOF).':eof()?'Kursor oxirgi yozuvdan KEYINDA (EOF) — while (!EndOfFile) sikli shu yerda to‘xtaydi.':'Forma maydonlari joriy yozuvga bog‘langan.';
+      var h='<thead><tr><th>id</th><th>ism</th><th>tuman</th><th>yosh</th></tr></thead><tbody>';
+      db.forEach(function(x,i){h+='<tr class="'+(i===pos&&!del&&!(ed&&ed.mode==='add')?'m13-cur':'')+'"><td>'+x.id+'</td><td>'+esc(x.ism)+'</td><td>'+esc(x.tuman)+'</td><td>'+x.yosh+'</td></tr>';});
+      if(!db.length)h+='<tr><td colspan="4">(jadval bo‘sh)</td></tr>';
+      q('.m13-tb').innerHTML=h+'</tbody>';
+    }
+    function updKod(){return mode==='f'?'pRs->Update();':'picRs->Update(&rec);';}
+    function update(auto){
+      if(!ed){cpp(updKod());izoh('EditMode = adEditNone: saqlanadigan o‘zgarish yo‘q.');return true;}
+      var b=ed.buf;
+      if(auto)izoh('Tahrirlangan yozuvdan chiqilmoqda → ADO Update() ni o‘zi chaqiradi!');
+      cpp(updKod());
+      if(!String(b.ism).trim()){xato('_com_error: «ism» ustuni NOT NULL — bo‘sh qiymat saqlanmaydi. Yozuv buferda qoldi (catch blokiga tushdik).');return false;}
+      if(!/^\d{1,3}$/.test(String(b.yosh).trim())){xato('_com_error 0x80040E21: Multiple-step OLE DB operation generated errors. (yosh — butun son bo‘lishi kerak)');return false;}
+      b.yosh=parseInt(b.yosh,10);b.ism=String(b.ism).trim();b.tuman=String(b.tuman).trim();
+      if(ed.mode==='add'){db.push(b);pos=db.length-1;izoh('Provayder yubordi: INSERT INTO gumonlanuvchilar VALUES ('+b.id+', …). Yangi yozuv joriy bo‘ldi.');}
+      else{db[pos]=b;izoh('Provayder yubordi: UPDATE gumonlanuvchilar SET … WHERE id = '+b.id);}
+      ed=null;return true;
+    }
+    function move(k){
+      if(ed&&!update(true)){render();return;}
+      var nm={first:'MoveFirst',last:'MoveLast',next:'MoveNext',prev:'MovePrevious'}[k];
+      cpp('pRs->'+nm+'();'+(mode==='b'?'   // rec a’zolari avtomatik to‘ladi':''));
+      if(k==='next'&&!del&&eof()){xato('_com_error 0x800A0BCD (3021): Either BOF or EOF is True, or the current record has been deleted. EOF dan keyin MoveNext mumkin emas!');render();return;}
+      if(k==='prev'&&!del&&bof()){xato('_com_error 0x800A0BCD (3021): BOF = True — undan oldinga yurib bo‘lmaydi.');render();return;}
+      if(k==='first')pos=0;else if(k==='last')pos=Math.max(db.length-1,0);else if(k==='next')pos=del?pos:pos+1;else pos=pos-1;
+      del=false;render();
+    }
+    function act(a){
+      if(a==='reset'){reset();return;}
+      if(a==='first'||a==='last'||a==='next'||a==='prev'){move(a);return;}
+      if(a==='upd'){update(false);render();return;}
+      if(a==='add'){
+        if(ed&&!update(true)){render();return;}
+        var mx=db.reduce(function(m,x){return Math.max(m,x.id);},0);
+        ed={mode:'add',buf:{id:mx+1,ism:'',tuman:'',yosh:''},prev:pos};del=false;
+        cpp('pRs->AddNew();');izoh('Yangi bo‘sh yozuv buferi yaratildi (hali serverda yo‘q).');render();return;
+      }
+      if(a==='cancel'){
+        cpp('pRs->CancelUpdate();');
+        if(!ed)izoh('Bekor qilinadigan o‘zgarish yo‘q.');
+        else if(ed.mode==='add'){pos=ed.prev;ed=null;izoh('Yangi yozuv tashlandi, AddNew dan oldingi yozuvga qaytildi.');}
+        else{ed=null;izoh('Maydonlar serverdagi asl qiymatga qaytdi.');}
+        render();return;
+      }
+      if(a==='del'){
+        if(ed){xato('Tahrir davom etmoqda: avval Update yoki CancelUpdate qiling.');return;}
+        cpp('pRs->Delete(adAffectCurrent);');
+        if(!joriy()){xato('_com_error 0x800A0BCD (3021): joriy yozuv yo‘q — o‘chirib bo‘lmaydi.');return;}
+        izoh('Provayder yubordi: DELETE FROM gumonlanuvchilar WHERE id = '+db[pos].id);
+        db.splice(pos,1);del=true;render();
+      }
+    }
+    function reset(){db=ASL.map(function(r){return {id:r.id,ism:r.ism,tuman:r.tuman,yosh:r.yosh};});pos=0;ed=null;del=false;q('.m13-log').innerHTML='';
+      cpp('pRs->Open("SELECT id, ism, tuman, yosh FROM gumonlanuvchilar", conn, adOpenKeyset, adLockOptimistic, adCmdText);');
+      if(mode==='b')cpp('picRs->BindToRecordset(&rec);');render();}
+    F.forEach(function(f){var i=q('.m13-f-'+f);i.addEventListener('change',function(){
+      if(!ed){if(!joriy()){render();return;}ed={mode:'edit',buf:{id:db[pos].id,ism:db[pos].ism,tuman:db[pos].tuman,yosh:db[pos].yosh}};}
+      ed.buf[f]=i.value;
+      if(mode==='f')cpp('pRs->Fields->GetItem("'+f+'")->PutValue(_variant_t('+(f==='yosh'?(i.value||'0')+'L':'L"'+i.value+'"')+'));');
+      else cpp(f==='yosh'?'rec.m_yosh = '+(i.value||'0')+';':'strcpy_s(rec.m_'+f+', "'+i.value+'");   // bog‘langan bufer');
+      render();});});
+    w.querySelectorAll('[data-a]').forEach(function(b){b.addEventListener('click',function(){act(b.getAttribute('data-a'));});});
+    q('.m13-mode').addEventListener('change',function(){mode=this.value;izoh(mode==='b'?'Endi maydonlar IADORecordBinding orqali o‘zgaruvchilarga bog‘langan.':'Endi maydonlarga Fields kolleksiyasi orqali murojaat qilinadi.');if(mode==='b')cpp('picRs->BindToRecordset(&rec);');});
+    reset();
+  })();
+  </script>
+
+  <div class="w-match" data-title="Dalillarni joyiga qo‘ying: ADO obyekti va vazifasi"><script type="application/json">
+  [["Connection","Manba bilan ulanish va tranzaksiya"],["Recordset","Natija qatorlari va kursor"],["Field","Joriy yozuvdagi bitta ustun qiymati"],["Command","Parametrli SQL buyruqni bajarish"],["_com_error","C++ dagi ADO istisnosi"],["OLE DB provayder","Aniq MBBT bilan gaplashuvchi qatlam"]]
+  </script></div>
+
+  <div class="w-py" data-title="Topshiriq: tuman bo‘yicha kartochkalar" data-desc="Tuman nomi kiritiladi. Shu tumandagi gumonlanuvchilarni id tartibida «ism (yosh)» ko‘rinishida chiqaring. Hech kim bo‘lmasa — «Topilmadi». So‘rovda ? parametridan foydalaning." data-stdin="Asaka">
+  <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.row_factory = sqlite3.Row
+con.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER);
+INSERT INTO gumonlanuvchilar VALUES (1,'Aziz Karimov','Asaka',34),(2,'Malika Tursunova','Xonobod',29),
+ (3,'Bobur Rahimov','Andijon',41),(4,'Dilnoza Ergasheva','Shahrixon',25),(5,'Jasur Qodirov','Asaka',38);
+""")
+tuman = input()
+# Recordset’ni oching va maydonlarni o‘qing
+  </script>
+  <script type="application/json" class="testlar">[{"in":"Asaka","out":"Aziz Karimov (34)\nJasur Qodirov (38)","nom":"Asaka"},{"in":"Xonobod","out":"Malika Tursunova (29)","nom":"Xonobod"},{"in":"Paxtaobod","out":"Topilmadi","nom":"bo‘sh natija"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.row_factory = sqlite3.Row
+con.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER);
+INSERT INTO gumonlanuvchilar VALUES (1,'Aziz Karimov','Asaka',34),(2,'Malika Tursunova','Xonobod',29),
+ (3,'Bobur Rahimov','Andijon',41),(4,'Dilnoza Ergasheva','Shahrixon',25),(5,'Jasur Qodirov','Asaka',38);
+""")
+tuman = input()
+rs = con.execute("SELECT ism, yosh FROM gumonlanuvchilar WHERE tuman = ? ORDER BY id", (tuman,))
+topildi = False
+for row in rs:
+    print(f"{row['ism']} ({row['yosh']})")
+    topildi = True
+if not topildi:
+    print("Topilmadi")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="C++ orqali o‘zgartirish" data-sub="13.2-mavzu">
+  <h2>C++ dasturlash tili orqali maydonlarga o‘zgartirishlar kiritish</h2>
+  <p class="lead-p">O‘qish — tergovning yarmi. Endi dalillarni <b>yangilash</b> kerak: gumonlanuvchining manzili o‘zgardi, yangi shaxs ro‘yxatga kirdi, xato yozuv o‘chirilishi lozim. ADO’da buning ikki yo‘li bor: Recordset’ni tahrirlash yoki to‘g‘ridan-to‘g‘ri SQL buyruq yuborish.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Tahrirlash bufer</strong>i (edit buffer) — Recordset joriy yozuvining nusxasi. <code>PutValue</code> faqat buferni o‘zgartiradi; o‘zgarish <code>Update()</code> chaqirilgandagina provayder orqali serverga <code>UPDATE</code> yoki <code>INSERT</code> sifatida yuboriladi. Bufer holati <code>EditMode</code> xossasida ko‘rinadi.</p></div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 700 210" role="img" aria-label="EditMode holatlari diagrammasi">
+      <defs><marker id="m13ar2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#F2C14E"/></marker></defs>
+      <g font-family="Fira Code, monospace" font-size="13" fill="currentColor">
+        <rect x="250" y="80" width="200" height="50" rx="25" fill="rgba(52,211,153,.12)" stroke="#34D399" stroke-width="2"/><text x="350" y="110" text-anchor="middle" font-weight="700">adEditNone</text>
+        <rect x="10" y="10" width="200" height="50" rx="25" fill="rgba(242,193,78,.12)" stroke="#F2C14E" stroke-width="2"/><text x="110" y="40" text-anchor="middle" font-weight="700">adEditInProgress</text>
+        <rect x="490" y="10" width="200" height="50" rx="25" fill="rgba(96,165,250,.12)" stroke="#60A5FA" stroke-width="2"/><text x="590" y="40" text-anchor="middle" font-weight="700">adEditAdd</text>
+        <rect x="250" y="160" width="200" height="44" rx="22" fill="rgba(226,85,79,.12)" stroke="#E2554F" stroke-width="2"/><text x="350" y="187" text-anchor="middle">Delete → o‘chirildi</text>
+        <path d="M265 88 C200 80 170 70 150 62" stroke="#F2C14E" stroke-width="1.8" fill="none" marker-end="url(#m13ar2)"/>
+        <text x="150" y="95" font-size="11">PutValue</text>
+        <path d="M120 60 C150 120 210 115 250 108" stroke="#34D399" stroke-width="1.8" fill="none" marker-end="url(#m13ar2)"/>
+        <text x="80" y="135" font-size="11">Update / CancelUpdate</text>
+        <path d="M435 88 C500 80 530 70 550 62" stroke="#60A5FA" stroke-width="1.8" fill="none" marker-end="url(#m13ar2)"/>
+        <text x="470" y="95" font-size="11">AddNew</text>
+        <path d="M600 60 C580 120 500 115 450 108" stroke="#34D399" stroke-width="1.8" fill="none" marker-end="url(#m13ar2)"/>
+        <text x="540" y="135" font-size="11">Update / CancelUpdate</text>
+        <path d="M350 130 V156" stroke="#E2554F" stroke-width="1.8" marker-end="url(#m13ar2)"/>
+      </g>
+    </svg>
+    <figcaption><b>13.2-rasm.</b> Recordset tahrir holatlari: PutValue va AddNew buferni «ochadi», Update yoki CancelUpdate «yopadi»</figcaption>
+  </figure>
+
+  <h3>1-usul: Recordset orqali tahrirlash</h3>
+  <div class="tabs">
+    <div class="tab" data-label="O‘zgartirish">
+      <pre class="code"><span class="code-cap">mavjud yozuvni yangilash</span>pRs-&gt;Find(<span class="ts">"id = 3"</span>, <span class="tn">0</span>, adSearchForward);            <span class="tc">// kerakli kartochkani topish</span>
+<span class="tk">if</span> (!pRs-&gt;EndOfFile) {
+    pRs-&gt;Fields-&gt;GetItem(<span class="ts">"tuman"</span>)-&gt;PutValue(_variant_t(L<span class="ts">"Baliqchi"</span>));
+    pRs-&gt;Fields-&gt;GetItem(<span class="ts">"yosh"</span>)-&gt;PutValue(_variant_t(<span class="tn">42L</span>));
+    pRs-&gt;Update();                                      <span class="tc">// serverga UPDATE ketadi</span>
+}</pre>
+    </div>
+    <div class="tab" data-label="Qo‘shish">
+      <pre class="code"><span class="code-cap">yangi yozuv</span>pRs-&gt;AddNew();                                         <span class="tc">// bo‘sh bufer</span>
+pRs-&gt;Fields-&gt;GetItem(<span class="ts">"ism"</span>)-&gt;PutValue(_variant_t(L<span class="ts">"Sardor Valiyev"</span>));
+pRs-&gt;Fields-&gt;GetItem(<span class="ts">"tuman"</span>)-&gt;PutValue(_variant_t(L<span class="ts">"Marhamat"</span>));
+pRs-&gt;Fields-&gt;GetItem(<span class="ts">"yosh"</span>)-&gt;PutValue(_variant_t(<span class="tn">31L</span>));
+pRs-&gt;Update();                                         <span class="tc">// serverga INSERT ketadi</span>
+<span class="tc">// IADORecordBinding bilan: rec ni to‘ldirib, picRs-&gt;AddNew(&amp;rec);</span></pre>
+    </div>
+    <div class="tab" data-label="O‘chirish">
+      <pre class="code"><span class="code-cap">joriy yozuvni o‘chirish</span>pRs-&gt;Delete(adAffectCurrent);                  <span class="tc">// serverga DELETE ketadi</span>
+pRs-&gt;MoveNext();                               <span class="tc">// o‘chirilgan yozuvdan chiqish</span>
+<span class="tk">if</span> (pRs-&gt;EndOfFile &amp;&amp; pRs-&gt;RecordCount &gt; <span class="tn">0</span>) pRs-&gt;MoveLast();</pre>
+    </div>
+    <div class="tab" data-label="Bekor qilish">
+      <pre class="code"><span class="code-cap">CancelUpdate</span>pRs-&gt;Fields-&gt;GetItem(<span class="ts">"yosh"</span>)-&gt;PutValue(_variant_t(<span class="tn">-5L</span>));
+<span class="tk">if</span> (pRs-&gt;Fields-&gt;GetItem(<span class="ts">"yosh"</span>)-&gt;Value.lVal &lt; <span class="tn">0</span>)    <span class="tc">// tekshiruv</span>
+    pRs-&gt;CancelUpdate();                       <span class="tc">// bufer asl holiga qaytadi</span>
+<span class="tk">else</span>
+    pRs-&gt;Update();</pre>
+    </div>
+  </div>
+
+  <h3>2-usul: Command orqali to‘g‘ridan-to‘g‘ri SQL</h3>
+  <p>Bitta yozuvni emas, <b>yuzlab yozuvni</b> o‘zgartirish kerak bo‘lsa (masalan, «Asaka tumanidagi barcha ishlar yopilsin»), Recordset’ni aylanib chiqish sekin. Buning o‘rniga bitta SQL buyruq yuboriladi. Qiymatlar satrga ulanmaydi — <b>parametr</b> sifatida beriladi: bu ham tezroq, ham SQL-in’ektsiyadan himoya qiladi (bu haqda 15-ma’ruzada batafsil).</p>
+  <pre class="code"><span class="code-cap">C++ · parametrli UPDATE</span>_CommandPtr cmd;
+cmd.CreateInstance(__uuidof(Command));
+cmd-&gt;ActiveConnection = pConn;
+cmd-&gt;CommandText = <span class="ts">"UPDATE ishlar SET holat = 'yopilgan' WHERE tuman = ?"</span>;
+cmd-&gt;CommandType = adCmdText;
+cmd-&gt;Parameters-&gt;Append(
+    cmd-&gt;CreateParameter(<span class="ts">"tuman"</span>, adVarWChar, adParamInput, <span class="tn">30</span>, _variant_t(L<span class="ts">"Asaka"</span>)));
+_variant_t tasir;                                      <span class="tc">// ta’sir qilgan qatorlar soni</span>
+cmd-&gt;Execute(&amp;tasir, NULL, adExecuteNoRecords);
+std::wcout &lt;&lt; L<span class="ts">"Yopilgan ishlar: "</span> &lt;&lt; tasir.lVal &lt;&lt; L<span class="ts">"\n"</span>;</pre>
+
+  <div class="table-wrap"><div class="cap">13.4-jadval. Qaysi usulni tanlash kerak?</div>
+  <table><thead><tr><th>Vaziyat</th><th>Recordset tahriri</th><th>Command + SQL</th></tr></thead><tbody>
+    <tr><td>Forma orqali bitta yozuvni tahrirlash</td><td>✓ qulay, maydonlar bog‘langan</td><td>mumkin, lekin qo‘lda</td></tr>
+    <tr><td>Ko‘p yozuvni bir xil qoida bilan o‘zgartirish</td><td>✕ sekin (har yozuv alohida)</td><td>✓ bitta buyruq</td></tr>
+    <tr><td>Ta’sir qilgan qatorlar sonini bilish</td><td>qo‘lda sanash</td><td>✓ <code>RecordsAffected</code></td></tr>
+    <tr><td>Murakkab tekshiruvlar (CHECK, trigger)</td><td>server baribir tekshiradi</td><td>server baribir tekshiradi</td></tr>
+  </tbody></table></div>
+
+  <h3>Xatolar va tranzaksiya: dalilni yo‘qotmaslik</h3>
+  <p>Detektiv bir vaqtda ikki ish qiladi: dalilni «Ombor»dan chiqaradi va «Ekspertiza» ro‘yxatiga yozadi. Agar ikkinchi qadamda xato chiqsa-yu, birinchisi bajarilib qolsa — dalil «yo‘qolgan» bo‘ladi. Bunday holatlar uchun Connection obyektida tranzaksiya bor (9-ma’ruzadagi ACID tamoyillarini eslang):</p>
+  <pre class="code"><span class="code-cap">C++ · ADO tranzaksiyasi</span><span class="tk">try</span> {
+    pConn-&gt;BeginTrans();
+    pConn-&gt;Execute(<span class="ts">"UPDATE dalillar SET joyi = 'ekspertiza' WHERE id = 17"</span>, NULL, adExecuteNoRecords);
+    pConn-&gt;Execute(<span class="ts">"INSERT INTO ekspertiza(dalil_id, sana) VALUES (17, '2026-11-28')"</span>, NULL, adExecuteNoRecords);
+    pConn-&gt;CommitTrans();                           <span class="tc">// ikkalasi birga saqlanadi</span>
+}
+<span class="tk">catch</span> (_com_error&amp; e) {
+    pConn-&gt;RollbackTrans();                         <span class="tc">// yoki ikkalasi ham bekor</span>
+    std::wcerr &lt;&lt; L<span class="ts">"Bekor qilindi: "</span> &lt;&lt; (<span class="tk">const wchar_t</span>*)e.Description() &lt;&lt; L<span class="ts">"\n"</span>;
+    <span class="tk">for</span> (<span class="tk">long</span> i = <span class="tn">0</span>; i &lt; pConn-&gt;Errors-&gt;Count; i++)     <span class="tc">// provayder xatolari</span>
+        std::wcerr &lt;&lt; (<span class="tk">const wchar_t</span>*)pConn-&gt;Errors-&gt;GetItem(i)-&gt;Description &lt;&lt; L<span class="ts">"\n"</span>;
+}</pre>
+
+  <h3>SQL tomonda nima bo‘ladi? Konsolda sinang</h3>
+  <p>ADO har bir <code>Update()</code> ni provayder orqali SQL buyruqqa aylantiradi. Quyidagi SQLite konsolida aynan shu buyruqni o‘zingiz yozing — natijani avtomatik tekshiruv baholaydi.</p>
+  <div class="w-sql" data-title="Ish 13-A: manzil o‘zgardi (UPDATE)" data-desc="Bobur Rahimov (id = 3) endi Baliqchi tumanida yashaydi va 42 yoshda. Bitta UPDATE buyrug‘i bilan ikkala maydonni o‘zgartiring." data-tekshir="SELECT id, ism, tuman, yosh FROM gumonlanuvchilar ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER CHECK (yosh BETWEEN 14 AND 120));
+INSERT INTO gumonlanuvchilar VALUES (1,'Aziz Karimov','Asaka',34),(2,'Malika Tursunova','Xonobod',29),(3,'Bobur Rahimov','Andijon',41),(4,'Dilnoza Ergasheva','Shahrixon',25),(5,'Jasur Qodirov','Asaka',38);
+  </script>
+  <script type="text/plain" class="kod">
+-- pRs->Fields->GetItem("tuman")->PutValue(...); pRs->Update(); ga mos SQL:
+UPDATE gumonlanuvchilar
+SET tuman = 'Andijon'
+WHERE id = 3;
+SELECT * FROM gumonlanuvchilar;
+  </script>
+  <script type="text/plain" class="yechim">
+UPDATE gumonlanuvchilar
+SET tuman = 'Baliqchi', yosh = 42
+WHERE id = 3;
+SELECT * FROM gumonlanuvchilar;
+  </script></div>
+
+  <div class="w-sql" data-title="Ish 13-B: yangi shaxs va xato yozuv" data-desc="AddNew va Delete ga mos ikki buyruq yozing: 1) id = 6, Sardor Valiyev, Marhamat, 31 yoshli yozuvni qo‘shing; 2) id = 4 yozuvni o‘chiring (u xato kiritilgan)." data-tekshir="SELECT id, ism, tuman, yosh FROM gumonlanuvchilar ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER CHECK (yosh BETWEEN 14 AND 120));
+INSERT INTO gumonlanuvchilar VALUES (1,'Aziz Karimov','Asaka',34),(2,'Malika Tursunova','Xonobod',29),(3,'Bobur Rahimov','Andijon',41),(4,'Dilnoza Ergasheva','Shahrixon',25),(5,'Jasur Qodirov','Asaka',38);
+  </script>
+  <script type="text/plain" class="kod">
+-- 1) INSERT ...
+-- 2) DELETE ...
+SELECT * FROM gumonlanuvchilar;
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO gumonlanuvchilar(id, ism, tuman, yosh) VALUES (6, 'Sardor Valiyev', 'Marhamat', 31);
+DELETE FROM gumonlanuvchilar WHERE id = 4;
+SELECT * FROM gumonlanuvchilar;
+  </script></div>
+
+  <h3>Python egizagi: tahrir sikli</h3>
+  <p>C++ dagi «topish → PutValue → Update» zanjirining Python’dagi ekvivalenti — parametrli <code>UPDATE</code>, so‘ng <code>commit()</code>. <code>cursor.rowcount</code> esa ADO’dagi <code>RecordsAffected</code> ning egizagi.</p>
+  <div class="w-py" data-title="Topshiriq: yoshni yangilash" data-desc="Ikki qator kiritiladi: id va yangi yosh. Yozuvni parametrli UPDATE bilan yangilang. Agar shunday id bo‘lmasa — «Yozuv topilmadi», aks holda «Yangilandi: ISM, YOSH yosh» deb chiqaring." data-stdin="2\n30">
+  <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER);
+INSERT INTO gumonlanuvchilar VALUES (1,'Aziz Karimov','Asaka',34),(2,'Malika Tursunova','Xonobod',29),
+ (3,'Bobur Rahimov','Andijon',41),(4,'Dilnoza Ergasheva','Shahrixon',25),(5,'Jasur Qodirov','Asaka',38);
+""")
+gid = int(input())
+yosh = int(input())
+cur = con.execute("UPDATE gumonlanuvchilar SET yosh = ? WHERE id = ?", (yosh, gid))
+con.commit()
+# cur.rowcount ga qarab natijani chiqaring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"2\n30","out":"Yangilandi: Malika Tursunova, 30 yosh","nom":"id = 2"},{"in":"5\n39","out":"Yangilandi: Jasur Qodirov, 39 yosh","nom":"id = 5"},{"in":"9\n50","out":"Yozuv topilmadi","nom":"mavjud bo‘lmagan id"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER);
+INSERT INTO gumonlanuvchilar VALUES (1,'Aziz Karimov','Asaka',34),(2,'Malika Tursunova','Xonobod',29),
+ (3,'Bobur Rahimov','Andijon',41),(4,'Dilnoza Ergasheva','Shahrixon',25),(5,'Jasur Qodirov','Asaka',38);
+""")
+gid = int(input())
+yosh = int(input())
+cur = con.execute("UPDATE gumonlanuvchilar SET yosh = ? WHERE id = ?", (yosh, gid))
+con.commit()
+if cur.rowcount == 0:
+    print("Yozuv topilmadi")
+else:
+    ism, y = con.execute("SELECT ism, yosh FROM gumonlanuvchilar WHERE id = ?", (gid,)).fetchone()
+    print(f"Yangilandi: {ism}, {y} yosh")
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <p>Bashoratlarni yuqoridagi Recordset simulyatorida tekshirishingiz mumkin.</p>
+  <div class="w-trials" data-title="ADO tergovchisining tuzoqlari"><script type="application/json">
+  [{"t":"Update’siz boshqa yozuvga o‘tish","task":"<pre class=\"code\">pRs-&gt;Fields-&gt;GetItem(\"tuman\")-&gt;PutValue(_variant_t(L\"Bo‘z\"));\npRs-&gt;MoveNext();   // Update() chaqirilmadi!</pre>","predict":{"q":"O‘zgarish bazaga yoziladimi?","o":["Yo‘q, o‘zgarish yo‘qoladi","Ha, ADO Update() ni o‘zi chaqiradi","Kompilyatsiya xatosi","MoveNext xato beradi"],"a":1},"result":"Ha — o‘zgarish saqlanadi","why":"ADO hujjatlariga ko‘ra, tahrirlanayotgan yozuvdan chiqishda (Move…) <code>Update</code> avtomatik chaqiriladi. Bu qulay, lekin xavfli: tasodifiy o‘zgarish ham saqlanib ketadi.","more":"Xohlamagan o‘zgarishni bekor qilish uchun ko‘chishdan oldin <code>CancelUpdate()</code> chaqiring."},
+   {"t":"MoveNext’siz sikl","task":"<pre class=\"code\">while (!pRs-&gt;EndOfFile) {\n    std::wcout &lt;&lt; (const wchar_t*)_bstr_t(pRs-&gt;Fields-&gt;GetItem(\"ism\")-&gt;Value);\n}</pre>","predict":{"q":"Dastur nima qiladi?","o":["Barcha ismlarni bir marta chiqaradi","Birinchi ismni cheksiz takrorlaydi","Hech narsa chiqarmaydi","Kompilyatsiya xatosi"],"a":1},"result":"Cheksiz sikl: bitta ism qayta-qayta chiqadi","why":"Kursor joyidan qimirlamaydi, demak <code>EndOfFile</code> hech qachon True bo‘lmaydi.","more":"Siklning oxirida <code>pRs-&gt;MoveNext();</code> albatta bo‘lishi shart."},
+   {"t":"NULL qiymatni satrga aylantirish","task":"<pre class=\"code\">// tuman ustuni NULL bo‘lgan yozuv\n_bstr_t t = pRs-&gt;Fields-&gt;GetItem(\"tuman\")-&gt;Value;</pre>","predict":{"q":"Nima bo‘ladi?","o":["t bo‘sh satr bo‘ladi","t = \"NULL\" bo‘ladi","_com_error istisnosi tashlanadi","0 qaytadi"],"a":2},"result":"<b>_com_error</b> (VT_NULL ni BSTR ga aylantirib bo‘lmaydi)","why":"<code>_variant_t</code> ichida <code>VT_NULL</code> turi turadi; uni satrga majburan aylantirish istisno beradi.","more":"Avval tekshiring: <code>if (v.vt == VT_NULL) …</code>"},
+   {"t":"ForwardOnly kursor","task":"<pre class=\"code\">pRs-&gt;Open(sql, conn, adOpenForwardOnly, adLockReadOnly, adCmdText);\npRs-&gt;MoveLast();\npRs-&gt;MovePrevious();</pre>","predict":{"q":"Natija?","o":["Oxiridan bitta oldingi yozuv joriy bo‘ladi","Xato: kursor orqaga yura olmaydi","BOF = True bo‘ladi","Recordset qayta ochiladi"],"a":1},"result":"<b>_com_error</b>: amal bu kursor turida qo‘llab-quvvatlanmaydi","why":"ForwardOnly — faqat oldinga, bir martalik o‘tish. Orqaga harakat uchun Static yoki Keyset kursor kerak.","more":"Tahrirlash formalari uchun odatda <code>adOpenKeyset</code> + <code>adLockOptimistic</code>."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Belgi (simptom)</th><th>Sabab</th><th>Davolash</th></tr></thead><tbody>
+    <tr><td>Kompilyator <code>EOF</code> atrofida g‘alati xato beradi</td><td><code>#import</code> da <code>rename("EOF","EndOfFile")</code> yo‘q</td><td>rename qo‘shing va <code>pRs-&gt;EndOfFile</code> ishlating</td></tr>
+    <tr><td><code>CreateInstance</code> xato kodi qaytaradi</td><td><code>CoInitialize()</code> chaqirilmagan</td><td><code>main</code> boshida <code>::CoInitialize(NULL)</code>, oxirida <code>CoUninitialize()</code></td></tr>
+    <tr><td>3021: «Either BOF or EOF is True…»</td><td>Joriy yozuv yo‘q (bo‘sh natija yoki EOF dan keyin murojaat)</td><td>Murojaatdan oldin <code>if (!pRs-&gt;EndOfFile)</code></td></tr>
+    <tr><td><code>Update</code> «ruxsat yo‘q» degan xato beradi</td><td>Recordset <code>adLockReadOnly</code> bilan ochilgan</td><td><code>adLockOptimistic</code> bilan oching</td></tr>
+    <tr><td>Ilova xatoda «qulab tushadi»</td><td><code>try/catch (_com_error&amp;)</code> yo‘q</td><td>Barcha ADO chaqiriqlarini try ichiga oling</td></tr>
+    <tr><td>O‘zbekcha harflar «?» bo‘lib chiqadi</td><td>Satrlar <code>char</code>/ANSI da, ustun turi <code>varchar</code></td><td><code>wchar_t</code>, <code>L"…"</code>, <code>adVarWChar</code> va <code>nvarchar</code> ustunlar</td></tr>
+    <tr><td>Parol dastur kodida ochiq yotibdi</td><td>Ulanish satri kodga «qattiq» yozilgan</td><td>Integrated Security yoki tashqi sozlama fayli</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Zanjir: <b>C++ ilova → ADO → OLE DB provayder → MBBT</b>.</li>
+    <li>Ulanish: <code>CoInitialize</code> → <code>_ConnectionPtr</code> → <code>Open(ulanish_satri)</code>.</li>
+    <li>O‘qish: <code>while (!pRs-&gt;EndOfFile) { … Fields-&gt;GetItem("x")-&gt;Value … MoveNext(); }</code></li>
+    <li>Bog‘lash: dinamik — Fields kolleksiyasi; statik — <code>IADORecordBinding</code> + makroslar.</li>
+    <li>Tahrir: <code>PutValue</code> buferni, <code>Update</code> serverni o‘zgartiradi; <code>AddNew</code>, <code>Delete</code>, <code>CancelUpdate</code>.</li>
+    <li>Xavfsizlik: <code>try/catch (_com_error&amp;)</code>, tranzaksiya, NULL tekshiruvi.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">🏦</span><b>Bank operatsionisti</b>Mijoz kartochkasi formasi — Recordset’ga bog‘langan maydonlar; «Saqlash» — <code>Update()</code>.</div>
+    <div><span class="e">🏥</span><b>Poliklinika registraturasi</b>Eski Windows dasturlari ko‘pincha ADO + Access yoki SQL Server’da ishlaydi.</div>
+    <div><span class="e">📦</span><b>Ombor hisobi</b>Kirim-chiqim bitta tranzaksiyada: <code>BeginTrans … CommitTrans</code>.</div>
+  </div>
+  <div class="w-tf" data-title="Tergovchi tekshiruvi: to‘g‘rimi?"><script type="application/json">
+  [{"s":"<code>PutValue</code> chaqirilishi bilan qiymat darhol serverda o‘zgaradi.","a":false,"e":"PutValue faqat tahrir buferini o‘zgartiradi; serverga <code>Update()</code> (yoki boshqa yozuvga o‘tish) paytida yuboriladi."},
+   {"s":"Bo‘sh Recordset’da BOF va EOF ikkalasi ham True.","a":true,"e":"Joriy yozuv yo‘q — kursor ham boshida, ham oxirida."},
+   {"s":"<code>IADORecordBinding</code> da har <code>MoveNext()</code> dan keyin bog‘langan o‘zgaruvchilar avtomatik yangilanadi.","a":true,"e":"Bog‘lash bir marta <code>BindToRecordset</code> bilan qilinadi, keyin ADO o‘zi to‘ldiradi."},
+   {"s":"ADO faqat Microsoft SQL Server bilan ishlaydi.","a":false,"e":"OLE DB provayderlari orqali Access, Oracle, Excel, ODBC orqali esa MySQL va boshqalar bilan ham ishlaydi."},
+   {"s":"Ko‘p yozuvni bir xil qoida bilan o‘zgartirishda Command + SQL odatda Recordset tahriridan tezroq.","a":true,"e":"Bitta buyruq serverda bir marta bajariladi, har bir yozuvni tarmoq orqali «tashish» kerak emas."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="13-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"ADO qaysi texnologiya asosida qurilgan?","o":["COM (Component Object Model)","Java Virtual Machine","HTTP REST","POSIX sockets"],"a":0,"e":"ADO obyektlari — COM obyektlari, shuning uchun CoInitialize kerak."},
+   {"q":"C++ da Recordset obyekti uchun «aqlli ko‘rsatkich» turi qaysi?","o":["_RecordsetPtr","RecordSet*","std::recordset","CRecordset&lt;T&gt;"],"a":0,"e":"#import yaratgan smart pointer: _RecordsetPtr."},
+   {"q":"<code>#import</code> da <code>rename(\"EOF\", \"EndOfFile\")</code> nima uchun yoziladi?","o":["C dagi EOF makrosi bilan nomlar to‘qnashuvining oldini olish uchun","EOF ni tezlashtirish uchun","Unicode qo‘llab-quvvatlash uchun","Bu majburiy emas, faqat uslub"],"a":0,"e":"stdio.h dagi EOF makrosi ADO xossasi nomini buzadi."},
+   {"q":"Recordset’dagi barcha yozuvlarni o‘qish sikli qaysi shart bilan yoziladi?","o":["while (!pRs-&gt;EndOfFile)","while (pRs-&gt;BOF)","for (i = 0; i &lt; 10; i++)","while (pRs-&gt;Update())"],"a":0,"e":"EOF ga yetguncha, har qadamda MoveNext."},
+   {"q":"Maydon qiymati NULL ekanini C++ da qanday tekshirasiz?","o":["v.vt == VT_NULL","v == 0","v.empty()","v == \"NULL\""],"a":0,"e":"_variant_t ning vt (variant type) a’zosi."},
+   {"q":"Yangi yozuv qo‘shishning to‘g‘ri ketma-ketligi qaysi?","o":["AddNew → PutValue … → Update","Update → AddNew → PutValue","PutValue → AddNew","Delete → AddNew → Update"],"a":0,"e":"AddNew bo‘sh bufer ochadi, PutValue to‘ldiradi, Update serverga yuboradi."},
+   {"q":"Tahrirlangan, lekin hali saqlanmagan o‘zgarishlarni bekor qiluvchi metod?","o":["CancelUpdate","Rollback","Undo","Close"],"a":0,"e":"CancelUpdate buferni asl holatiga qaytaradi (RollbackTrans — tranzaksiya uchun)."},
+   {"q":"IADORecordBinding da ustunni o‘zgaruvchiga bog‘lovchi makros qaysi?","o":["ADO_VARIABLE_LENGTH_ENTRY2","BIND_COLUMN","SQLBindCol","DDX_Text"],"a":0,"e":"ADO_FIXED_LENGTH_ENTRY2 va ADO_VARIABLE_LENGTH_ENTRY2 — BEGIN_ADO_BINDING ichida."},
+   {"q":"Ikkala buyruq yoki birga bajarilishi, yoki birga bekor qilinishi uchun ADO’da nima ishlatiladi?","o":["BeginTrans / CommitTrans / RollbackTrans","Update / CancelUpdate","Open / Close","MoveFirst / MoveLast"],"a":0,"e":"Connection obyektidagi tranzaksiya metodlari."},
+   {"q":"Tahrirlash formasi uchun eng mos kursor va qulf juftligi?","o":["adOpenKeyset + adLockOptimistic","adOpenForwardOnly + adLockReadOnly","adOpenStatic + adLockReadOnly","adOpenForwardOnly + adLockBatchOptimistic"],"a":0,"e":"Ikki tomonga harakat va tahrir imkoniyati, qulf faqat Update paytida."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>ADO nima va u dastur bilan MBBT o‘rtasida qanday joylashgan?</summary><p>ADO — Windows’dagi yuqori darajali COM-obyektlar to‘plami. Dastur ADO obyektlariga murojaat qiladi, ADO OLE DB provayderi orqali aniq MBBT bilan bog‘lanadi.</p></details>
+    <details class="qa"><summary>ADO’ning asosiy obyektlarini sanab, vazifasini ayting.</summary><p>Connection — ulanish va tranzaksiya; Command — SQL buyruq/protsedura; Recordset — natija va kursor; Field — ustun qiymati; Parameter — buyruq parametri; Error — provayder xatosi.</p></details>
+    <details class="qa"><summary>Ulanish satri qanday tuziladi? Misol keltiring.</summary><p>«kalit=qiymat;» juftliklari: <code>Provider=SQLOLEDB;Data Source=localhost;Initial Catalog=agentlik;Integrated Security=SSPI;</code></p></details>
+    <details class="qa"><summary>CursorType va LockType nimani belgilaydi?</summary><p>CursorType — kursor harakati va boshqalarning o‘zgarishlarini ko‘rish (ForwardOnly, Static, Keyset, Dynamic). LockType — tahrir paytida yozuv qanday qulflanishi (ReadOnly, Pessimistic, Optimistic, BatchOptimistic).</p></details>
+    <details class="qa"><summary>Maydonga bog‘lashning ikki usulini taqqoslang.</summary><p>Fields kolleksiyasi — dinamik, ustunlar oldindan noma’lum bo‘lsa ham ishlaydi, lekin har murojaatda tur aylantirish bor. IADORecordBinding — klass a’zolari makroslar bilan bir marta bog‘lanadi, MoveNext’da avtomatik to‘ladi, tez va tipli.</p></details>
+    <details class="qa"><summary>BOF va EOF qachon True bo‘ladi?</summary><p>BOF — kursor birinchi yozuvdan oldinda; EOF — oxirgisidan keyinda. Bo‘sh Recordset’da ikkalasi ham True.</p></details>
+    <details class="qa"><summary>Recordset orqali yozuvni o‘zgartirish ketma-ketligini ayting.</summary><p>Yozuvni topish (Find/Move) → <code>Fields-&gt;GetItem("x")-&gt;PutValue(...)</code> → <code>Update()</code>. Bekor qilish — <code>CancelUpdate()</code>.</p></details>
+    <details class="qa"><summary>Qachon Recordset tahriri o‘rniga Command ishlatiladi?</summary><p>Ko‘p yozuvni bitta qoida bilan o‘zgartirishda, ta’sir qilgan qatorlar sonini bilish kerak bo‘lganda va parametrli buyruqlarda.</p></details>
+    <details class="qa"><summary>_com_error nima va undan qanday foydalaniladi?</summary><p>ADO xatolarida tashlanadigan C++ istisnosi. <code>catch (_com_error&amp; e)</code> ichida <code>e.Description()</code>, <code>e.Error()</code> va <code>pConn-&gt;Errors</code> kolleksiyasi o‘qiladi.</p></details>
+    <details class="qa"><summary>Tranzaksiya ADO’da qanday boshqariladi?</summary><p>Connection metodlari bilan: <code>BeginTrans()</code>, muvaffaqiyatda <code>CommitTrans()</code>, xatoda (catch ichida) <code>RollbackTrans()</code>.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Ma’lumotlar bazasiga murojaatni tashkil etishda C++ dasturi»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Visual Studio’da (Windows) yangi C++ konsol loyihasi yarating. Access (.accdb) yoki SQL Server Express’da variantingizdagi jadvalni yarating va 8–10 ta yozuv kiriting.</li>
+    <li>ADO orqali ulanib, jadvaldagi barcha yozuvlarni <code>while (!pRs-&gt;EndOfFile)</code> sikli bilan chiqaring; NULL qiymatlarni alohida ishlang.</li>
+    <li>Maydonlarni <code>IADORecordBinding</code> orqali C++ klassiga bog‘lang va bitta yozuvni o‘zgartiring, bittasini qo‘shing, bittasini o‘chiring.</li>
+    <li>Ikki bog‘liq o‘zgarishni bitta tranzaksiyaga oling va xatoni sun’iy chaqirib (masalan, NOT NULL ustunga bo‘sh qiymat) <code>RollbackTrans</code> ishlashini ko‘rsating.</li>
+    <li>Kompyuteringizda Visual Studio bo‘lmasa: xuddi shu mantiqni Python’ning <code>sqlite3</code> modulida yozing va C++ kodini qatorma-qator izohli qilib hisobotga qo‘shing.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq (jadval va tahrir vazifasi)"><script type="application/json">
+  ["Kutubxona: kitoblar(id, nom, muallif, yil, nusxa). Nusxasi 0 bo‘lgan kitoblarni «tugagan» deb belgilang.","Poliklinika: bemorlar(id, fio, tugilgan_yil, tuman, telefon). Telefoni NULL bo‘lganlarni chiqaring va bittasini to‘ldiring.","Avtoturargoh: avtomobillar(id, raqam, model, egasi, kirish_vaqti). Yangi kirgan avtomobilni AddNew bilan qo‘shing.","Talabalar turar joyi: xonalar(id, qavat, sigim, band). Bo‘sh joyi bor xonalarni chiqaring va bittasining «band» maydonini oshiring.","Do‘kon ombori: mahsulotlar(id, nom, narx, qoldiq). Barcha narxlarni 5% ga oshiruvchi Command buyrug‘ini yozing.","Sport klubi: azolar(id, ism, abonement, tugash_sana). Muddati o‘tganlarni Recordset sikli bilan toping va o‘chiring.","Avtobus parki: reyslar(id, yonalish, haydovchi, jonash_vaqti). Bitta reysning haydovchisini almashtiring.","Kinoteatr: seanslar(id, film, zal, vaqt, chipta_narxi). Yangi seans qo‘shing va CancelUpdate ni sinang.","Bank filiali: hisoblar(id, mijoz, balans). Ikki hisob orasida pul o‘tkazishni tranzaksiya bilan yozing.","Maktab: oquvchilar(id, fio, sinf, ortacha_baho). Sinf bo‘yicha filtrlab, maydonlarni IADORecordBinding orqali chiqaring.","Pochta: posilkalar(id, kimga, manzil, vazn, holat). Holati «yetkazildi» bo‘lganlarni o‘chiring.","Detektiv agentligi: dalillar(id, ish_id, turi, joyi). Dalilni «ombor»dan «ekspertiza»ga o‘tkazishni tranzaksiyada bajaring."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Ulanish va o‘qish ishlaydi, NULL qiymatlar to‘g‘ri ishlangan</td><td>1</td></tr>
+    <tr><td>Maydonlarga bog‘lash (Fields yoki IADORecordBinding) to‘g‘ri qo‘llangan</td><td>1</td></tr>
+    <tr><td>Qo‘shish, o‘zgartirish, o‘chirish amallari bajarilgan va natija ko‘rsatilgan</td><td>1</td></tr>
+    <tr><td>Xatolar <code>_com_error</code> bilan ushlangan, tranzaksiya to‘g‘ri ishlaydi</td><td>1</td></tr>
+    <tr><td>Hisobot: kod izohlari, ekran rasmlari, xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Ko‘prik</b>ADO — dastur va MBBT o‘rtasidagi yuqori darajali COM qatlam; ostida OLE DB provayderi.</div>
+    <div><b>Obyektlar</b>Connection, Command, Recordset, Field, Parameter, Error — har birining o‘z vazifasi.</div>
+    <div><b>Ulanish satri</b>Provider, Data Source, Initial Catalog, xavfsizlik parametrlari.</div>
+    <div><b>Kursor</b>CursorType harakatni, LockType tahrir imkoniyatini belgilaydi.</div>
+    <div><b>Bog‘lash</b>Fields kolleksiyasi (dinamik) yoki IADORecordBinding (statik, avtomatik to‘ladi).</div>
+    <div><b>Tahrir sikli</b>AddNew / PutValue → Update; CancelUpdate; Delete. EditMode holatni ko‘rsatadi.</div>
+    <div><b>Ommaviy o‘zgarish</b>Ko‘p yozuv uchun Command + parametrli SQL.</div>
+    <div><b>Himoya</b>try/catch (_com_error&amp;), NULL tekshiruvi va BeginTrans/CommitTrans/RollbackTrans.</div>
+  </div>
+</section>

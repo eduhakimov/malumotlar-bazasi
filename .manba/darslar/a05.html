@@ -1,0 +1,548 @@
+<!--meta
+{
+  "lead": "Bitta to‘lov hech narsani anglatmaydi. Lekin to‘lovlarni <b>guruhlab</b> qarasangiz — kim taksiga haddan ziyod pul sarflayotgani, qaysi shahar eng faol ekani darhol ko‘rinadi. Ikki kamera ro‘yxatini <b>birlashtirsangiz, kesishtirsangiz yoki ayirsangiz</b> — gumondor o‘zi chiqib keladi. Bugun GROUP BY, HAVING va to‘plam amallari (UNION, INTERSECT, MINUS/EXCEPT) bilan ikkita ishni ochasiz.",
+  "goals": [
+    "COUNT, SUM, AVG, MIN, MAX agregat funksiyalarini GROUP BY bilan qo‘llay olasiz",
+    "WHERE va HAVING farqini tushunib, guruhlarni shart bo‘yicha filtrlay olasiz",
+    "bir nechta ustun bo‘yicha guruhlash va SELECT bajarilish tartibini tushuntira olasiz",
+    "UNION va UNION ALL farqini bilib, ikki so‘rov natijasini birlashtira olasiz",
+    "INTERSECT va MINUS (SQLite’da EXCEPT) bilan umumiy va farqli qatorlarni topa olasiz",
+    "turli MBBT’lardagi (Oracle, MySQL, SQLite) sintaksis farqlarini hisobga ola olasiz"
+  ],
+  "z": "Guruhla, filtrla, solishtir",
+  "pyto": "Oltin qoida: <b>WHERE — qatorlarni, HAVING — guruhlarni</b> filtrlaydi. «Agregat funksiya (COUNT, SUM…) bo‘lsa — HAVING, bo‘lmasa — WHERE». Shu bitta qoida xatolarning yarmidan qutqaradi."
+}
+-->
+<div class="hook"><b class="q">Ish №A5: «Taksiga 900 ming»</b><p>Payme xavfsizlik bo‘limiga signal keldi: aprel oyida bir mijoz taksi uchun g‘ayrioddiy katta to‘lov qilgan. Shu kunlarda shahar bozori va vokzal kameralarida bir necha shaxs qayd etilgan. Tergovchining savollari: <i>«Har bir xizmatga jami qancha to‘langan? Kim taksiga 100 ming so‘mdan ko‘p sarflagan? Ikkala kamerada ham kim ko‘ringan?»</i> Birinchi savollar uchun — <b>GROUP BY va HAVING</b>, oxirgisi uchun — <b>to‘plam amallari</b>.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Agregat funksiya","d":"Ko‘p qatordan bitta qiymat hisoblaydi: <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>."},
+   {"t":"GROUP BY","d":"Qatorlarni ko‘rsatilgan ustun(lar) qiymati bo‘yicha guruhlarga ajratadi; agregat har bir guruh uchun alohida hisoblanadi."},
+   {"t":"HAVING","d":"Guruhlarni shart bo‘yicha filtrlaydi. Agregat funksiyali shartlar faqat shu yerda yoziladi."},
+   {"t":"UNION","d":"Ikki so‘rov natijasini birlashtiradi va takroriy qatorlarni o‘chiradi."},
+   {"t":"UNION ALL","d":"Birlashtiradi, lekin takrorlarni o‘chirmaydi — tezroq ishlaydi."},
+   {"t":"INTERSECT","d":"Ikkala so‘rov natijasida ham bor qatorlar (kesishma)."},
+   {"t":"MINUS / EXCEPT","d":"Birinchi natijada bor, ikkinchisida yo‘q qatorlar (ayirma). Oracle’da <code>MINUS</code>, SQLite, PostgreSQL, SQL Server’da <code>EXCEPT</code>."},
+   {"t":"Mos ustunlar sharti","d":"To‘plam amallarida ikkala so‘rovdagi ustunlar soni teng va turlari mos bo‘lishi kerak."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>Birinchi ish bo‘yicha bazamiz — Payme’dagi aprel to‘lovlari (16 ta qator):</p>
+  <div class="table-wrap"><div class="cap">tolovlar (id, mijoz, xizmat, summa, shahar, sana)</div>
+  <table><thead><tr><th>id</th><th>mijoz</th><th>xizmat</th><th>summa</th><th>shahar</th><th>id</th><th>mijoz</th><th>xizmat</th><th>summa</th><th>shahar</th></tr></thead><tbody>
+    <tr><td>1</td><td>Aziz</td><td>Mobil aloqa</td><td>50 000</td><td>Andijon</td><td>9</td><td>Sardor</td><td>Taksi</td><td>38 000</td><td>Andijon</td></tr>
+    <tr><td>2</td><td>Aziz</td><td>Kommunal</td><td>180 000</td><td>Andijon</td><td>10</td><td>Aziz</td><td>Internet</td><td>99 000</td><td>Andijon</td></tr>
+    <tr><td>3</td><td>Malika</td><td>Internet</td><td>120 000</td><td>Toshkent</td><td>11</td><td>Malika</td><td>Mobil aloqa</td><td>70 000</td><td>Toshkent</td></tr>
+    <tr><td>4</td><td>Sardor</td><td>Taksi</td><td>35 000</td><td>Andijon</td><td>12</td><td>Nodira</td><td>Kommunal</td><td>140 000</td><td>Namangan</td></tr>
+    <tr><td>5</td><td>Malika</td><td>Taksi</td><td>60 000</td><td>Toshkent</td><td>13</td><td>Sardor</td><td>Taksi</td><td>51 000</td><td>Andijon</td></tr>
+    <tr><td>6</td><td>Nodira</td><td>Mobil aloqa</td><td>30 000</td><td>Namangan</td><td>14</td><td>Bekzod</td><td>Internet</td><td>110 000</td><td>Farg‘ona</td></tr>
+    <tr><td>7</td><td>Sardor</td><td>Taksi</td><td>42 000</td><td>Andijon</td><td>15</td><td>Laylo</td><td>Taksi</td><td>900 000</td><td>Toshkent</td></tr>
+    <tr><td>8</td><td>Bekzod</td><td>Kommunal</td><td>250 000</td><td>Farg‘ona</td><td>16</td><td>Malika</td><td>Internet</td><td>120 000</td><td>Toshkent</td></tr>
+  </tbody></table></div>
+
+  <div class="table-wrap"><div class="cap">5.1-jadval. Agregat funksiyalar</div>
+  <table><thead><tr><th>Funksiya</th><th>Nima hisoblaydi</th><th>NULL bilan</th></tr></thead><tbody>
+    <tr><td><code>COUNT(*)</code></td><td>qatorlar soni</td><td>NULL qatorlar ham sanaladi</td></tr>
+    <tr><td><code>COUNT(ustun)</code></td><td>NULL bo‘lmagan qiymatlar soni</td><td>NULL tashlab ketiladi</td></tr>
+    <tr><td><code>COUNT(DISTINCT ustun)</code></td><td>turli qiymatlar soni</td><td>NULL tashlab ketiladi</td></tr>
+    <tr><td><code>SUM</code>, <code>AVG</code></td><td>yig‘indi, o‘rtacha</td><td>NULL e’tiborga olinmaydi</td></tr>
+    <tr><td><code>MIN</code>, <code>MAX</code></td><td>eng kichik, eng katta</td><td>NULL e’tiborga olinmaydi</td></tr>
+  </tbody></table></div>
+
+  <h3>SELECT qaysi tartibda bajariladi?</h3>
+  <p>Biz SELECT ni birinchi yozamiz, lekin MBBT uni deyarli oxirida bajaradi. Bu tartibni bilish ko‘p xatolarning sababini tushuntiradi (masalan, nima uchun WHERE da agregat yozib bo‘lmaydi). Qadamlarni to‘g‘ri <b>bajarilish</b> tartibiga keltiring:</p>
+  <div class="w-order" data-title="So‘rovning mantiqiy bajarilish tartibi"><script type="application/json">
+  ["<code>FROM</code> — jadval(lar) olinadi","<code>WHERE</code> — qatorlar filtrlanadi","<code>GROUP BY</code> — guruhlar tuziladi","<code>HAVING</code> — guruhlar filtrlanadi","<code>SELECT</code> — ustunlar va agregatlar hisoblanadi","<code>ORDER BY</code> — saralanadi","<code>LIMIT</code> — qatorlar soni cheklanadi"]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="GROUP BY va HAVING" data-sub="5.1-mavzu">
+  <h2>GROUP BY va HAVING standart so‘zidan foydalanib so‘rov yaratish</h2>
+  <p class="lead-p"><code>GROUP BY</code> — dalillarni qutilarga solish: har bir xizmat uchun bitta quti. Keyin har bir quti uchun «nechta?», «jami qancha?» degan savollar beriladi. <code>HAVING</code> esa qiziqarsiz qutilarni chetga suradi.</p>
+
+  <h3>Laboratoriya: guruhlash mashinasi</h3>
+  <p>Guruhlash ustuni, agregat funksiya va HAVING chegarasini tanlang. Mashina 16 ta to‘lovni qutilarga ajratadi, har bir quti uchun natijani hisoblaydi va HAVING shartidan o‘tmagan qutilarni xiralashtiradi. Pastda — mos SQL so‘rov.</p>
+  <div class="card" id="a05-gb">
+    <style>
+      #a05-gb .a05-ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+      #a05-gb select,#a05-gb input[type=number]{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:5px 8px;font:600 .9rem var(--f-mono)}
+      #a05-gb .a05-wh{display:inline-flex;gap:4px;align-items:center;font-size:.9rem}
+      #a05-gb .a05-sql{font:500 .86rem var(--f-mono);background:var(--code-bg);color:#E2E8F0;border-radius:10px;padding:8px 12px;white-space:pre-wrap;margin:10px 0}
+      #a05-gb .a05-bx{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+      #a05-gb .a05-b{border:1px solid var(--line-2);border-radius:12px;padding:8px 10px;background:var(--surface-2);transition:opacity .3s,transform .3s}
+      #a05-gb .a05-b.off{opacity:.35;transform:scale(.97)}
+      #a05-gb .a05-b h5{margin:0 0 6px;font:700 .95rem var(--f-mono);color:#F2C14E}
+      #a05-gb .a05-b .ch{display:inline-block;margin:2px;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.07);font:500 .75rem var(--f-mono)}
+      #a05-gb .a05-b .ag{margin-top:6px;font:700 1rem var(--f-mono)}
+      #a05-gb .a05-b.off .ag{text-decoration:line-through}
+      #a05-gb .a05-info{margin-top:8px;font-size:.92rem;color:var(--text-2)}
+    </style>
+    <h4 style="margin-top:0">📦 Dalillarni qutilarga saralash</h4>
+    <div class="a05-ctl">
+      <label>GROUP BY <select class="a05-g"><option value="2">xizmat</option><option value="4">shahar</option><option value="1">mijoz</option></select></label>
+      <label>Agregat <select class="a05-f"><option>COUNT</option><option>SUM</option><option>AVG</option><option>MAX</option><option>MIN</option></select></label>
+      <label class="a05-wh"><input type="checkbox" class="a05-w"> WHERE xizmat = 'Taksi'</label>
+      <label>HAVING &gt; <input type="number" class="a05-h" value="0" min="0" step="1" style="width:110px"></label>
+    </div>
+    <div class="a05-sql"></div>
+    <div class="a05-bx"></div>
+    <p class="a05-info"></p>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a05-gb'); if(!w) return;
+    var T=[[1,'Aziz','Mobil aloqa',50000,'Andijon'],[2,'Aziz','Kommunal',180000,'Andijon'],[3,'Malika','Internet',120000,'Toshkent'],[4,'Sardor','Taksi',35000,'Andijon'],[5,'Malika','Taksi',60000,'Toshkent'],[6,'Nodira','Mobil aloqa',30000,'Namangan'],[7,'Sardor','Taksi',42000,'Andijon'],[8,'Bekzod','Kommunal',250000,'Farg‘ona'],[9,'Sardor','Taksi',38000,'Andijon'],[10,'Aziz','Internet',99000,'Andijon'],[11,'Malika','Mobil aloqa',70000,'Toshkent'],[12,'Nodira','Kommunal',140000,'Namangan'],[13,'Sardor','Taksi',51000,'Andijon'],[14,'Bekzod','Internet',110000,'Farg‘ona'],[15,'Laylo','Taksi',900000,'Toshkent'],[16,'Malika','Internet',120000,'Toshkent']];
+    var NM={1:'mijoz',2:'xizmat',4:'shahar'};
+    function q(c){return w.querySelector(c);}
+    function fmt(n){return (Math.round(n*10)/10).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
+    function upd(){
+      var g=+q('.a05-g').value,f=q('.a05-f').value,wh=q('.a05-w').checked,h=parseFloat(q('.a05-h').value)||0;
+      var rows=T.filter(function(r){return !wh||r[2]==='Taksi';}),G={},ord=[];
+      rows.forEach(function(r){var k=r[g];if(!G[k]){G[k]=[];ord.push(k);}G[k].push(r);});
+      var html='',pass=0;
+      ord.forEach(function(k){var s=G[k].map(function(r){return r[3];}),v;
+        if(f==='COUNT') v=s.length; else if(f==='SUM') v=s.reduce(function(a,b){return a+b;},0); else if(f==='AVG') v=s.reduce(function(a,b){return a+b;},0)/s.length; else if(f==='MAX') v=Math.max.apply(null,s); else v=Math.min.apply(null,s);
+        var ok=v>h;if(ok) pass++;
+        html+='<div class="a05-b'+(ok?'':' off')+'"><h5>'+k+'</h5>'+G[k].map(function(r){return '<span class="ch">#'+r[0]+' '+fmt(r[3])+'</span>';}).join('')+'<div class="ag">'+f+'(…) = '+fmt(v)+(ok?' ✓':' ✕')+'</div></div>';});
+      q('.a05-bx').innerHTML=html;
+      var arg=f==='COUNT'?'*':'summa';
+      q('.a05-sql').textContent='SELECT '+NM[g]+', '+f+'('+arg+') AS natija\nFROM tolovlar\n'+(wh?'WHERE xizmat = \'Taksi\'\n':'')+'GROUP BY '+NM[g]+'\n'+(h>0?'HAVING '+f+'('+arg+') > '+h+';':';');
+      q('.a05-info').textContent=(wh?'WHERE avval '+(T.length-rows.length)+' ta qatorni guruhlashdan OLDIN olib tashladi. ':'')+'Guruhlar: '+ord.length+' ta, HAVING dan o‘tgan: '+pass+' ta. Har bir guruh natijada BITTA qatorga aylanadi.';
+    }
+    [].forEach.call(w.querySelectorAll('select,input'),function(x){x.addEventListener('input',upd);x.addEventListener('change',upd);});
+    upd();
+  })();
+  </script>
+
+  <h3>Namunaviy topshiriq. «Kim taksiga ko‘p sarflaydi?»</h3>
+  <p><b>Shart:</b> faqat taksi to‘lovlari bo‘yicha har bir mijozning jami sarfini hisoblang va jami 100 000 so‘mdan oshganlarini kamayish tartibida chiqaring.</p>
+  <ol class="steps">
+    <li><div class="st-title">Qatorlarni filtrlash (WHERE)</div><p>Faqat taksi: <code>WHERE xizmat = 'Taksi'</code> — 6 ta qator qoladi. Bu shart agregatga bog‘liq emas, shuning uchun WHERE da.</p></li>
+    <li><div class="st-title">Guruhlash (GROUP BY)</div><p><code>GROUP BY mijoz</code> — Sardor (4 ta), Malika (1), Laylo (1).</p></li>
+    <li><div class="st-title">Agregat (SELECT)</div><p><code>SELECT mijoz, SUM(summa) AS jami</code>.</p></li>
+    <li><div class="st-title">Guruhlarni filtrlash (HAVING)</div><p><code>HAVING SUM(summa) &gt; 100000</code> — agregatli shart, shuning uchun HAVING da. Malika (60 000) tushib qoladi.</p></li>
+    <li><div class="st-title">Saralash</div><p><code>ORDER BY jami DESC</code> → Laylo 900 000, Sardor 166 000.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna: WHERE + GROUP BY + HAVING + ORDER BY" data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE tolovlar(id INTEGER PRIMARY KEY, mijoz TEXT, xizmat TEXT, summa INTEGER, shahar TEXT, sana TEXT);
+INSERT INTO tolovlar VALUES (1,'Aziz','Mobil aloqa',50000,'Andijon','2025-04-01'),(2,'Aziz','Kommunal',180000,'Andijon','2025-04-03'),(3,'Malika','Internet',120000,'Toshkent','2025-04-03'),(4,'Sardor','Taksi',35000,'Andijon','2025-04-04'),(5,'Malika','Taksi',60000,'Toshkent','2025-04-05'),(6,'Nodira','Mobil aloqa',30000,'Namangan','2025-04-05'),(7,'Sardor','Taksi',42000,'Andijon','2025-04-06'),(8,'Bekzod','Kommunal',250000,'Farg‘ona','2025-04-07'),(9,'Sardor','Taksi',38000,'Andijon','2025-04-08'),(10,'Aziz','Internet',99000,'Andijon','2025-04-09'),(11,'Malika','Mobil aloqa',70000,'Toshkent','2025-04-10'),(12,'Nodira','Kommunal',140000,'Namangan','2025-04-11'),(13,'Sardor','Taksi',51000,'Andijon','2025-04-12'),(14,'Bekzod','Internet',110000,'Farg‘ona','2025-04-12'),(15,'Laylo','Taksi',900000,'Toshkent','2025-04-13'),(16,'Malika','Internet',120000,'Toshkent','2025-04-14');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT mijoz, SUM(summa) AS jami
+FROM tolovlar
+WHERE xizmat = 'Taksi'
+GROUP BY mijoz
+HAVING SUM(summa) > 100000
+ORDER BY jami DESC;
+  </script></div>
+
+  <div class="w-trials" data-title="Sinov ishlari: GROUP BY tuzoqlari"><script type="application/json">
+  [{"t":"Agregat WHERE ichida","task":"<pre class=\"code\">SELECT mijoz, COUNT(*) FROM tolovlar\nWHERE COUNT(*) &gt; 3\nGROUP BY mijoz;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Malika va Sardor chiqadi","Xato: agregat WHERE da ishlatilmaydi","Bo‘sh natija","Barcha mijozlar"],"a":1},"result":"<b>Xato</b>: misuse of aggregate: COUNT()","why":"WHERE guruhlashdan <b>oldin</b> bajariladi — u paytda hali guruh ham, COUNT ham yo‘q.","more":"To‘g‘ri: <code>GROUP BY mijoz HAVING COUNT(*) &gt; 3</code>."},
+   {"t":"GROUP BY da yo‘q ustun","task":"<pre class=\"code\">SELECT mijoz, xizmat, SUM(summa)\nFROM tolovlar\nGROUP BY mijoz;</pre>","predict":{"q":"SQLite’da natija?","o":["Xato","Har bir mijoz uchun bitta qator, xizmat — guruhdagi tasodifiy qiymat","Har bir xizmat uchun qator","Bo‘sh"],"a":1},"result":"SQLite ishlaydi, lekin <code>xizmat</code> ustunida guruhdagi ixtiyoriy qatorning qiymati chiqadi","why":"Aziz guruhida 3 xil xizmat bor — qaysi birini ko‘rsatish kerak? SQLite «yalang‘och ustun»ga ruxsat beradi, PostgreSQL va MySQL (ONLY_FULL_GROUP_BY rejimida, 5.7 dan sukut bo‘yicha) esa xato beradi.","more":"Qoida: SELECT dagi har bir ustun yoki GROUP BY da bo‘lsin, yoki agregat ichida."},
+   {"t":"COUNT(*) va COUNT(ustun)","task":"<p>Jadvalda 10 ta qator bor, ulardan 3 tasida <code>telefon</code> NULL. <code>SELECT COUNT(*), COUNT(telefon) FROM …</code></p>","predict":{"q":"Natija?","o":["10, 10","10, 7","7, 7","7, 10"],"a":1},"result":"10 va 7","why":"COUNT(*) qatorlarni sanaydi, COUNT(ustun) faqat NULL bo‘lmagan qiymatlarni."}]
+  </script></div>
+
+  <h3>Mustaqil topshiriqlar (5.1)</h3>
+  <p class="lead-p">Har bir topshiriqda <b>🧪 Tekshirish</b> natija jadvalingizni kutilgan jadval bilan solishtiradi. Saralash so‘ralgan bo‘lsa — tartib ham muhim.</p>
+
+  <div class="w-sql" data-title="1. Xizmatlar bo‘yicha hisobot" data-desc="Har bir xizmat uchun: xizmat nomi, to‘lovlar soni va jami summa." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE tolovlar(id INTEGER PRIMARY KEY, mijoz TEXT, xizmat TEXT, summa INTEGER, shahar TEXT, sana TEXT);
+INSERT INTO tolovlar VALUES (1,'Aziz','Mobil aloqa',50000,'Andijon','2025-04-01'),(2,'Aziz','Kommunal',180000,'Andijon','2025-04-03'),(3,'Malika','Internet',120000,'Toshkent','2025-04-03'),(4,'Sardor','Taksi',35000,'Andijon','2025-04-04'),(5,'Malika','Taksi',60000,'Toshkent','2025-04-05'),(6,'Nodira','Mobil aloqa',30000,'Namangan','2025-04-05'),(7,'Sardor','Taksi',42000,'Andijon','2025-04-06'),(8,'Bekzod','Kommunal',250000,'Farg‘ona','2025-04-07'),(9,'Sardor','Taksi',38000,'Andijon','2025-04-08'),(10,'Aziz','Internet',99000,'Andijon','2025-04-09'),(11,'Malika','Mobil aloqa',70000,'Toshkent','2025-04-10'),(12,'Nodira','Kommunal',140000,'Namangan','2025-04-11'),(13,'Sardor','Taksi',51000,'Andijon','2025-04-12'),(14,'Bekzod','Internet',110000,'Farg‘ona','2025-04-12'),(15,'Laylo','Taksi',900000,'Toshkent','2025-04-13'),(16,'Malika','Internet',120000,'Toshkent','2025-04-14');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT xizmat,
+FROM tolovlar
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT xizmat, COUNT(*), SUM(summa) FROM tolovlar GROUP BY xizmat;
+  </script></div>
+
+  <div class="w-sql" data-title="2. Eng faol shaharlar" data-desc="Har bir shahar bo‘yicha jami to‘lov summasini chiqaring va jami summa bo‘yicha kamayish tartibida saralang." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE tolovlar(id INTEGER PRIMARY KEY, mijoz TEXT, xizmat TEXT, summa INTEGER, shahar TEXT, sana TEXT);
+INSERT INTO tolovlar VALUES (1,'Aziz','Mobil aloqa',50000,'Andijon','2025-04-01'),(2,'Aziz','Kommunal',180000,'Andijon','2025-04-03'),(3,'Malika','Internet',120000,'Toshkent','2025-04-03'),(4,'Sardor','Taksi',35000,'Andijon','2025-04-04'),(5,'Malika','Taksi',60000,'Toshkent','2025-04-05'),(6,'Nodira','Mobil aloqa',30000,'Namangan','2025-04-05'),(7,'Sardor','Taksi',42000,'Andijon','2025-04-06'),(8,'Bekzod','Kommunal',250000,'Farg‘ona','2025-04-07'),(9,'Sardor','Taksi',38000,'Andijon','2025-04-08'),(10,'Aziz','Internet',99000,'Andijon','2025-04-09'),(11,'Malika','Mobil aloqa',70000,'Toshkent','2025-04-10'),(12,'Nodira','Kommunal',140000,'Namangan','2025-04-11'),(13,'Sardor','Taksi',51000,'Andijon','2025-04-12'),(14,'Bekzod','Internet',110000,'Farg‘ona','2025-04-12'),(15,'Laylo','Taksi',900000,'Toshkent','2025-04-13'),(16,'Malika','Internet',120000,'Toshkent','2025-04-14');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT shahar, SUM(summa) AS jami
+FROM tolovlar
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT shahar, SUM(summa) AS jami FROM tolovlar GROUP BY shahar ORDER BY jami DESC;
+  </script></div>
+
+  <div class="w-sql" data-title="3. Doimiy mijozlar (HAVING)" data-desc="3 tadan ko‘p to‘lov qilgan mijozlarning ismi va to‘lovlar sonini chiqaring." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE tolovlar(id INTEGER PRIMARY KEY, mijoz TEXT, xizmat TEXT, summa INTEGER, shahar TEXT, sana TEXT);
+INSERT INTO tolovlar VALUES (1,'Aziz','Mobil aloqa',50000,'Andijon','2025-04-01'),(2,'Aziz','Kommunal',180000,'Andijon','2025-04-03'),(3,'Malika','Internet',120000,'Toshkent','2025-04-03'),(4,'Sardor','Taksi',35000,'Andijon','2025-04-04'),(5,'Malika','Taksi',60000,'Toshkent','2025-04-05'),(6,'Nodira','Mobil aloqa',30000,'Namangan','2025-04-05'),(7,'Sardor','Taksi',42000,'Andijon','2025-04-06'),(8,'Bekzod','Kommunal',250000,'Farg‘ona','2025-04-07'),(9,'Sardor','Taksi',38000,'Andijon','2025-04-08'),(10,'Aziz','Internet',99000,'Andijon','2025-04-09'),(11,'Malika','Mobil aloqa',70000,'Toshkent','2025-04-10'),(12,'Nodira','Kommunal',140000,'Namangan','2025-04-11'),(13,'Sardor','Taksi',51000,'Andijon','2025-04-12'),(14,'Bekzod','Internet',110000,'Farg‘ona','2025-04-12'),(15,'Laylo','Taksi',900000,'Toshkent','2025-04-13'),(16,'Malika','Internet',120000,'Toshkent','2025-04-14');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT mijoz, COUNT(*) AS soni
+FROM tolovlar
+GROUP BY mijoz
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT mijoz, COUNT(*) AS soni FROM tolovlar GROUP BY mijoz HAVING COUNT(*) > 3;
+  </script></div>
+
+  <div class="w-sql" data-title="4. Shahar va xizmat kesimida" data-desc="Har bir (shahar, xizmat) juftligi uchun to‘lovlar sonini chiqaring. Avval shahar, keyin xizmat bo‘yicha alifbo tartibida saralang." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE tolovlar(id INTEGER PRIMARY KEY, mijoz TEXT, xizmat TEXT, summa INTEGER, shahar TEXT, sana TEXT);
+INSERT INTO tolovlar VALUES (1,'Aziz','Mobil aloqa',50000,'Andijon','2025-04-01'),(2,'Aziz','Kommunal',180000,'Andijon','2025-04-03'),(3,'Malika','Internet',120000,'Toshkent','2025-04-03'),(4,'Sardor','Taksi',35000,'Andijon','2025-04-04'),(5,'Malika','Taksi',60000,'Toshkent','2025-04-05'),(6,'Nodira','Mobil aloqa',30000,'Namangan','2025-04-05'),(7,'Sardor','Taksi',42000,'Andijon','2025-04-06'),(8,'Bekzod','Kommunal',250000,'Farg‘ona','2025-04-07'),(9,'Sardor','Taksi',38000,'Andijon','2025-04-08'),(10,'Aziz','Internet',99000,'Andijon','2025-04-09'),(11,'Malika','Mobil aloqa',70000,'Toshkent','2025-04-10'),(12,'Nodira','Kommunal',140000,'Namangan','2025-04-11'),(13,'Sardor','Taksi',51000,'Andijon','2025-04-12'),(14,'Bekzod','Internet',110000,'Farg‘ona','2025-04-12'),(15,'Laylo','Taksi',900000,'Toshkent','2025-04-13'),(16,'Malika','Internet',120000,'Toshkent','2025-04-14');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT shahar, xizmat, COUNT(*)
+FROM tolovlar
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT shahar, xizmat, COUNT(*) FROM tolovlar
+GROUP BY shahar, xizmat
+ORDER BY shahar, xizmat;
+  </script></div>
+
+  <div class="w-sql" data-title="5. Shubhali yirik to‘lov (MAX + HAVING)" data-desc="Eng katta yagona to‘lovi 500 000 so‘mdan oshgan mijozlarning ismi va shu eng katta to‘lovini chiqaring." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE tolovlar(id INTEGER PRIMARY KEY, mijoz TEXT, xizmat TEXT, summa INTEGER, shahar TEXT, sana TEXT);
+INSERT INTO tolovlar VALUES (1,'Aziz','Mobil aloqa',50000,'Andijon','2025-04-01'),(2,'Aziz','Kommunal',180000,'Andijon','2025-04-03'),(3,'Malika','Internet',120000,'Toshkent','2025-04-03'),(4,'Sardor','Taksi',35000,'Andijon','2025-04-04'),(5,'Malika','Taksi',60000,'Toshkent','2025-04-05'),(6,'Nodira','Mobil aloqa',30000,'Namangan','2025-04-05'),(7,'Sardor','Taksi',42000,'Andijon','2025-04-06'),(8,'Bekzod','Kommunal',250000,'Farg‘ona','2025-04-07'),(9,'Sardor','Taksi',38000,'Andijon','2025-04-08'),(10,'Aziz','Internet',99000,'Andijon','2025-04-09'),(11,'Malika','Mobil aloqa',70000,'Toshkent','2025-04-10'),(12,'Nodira','Kommunal',140000,'Namangan','2025-04-11'),(13,'Sardor','Taksi',51000,'Andijon','2025-04-12'),(14,'Bekzod','Internet',110000,'Farg‘ona','2025-04-12'),(15,'Laylo','Taksi',900000,'Toshkent','2025-04-13'),(16,'Malika','Internet',120000,'Toshkent','2025-04-14');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT mijoz, summa
+FROM tolovlar
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT mijoz, MAX(summa) FROM tolovlar GROUP BY mijoz HAVING MAX(summa) > 500000;
+  </script></div>
+
+  <div class="w-sql" data-title="6. Andijondagi o‘rtacha chek" data-desc="Faqat Andijon shahridagi to‘lovlar bo‘yicha har bir xizmatning o‘rtacha summasini chiqaring; o‘rtacha 60 000 dan katta bo‘lgan xizmatlarni qoldiring. (Ishora: WHERE ham, HAVING ham kerak.)" data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE tolovlar(id INTEGER PRIMARY KEY, mijoz TEXT, xizmat TEXT, summa INTEGER, shahar TEXT, sana TEXT);
+INSERT INTO tolovlar VALUES (1,'Aziz','Mobil aloqa',50000,'Andijon','2025-04-01'),(2,'Aziz','Kommunal',180000,'Andijon','2025-04-03'),(3,'Malika','Internet',120000,'Toshkent','2025-04-03'),(4,'Sardor','Taksi',35000,'Andijon','2025-04-04'),(5,'Malika','Taksi',60000,'Toshkent','2025-04-05'),(6,'Nodira','Mobil aloqa',30000,'Namangan','2025-04-05'),(7,'Sardor','Taksi',42000,'Andijon','2025-04-06'),(8,'Bekzod','Kommunal',250000,'Farg‘ona','2025-04-07'),(9,'Sardor','Taksi',38000,'Andijon','2025-04-08'),(10,'Aziz','Internet',99000,'Andijon','2025-04-09'),(11,'Malika','Mobil aloqa',70000,'Toshkent','2025-04-10'),(12,'Nodira','Kommunal',140000,'Namangan','2025-04-11'),(13,'Sardor','Taksi',51000,'Andijon','2025-04-12'),(14,'Bekzod','Internet',110000,'Farg‘ona','2025-04-12'),(15,'Laylo','Taksi',900000,'Toshkent','2025-04-13'),(16,'Malika','Internet',120000,'Toshkent','2025-04-14');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT xizmat, AVG(summa) AS ortacha
+FROM tolovlar
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT xizmat, AVG(summa) AS ortacha FROM tolovlar
+WHERE shahar = 'Andijon'
+GROUP BY xizmat
+HAVING AVG(summa) > 60000;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="UNION, INTERSECT, MINUS" data-sub="5.2-mavzu">
+  <h2>UNION, INTERSECT va MINUS standat so‘zlari</h2>
+  <p class="lead-p">Ikkinchi ish: ikki kamera — bozor va vokzal. Har biri o‘z ro‘yxatini berdi. To‘plam amallari ikki <b>so‘rov natijasini</b> xuddi ikki to‘plamdek birlashtiradi, kesishtiradi yoki ayiradi — 4-ma’ruzadagi ∪, ∩, − amallarining SQL’dagi ko‘rinishi.</p>
+  <div class="grid c2">
+    <div class="table-wrap"><div class="cap">bozor_kamerasi (ism, vaqt)</div><table><thead><tr><th>ism</th><th>vaqt</th></tr></thead><tbody>
+      <tr><td>Jasur</td><td>21:05</td></tr><tr><td>Sardor</td><td>21:40</td></tr><tr><td>Laylo</td><td>22:10</td></tr><tr><td>Jasur</td><td>23:30</td></tr><tr><td>Otabek</td><td>23:45</td></tr></tbody></table></div>
+    <div class="table-wrap"><div class="cap">vokzal_kamerasi (ism, vaqt)</div><table><thead><tr><th>ism</th><th>vaqt</th></tr></thead><tbody>
+      <tr><td>Sardor</td><td>22:50</td></tr><tr><td>Malika</td><td>23:00</td></tr><tr><td>Jasur</td><td>23:55</td></tr><tr><td>Bekzod</td><td>00:20</td></tr></tbody></table></div>
+  </div>
+
+  <h3>Venn diagrammasi: qaysi soha nima?</h3>
+  <div class="card" id="a05-vn">
+    <style>
+      #a05-vn .a05-vb{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+      #a05-vn .a05-vb button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+      #a05-vn svg{max-width:520px;width:100%;display:block;margin:0 auto}
+      #a05-vn .z{fill:rgba(255,255,255,.04);transition:fill .3s}
+      #a05-vn .z.on{fill:rgba(242,193,78,.45)}
+      #a05-vn .o{fill:none;stroke:var(--line-2);stroke-width:2}
+      #a05-vn text{fill:var(--text);font:600 13px var(--f-mono)}
+      #a05-vn .tt{font:700 14px var(--f-body);fill:#F2C14E}
+      #a05-vn .a05-vs{font:500 .88rem var(--f-mono);background:var(--code-bg);color:#E2E8F0;border-radius:10px;padding:8px 12px;white-space:pre-wrap;margin-top:8px}
+      #a05-vn .a05-vr{margin-top:8px;font-weight:600}
+    </style>
+    <h4 style="margin-top:0">⭕ Ikki kamera — to‘rt savol</h4>
+    <div class="a05-vb"><button type="button" class="btn sm on" data-v="u">UNION</button><button type="button" class="btn sm" data-v="i">INTERSECT</button><button type="button" class="btn sm" data-v="a">bozor EXCEPT vokzal</button><button type="button" class="btn sm" data-v="b">vokzal EXCEPT bozor</button></div>
+    <svg viewBox="0 0 520 240" role="img" aria-label="Venn diagrammasi">
+      <defs><clipPath id="a05cA"><circle cx="190" cy="125" r="100"/></clipPath><clipPath id="a05cB"><circle cx="330" cy="125" r="100"/></clipPath></defs>
+      <path class="z a05-zA" d="M0,0H520V240H0Z" clip-path="url(#a05cA)"/>
+      <path class="z a05-zB" d="M0,0H520V240H0Z" clip-path="url(#a05cB)"/>
+      <g clip-path="url(#a05cA)"><circle class="z a05-zI" cx="330" cy="125" r="100"/></g>
+      <circle class="o" cx="190" cy="125" r="100"/><circle class="o" cx="330" cy="125" r="100"/>
+      <text class="tt" x="110" y="20">Bozor</text><text class="tt" x="360" y="20">Vokzal</text>
+      <text x="125" y="115">Laylo</text><text x="125" y="140">Otabek</text>
+      <text x="232" y="115">Jasur</text><text x="228" y="140">Sardor</text>
+      <text x="345" y="115">Malika</text><text x="345" y="140">Bekzod</text>
+    </svg>
+    <div class="a05-vs"></div>
+    <div class="a05-vr"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a05-vn'); if(!w) return;
+    var V={u:{z:['A','B','I'],s:'SELECT ism FROM bozor_kamerasi\nUNION\nSELECT ism FROM vokzal_kamerasi;',r:'6 ta ism: Bekzod, Jasur, Laylo, Malika, Otabek, Sardor. (UNION ALL bo‘lsa — 9 ta qator: Jasur 3 marta, Sardor 2 marta.)'},
+      i:{z:['I'],s:'SELECT ism FROM bozor_kamerasi\nINTERSECT\nSELECT ism FROM vokzal_kamerasi;',r:'2 ta ism: Jasur, Sardor — ikkala joyda ham bo‘lgan. Asosiy gumondorlar!'},
+      a:{z:['A'],s:'SELECT ism FROM bozor_kamerasi\nEXCEPT            -- Oracle: MINUS\nSELECT ism FROM vokzal_kamerasi;',r:'2 ta ism: Laylo, Otabek — faqat bozorda.'},
+      b:{z:['B'],s:'SELECT ism FROM vokzal_kamerasi\nEXCEPT            -- Oracle: MINUS\nSELECT ism FROM bozor_kamerasi;',r:'2 ta ism: Bekzod, Malika — faqat vokzalda. Ayirma kommutativ emas!'}};
+    function set(k){var v=V[k];
+      w.querySelector('.a05-zA').classList.toggle('on',v.z.indexOf('A')>=0);w.querySelector('.a05-zB').classList.toggle('on',v.z.indexOf('B')>=0);w.querySelector('.a05-zI').classList.toggle('on',v.z.indexOf('I')>=0);
+      if(k==='a'||k==='b'){w.querySelector('.a05-zI').classList.add('a05-x');}
+      w.querySelector('.a05-zI').style.fill=(k==='a'||k==='b')?'var(--bg)':'';
+      w.querySelector('.a05-vs').textContent=v.s;w.querySelector('.a05-vr').textContent='→ '+v.r;}
+    [].forEach.call(w.querySelectorAll('.a05-vb button'),function(b){b.addEventListener('click',function(){[].forEach.call(w.querySelectorAll('.a05-vb button'),function(x){x.classList.remove('on');});b.classList.add('on');set(b.getAttribute('data-v'));});});
+    set('u');
+  })();
+  </script>
+
+  <div class="table-wrap"><div class="cap">5.2-jadval. To‘plam amallari turli MBBT’larda</div>
+  <table><thead><tr><th>Amal</th><th>Standart SQL</th><th>Oracle</th><th>MySQL</th><th>SQLite</th></tr></thead><tbody>
+    <tr><td>Birlashma</td><td><code>UNION</code> / <code>UNION ALL</code></td><td>bor</td><td>bor</td><td>bor</td></tr>
+    <tr><td>Kesishma</td><td><code>INTERSECT</code></td><td>bor</td><td>8.0.31 versiyadan</td><td>bor</td></tr>
+    <tr><td>Ayirma</td><td><code>EXCEPT</code></td><td><code>MINUS</code> (21c dan <code>EXCEPT</code> ham)</td><td><code>EXCEPT</code> 8.0.31 versiyadan</td><td><code>EXCEPT</code></td></tr>
+    <tr><td>Takrorlarni saqlovchi kesishma/ayirma</td><td><code>INTERSECT ALL</code>, <code>EXCEPT ALL</code></td><td>21c dan</td><td>8.0.31 dan</td><td>yo‘q</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">To‘plam amallarining qoidalari</span><p>(1) Ikkala SELECT dagi <b>ustunlar soni teng</b> va turlari mos bo‘lishi kerak. (2) Natija ustunlari nomi <b>birinchi</b> so‘rovdan olinadi. (3) <code>ORDER BY</code> faqat <b>eng oxirida</b>, butun natija uchun bir marta yoziladi. (4) Eski MySQL versiyalarida INTERSECT/EXCEPT o‘rniga <code>IN</code> / <code>NOT IN</code> qism so‘rovlari ishlatilgan.</p></div>
+
+  <h3>Namunaviy topshiriq. «Ikkala joyda ham bo‘lganlar — vaqti bilan»</h3>
+  <ol class="steps">
+    <li><div class="st-title">Kim?</div><p><code>SELECT ism FROM bozor_kamerasi INTERSECT SELECT ism FROM vokzal_kamerasi</code> → Jasur, Sardor.</p></li>
+    <li><div class="st-title">Qachon?</div><p>Ularning barcha qaydlarini ikki jadvaldan <code>UNION ALL</code> bilan yig‘amiz, joy nomini qo‘shimcha ustun sifatida beramiz: <code>SELECT ism, vaqt, 'bozor' AS joy …</code>.</p></li>
+    <li><div class="st-title">Birlashtirish</div><p>Ikkinchi qadam natijasini birinchi qadamdagi ismlar bilan cheklaymiz (<code>WHERE ism IN (…)</code>) va vaqt bo‘yicha saralaymiz.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna: gumondorlar yo‘nalishi" data-rows="9">
+  <script type="text/plain" class="baza">
+CREATE TABLE bozor_kamerasi(ism TEXT, vaqt TEXT);
+INSERT INTO bozor_kamerasi VALUES ('Jasur','21:05'),('Sardor','21:40'),('Laylo','22:10'),('Jasur','23:30'),('Otabek','23:45');
+CREATE TABLE vokzal_kamerasi(ism TEXT, vaqt TEXT);
+INSERT INTO vokzal_kamerasi VALUES ('Sardor','22:50'),('Malika','23:00'),('Jasur','23:55'),('Bekzod','00:20');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT * FROM (
+  SELECT ism, vaqt, 'bozor' AS joy FROM bozor_kamerasi
+  UNION ALL
+  SELECT ism, vaqt, 'vokzal' FROM vokzal_kamerasi
+)
+WHERE ism IN (SELECT ism FROM bozor_kamerasi INTERSECT SELECT ism FROM vokzal_kamerasi)
+ORDER BY ism, vaqt;
+  </script></div>
+  <p><small>Diqqat: Bekzodning vokzaldagi vaqti 00:20 — matn sifatida saralanganda u 21:05 dan oldin turadi. Haqiqiy tizimda vaqt sana bilan birga (<code>2025-04-13 00:20</code>) saqlanadi.</small></p>
+
+  <h3>Mustaqil topshiriqlar (5.2)</h3>
+  <div class="w-sql" data-title="7. Barcha qayd etilganlar (UNION)" data-desc="Ikkala kamerada qayd etilgan barcha shaxslarning takrorlanmaydigan ro‘yxatini ism bo‘yicha alifbo tartibida chiqaring." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE bozor_kamerasi(ism TEXT, vaqt TEXT);
+INSERT INTO bozor_kamerasi VALUES ('Jasur','21:05'),('Sardor','21:40'),('Laylo','22:10'),('Jasur','23:30'),('Otabek','23:45');
+CREATE TABLE vokzal_kamerasi(ism TEXT, vaqt TEXT);
+INSERT INTO vokzal_kamerasi VALUES ('Sardor','22:50'),('Malika','23:00'),('Jasur','23:55'),('Bekzod','00:20');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism FROM bozor_kamerasi
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ism FROM bozor_kamerasi
+UNION
+SELECT ism FROM vokzal_kamerasi
+ORDER BY ism;
+  </script></div>
+
+  <div class="w-sql" data-title="8. Ikkala joyda ham (INTERSECT)" data-desc="Ham bozorda, ham vokzalda qayd etilgan shaxslar." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE bozor_kamerasi(ism TEXT, vaqt TEXT);
+INSERT INTO bozor_kamerasi VALUES ('Jasur','21:05'),('Sardor','21:40'),('Laylo','22:10'),('Jasur','23:30'),('Otabek','23:45');
+CREATE TABLE vokzal_kamerasi(ism TEXT, vaqt TEXT);
+INSERT INTO vokzal_kamerasi VALUES ('Sardor','22:50'),('Malika','23:00'),('Jasur','23:55'),('Bekzod','00:20');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism FROM bozor_kamerasi
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ism FROM bozor_kamerasi
+INTERSECT
+SELECT ism FROM vokzal_kamerasi;
+  </script></div>
+
+  <div class="w-sql" data-title="9. Faqat bozorda (MINUS → EXCEPT)" data-desc="Bozorda qayd etilgan, lekin vokzalda ko‘rinmagan shaxslar. Oracle’da bu MINUS bo‘lardi — SQLite’da EXCEPT yozing." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE bozor_kamerasi(ism TEXT, vaqt TEXT);
+INSERT INTO bozor_kamerasi VALUES ('Jasur','21:05'),('Sardor','21:40'),('Laylo','22:10'),('Jasur','23:30'),('Otabek','23:45');
+CREATE TABLE vokzal_kamerasi(ism TEXT, vaqt TEXT);
+INSERT INTO vokzal_kamerasi VALUES ('Sardor','22:50'),('Malika','23:00'),('Jasur','23:55'),('Bekzod','00:20');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism FROM bozor_kamerasi
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ism FROM bozor_kamerasi
+EXCEPT
+SELECT ism FROM vokzal_kamerasi;
+  </script></div>
+
+  <div class="w-sql" data-title="10. Necha marta ko‘ringan (UNION ALL + GROUP BY)" data-desc="Ikkala kameradagi barcha qaydlarni UNION ALL bilan birlashtirib, kamida 2 marta qayd etilgan shaxslarning ismi va qaydlar sonini chiqaring." data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE bozor_kamerasi(ism TEXT, vaqt TEXT);
+INSERT INTO bozor_kamerasi VALUES ('Jasur','21:05'),('Sardor','21:40'),('Laylo','22:10'),('Jasur','23:30'),('Otabek','23:45');
+CREATE TABLE vokzal_kamerasi(ism TEXT, vaqt TEXT);
+INSERT INTO vokzal_kamerasi VALUES ('Sardor','22:50'),('Malika','23:00'),('Jasur','23:55'),('Bekzod','00:20');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism, COUNT(*) AS soni
+FROM (
+  -- ikkala jadvalni shu yerda birlashtiring
+) AS hammasi
+GROUP BY ism
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ism, COUNT(*) AS soni
+FROM (SELECT ism FROM bozor_kamerasi UNION ALL SELECT ism FROM vokzal_kamerasi) AS hammasi
+GROUP BY ism
+HAVING COUNT(*) >= 2;
+  </script></div>
+
+  <div class="w-sql" data-title="11. Ham taksi, ham internet" data-desc="Payme bazasida ham «Taksi», ham «Internet» uchun to‘lov qilgan mijozlarni INTERSECT bilan toping." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE tolovlar(id INTEGER PRIMARY KEY, mijoz TEXT, xizmat TEXT, summa INTEGER, shahar TEXT, sana TEXT);
+INSERT INTO tolovlar VALUES (1,'Aziz','Mobil aloqa',50000,'Andijon','2025-04-01'),(2,'Aziz','Kommunal',180000,'Andijon','2025-04-03'),(3,'Malika','Internet',120000,'Toshkent','2025-04-03'),(4,'Sardor','Taksi',35000,'Andijon','2025-04-04'),(5,'Malika','Taksi',60000,'Toshkent','2025-04-05'),(6,'Nodira','Mobil aloqa',30000,'Namangan','2025-04-05'),(7,'Sardor','Taksi',42000,'Andijon','2025-04-06'),(8,'Bekzod','Kommunal',250000,'Farg‘ona','2025-04-07'),(9,'Sardor','Taksi',38000,'Andijon','2025-04-08'),(10,'Aziz','Internet',99000,'Andijon','2025-04-09'),(11,'Malika','Mobil aloqa',70000,'Toshkent','2025-04-10'),(12,'Nodira','Kommunal',140000,'Namangan','2025-04-11'),(13,'Sardor','Taksi',51000,'Andijon','2025-04-12'),(14,'Bekzod','Internet',110000,'Farg‘ona','2025-04-12'),(15,'Laylo','Taksi',900000,'Toshkent','2025-04-13'),(16,'Malika','Internet',120000,'Toshkent','2025-04-14');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT mijoz FROM tolovlar WHERE xizmat = 'Taksi'
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT mijoz FROM tolovlar WHERE xizmat = 'Taksi'
+INTERSECT
+SELECT mijoz FROM tolovlar WHERE xizmat = 'Internet';
+  </script></div>
+
+  <div class="w-trials" data-title="Sinov ishlari: to‘plam amallari"><script type="application/json">
+  [{"t":"UNION yoki UNION ALL","task":"<pre class=\"code\">SELECT ism FROM bozor_kamerasi\nUNION ALL\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Nechta qator?","o":["6","9","2","5"],"a":1},"result":"9 ta (5 + 4)","why":"UNION ALL takrorlarni o‘chirmaydi. UNION esa 6 ta noyob ism qaytaradi.","more":"Takrorlar bo‘lmasligi aniq bo‘lsa, UNION ALL tezroq — saralash/solishtirish kerak emas."},
+   {"t":"Ustunlar soni farq qiladi","task":"<pre class=\"code\">SELECT ism, vaqt FROM bozor_kamerasi\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Natija?","o":["7 ta qator","Xato: ustunlar soni teng emas","vaqt ustuni NULL bilan to‘ldiriladi","Faqat bozor ma’lumotlari"],"a":1},"result":"<b>Xato</b>: SELECTs to the left and right of UNION do not have the same number of result columns","why":"To‘plam amallari faqat bir xil «shakldagi» natijalar uchun.","more":"Kerak bo‘lsa, yetishmagan ustun o‘rniga <code>NULL AS vaqt</code> yozing."},
+   {"t":"ORDER BY o‘rtada","task":"<pre class=\"code\">SELECT ism FROM bozor_kamerasi ORDER BY ism\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Ishlaydi","Sintaksis xatosi","Faqat birinchi qism saralanadi","Natija bo‘sh"],"a":1},"result":"<b>Xato</b>: ORDER BY clause should come after UNION not before","why":"ORDER BY butun birlashma natijasiga tegishli va faqat oxirida bitta bo‘ladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Natija</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>WHERE COUNT(*) &gt; 3</code></td><td>Xato: agregat WHERE da</td><td><code>HAVING COUNT(*) &gt; 3</code></td></tr>
+    <tr><td>Agregatsiz shartni HAVING ga yozish</td><td>Ishlaydi, lekin sekinroq: avval hamma guruhlanadi</td><td>Qator shartlari — WHERE da</td></tr>
+    <tr><td>SELECT da GROUP BY da yo‘q ustun</td><td>SQLite’da tasodifiy qiymat, PostgreSQL/MySQL’da xato</td><td>Ustunni GROUP BY ga qo‘shing yoki agregatga oling</td></tr>
+    <tr><td><code>AVG</code> NULL’larni nol deb hisoblaydi deb o‘ylash</td><td>Noto‘g‘ri xulosa</td><td>AVG NULL’ni tashlab ketadi; kerak bo‘lsa <code>AVG(COALESCE(x,0))</code></td></tr>
+    <tr><td>UNION da ustunlar soni/tartibi har xil</td><td>Xato yoki ma’nosiz natija</td><td>Ustunlarni bir xil tartibda yozing</td></tr>
+    <tr><td>SQLite’da <code>MINUS</code> yozish</td><td>Sintaksis xatosi</td><td><code>EXCEPT</code></td></tr>
+    <tr><td>Har bir qismga alohida ORDER BY</td><td>Sintaksis xatosi</td><td>Bitta ORDER BY oxirida</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: Oracle’dan ko‘chirilgan so‘rov" data-desc="Bu so‘rov Oracle’da ishlardi, SQLite’da esa xato beradi. Uni SQLite’ga moslang: natija — vokzalda bo‘lmagan bozor «mehmonlari» (Laylo, Otabek)." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE bozor_kamerasi(ism TEXT, vaqt TEXT);
+INSERT INTO bozor_kamerasi VALUES ('Jasur','21:05'),('Sardor','21:40'),('Laylo','22:10'),('Jasur','23:30'),('Otabek','23:45');
+CREATE TABLE vokzal_kamerasi(ism TEXT, vaqt TEXT);
+INSERT INTO vokzal_kamerasi VALUES ('Sardor','22:50'),('Malika','23:00'),('Jasur','23:55'),('Bekzod','00:20');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism FROM bozor_kamerasi
+MINUS
+SELECT ism FROM vokzal_kamerasi;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ism FROM bozor_kamerasi
+EXCEPT
+SELECT ism FROM vokzal_kamerasi;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Sinov">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Ish yopiladi: «Kameradagi yuz + Payme’dagi iz»</h3>
+    <p>Tergovchi so‘nggi xulosani chiqarishi kerak. Gumondor — shunday shaxs: (1) <b>ikkala</b> kamerada ham qayd etilgan; (2) Payme’da <b>taksi</b> uchun jami 100 000 so‘mdan ko‘p to‘lagan. Bitta so‘rov bilan uning ismini toping: ikkita <code>INTERSECT</code> va bitta <code>GROUP BY … HAVING</code> kerak bo‘ladi. <span class="xp">+50 XP</span></p>
+    <div class="w-sql" data-title="Boss: gumondorni aniqlash" data-rows="9">
+    <script type="text/plain" class="baza">
+CREATE TABLE bozor_kamerasi(ism TEXT, vaqt TEXT);
+INSERT INTO bozor_kamerasi VALUES ('Jasur','21:05'),('Sardor','21:40'),('Laylo','22:10'),('Jasur','23:30'),('Otabek','23:45');
+CREATE TABLE vokzal_kamerasi(ism TEXT, vaqt TEXT);
+INSERT INTO vokzal_kamerasi VALUES ('Sardor','22:50'),('Malika','23:00'),('Jasur','23:55'),('Bekzod','00:20');
+CREATE TABLE tolovlar(id INTEGER PRIMARY KEY, mijoz TEXT, xizmat TEXT, summa INTEGER, shahar TEXT, sana TEXT);
+INSERT INTO tolovlar VALUES (1,'Aziz','Mobil aloqa',50000,'Andijon','2025-04-01'),(2,'Aziz','Kommunal',180000,'Andijon','2025-04-03'),(3,'Malika','Internet',120000,'Toshkent','2025-04-03'),(4,'Sardor','Taksi',35000,'Andijon','2025-04-04'),(5,'Malika','Taksi',60000,'Toshkent','2025-04-05'),(6,'Nodira','Mobil aloqa',30000,'Namangan','2025-04-05'),(7,'Sardor','Taksi',42000,'Andijon','2025-04-06'),(8,'Bekzod','Kommunal',250000,'Farg‘ona','2025-04-07'),(9,'Sardor','Taksi',38000,'Andijon','2025-04-08'),(10,'Aziz','Internet',99000,'Andijon','2025-04-09'),(11,'Malika','Mobil aloqa',70000,'Toshkent','2025-04-10'),(12,'Nodira','Kommunal',140000,'Namangan','2025-04-11'),(13,'Sardor','Taksi',51000,'Andijon','2025-04-12'),(14,'Bekzod','Internet',110000,'Farg‘ona','2025-04-12'),(15,'Laylo','Taksi',900000,'Toshkent','2025-04-13'),(16,'Malika','Internet',120000,'Toshkent','2025-04-14');
+    </script>
+    <script type="text/plain" class="kod">
+SELECT ism FROM bozor_kamerasi
+INTERSECT
+SELECT ism FROM vokzal_kamerasi
+INTERSECT
+-- taksiga jami 100 000 dan ko‘p to‘laganlar
+    </script>
+    <script type="text/plain" class="yechim">
+SELECT ism FROM bozor_kamerasi
+INTERSECT
+SELECT ism FROM vokzal_kamerasi
+INTERSECT
+SELECT mijoz FROM tolovlar WHERE xizmat = 'Taksi' GROUP BY mijoz HAVING SUM(summa) > 100000;
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Tartib: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.</li>
+    <li>WHERE — qatorlar (agregatsiz), HAVING — guruhlar (agregatli).</li>
+    <li>SELECT dagi ustun: yoki GROUP BY da, yoki agregat ichida.</li>
+    <li>UNION — takrorsiz, UNION ALL — takrorli; INTERSECT — umumiy; EXCEPT (Oracle: MINUS) — farq.</li>
+    <li>To‘plam amallarida ustunlar soni teng, ORDER BY faqat oxirida.</li>
+  </ol></div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Qaysi bo‘limda <code>SUM(summa) &gt; 100000</code> sharti yoziladi?","o":["HAVING","WHERE","FROM","ORDER BY"],"a":0,"e":"Agregatli shart — guruhlar uchun."},
+   {"q":"<code>COUNT(telefon)</code> NULL qiymatlarni qanday hisoblaydi?","o":["Sanamaydi","Nol deb sanaydi","Xato beradi","Ikki marta sanaydi"],"a":0,"e":"COUNT(ustun) faqat NULL bo‘lmagan qiymatlarni sanaydi."},
+   {"q":"Oracle’dagi <code>MINUS</code> ning SQLite’dagi muqobili?","o":["EXCEPT","DIFFERENCE","NOT UNION","SUBTRACT"],"a":0,"e":"Standart SQL nomi — EXCEPT."},
+   {"q":"<code>UNION</code> va <code>UNION ALL</code> farqi?","o":["UNION takrorlarni o‘chiradi, UNION ALL — yo‘q","UNION ALL takrorlarni o‘chiradi","Farqi yo‘q","UNION faqat ikki jadval uchun"],"a":0,"e":"UNION ALL tezroq, chunki takror tekshirmaydi."},
+   {"q":"5 ta qatorli va 4 ta qatorli natijalar uchun <code>INTERSECT</code> ko‘pi bilan nechta qator qaytaradi?","o":["4","5","9","20"],"a":0,"e":"Kesishma kichik to‘plamdan katta bo‘la olmaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Agregat funksiyalarni sanab, har biriga misol keltiring.</summary><p>COUNT — to‘lovlar soni, SUM — jami summa, AVG — o‘rtacha chek, MIN/MAX — eng kichik/eng katta to‘lov.</p></details>
+    <details class="qa"><summary>GROUP BY qanday ishlaydi?</summary><p>Qatorlarni ko‘rsatilgan ustun qiymatlari bo‘yicha guruhlarga ajratadi; har bir guruh natijada bitta qatorga aylanadi, agregatlar guruh bo‘yicha hisoblanadi.</p></details>
+    <details class="qa"><summary>WHERE va HAVING ning farqi nimada?</summary><p>WHERE guruhlashdan oldin qatorlarni, HAVING keyin guruhlarni filtrlaydi; agregatli shartlar faqat HAVING da.</p></details>
+    <details class="qa"><summary>SELECT so‘rovining mantiqiy bajarilish tartibini ayting.</summary><p>FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT.</p></details>
+    <details class="qa"><summary>Bir nechta ustun bo‘yicha guruhlash nimani beradi?</summary><p>Har bir noyob ustunlar kombinatsiyasi (masalan, shahar + xizmat) alohida guruh bo‘ladi.</p></details>
+    <details class="qa"><summary>UNION, INTERSECT va EXCEPT/MINUS natijasini Venn diagrammasida tushuntiring.</summary><p>UNION — ikkala doiraning hammasi, INTERSECT — kesishgan qism, EXCEPT — birinchi doiraning ikkinchisiga kirmagan qismi.</p></details>
+    <details class="qa"><summary>To‘plam amallarini qo‘llash shartlari qanday?</summary><p>Ustunlar soni teng, turlari mos; natija ustun nomlari birinchi so‘rovdan; ORDER BY faqat oxirida.</p></details>
+    <details class="qa"><summary>MINUS va EXCEPT qaysi MBBT’larda ishlatiladi?</summary><p>MINUS — Oracle (21c dan EXCEPT ham); EXCEPT — standart SQL, SQLite, PostgreSQL, SQL Server, MySQL 8.0.31+.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Kodd relyatsion algebrasi. Relyatsion xisoblash»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Variantingizdagi jadvallarni yarating (har birida kamida 12 qator) va quyidagi so‘rovlarni yozing.</li>
+    <li>Har bir GROUP BY/HAVING so‘rovi uchun natijani avval qo‘lda hisoblang, keyin SQL bilan solishtiring.</li>
+    <li>UNION, INTERSECT va EXCEPT so‘rovlarini Kodd algebrasidagi ∪, ∩, − ifodalari ko‘rinishida ham yozing; GROUP BY ni kengaytirilgan algebradagi guruhlash amali (γ) bilan ifodalashga harakat qiling.</li>
+    <li>Kamida bitta so‘rovni Oracle sintaksisida (MINUS) va SQLite sintaksisida (EXCEPT) yozib, farqni izohlang.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Universitet: fakultetlar bo‘yicha o‘rtacha GPA (3.5 dan yuqorilar); ham sport, ham IT to‘garagidagi talabalar (INTERSECT).","Kutubxona: janrlar bo‘yicha kitoblar soni (10 dan ko‘p); 2024-yilda olgan, lekin 2025-yilda olmagan kitobxonlar (EXCEPT).","Poliklinika: shifokorlar bo‘yicha qabullar soni; ham terapevt, ham stomatologga borgan bemorlar.","Onlayn do‘kon: toifalar bo‘yicha savdo summasi; Uzum yoki Wildberries’da xarid qilgan barcha mijozlar (UNION).","Taksi: haydovchilar bo‘yicha o‘rtacha reyting (4.8 dan past); kunduzi va kechasi ishlagan haydovchilar.","Futbol: jamoalar bo‘yicha gollar soni; ikkala mavsumda ham o‘ynagan futbolchilar.","Bank: filiallar bo‘yicha kreditlar summasi; depoziti bor, lekin krediti yo‘q mijozlar.","Kinoteatr: filmlar bo‘yicha sotilgan chiptalar (100 dan ko‘p); shanba va yakshanba ham kelgan tomoshabinlar.","Mehmonxona: oylar bo‘yicha band xonalar soni; 2024 va 2025-yillarda ham kelgan mehmonlar.","Telegram bot: kunlar bo‘yicha xabarlar soni; botni ishga tushirgan, lekin to‘lov qilmagan foydalanuvchilar.","Sport zali: trenerlar bo‘yicha mijozlar soni; yoga va fitnesga ham yozilganlar.","Logistika: yo‘nalishlar bo‘yicha yuk og‘irligi; Toshkent yoki Samarqandga yuk jo‘natgan barcha mijozlar."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Jadvallar va ma’lumotlar to‘g‘ri, yetarli</td><td>1</td></tr>
+    <tr><td>GROUP BY/HAVING so‘rovlari to‘g‘ri, qo‘lda tekshirilgan</td><td>2</td></tr>
+    <tr><td>To‘plam amallari va ularning algebra ifodalari to‘g‘ri</td><td>1</td></tr>
+    <tr><td>MBBT sintaksis farqlari izohlangan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Agregatlar</b>COUNT, SUM, AVG, MIN, MAX — ko‘p qatordan bitta qiymat.</div>
+    <div><b>GROUP BY</b>Har bir guruh — natijada bitta qator.</div>
+    <div><b>HAVING</b>Guruhlar filtri; agregatli shartlar shu yerda.</div>
+    <div><b>Bajarilish tartibi</b>FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY.</div>
+    <div><b>UNION / ALL</b>Birlashma: takrorsiz yoki takrorli.</div>
+    <div><b>INTERSECT</b>Ikkala natijada ham bor qatorlar — «ikki joyda ham ko‘ringan».</div>
+    <div><b>MINUS / EXCEPT</b>Birinchida bor, ikkinchida yo‘q; kommutativ emas.</div>
+    <div><b>Dialektlar</b>Oracle — MINUS, SQLite/PostgreSQL — EXCEPT, MySQL 8.0.31+ — INTERSECT/EXCEPT.</div>
+  </div>
+</section>

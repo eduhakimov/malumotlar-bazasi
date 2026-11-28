@@ -1,0 +1,565 @@
+<!--meta
+{
+  "lead": "<b>16-amaliy ish: «Aloqa uzildi».</b> Dushanba, soat 08:55. Agentlik dasturi ochilmaydi: ekranda qizil xato. Kimdir «server buzildi» deydi, kimdir «parol eskirgan» deydi. Haqiqiy detektiv taxmin qilmaydi — <b>zanjirni halqama-halqa tekshiradi</b>: sozlama, drayver, tarmoq, server, autentifikatsiya, huquqlar, so‘rov. Bugun SQL so‘rovlar bilan ishlash interfeyslarini o‘rganamiz, ulanish satrlarini to‘g‘ri tuzamiz, o‘z mini SQL-konsolimizni yozamiz va aloqa xatolarini xabar matnidan aniqlashni mashq qilamiz.",
+  "goals": [
+    "SQL so‘rovlar bilan ishlash interfeyslari turlarini (CLI, GUI, dasturiy API) farqlab, vazifaga mosini tanlay olasiz",
+    "turli MBBTlar uchun ulanish satrlarini tuzib, parolni koddan tashqarida saqlay olasiz",
+    "dastur va baza o‘rtasidagi aloqa zanjirini bilib, xato xabaridan qaysi halqa uzilganini aniqlay olasiz",
+    "foydalanuvchi uchun xavfsiz so‘rov interfeysi (VIEW, parametrli qidiruv) yarata olasiz",
+    "natija ustunlarini avtomatik aniqlaydigan universal so‘rov konsolini yoza olasiz"
+  ],
+  "z": "Zanjirning har halqasi",
+  "pyto": "Xato xabarini hech qachon «yopib yubormang». Unda deyarli har doim uchta dalil bor: <b>kod</b> (2003, 1045…), <b>SQLSTATE</b> (08001, 28000…) va <b>matn</b>. Shu uchtasi bilan halqani topasiz."
+}
+-->
+<div class="hook"><b class="q">«Baza ishlamayapti» — bu tashxismi?</b><p>Yo‘q. Bu shifokorga «nimadir og‘riyapti» deyish bilan barobar. Dastur bazaga yetib borishi uchun kamida yetti halqa butun bo‘lishi kerak: to‘g‘ri sozlama, o‘rnatilgan drayver, ochiq tarmoq yo‘li, ishlab turgan server, qabul qilingan login, berilgan huquq va to‘g‘ri yozilgan SQL. Har birining o‘z «barmoq izi» — xato kodi bor. Bugun ularni o‘qishni o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"So‘rovlar interfeysi","d":"Foydalanuvchi yoki dastur SQL so‘rov yuborib, natija oladigan vosita: buyruq qatori (CLI), grafik (GUI) yoki dasturiy (API)."},
+   {"t":"CLI mijoz","d":"Matnli konsol: <code>mysql</code>, <code>sqlite3</code>, <code>psql</code>, <code>sqlcmd</code>. Skriptlar va serverda ishlash uchun qulay."},
+   {"t":"GUI mijoz","d":"Grafik dastur: MySQL Workbench, DBeaver, SQL Server Management Studio, DB Browser for SQLite, phpMyAdmin."},
+   {"t":"Ulanish satri (connection string)","d":"«kalit=qiymat;» ko‘rinishidagi ulanish parametrlari: drayver, server, port, baza, foydalanuvchi, parol, kodlash."},
+   {"t":"Timeout","d":"Kutish chegarasi: ulanish (connect timeout) yoki so‘rov (query timeout) shu vaqtdan oshsa, xato bilan to‘xtatiladi."},
+   {"t":"Ulanishlar hovuzi (connection pool)","d":"Oldindan ochilgan ulanishlar to‘plami: dastur har so‘rovda yangi ulanish ochmay, hovuzdan olib, qaytarib beradi."},
+   {"t":"Ko‘rinish (VIEW) interfeys sifatida","d":"Foydalanuvchiga butun jadval o‘rniga faqat kerakli ustun va qatorlarni ko‘rsatuvchi saqlangan so‘rov."},
+   {"t":"Sozlama fayli / muhit o‘zgaruvchisi","d":"Parol va manzilni dastur kodidan tashqarida saqlash joyi: <code>config.ini</code>, <code>.env</code>, <code>DB_PASSWORD</code>."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <div class="table-wrap"><div class="cap">16.1-jadval. SQL so‘rovlardan foydalanish interfeyslari</div>
+  <table><thead><tr><th>Turi</th><th>Misollar</th><th>Kim uchun</th><th>Kuchli tomoni</th></tr></thead><tbody>
+    <tr><td><b>CLI</b></td><td><code>mysql</code>, <code>sqlite3</code>, <code>psql</code>, <code>sqlcmd</code></td><td>Administrator, DevOps</td><td>Skript, avtomatlashtirish, serverda SSH orqali</td></tr>
+    <tr><td><b>GUI</b></td><td>MySQL Workbench, DBeaver, SSMS, DB Browser for SQLite</td><td>Dasturchi, tahlilchi</td><td>Sxemani ko‘rish, natijani jadvalda tahrirlash, ER-diagramma</td></tr>
+    <tr><td><b>Veb-interfeys</b></td><td>phpMyAdmin, Adminer</td><td>Xosting foydalanuvchisi</td><td>Brauzerdan, o‘rnatishsiz</td></tr>
+    <tr><td><b>Dasturiy API</b></td><td>ODBC, ADO, JDBC, Python DB-API, Connector/C++</td><td>Ilova</td><td>So‘rovlar dastur mantiqiga qo‘shiladi</td></tr>
+    <tr><td><b>Ilova formasi</b></td><td>Qidiruv oynasi, hisobot tugmasi</td><td>Oddiy foydalanuvchi</td><td>SQL bilmasdan ishlash; so‘rov ichkarida, parametrli</td></tr>
+  </tbody></table></div>
+  <p>Oddiy foydalanuvchi SQL yozmaydi: u formani to‘ldiradi, dastur esa uni <b>parametrli so‘rov</b>ga aylantiradi. Demak, dasturchi uchun «so‘rovlar interfeysi» — bu foydalanuvchi harakatini xavfsiz SQL’ga o‘giruvchi qatlam.</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 720 150" role="img" aria-label="Dastur va baza o‘rtasidagi aloqa zanjiri">
+      <g font-family="Fira Code, monospace" font-size="12" fill="currentColor">
+        <g stroke-width="2">
+          <rect x="5" y="40" width="92" height="54" rx="27" fill="rgba(242,193,78,.12)" stroke="#F2C14E"/>
+          <rect x="107" y="40" width="92" height="54" rx="27" fill="rgba(242,193,78,.12)" stroke="#F2C14E"/>
+          <rect x="209" y="40" width="92" height="54" rx="27" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/>
+          <rect x="311" y="40" width="92" height="54" rx="27" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/>
+          <rect x="413" y="40" width="92" height="54" rx="27" fill="rgba(226,85,79,.12)" stroke="#E2554F"/>
+          <rect x="515" y="40" width="92" height="54" rx="27" fill="rgba(226,85,79,.12)" stroke="#E2554F"/>
+          <rect x="617" y="40" width="98" height="54" rx="27" fill="rgba(52,211,153,.12)" stroke="#34D399"/>
+        </g>
+        <text x="51" y="72" text-anchor="middle">Sozlama</text><text x="153" y="72" text-anchor="middle">Drayver</text><text x="255" y="72" text-anchor="middle">Tarmoq</text><text x="357" y="72" text-anchor="middle">Server</text><text x="459" y="66" text-anchor="middle">Autenti-</text><text x="459" y="82" text-anchor="middle">fikatsiya</text><text x="561" y="72" text-anchor="middle">Huquqlar</text><text x="666" y="72" text-anchor="middle">SQL</text>
+        <text x="51" y="118" text-anchor="middle" font-size="10">1049, IM002</text><text x="153" y="118" text-anchor="middle" font-size="10">IM002, DLL</text><text x="255" y="118" text-anchor="middle" font-size="10">2003 (10060)</text><text x="357" y="118" text-anchor="middle" font-size="10">2003 (10061)</text><text x="459" y="118" text-anchor="middle" font-size="10">1045 / 28000</text><text x="561" y="118" text-anchor="middle" font-size="10">1142 / 42000</text><text x="666" y="118" text-anchor="middle" font-size="10">1064, 1146</text>
+        <text x="360" y="25" text-anchor="middle" font-weight="700">dastur ─────────────── aloqa zanjiri ─────────────── natija</text>
+      </g>
+    </svg>
+    <figcaption><b>16.1-rasm.</b> Aloqa zanjiri va har bir halqaning odatiy xato kodlari (MySQL / ODBC)</figcaption>
+  </figure>
+
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Oddiy foydalanuvchiga SQL konsoli berish — eng qulay va xavfsiz interfeys.","a":false,"e":"Foydalanuvchiga forma (parametrli so‘rov) yoki cheklangan VIEW beriladi; erkin SQL — faqat administratorga."},
+   {"s":"10061 (connection refused) va 10060 (timed out) bir xil sababni bildiradi.","a":false,"e":"10061 — manzilga yetdik, lekin portni hech kim tinglamayapti (server o‘chiq); 10060 — javob umuman kelmadi (firewall, tarmoq)."},
+   {"s":"Parolni manba kodiga yozish o‘rniga muhit o‘zgaruvchisi yoki sozlama faylida saqlash kerak.","a":true,"e":"Kod Git’ga tushadi va ko‘pchilikka ko‘rinadi; sozlama fayli esa .gitignore orqali chiqarib qo‘yiladi."},
+   {"s":"Har bir so‘rov uchun yangi ulanish ochish — yuqori yuklamada eng tez yo‘l.","a":false,"e":"Ulanish ochish qimmat (tarmoq, autentifikatsiya). Ulanishlar hovuzi yoki bitta uzoq yashovchi ulanish tezroq."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Interfeys va aloqa" data-sub="16-amaliy">
+  <h2>SQL so‘rovlardan foydalanish interfeysi va malumotlar bazasi aloqasini ta’minlash</h2>
+
+  <h3>Namunaviy topshiriq: universal so‘rov konsoli</h3>
+  <p><b>Shart:</b> dastur foydalanuvchi kiritgan istalgan SQL buyruqni bajaradi. SELECT bo‘lsa — ustun nomlari va qatorlarni <code> | </code> bilan ajratib chiqaradi (NULL — «NULL»), boshqa buyruqlarda — «OK, N ta qator», xato bo‘lsa — «Xato: …». Ustunlar soni oldindan noma’lum: dastur uni natijadan o‘zi aniqlaydi.</p>
+  <ol class="steps">
+    <li><div class="st-title">Natija tuzilishini so‘rang</div><p>C++ (SQLite C API): <code>sqlite3_column_count(st)</code> va <code>sqlite3_column_name(st, i)</code>. ODBC’da — <code>SQLNumResultCols</code> va <code>SQLDescribeCol</code>. Python’da — <code>cursor.description</code>.</p></li>
+    <li><div class="st-title">Qiymatlarni matnga aylantiring</div><p>Universal konsolda har ustun matn sifatida o‘qiladi: <code>sqlite3_column_text</code>; nullptr — NULL.</p></li>
+    <li><div class="st-title">SELECT emas bo‘lsa</div><p>Ustunlar soni 0 → ta’sir qilgan qatorlar sonini chiqaring. DDL buyruqlar (CREATE) 0 qatorga ta’sir qiladi.</p></li>
+    <li><div class="st-title">Xatoni foydalanuvchiga tushunarli qiling</div><p>Dastur yiqilmasin: xabar ko‘rsatilsin va konsol keyingi buyruqni kutsin.</p></li>
+  </ol>
+  <pre class="code"><span class="code-cap">C++ · universal bajaruvchi (SQLite C API)</span><span class="tk">void</span> bajar(sqlite3* db, <span class="tk">const</span> std::string&amp; sql) {
+    sqlite3_stmt* st = <span class="tk">nullptr</span>;
+    <span class="tk">if</span> (sqlite3_prepare_v2(db, sql.c_str(), <span class="tn">-1</span>, &amp;st, <span class="tk">nullptr</span>) != SQLITE_OK) {
+        std::cout &lt;&lt; <span class="ts">"Xato: "</span> &lt;&lt; sqlite3_errmsg(db) &lt;&lt; <span class="ts">"\n"</span>;  <span class="tk">return</span>;
+    }
+    <span class="tk">int</span> n = sqlite3_column_count(st), oldin = sqlite3_total_changes(db);
+    <span class="tk">for</span> (<span class="tk">int</span> i = <span class="tn">0</span>; i &lt; n; i++)                                       <span class="tc">// sarlavha</span>
+        std::cout &lt;&lt; (i ? <span class="ts">" | "</span> : <span class="ts">""</span>) &lt;&lt; sqlite3_column_name(st, i) &lt;&lt; (i == n - <span class="tn">1</span> ? <span class="ts">"\n"</span> : <span class="ts">""</span>);
+    <span class="tk">int</span> rc;
+    <span class="tk">while</span> ((rc = sqlite3_step(st)) == SQLITE_ROW) {
+        <span class="tk">for</span> (<span class="tk">int</span> i = <span class="tn">0</span>; i &lt; n; i++) {
+            <span class="tk">const unsigned char</span>* v = sqlite3_column_text(st, i);
+            std::cout &lt;&lt; (i ? <span class="ts">" | "</span> : <span class="ts">""</span>) &lt;&lt; (v ? (<span class="tk">const char</span>*)v : <span class="ts">"NULL"</span>);
+        }
+        std::cout &lt;&lt; <span class="ts">"\n"</span>;
+    }
+    <span class="tk">if</span> (rc != SQLITE_DONE) std::cout &lt;&lt; <span class="ts">"Xato: "</span> &lt;&lt; sqlite3_errmsg(db) &lt;&lt; <span class="ts">"\n"</span>;
+    <span class="tk">else if</span> (n == <span class="tn">0</span>) std::cout &lt;&lt; <span class="ts">"OK, "</span> &lt;&lt; sqlite3_total_changes(db) - oldin &lt;&lt; <span class="ts">" ta qator\n"</span>;
+    sqlite3_finalize(st);
+}
+<span class="tc">// main: while (std::getline(std::cin, satr) &amp;&amp; satr != "END") bajar(db, satr);</span></pre>
+  <div class="w-py" data-title="Namuna: konsolning Python egizagi" data-stdin="CREATE TABLE t(a INTEGER, b TEXT)\nINSERT INTO t VALUES (1, 'x'), (2, NULL)\nSELECT a, b FROM t\nSELECT * FROM yoq_jadval\nEND" data-desc="Kiritiladigan qiymatlar maydonidagi SQL qatorlarini o‘zgartirib ko‘ring. Bu kod keyingi mustaqil topshiriqlarning asosi.">
+  <script type="text/plain" class="kod">
+import sqlite3
+db = sqlite3.connect(":memory:")
+while True:
+    sql = input()
+    if sql == "END":
+        break
+    try:
+        cur = db.execute(sql)
+    except sqlite3.Error as e:
+        print("Xato:", e)
+        continue
+    if cur.description:                                   # sqlite3_column_count > 0
+        print(" | ".join(d[0] for d in cur.description))
+        for qator in cur:
+            print(" | ".join("NULL" if v is None else str(v) for v in qator))
+    else:
+        print(f"OK, {max(cur.rowcount, 0)} ta qator")
+db.close()
+  </script></div>
+
+  <h3>Laboratoriya 1: ulanish satri konstruktori</h3>
+  <p>MBBTni tanlang va maydonlarni to‘ldiring — konstruktor bir vaqtda ODBC (DSN’siz), C++ kutubxonasi va Python uchun ulanish kodini, shuningdek <b>jurnal (log) uchun maskalangan</b> variantni yasaydi. Port maydoni bo‘sh qolsa, MBBTning standart porti qo‘yiladi.</p>
+  <div class="card" id="a16-ulanish">
+    <style>
+      #a16-ulanish .a16-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+      #a16-ulanish label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--text-2)}
+      #a16-ulanish input,#a16-ulanish select{padding:7px 9px;border-radius:9px;border:1px solid var(--line-2);background:var(--bg);color:var(--text);font:13px var(--f-mono)}
+      #a16-ulanish .a16-out{margin-top:12px;display:grid;gap:8px}
+      #a16-ulanish .a16-out div{padding:9px 12px;border-radius:12px;background:#05080F;color:#CFFFE3;font:12px/1.5 var(--f-mono);white-space:pre-wrap;word-break:break-all}
+      #a16-ulanish .a16-out b{display:block;color:#F2C14E;font-weight:600;margin-bottom:2px}
+      #a16-ulanish .a16-w{margin-top:8px;font-size:.88rem;color:var(--warn);min-height:1.2em}
+    </style>
+    <h4 style="margin-top:0">🔌 Ulanish satri konstruktori</h4>
+    <div class="a16-f">
+      <label>MBBT<select class="a16-m"><option value="my">MySQL</option><option value="ms">SQL Server</option><option value="pg">PostgreSQL</option><option value="sl">SQLite</option></select></label>
+      <label>Server (host)<input class="a16-h" value="127.0.0.1"></label>
+      <label>Port<input class="a16-p" placeholder="standart" inputmode="numeric"></label>
+      <label>Baza / fayl<input class="a16-d" value="agentlik"></label>
+      <label>Foydalanuvchi<input class="a16-u" value="detektiv"></label>
+      <label>Parol<input class="a16-pw" type="password" value="Maxfiy_2026"></label>
+    </div>
+    <div class="a16-w"></div>
+    <div class="a16-out"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a16-ulanish'); if(!w) return;
+    function v(c){return w.querySelector(c).value.trim();}
+    var PORT={my:'3306',ms:'1433',pg:'5432',sl:''};
+    var DRV={my:'MySQL ODBC 8.0 Unicode Driver',ms:'ODBC Driver 18 for SQL Server',pg:'PostgreSQL Unicode',sl:'SQLite3 ODBC Driver'};
+    function esc(s){return s.replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+    function chiz(){
+      var m=v('.a16-m'),h=v('.a16-h'),p=v('.a16-p')||PORT[m],d=v('.a16-d'),u=v('.a16-u'),pw=v('.a16-pw'),o=[],ogoh=[];
+      var sl=m==='sl';
+      w.querySelectorAll('.a16-h,.a16-p,.a16-u,.a16-pw').forEach(function(i){i.disabled=sl;});
+      if(sl&&!/\.db$|\.sqlite3?$/.test(d))ogoh.push('SQLite uchun «Baza / fayl» — fayl yo‘li, masalan agentlik.db');
+      if(!sl&&!/^\d+$/.test(p))ogoh.push('Port faqat raqamlardan iborat bo‘lishi kerak');
+      if(!sl&&(u==='root'||u==='sa'||u==='postgres'))ogoh.push('⚠ «'+u+'» — administrator hisobi. Dastur uchun alohida, cheklangan foydalanuvchi oching!');
+      if(!sl&&pw.length&&pw.length<8)ogoh.push('Parol juda qisqa (8 belgidan kam)');
+      if(!sl&&/[;{}]/.test(pw))ogoh.push('Parolda ; yoki {} bor — ODBC satrida uni {…} ichiga olish kerak');
+      var odbc,cpp,py,mask;
+      if(m==='my'){odbc='DRIVER={'+DRV[m]+'};SERVER='+h+';PORT='+p+';DATABASE='+d+';UID='+u+';PWD='+pw+';CHARSET=utf8mb4;';
+        cpp='driver->connect("tcp://'+h+':'+p+'", "'+u+'", getenv("DB_PAROL"));\ncon->setSchema("'+d+'");';
+        py='# pip install mysql-connector-python\nmysql.connector.connect(host="'+h+'", port='+p+', database="'+d+'",\n    user="'+u+'", password=os.environ["DB_PAROL"])';}
+      else if(m==='ms'){odbc='DRIVER={'+DRV[m]+'};SERVER='+h+','+p+';DATABASE='+d+';UID='+u+';PWD='+pw+';Encrypt=yes;TrustServerCertificate=no;';
+        cpp='// ODBC orqali (14-ma’ruza):\nSQLDriverConnectW(dbc, NULL, satr, SQL_NTS, NULL, 0, NULL, SQL_DRIVER_NOPROMPT);';
+        py='# pip install pyodbc\npyodbc.connect(os.environ["DB_ULANISH"])   # ODBC satri muhitdan';}
+      else if(m==='pg'){odbc='DRIVER={'+DRV[m]+'};SERVER='+h+';PORT='+p+';DATABASE='+d+';UID='+u+';PWD='+pw+';';
+        cpp='// libpq:\nPGconn* c = PQconnectdb("host='+h+' port='+p+' dbname='+d+' user='+u+'");\n// parol: PGPASSWORD muhit o‘zgaruvchisi yoki ~/.pgpass';
+        py='# pip install psycopg\npsycopg.connect(host="'+h+'", port='+p+', dbname="'+d+'", user="'+u+'")';}
+      else{odbc='DRIVER={'+DRV[m]+'};Database='+d+';';
+        cpp='sqlite3* db;\nsqlite3_open("'+d+'", &db);   // server, login, parol yo‘q';
+        py='sqlite3.connect("'+d+'")';}
+      mask=odbc.replace(/(PWD=)([^;]*)/i,function(a,k,x){return k+(x?'***':'');});
+      o.push(['ODBC (DSN’siz) ulanish satri',odbc]);o.push(['C++',cpp]);o.push(['Python',py]);o.push(['Jurnal (log) uchun — parol maskalangan',mask]);
+      w.querySelector('.a16-w').textContent=ogoh.join(' · ');
+      w.querySelector('.a16-out').innerHTML=o.map(function(x){return '<div><b>'+x[0]+'</b>'+esc(x[1])+'</div>';}).join('');
+    }
+    w.querySelector('.a16-m').addEventListener('change',function(){var d=w.querySelector('.a16-d');d.value=this.value==='sl'?'agentlik.db':'agentlik';chiz();});
+    w.querySelectorAll('input').forEach(function(i){i.addEventListener('input',chiz);});
+    chiz();
+  })();
+  </script>
+  <div class="callout warn"><span class="ct">Parolni qayerda saqlash kerak?</span><p>Ulanish satridagi parol — eng qimmat dalil. Uni <b>manba kodiga yozmang</b>. Variantlar: muhit o‘zgaruvchisi (<code>getenv("DB_PAROL")</code>), <code>.gitignore</code> ga qo‘shilgan sozlama fayli, Windows’da — Integrated Security (parolsiz, Windows hisobi bilan). Jurnalga esa faqat maskalangan satr yoziladi.</p></div>
+
+  <h3>Laboratoriya 2: «Aloqa detektivi»</h3>
+  <p>Har bir kartada haqiqiy xato xabari. Zanjirning qaysi halqasi uzilganini toping — tegishli halqani bosing. 8 ta ishdan nechtasini ochasiz?</p>
+  <div class="card" id="a16-zanjir">
+    <style>
+      #a16-zanjir .a16-log{padding:10px 12px;border-radius:12px;background:#05080F;color:#FB7185;font:12.5px/1.5 var(--f-mono);white-space:pre-wrap;min-height:64px}
+      #a16-zanjir .a16-ctx{font-size:.88rem;color:var(--text-2);margin:8px 0}
+      #a16-zanjir .a16-ch{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+      #a16-zanjir .a16-ch button{border-radius:99px}
+      #a16-zanjir .a16-ch button.ok{border-color:var(--ok);color:var(--ok)}
+      #a16-zanjir .a16-ch button.no{border-color:var(--bad);color:var(--bad)}
+      #a16-zanjir .a16-fb{font-size:.92rem;min-height:2.6em}
+      #a16-zanjir .a16-sc{font:700 .9rem var(--f-mono);color:var(--accent)}
+    </style>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h4 style="margin:0">🕵️ Aloqa detektivi</h4><span class="a16-sc"></span></div>
+    <div class="a16-ctx"></div>
+    <div class="a16-log"></div>
+    <div class="a16-ch"></div>
+    <div class="a16-fb"></div>
+    <div style="display:flex;gap:8px"><button class="btn sm primary a16-nx" type="button" disabled>Keyingi ish ▶</button><button class="btn sm a16-rs" type="button">⟲ Boshidan</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a16-zanjir'); if(!w) return;
+    var H=['Sozlama','Drayver','Tarmoq','Server','Autentifikatsiya','Huquqlar','SQL so‘rov'];
+    var ISH=[
+      {c:'Dastur boshqa shahardagi filial serveriga (10.0.0.5) ulanmoqchi. 20 soniya kutib, xato berdi.',l:"ERROR 2003 (HY000): Can't connect to MySQL server on '10.0.0.5:3306' (10060)",a:2,e:'10060 — «javob kelmadi, vaqt tugadi». Paketlar manzilga yetmayapti: firewall portni to‘sgan yoki marshrut yo‘q. Tekshiruv: ping, telnet 10.0.0.5 3306, firewall qoidalari.'},
+      {c:'Dasturchi kompyuterida, localhost’dagi MySQL’ga ulanish darhol rad etildi.',l:"ERROR 2003 (HY000): Can't connect to MySQL server on 'localhost:3306' (10061)",a:3,e:'10061 — «ulanish rad etildi»: kompyuterga yetdik, lekin 3306-portni hech kim tinglamayapti. MySQL xizmati to‘xtagan (services.msc → MySQL80 → Start).'},
+      {c:'Kecha ishlagan dastur bugun ertalab shu xatoni berdi. Administrator kechqurun parollarni yangilagan edi.',l:"ERROR 1045 (28000): Access denied for user 'detektiv'@'192.168.1.20' (using password: YES)",a:4,e:'1045 / SQLSTATE 28000 — server javob berdi, lekin login-parol juftini rad etdi. Yangi parolni sozlama fayliga kiriting (kodga emas!). (Agar hisob faqat \'localhost\' uchun yaratilgan bo‘lsa, xato boshqacha — 1130 «Host is not allowed».)'},
+      {c:'Yangi o‘rnatilgan kompyuterda dastur ishga tushdi va darhol xato berdi.',l:"Unknown database 'agentlk'\nERROR 1049 (42000)",a:0,e:'1049 — server ishlayapti, login to‘g‘ri, lekin baza nomida harf tushib qolgan: agentlk. Sozlama faylidagi DATABASE qiymatini tuzating.'},
+      {c:'Arxivchi eski ishni o‘chirmoqchi bo‘ldi. Ko‘rish va qo‘shish ishlaydi.',l:"ERROR 1142 (42000): DELETE command denied to user 'arxivchi'@'localhost' for table 'ishlar'",a:5,e:'1142 — ulanish va autentifikatsiya joyida, lekin bu foydalanuvchiga DELETE huquqi berilmagan (GRANT). Bu xato emas, balki himoya bo‘lishi ham mumkin — avval administrator bilan aniqlang.'},
+      {c:'32 bitli eski hisobot dasturi 64 bitli Windows’da ishga tushirildi.',l:"[Microsoft][ODBC Driver Manager] Data source name not found and no default driver specified\nSQLSTATE: IM002",a:1,e:'IM002 — drayverlar menejeri DSN yoki drayverni topmadi. Ko‘pincha razryad mos emas: 32 bitli dastur 64 bitli DSN’ni ko‘rmaydi. SysWOW64\\odbcad32.exe da 32 bitli DSN yarating yoki 32 bitli drayver o‘rnating.'},
+      {c:'Yangi hisobot tugmasi bosilganda xato chiqdi. Qolgan funksiyalar ishlaydi.',l:"ERROR 1064 (42000): You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'FORM gumonlanuvchilar WHERE tuman = ?' at line 1",a:6,e:'1064 — aloqa joyida, so‘rov matnida xato: FROM o‘rniga FORM. «near …» qismi xato boshlangan joyni ko‘rsatadi.'},
+      {c:'Katta hisobot 10 daqiqa ishladi va yarim yo‘lda to‘xtadi. Shu payt Wi-Fi bir lahzaga uzilgan.',l:"ERROR 2013 (HY000): Lost connection to MySQL server during query",a:2,e:'2013 — ulanish o‘rnatilgan edi, lekin so‘rov davomida uzildi: tarmoq uzilishi yoki timeout. Yechim: barqaror tarmoq, timeout sozlamalari, qayta ulanish mantiqi, og‘ir so‘rovni optimallashtirish.'}];
+    var i,ball,javob;
+    function Q(s){return w.querySelector(s);}
+    function chiz(){
+      var s=ISH[i];
+      Q('.a16-sc').textContent='Ish '+(i+1)+' / '+ISH.length+' · ochilgan: '+ball;
+      Q('.a16-ctx').textContent=s.c;Q('.a16-log').textContent=s.l;Q('.a16-fb').textContent='';
+      Q('.a16-ch').innerHTML='';
+      H.forEach(function(h,n){var b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=h;
+        b.addEventListener('click',function(){if(javob)return;javob=true;
+          var t=n===s.a;if(t)ball++;b.className='btn sm '+(t?'ok':'no');
+          Q('.a16-ch').children[s.a].className='btn sm ok';
+          Q('.a16-fb').textContent=(t?'✔ To‘g‘ri halqa! ':'✕ Yo‘q — uzilgan halqa: «'+H[s.a]+'». ')+s.e;
+          Q('.a16-sc').textContent='Ish '+(i+1)+' / '+ISH.length+' · ochilgan: '+ball;
+          Q('.a16-nx').disabled=false;if(i===ISH.length-1){Q('.a16-nx').textContent='Natija ▶';}});
+        Q('.a16-ch').appendChild(b);});
+      javob=false;Q('.a16-nx').disabled=true;Q('.a16-nx').textContent='Keyingi ish ▶';
+    }
+    function boshla(){i=0;ball=0;chiz();}
+    Q('.a16-nx').addEventListener('click',function(){
+      if(i<ISH.length-1){i++;chiz();return;}
+      Q('.a16-ctx').textContent='Tergov yakunlandi.';Q('.a16-log').textContent='';Q('.a16-ch').innerHTML='';
+      Q('.a16-fb').textContent='Natija: '+ball+' / '+ISH.length+'. '+(ball>=7?'Bosh detektiv darajasi! 🕵️':ball>=5?'Yaxshi tergovchi. Xato qilgan kartalarni qayta ko‘ring.':'16.1-rasmdagi zanjir va kodlarni takrorlab, qayta urinib ko‘ring.');
+      Q('.a16-nx').disabled=true;});
+    Q('.a16-rs').addEventListener('click',boshla);
+    boshla();
+  })();
+  </script>
+
+  <h3>Aloqani barqaror ushlash: dastur tomonidagi qoidalar</h3>
+  <div class="table-wrap"><div class="cap">16.2-jadval. Ishonchli ulanish uchun amaliy qoidalar</div>
+  <table><thead><tr><th>Qoida</th><th>Nima uchun</th><th>Qanday (misol)</th></tr></thead><tbody>
+    <tr><td>Timeout bering</td><td>Dastur cheksiz «qotib» qolmasin</td><td>MySQL C API: <code>mysql_options(con, MYSQL_OPT_CONNECT_TIMEOUT, &amp;sek)</code>; ODBC: <code>SQL_ATTR_LOGIN_TIMEOUT</code></td></tr>
+    <tr><td>Qayta urinish (retry) + kechikish</td><td>Qisqa tarmoq uzilishlaridan omon chiqish</td><td>1 s, 2 s, 4 s kutib 3 marta urinish; keyin foydalanuvchiga xabar</td></tr>
+    <tr><td>Ulanishni qayta ishlating</td><td>Har so‘rovga yangi ulanish — sekin</td><td>Bitta uzoq ulanish yoki ulanishlar hovuzi</td></tr>
+    <tr><td>Ish oldidan «ping»</td><td>Uzoq turib qolgan ulanish server tomonidan yopilgan bo‘lishi mumkin</td><td><code>SELECT 1</code> yoki <code>mysql_ping(con)</code></td></tr>
+    <tr><td>Eng kam imtiyoz</td><td>Xato yoki hujum zararini cheklash</td><td>Faqat kerakli GRANT; foydalanuvchiga VIEW</td></tr>
+    <tr><td>Parametrli so‘rov</td><td>In’ektsiya va apostrof muammosi</td><td><code>WHERE ism = ?</code></td></tr>
+  </tbody></table></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Interfeys va aloqa tuzoqlari"><script type="application/json">
+  [{"t":"Sikl ichida ulanish","task":"<pre class=\"code\">for (int i = 0; i &lt; 10000; i++) {\n    MYSQL* c = mysql_init(nullptr);\n    mysql_real_connect(c, host, user, pass, db, 3306, nullptr, 0);\n    mysql_query(c, \"INSERT …\");\n    mysql_close(c);\n}</pre>","predict":{"q":"Bu kodning asosiy muammosi?","o":["Hech qanday muammo yo‘q","Juda sekin: har aylanishda ulanish va autentifikatsiya","Faqat oxirgi INSERT saqlanadi","Kompilyatsiya xatosi"],"a":1},"result":"Ishlaydi, lekin juda sekin","why":"Ulanish ochish — tarmoq bo‘ylab bir necha marta borib-kelish va parol tekshiruvi. 10 000 marta takrorlash vaqtni yeydi.","more":"Ulanishni sikldan oldin bir marta oching, INSERT’ni tayyorlangan so‘rov va tranzaksiya bilan bajaring."},
+   {"t":"localhost va 127.0.0.1","task":"<pre class=\"code\">-- foydalanuvchi faqat shunday yaratilgan:\nCREATE USER 'detektiv'@'localhost' …;\n-- dastur boshqa kompyuterdan (192.168.1.20) ulanmoqda</pre>","predict":{"q":"Natija?","o":["Ulanadi","1130 Host is not allowed","2003 Can't connect","1049 Unknown database"],"a":1},"result":"<b>1130</b>: Host '192.168.1.20' is not allowed to connect to this MySQL server","why":"MySQL’da hisob — bu <b>foydalanuvchi@host</b> jufti. localhost uchun yaratilgan hisob tarmoqdan kirishga yaroqsiz.","more":"Kerakli tarmoq uchun alohida hisob: <code>'detektiv'@'192.168.1.%'</code> va unga GRANT."},
+   {"t":"Konsolda xato va davom","task":"<pre class=\"code\">SELECT * FROM yoq_jadval\nSELECT 1 + 1</pre><p>Namunaviy Python konsoliga shu ikki qatorni bering.</p>","predict":{"q":"Ikkinchi so‘rov bajariladimi?","o":["Yo‘q, dastur birinchi xatoda to‘xtaydi","Ha: «Xato: no such table: yoq_jadval», keyin «1 + 1» va «2»","Ikkalasi ham xato","Faqat sarlavha chiqadi"],"a":1},"result":"Ha — xato ushlanadi va konsol davom etadi","why":"<code>try/except</code> (C++ da rc tekshiruvi) xatoni foydalanuvchiga ko‘rsatadi, lekin dasturni yiqitmaydi.","more":"Ustun nomi ifodaning o‘zi bo‘ladi: <code>1 + 1</code>. Chiroyli nom uchun — <code>AS</code>."},
+   {"t":"VIEW orqali o‘zgartirish","task":"<pre class=\"code\">CREATE VIEW v AS SELECT ish_id, COUNT(*) AS n FROM dalillar GROUP BY ish_id;\nUPDATE v SET n = 0;</pre>","predict":{"q":"SQLite’da nima bo‘ladi?","o":["Barcha n lar 0 bo‘ladi","Xato: cannot modify v because it is a view","dalillar jadvali tozalanadi","Hech narsa, xatosiz"],"a":1},"result":"<b>Xato</b>: cannot modify v because it is a view","why":"Guruhlangan VIEW faqat o‘qish uchun. SQLite’da VIEW umuman to‘g‘ridan-to‘g‘ri o‘zgartirilmaydi (INSTEAD OF trigger kerak).","more":"Shuning uchun VIEW foydalanuvchiga «faqat ko‘rish» interfeysi sifatida juda qulay."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">Oson → qiyin tartibida 7 ta topshiriq. <code>input()</code> taklifsiz. Har birida 🧪 Tekshirish.</p>
+
+  <div class="w-py" data-title="1. Ulanish satrini tahlil qilish" data-desc="ODBC ulanish satri kiritiladi. Kalitlar katta-kichik harfga sezgir emas. DRIVER, SERVER, PORT, DATABASE, UID qiymatlarini shu tartibda «KALIT: qiymat» ko‘rinishida chiqaring (yo‘q bo‘lsa — «KALIT: YO‘Q»), oxirida «PWD: ***» (parol bor bo‘lsa) yoki «PWD: YO‘Q». DRIVER qiymatidagi { } qavslarni olib tashlang." data-stdin="Driver={MySQL ODBC 8.0 Unicode Driver};Server=127.0.0.1;Port=3306;Database=agentlik;Uid=detektiv;Pwd=Maxfiy_2026;">
+  <script type="text/plain" class="kod">
+satr = input()
+qismlar = {}
+for juft in satr.split(";"):
+    if "=" in juft:
+        k, _, v = juft.partition("=")
+        # kalitni katta harfga o‘tkazib saqlang
+  </script>
+  <script type="application/json" class="testlar">[{"in":"Driver={MySQL ODBC 8.0 Unicode Driver};Server=127.0.0.1;Port=3306;Database=agentlik;Uid=detektiv;Pwd=Maxfiy_2026;","out":"DRIVER: MySQL ODBC 8.0 Unicode Driver\nSERVER: 127.0.0.1\nPORT: 3306\nDATABASE: agentlik\nUID: detektiv\nPWD: ***","nom":"to‘liq satr"},{"in":"SERVER=arxiv.local;DATABASE=arxiv_2025;uid=mehmon","out":"DRIVER: YO‘Q\nSERVER: arxiv.local\nPORT: YO‘Q\nDATABASE: arxiv_2025\nUID: mehmon\nPWD: YO‘Q","nom":"parolsiz, driver’siz"}]</script>
+  <script type="text/plain" class="yechim">
+satr = input()
+qismlar = {}
+for juft in satr.split(";"):
+    if "=" in juft:
+        k, _, v = juft.partition("=")
+        qismlar[k.strip().upper()] = v.strip()
+for k in ("DRIVER", "SERVER", "PORT", "DATABASE", "UID"):
+    q = qismlar.get(k)
+    if q is None:
+        print(f"{k}: YO‘Q")
+    else:
+        print(f"{k}: {q.strip('{}')}")
+print("PWD: ***" if qismlar.get("PWD") else "PWD: YO‘Q")
+  </script></div>
+
+  <div class="w-py" data-title="2. Jurnal uchun parolni maskalash" data-desc="Ulanish satri kiritiladi. PWD= yoki Password= (katta-kichik harf farqsiz) dan keyingi qiymatni «***» ga almashtirib, qolgan hamma narsani o‘zgarishsiz chiqaring. Parol bo‘lmasa, satr o‘zgarmaydi." data-stdin="Server=127.0.0.1;Uid=detektiv;Pwd=Maxfiy_2026;Database=agentlik;">
+  <script type="text/plain" class="kod">
+import re
+satr = input()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"Server=127.0.0.1;Uid=detektiv;Pwd=Maxfiy_2026;Database=agentlik;","out":"Server=127.0.0.1;Uid=detektiv;Pwd=***;Database=agentlik;","nom":"Pwd"},{"in":"Data Source=SRV01;User ID=sa;Password=Qwerty!23","out":"Data Source=SRV01;User ID=sa;Password=***","nom":"Password, oxirida ; yo‘q"},{"in":"DSN=AgentlikDSN;UID=mehmon;","out":"DSN=AgentlikDSN;UID=mehmon;","nom":"parol yo‘q"}]</script>
+  <script type="text/plain" class="yechim">
+import re
+satr = input()
+print(re.sub(r"(?i)\b(pwd|password)=[^;]*", lambda m: m.group(1) + "=***", satr))
+  </script></div>
+
+  <div class="w-py" data-title="3. Ulanish satrini yig‘ish" data-desc="To‘rt qator kiritiladi: host, port (bo‘sh bo‘lsa — 3306), baza, foydalanuvchi. Parolsiz MySQL ODBC satrini chiqaring: DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=…;PORT=…;DATABASE=…;UID=…; (parol dastur ishga tushganda muhit o‘zgaruvchisidan qo‘shiladi)." data-stdin="127.0.0.1\n\nagentlik\ndetektiv">
+  <script type="text/plain" class="kod">
+host = input()
+port = input()
+baza = input()
+user = input()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"127.0.0.1\n\nagentlik\ndetektiv","out":"DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=127.0.0.1;PORT=3306;DATABASE=agentlik;UID=detektiv;","nom":"standart port"},{"in":"db.adu.uz\n3307\narxiv\nmehmon","out":"DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=db.adu.uz;PORT=3307;DATABASE=arxiv;UID=mehmon;","nom":"boshqa port"}]</script>
+  <script type="text/plain" class="yechim">
+host = input()
+port = input() or "3306"
+baza = input()
+user = input()
+print("DRIVER={MySQL ODBC 8.0 Unicode Driver};" + f"SERVER={host};PORT={port};DATABASE={baza};UID={user};")
+  </script></div>
+
+  <div class="w-py" data-title="4. Qayta ulanish mantiqi (retry)" data-desc="Birinchi qatorda maksimal urinishlar soni M, ikkinchisida urinishlar natijalari vergul bilan (ok yoki xato). Har urinish uchun «K-urinish: natija», xato bo‘lsa va urinish oxirgi bo‘lmasa «  kutish: S s» (1, 2, 4, 8… — har safar ikki baravar). Muvaffaqiyatda «Ulandi (K-urinishda)», M ta urinish tugasa «Ulanib bo‘lmadi». Ro‘yxat M dan uzun bo‘lsa, ortig‘i e’tiborsiz." data-stdin="4\nxato,xato,ok">
+  <script type="text/plain" class="kod">
+m = int(input())
+natijalar = input().split(",")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\nxato,xato,ok","out":"1-urinish: xato\n  kutish: 1 s\n2-urinish: xato\n  kutish: 2 s\n3-urinish: ok\nUlandi (3-urinishda)","nom":"3-urinishda"},{"in":"3\nxato,xato,xato,ok","out":"1-urinish: xato\n  kutish: 1 s\n2-urinish: xato\n  kutish: 2 s\n3-urinish: xato\nUlanib bo‘lmadi","nom":"chegara tugadi"},{"in":"5\nok","out":"1-urinish: ok\nUlandi (1-urinishda)","nom":"birinchi urinish"}]</script>
+  <script type="text/plain" class="yechim">
+m = int(input())
+natijalar = input().split(",")
+kutish = 1
+for k in range(1, m + 1):
+    if k > len(natijalar):
+        break
+    r = natijalar[k - 1].strip()
+    print(f"{k}-urinish: {r}")
+    if r == "ok":
+        print(f"Ulandi ({k}-urinishda)")
+        break
+    if k < m:
+        print(f"  kutish: {kutish} s")
+        kutish *= 2
+else:
+    print("Ulanib bo‘lmadi")
+  </script></div>
+
+  <div class="w-sql" data-title="5. Arxivchi uchun interfeys (VIEW)" data-desc="v_ochiq_ishlar ko‘rinishini yarating: faqat holati «ochiq» ishlar; ustunlar: id, nom, tuman. Maxfiy ustunlar (tergovchi, maxfiy_izoh) ko‘rinmasin." data-tekshir="SELECT * FROM v_ochiq_ishlar ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT, tuman TEXT, holat TEXT, tergovchi TEXT, maxfiy_izoh TEXT);
+INSERT INTO ishlar VALUES (1,'Bozordagi o‘g‘rilik','Asaka','ochiq','Karimov','Ichki manba: kassir'),(2,'Yo‘qolgan noutbuk','Andijon','yopilgan','Rahimova',NULL),(3,'Soxta chek','Xonobod','ochiq','Karimov','Guvoh himoyada'),(4,'Tungi qo‘ng‘iroq','Shahrixon','ochiq','Usmonov',NULL);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE VIEW v_ochiq_ishlar AS
+SELECT * FROM ishlar;
+SELECT * FROM v_ochiq_ishlar;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE VIEW v_ochiq_ishlar AS
+SELECT id, nom, tuman FROM ishlar WHERE holat = 'ochiq';
+SELECT * FROM v_ochiq_ishlar;
+  </script></div>
+
+  <div class="w-sql" data-title="6. Qidiruv formasi ortidagi so‘rov" data-desc="Formada «ism qismi» maydoniga ov yozildi va «faqat 30 yoshdan kattalar» belgisi qo‘yildi. Ismida ov qatnashgan va yoshi 30 dan katta gumonlanuvchilarni (ism, yosh) ism bo‘yicha alifbo tartibida chiqaring.">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT, tuman TEXT, yosh INTEGER);
+INSERT INTO gumonlanuvchilar VALUES (1,'Aziz Karimov','Asaka',34),(2,'Malika Tursunova','Xonobod',29),(3,'Bobur Rahimov','Andijon',41),(4,'Jasur Qodirov','Asaka',38),(5,'Sardor Valiyev','Marhamat',31),(6,'Otabek Yo‘ldoshev','Andijon',27),(7,'Nodira Aliyeva','Asaka',45);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism, yosh
+FROM gumonlanuvchilar
+WHERE ism LIKE 'ov';
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ism, yosh
+FROM gumonlanuvchilar
+WHERE ism LIKE '%ov%' AND yosh > 30
+ORDER BY ism;
+  </script></div>
+
+  <div class="w-py" data-title="7. Universal konsol: statistika bilan" data-desc="Namunaviy konsolni kengaytiring: SQL qatorlari END gacha. SELECT — sarlavha va qatorlar (« | », NULL), boshqa buyruq — «OK, N ta qator», xato — «Xato: …». Oxirida «Jami: A ta buyruq, B ta xato» chiqaring." data-stdin="CREATE TABLE d(id INTEGER PRIMARY KEY, turi TEXT)\nINSERT INTO d(turi) VALUES ('video'), ('chek'), (NULL)\nSELECT id, turi FROM d WHERE id > 1\nSELEC 1\nEND">
+  <script type="text/plain" class="kod">
+import sqlite3
+db = sqlite3.connect(":memory:")
+jami = xato = 0
+while True:
+    sql = input()
+    if sql == "END":
+        break
+  </script>
+  <script type="application/json" class="testlar">[{"in":"CREATE TABLE d(id INTEGER PRIMARY KEY, turi TEXT)\nINSERT INTO d(turi) VALUES ('video'), ('chek'), (NULL)\nSELECT id, turi FROM d WHERE id > 1\nSELEC 1\nEND","out":"OK, 0 ta qator\nOK, 3 ta qator\nid | turi\n2 | chek\n3 | NULL\nXato: near \"SELEC\": syntax error\nJami: 4 ta buyruq, 1 ta xato","nom":"aralash buyruqlar"},{"in":"SELECT * FROM x\nSELECT 2 * 21 AS javob\nEND","out":"Xato: no such table: x\njavob\n42\nJami: 2 ta buyruq, 1 ta xato","nom":"jadval yo‘q"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+db = sqlite3.connect(":memory:")
+jami = xato = 0
+while True:
+    sql = input()
+    if sql == "END":
+        break
+    jami += 1
+    try:
+        cur = db.execute(sql)
+    except sqlite3.Error as e:
+        print("Xato:", e)
+        xato += 1
+        continue
+    if cur.description:
+        print(" | ".join(d[0] for d in cur.description))
+        for q in cur:
+            print(" | ".join("NULL" if v is None else str(v) for v in q))
+    else:
+        print(f"OK, {max(cur.rowcount, 0)} ta qator")
+print(f"Jami: {jami} ta buyruq, {xato} ta xato")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Xato xabari «Ulanishda xato» deb yashiriladi</td><td>Sababni topib bo‘lmaydi</td><td>Foydalanuvchiga sodda xabar, jurnalga — kod, SQLSTATE va to‘liq matn</td></tr>
+    <tr><td>Jurnalga to‘liq ulanish satri yoziladi</td><td>Parol log fayllardan sizib chiqadi</td><td>Faqat maskalangan satr</td></tr>
+    <tr><td>Timeout berilmagan</td><td>Tarmoq yo‘q bo‘lsa, dastur uzoq «qotadi»</td><td>Connect va query timeout</td></tr>
+    <tr><td>Foydalanuvchiga to‘liq jadval yoki erkin SQL</td><td>Maxfiy ustunlar ochiladi, tasodifiy DELETE</td><td>VIEW, cheklangan GRANT, formalar</td></tr>
+    <tr><td><code>'detektiv'@'localhost'</code> tarmoqdan ishlatiladi</td><td>1130 Host is not allowed</td><td>Kerakli host uchun alohida hisob</td></tr>
+    <tr><td>Qidiruvda <code>LIKE 'ov'</code></td><td>Faqat aynan «ov» topiladi</td><td><code>LIKE '%ov%'</code> (parametrda: <code>'%' || ? || '%'</code>)</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: mini sqlite3 konsoli</h3>
+    <p>Haqiqiy <code>sqlite3</code> CLI kabi nuqta-buyruqlarni qo‘llab-quvvatlaydigan konsol yozing <span class="xp">+50 XP</span></p>
+    <ul>
+      <li><code>.tables</code> — jadvallar nomi alifbo tartibida bitta qatorda, bo‘sh joy bilan (jadval bo‘lmasa — bo‘sh qator);</li>
+      <li><code>.count JADVAL</code> — «JADVAL: N»; jadval yo‘q bo‘lsa — «Xato: no such table: JADVAL»;</li>
+      <li><code>.schema JADVAL</code> — jadvalni yaratgan CREATE buyrug‘i (sqlite_master’dagi <code>sql</code>); yo‘q bo‘lsa — «Xato: no such table: JADVAL»;</li>
+      <li>boshqa nuqtali buyruq — «Noma’lum buyruq: .xxx»;</li>
+      <li>qolgan qatorlar — SQL (7-topshiriqdagidek: sarlavha / OK / Xato); <code>END</code> — tugatish.</li>
+    </ul>
+    <p><b>Maslahat:</b> jadval nomini SQL’ga ulab yubormang — <code>sqlite_master</code> dan parametr bilan tekshiring. Sanash uchun nomni tekshirib bo‘lgach, uni qo‘shtirnoq ichida ishlating.</p>
+    <div class="w-py" data-title="Mini sqlite3 konsoli" data-stdin="CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT)\nCREATE TABLE dalillar(id INTEGER, ish_id INTEGER)\nINSERT INTO ishlar(nom) VALUES ('Soxta chek'), ('Tungi qo‘ng‘iroq')\n.tables\n.count ishlar\n.schema dalillar\n.count guvohlar\n.help\nEND" data-rows="16">
+    <script type="text/plain" class="kod">
+import sqlite3
+db = sqlite3.connect(":memory:")
+while True:
+    satr = input()
+    if satr == "END":
+        break
+    # nuqta-buyruqlar va SQL
+    </script>
+    <script type="application/json" class="testlar">[{"in":"CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT)\nCREATE TABLE dalillar(id INTEGER, ish_id INTEGER)\nINSERT INTO ishlar(nom) VALUES ('Soxta chek'), ('Tungi qo‘ng‘iroq')\n.tables\n.count ishlar\n.schema dalillar\n.count guvohlar\n.help\nEND","out":"OK, 0 ta qator\nOK, 0 ta qator\nOK, 2 ta qator\ndalillar ishlar\nishlar: 2\nCREATE TABLE dalillar(id INTEGER, ish_id INTEGER)\nXato: no such table: guvohlar\nNoma’lum buyruq: .help","nom":"to‘liq stsenariy"},{"in":"CREATE TABLE t(a)\nSELECT a FROM t\n.schema t\n.schema x\nEND","out":"OK, 0 ta qator\na\nCREATE TABLE t(a)\nXato: no such table: x","nom":"bo‘sh SELECT va schema"}]</script>
+    <script type="text/plain" class="yechim">
+import sqlite3
+db = sqlite3.connect(":memory:")
+
+def jadval_bor(nom):
+    return db.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", (nom,)).fetchone()
+
+while True:
+    satr = input()
+    if satr == "END":
+        break
+    if satr.startswith("."):
+        buyruq, _, arg = satr.partition(" ")
+        arg = arg.strip()
+        if buyruq == ".tables":
+            nomlar = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")]
+            print(" ".join(nomlar))
+        elif buyruq in (".count", ".schema"):
+            r = jadval_bor(arg)
+            if r is None:
+                print(f"Xato: no such table: {arg}")
+            elif buyruq == ".schema":
+                print(r[0])
+            else:
+                n = db.execute('SELECT COUNT(*) FROM "' + arg.replace('"', '""') + '"').fetchone()[0]
+                print(f"{arg}: {n}")
+        else:
+            print(f"Noma’lum buyruq: {buyruq}")
+        continue
+    try:
+        cur = db.execute(satr)
+    except sqlite3.Error as e:
+        print("Xato:", e)
+        continue
+    if cur.description:
+        print(" | ".join(d[0] for d in cur.description))
+        for q in cur:
+            print(" | ".join("NULL" if v is None else str(v) for v in q))
+    else:
+        print(f"OK, {max(cur.rowcount, 0)} ta qator")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"«Can't connect to MySQL server on 'localhost:3306' (10061)» — eng ehtimolli sabab?","o":["MySQL xizmati ishlamayapti","Parol noto‘g‘ri","Jadval yo‘q","SQL sintaksis xatosi"],"a":0,"e":"10061 — port tinglanmayapti, ulanish rad etildi."},
+   {"q":"Oddiy foydalanuvchiga ma’lumot ko‘rsatishning eng xavfsiz interfeysi?","o":["Faqat kerakli ustunlardan iborat VIEW va parametrli forma","Administrator paroli bilan GUI","Erkin SQL konsoli","Butun jadvalni Excel’ga eksport"],"a":0,"e":"Eng kam imtiyoz va cheklangan ko‘rinish."},
+   {"q":"Ulanish satrini jurnalga yozishning to‘g‘ri usuli?","o":["Parolni *** bilan maskalab","To‘liq, parol bilan","Umuman yozmaslik shart","Base64 ga o‘girib"],"a":0,"e":"Base64 — shifrlash emas, osongina ochiladi."},
+   {"q":"Natija ustunlari sonini SQLite C API’da qaysi funksiya beradi?","o":["sqlite3_column_count","sqlite3_changes","sqlite3_step","sqlite3_errmsg"],"a":0,"e":"ODBC’da — SQLNumResultCols, Python’da — len(cursor.description)."},
+   {"q":"Qisqa tarmoq uzilishlariga chidamli bo‘lish uchun dasturda nima qilinadi?","o":["Kechikish bilan cheklangan qayta urinishlar (retry)","Cheksiz sikl bilan qayta ulanish","Timeout’ni olib tashlash","Har so‘rovdan keyin dasturni qayta ishga tushirish"],"a":0,"e":"Masalan, 1-2-4 soniya kutib 3 marta, keyin foydalanuvchiga xabar."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>SQL so‘rovlar bilan ishlash interfeyslarining qanday turlari bor?</summary><p>CLI (mysql, sqlite3, psql), GUI (Workbench, DBeaver, SSMS), veb (phpMyAdmin), dasturiy API (ODBC, ADO, JDBC, DB-API) va ilova formalari.</p></details>
+    <details class="qa"><summary>Ulanish satri qanday qismlardan iborat?</summary><p>Drayver/provayder, server (host) va port, baza nomi, foydalanuvchi, parol, qo‘shimcha parametrlar (kodlash, shifrlash, timeout).</p></details>
+    <details class="qa"><summary>Aloqa zanjirining halqalarini sanang.</summary><p>Sozlama → drayver → tarmoq → server → autentifikatsiya → huquqlar → SQL so‘rov.</p></details>
+    <details class="qa"><summary>2003 (10060) va 2003 (10061) xatolarini qanday farqlaysiz?</summary><p>10060 — javob kelmadi (firewall, tarmoq); 10061 — manzilga yetildi, lekin port tinglanmayapti (server o‘chiq).</p></details>
+    <details class="qa"><summary>1045 xatosi qachon chiqadi va qanday tekshiriladi?</summary><p>Login/parol rad etilganda (shu host uchun hisob bor, lekin parol mos emas). Shu hostdan umuman hisob bo‘lmasa, server 1130 «Host … is not allowed» qaytaradi. Parolni va <code>'user'@'host'</code> hisobini tekshirish kerak.</p></details>
+    <details class="qa"><summary>Parol qayerda saqlanishi kerak?</summary><p>Manba kodidan tashqarida: muhit o‘zgaruvchisi, .gitignore dagi sozlama fayli yoki Integrated Security; jurnalda — faqat maskalangan.</p></details>
+    <details class="qa"><summary>Ulanishlar hovuzi nima uchun kerak?</summary><p>Ulanish ochish qimmat; hovuz tayyor ulanishlarni qayta ishlatib, javob vaqtini va server yuklamasini kamaytiradi.</p></details>
+    <details class="qa"><summary>VIEW qanday qilib xavfsiz interfeys vazifasini bajaradi?</summary><p>Foydalanuvchi faqat ko‘rinishdagi ustun va qatorlarni ko‘radi; asosiy jadvalga huquq berilmaydi; murakkab so‘rov bir marta yoziladi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Ochiq ma’lumotlar bazasi aloqasi (ODBC) interfeysi bilan ishlash»</b> (6 soat). Variantingiz bo‘yicha: (1) MBBT uchun ODBC DSN va DSN’siz ulanish satrini tuzing; (2) foydalanuvchi uchun VIEW va parametrli qidiruv so‘rovini yozing; (3) ulanish zanjirining 3 ta halqasini ataylab «uzib», chiqqan xato kodlari va SQLSTATE’larni jadvalga yozing; (4) mini so‘rov konsolini (Python yoki C++) variant bazasida sinang.</p>
+  <div class="w-variant" data-title="Individual topshiriq (MBBT va interfeys)"><script type="application/json">
+  ["MySQL · Kutubxona: o‘quvchi uchun «mavjud kitoblar» VIEW; muallif qismi bo‘yicha qidiruv.","SQL Server · Poliklinika: registrator uchun «bugungi qabullar» VIEW; familiya bo‘yicha qidiruv.","PostgreSQL · Do‘kon: kassir uchun «sotuvdagi mahsulotlar» VIEW (tannarxsiz); nom bo‘yicha qidiruv.","SQLite · Talabalar turar joyi: navbatchi uchun «xonalar bandligi» VIEW; qavat bo‘yicha qidiruv.","MySQL · Avtosalon: menejer uchun «sotilmagan avtomobillar» VIEW; model va narx oralig‘i bo‘yicha qidiruv.","SQL Server · Bank: operator uchun «mijozlar» VIEW (pasport ma’lumotisiz); telefon bo‘yicha qidiruv.","PostgreSQL · Kinoteatr: kassir uchun «bugungi seanslar» VIEW; film nomi bo‘yicha qidiruv.","SQLite · Sport klubi: murabbiy uchun «faol a’zolar» VIEW; yosh oralig‘i bo‘yicha qidiruv.","MySQL · Pochta: operator uchun «yo‘ldagi posilkalar» VIEW; trek raqami bo‘yicha qidiruv.","SQL Server · Mehmonxona: administrator uchun «bo‘sh xonalar» VIEW; sana bo‘yicha qidiruv.","PostgreSQL · Detektiv agentligi: arxivchi uchun «ochiq ishlar» VIEW (maxfiy izohsiz); tuman bo‘yicha qidiruv.","SQLite · Kafe: ofitsiant uchun «menyu» VIEW (tannarxsiz); toifa bo‘yicha qidiruv."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>DSN va DSN’siz ulanish satri to‘g‘ri, parol koddan tashqarida</td><td>1</td></tr>
+    <tr><td>VIEW faqat kerakli ustun/qatorlarni ko‘rsatadi</td><td>1</td></tr>
+    <tr><td>Qidiruv so‘rovi parametrli, LIKE to‘g‘ri ishlatilgan</td><td>1</td></tr>
+    <tr><td>3 ta xato stsenariysi: kod, SQLSTATE, halqa va yechim</td><td>1</td></tr>
+    <tr><td>Mini konsol ishlashi ko‘rsatilgan, hisobot tartibli</td><td>1</td></tr>
+  </tbody></table></div>
+  <h3>Hisobot shakli</h3>
+  <ul class="checklist">
+    <li data-pts="1">Titul va ishning maqsadi</li>
+    <li data-pts="2">Konstruktor yordamida tuzilgan ulanish satrlari va «Aloqa detektivi» natijasi (ekran rasmi)</li>
+    <li data-pts="3">7 ta mustaqil topshiriq va Boss level’ning 🧪 natijalari</li>
+    <li data-pts="2">Xato stsenariylari jadvali: xabar matni → kod/SQLSTATE → halqa → yechim</li>
+    <li data-pts="2">Xulosa: foydalanuvchi uchun qaysi interfeysni tanlaysiz va nima uchun</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Interfeyslar</b>CLI, GUI, veb, dasturiy API, ilova formasi — kimga nima kerakligiga qarab.</div>
+    <div><b>Ulanish satri</b>Drayver, server:port, baza, foydalanuvchi; parol — koddan tashqarida, jurnalda — ***.</div>
+    <div><b>Zanjir</b>Sozlama → drayver → tarmoq → server → autentifikatsiya → huquq → SQL.</div>
+    <div><b>Kodlar</b>1049, IM002, 2003 (10060/10061), 1045, 1130, 1142, 1064, 2013 — har biri o‘z halqasini ko‘rsatadi.</div>
+    <div><b>Barqarorlik</b>Timeout, cheklangan retry, ulanishni qayta ishlatish, ping.</div>
+    <div><b>Xavfsiz interfeys</b>VIEW, eng kam GRANT, parametrli qidiruv.</div>
+    <div><b>Universal konsol</b>Ustunlar natijadan aniqlanadi: column_count / description.</div>
+  </div>
+</section>

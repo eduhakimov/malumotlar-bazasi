@@ -1,0 +1,846 @@
+<!--meta
+{
+  "lead": "20 000 ta to‘lov orasidan bitta kartaning izini topish kerak. Indeks bo‘lmasa, baza har safar butun arxivni varaqlab chiqadi; indeks bilan esa xuddi kutubxona katalogidagidek — bir necha qadamda. Bugun <b>INDEX</b> yaratib, so‘rov rejasi (EXPLAIN QUERY PLAN) orqali tezlanishni o‘z ko‘zingiz bilan ko‘rasiz, keyin esa bazaga «soqchi» qo‘yasiz: har bir o‘zgarishni o‘zi qayd etadigan, noto‘g‘ri ma’lumotni rad etadigan <b>TRIGGER</b>lar.",
+  "goals": [
+    "CREATE INDEX, CREATE UNIQUE INDEX, tarkibiy (bir nechta ustunli) va qisman (WHERE li) indekslar yarata olasiz",
+    "EXPLAIN QUERY PLAN natijasidagi SCAN va SEARCH … USING INDEX ni o‘qib, indeks ishlayotganini isbotlay olasiz",
+    "indeks qachon yordam bermasligini (LIKE '%…', funksiya ichidagi ustun, chap prefikssiz tarkibiy indeks) va qachon zarar qilishini tushuntira olasiz",
+    "BEFORE / AFTER, INSERT / UPDATE / DELETE triggerlarini NEW va OLD qiymatlari bilan yoza olasiz",
+    "audit jurnali, arxivlash va avtomatik balans yangilash triggerlarini yarata olasiz",
+    "RAISE(ABORT) va RAISE(IGNORE) yordamida noto‘g‘ri ma’lumotni bazaga kiritmaslikni ta’minlay olasiz",
+    "MySQL/Oracle trigger sintaksisini SQLite muqobili bilan solishtira olasiz"
+  ],
+  "z": "Tez qidir, hammasini qayd et",
+  "pyto": "Indeks — tergovchining kartotekasi: yaratish va yangilab turish mehnat talab qiladi, lekin qidiruvni yuzlab marta tezlashtiradi. Trigger esa — eshik oldidagi navbatchi: siz unutsangiz ham, u har bir kirgan-chiqqanni daftarga yozadi."
+}
+-->
+<div class="hook"><b class="q">📁 ISH № A10 — «Bir karta, yigirma ming iz»</b><p>Payme’ga o‘xshash hamyon xizmatining xavfsizlik bo‘limi xabar berdi: <code>8600 0370</code> raqamli kartadan shubhali to‘lovlar o‘tgan, bundan tashqari kimdir to‘g‘ridan-to‘g‘ri bazada balanslarni o‘zgartirib, iz qoldirmay ketgan. Detektivning ikki buyrug‘i bor: <b>birinchidan</b>, kartaning barcha to‘lovlarini bir zumda topadigan qilish (bugun har qidiruv 20 000 qatorni ko‘zdan kechirmoqda); <b>ikkinchidan</b>, bazaga shunday «soqchi» qo‘yish kerakki, endi hech bir o‘zgarish jurnalga yozilmasdan o‘tmasin. Birinchisi — <b>indeks</b>, ikkinchisi — <b>trigger</b>.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Indeks (index)","d":"Jadval ustuni qiymatlarining tartiblangan nusxasi va qatorlarga ko‘rsatkichlar. Kitob oxiridagi «predmet ko‘rsatkichi»ga o‘xshaydi: sahifalarni varaqlamay, kerakli joyga sakraysiz."},
+   {"t":"B-daraxt (B-Tree)","d":"Ko‘p DBMS’larda (SQLite, MySQL InnoDB, PostgreSQL, Oracle) standart indeks tuzilmasi. Muvozanatli daraxt: millionlab qatorda ham qidiruv bir necha «sakrash»da tugaydi."},
+   {"t":"To‘liq skanerlash (full scan)","d":"Indeks yo‘q yoki ishlatib bo‘lmaganda jadvalning <b>har bir</b> qatorini tekshirish. EXPLAIN QUERY PLAN da <code>SCAN</code> deb ko‘rinadi."},
+   {"t":"EXPLAIN QUERY PLAN","d":"SQLite’ning so‘rovni qanday bajarishini (rejani) ko‘rsatuvchi buyrug‘i. MySQL/PostgreSQL’da — <code>EXPLAIN</code>, Oracle’da — <code>EXPLAIN PLAN FOR</code>."},
+   {"t":"Tarkibiy indeks (composite)","d":"Bir nechta ustunli indeks: <code>(shahar, sana)</code>. Ustunlar tartibi muhim — chapdagi ustunsiz ishlamaydi."},
+   {"t":"Trigger","d":"Jadvalda INSERT, UPDATE yoki DELETE sodir bo‘lganda <b>avtomatik</b> bajariladigan SQL bloki."},
+   {"t":"NEW va OLD","d":"Trigger ichida yangi qator (<code>NEW.ustun</code>, INSERT/UPDATE) va eski qator (<code>OLD.ustun</code>, UPDATE/DELETE) qiymatlari."},
+   {"t":"RAISE()","d":"SQLite trigger funksiyasi: <code>RAISE(ABORT,'xabar')</code> — amalni xato bilan bekor qiladi; <code>RAISE(IGNORE)</code> — joriy qatorni jimgina tashlab yuboradi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">🗂 Indeks sintaksisi</h4>
+    <pre class="code">CREATE [UNIQUE] INDEX [IF NOT EXISTS] nom
+  ON jadval (ustun1 [, ustun2 …])
+  [WHERE shart];          <span class="tc">-- qisman indeks</span>
+
+DROP INDEX [IF EXISTS] nom;
+
+EXPLAIN QUERY PLAN SELECT …;</pre></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">🛡 Trigger sintaksisi (SQLite)</h4>
+    <pre class="code">CREATE TRIGGER [IF NOT EXISTS] nom
+  BEFORE | AFTER | INSTEAD OF
+  INSERT | DELETE | UPDATE [OF ustun]
+  ON jadval
+  [FOR EACH ROW] [WHEN shart]
+BEGIN
+  sql1; sql2; …
+END;
+
+DROP TRIGGER [IF EXISTS] nom;</pre></div>
+  </div>
+  <div class="table-wrap"><div class="cap">10.1-jadval. Indeks: foyda va narx</div>
+  <table><thead><tr><th>Indeks yordam beradi ✓</th><th>Indeks foyda bermaydi yoki zarar qiladi ✕</th></tr></thead><tbody>
+    <tr><td><code>WHERE karta = ?</code>, <code>WHERE sana BETWEEN …</code></td><td><code>WHERE karta LIKE '%0370'</code> (boshida %)</td></tr>
+    <tr><td><code>JOIN … ON b.mijoz_id = m.id</code> (tashqi kalit ustunida)</td><td><code>WHERE lower(karta) = …</code> (ustun funksiya ichida)</td></tr>
+    <tr><td><code>ORDER BY sana</code>, <code>GROUP BY karta</code></td><td>kichik jadval (100 qator) — skanerlash baribir tez</td></tr>
+    <tr><td>UNIQUE — takrorlanishni taqiqlaydi</td><td>har INSERT/UPDATE/DELETE da indeks ham yangilanadi → yozish sekinlashadi, disk hajmi oshadi</td></tr>
+    <tr><td>tanlovchanligi yuqori ustun (karta raqami, telefon)</td><td>tanlovchanligi past ustun (holat: «ok»/«shubhali» — deyarli hammasi bir xil)</td></tr>
+  </tbody></table></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Indeks qancha ko‘p bo‘lsa, baza shuncha tez ishlaydi.","a":false,"e":"O‘qish tezlashadi, lekin har bir yozish amalida barcha indekslar yangilanadi. Keraksiz indeks — ortiqcha yuk."},
+   {"s":"PRIMARY KEY va UNIQUE cheklovlari uchun DBMS indeksni avtomatik yaratadi.","a":true,"e":"Takrorlanishni tez tekshirish uchun ular indeks bilan ta’minlanadi (SQLite’da INTEGER PRIMARY KEY — qatorning rowid’i)."},
+   {"s":"Trigger’ni foydalanuvchi qo‘lda chaqiradi: <code>CALL trg_nom()</code>.","a":false,"e":"Trigger hodisaga (INSERT/UPDATE/DELETE) javoban o‘zi ishga tushadi; uni to‘g‘ridan-to‘g‘ri chaqirib bo‘lmaydi."},
+   {"s":"DELETE triggerida <code>NEW</code> qatori mavjud emas.","a":true,"e":"O‘chirishda faqat eski qator bor — <code>OLD</code>. INSERT da esa faqat <code>NEW</code>."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="INDEX yaratish" data-sub="10.1-mavzu">
+  <h2>SQL tilida INDEX yaratish</h2>
+  <p class="lead-p">Indeksning kuchini his qilish uchun avval ikki xil qidiruvni yonma-yon kuzatamiz: indekssiz (har qatorni ko‘rib chiqish) va B-daraxt bo‘yicha.</p>
+
+  <h3>Laboratoriya: kartoteka va arxiv qutisi</h3>
+  <p>Yuqorida — tartibsiz «arxiv qutisi» (jadval qatorlari qo‘shilgan tartibda). Pastda — xuddi shu 36 ta karta raqamining B-daraxti: ildiz tugundagi ajratuvchilar qaysi barg tuguniga tushishni aytadi. Raqam tanlang va ikkala qidiruvni ishga tushiring: taqqoslashlar sonini solishtiring. Keyin slayder bilan jadval hajmini million va milliardgacha oshiring.</p>
+  <div class="card" id="a10-bt">
+    <style>
+      #a10-bt .a10-heap,#a10-bt .a10-leaves{display:flex;flex-wrap:wrap;gap:4px}
+      #a10-bt .a10-c{font:600 .8rem var(--f-mono);padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--surface-2);min-width:38px;text-align:center;transition:background .15s}
+      #a10-bt .a10-c.v{background:rgba(251,191,36,.25);border-color:var(--warn)}
+      #a10-bt .a10-c.f{background:rgba(52,211,153,.3);border-color:var(--ok)}
+      #a10-bt .a10-root{display:flex;justify-content:center;gap:4px;margin:10px 0 6px}
+      #a10-bt .a10-root .a10-c{border-color:var(--accent)}
+      #a10-bt .a10-leaf{display:flex;gap:2px;padding:4px;border:1px dashed var(--line-2);border-radius:8px}
+      #a10-bt .a10-leaf.v{border-color:var(--warn);border-style:solid}
+      #a10-bt .a10-lb{font:700 .75rem var(--f-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:10px 0 4px}
+      #a10-bt .a10-cnt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+      #a10-bt .a10-cnt div{padding:8px 12px;border-radius:10px;background:var(--surface-2);font-family:var(--f-mono)}
+      #a10-bt .a10-cnt b{font-size:1.4rem;color:var(--accent)}
+      #a10-bt .a10-big{margin-top:12px;font-family:var(--f-mono);font-size:.9rem}
+      #a10-bt input[type=range]{width:100%;accent-color:#F2C14E}
+      @media (max-width:640px){#a10-bt .a10-cnt{grid-template-columns:1fr}}
+    </style>
+    <h4 style="margin-top:0">🔎 Full scan va B-daraxt</h4>
+    <div class="row"><label>Qidirilayotgan karta: <select class="a10-sel"></select></label>
+      <button class="btn sm a10-scan" type="button">▶ Indekssiz (SCAN)</button>
+      <button class="btn sm primary a10-tree" type="button">▶ Indeks bilan (SEARCH)</button></div>
+    <div class="a10-lb">Jadval qatorlari (qo‘shilish tartibida)</div>
+    <div class="a10-heap"></div>
+    <div class="a10-lb">B-daraxt indeksi: ildiz → barglar</div>
+    <div class="a10-root"></div>
+    <div class="a10-leaves"></div>
+    <div class="a10-cnt"><div>SCAN taqqoslashlari: <b class="a10-n1">0</b></div><div>SEARCH taqqoslashlari: <b class="a10-n2">0</b></div></div>
+    <div class="a10-big"><label>Jadval hajmi: <b class="a10-N">1 000</b> qator</label><input type="range" min="3" max="9" step="1" value="3" aria-label="jadval hajmi (10 ning darajasi)">
+      <div class="a10-est"></div></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a10-bt'); if(!w) return;
+    var keys=[]; for(var i=0;i<36;i++) keys.push(104+i*25+((i*7)%11));
+    var heap=keys.slice(); var s=17; for(var i=heap.length-1;i>0;i--){ s=(s*73+11)%97; var j=s%(i+1); var t=heap[i]; heap[i]=heap[j]; heap[j]=t; }
+    var leaves=[]; for(var i=0;i<6;i++) leaves.push(keys.slice(i*6,i*6+6));
+    var seps=leaves.slice(1).map(function(l){return l[0];});
+    var sel=w.querySelector('.a10-sel'); keys.forEach(function(k){ var o=document.createElement('option'); o.value=k; o.textContent='8600 0'+k; sel.appendChild(o); }); sel.value=keys[29];
+    function cell(k){ var d=document.createElement('span'); d.className='a10-c'; d.textContent=k; d.dataset.k=k; return d; }
+    var H=w.querySelector('.a10-heap'), R=w.querySelector('.a10-root'), L=w.querySelector('.a10-leaves');
+    heap.forEach(function(k){H.appendChild(cell(k));}); seps.forEach(function(k){R.appendChild(cell(k));});
+    leaves.forEach(function(l){ var b=document.createElement('div'); b.className='a10-leaf'; l.forEach(function(k){b.appendChild(cell(k));}); L.appendChild(b); });
+    var timer=null;
+    function clear(){ if(timer){clearInterval(timer);timer=null;} w.querySelectorAll('.v,.f').forEach(function(e){e.classList.remove('v','f');}); }
+    function play(steps,out){ clear(); var k=0; out.textContent='0';
+      timer=setInterval(function(){ if(k>=steps.length){clearInterval(timer);timer=null;return;} var st=steps[k++]; st.el.classList.add(st.f?'f':'v'); if(st.leaf) st.leaf.classList.add('v'); if(!st.free) out.textContent=String(+out.textContent+1); },140); }
+    w.querySelector('.a10-scan').addEventListener('click',function(){ var x=+sel.value, steps=[];
+      H.querySelectorAll('.a10-c').forEach(function(c){ if(steps.length&&steps[steps.length-1].f) return; steps.push({el:c,f:+c.dataset.k===x}); });
+      play(steps,w.querySelector('.a10-n1')); });
+    w.querySelector('.a10-tree').addEventListener('click',function(){ var x=+sel.value, steps=[], rc=R.querySelectorAll('.a10-c'), li=0;
+      for(var i=0;i<seps.length;i++){ steps.push({el:rc[i]}); if(x<seps[i]) break; li=i+1; }
+      var leaf=L.querySelectorAll('.a10-leaf')[li], lc=leaf.querySelectorAll('.a10-c'), lo=0, hi=lc.length-1;
+      while(lo<=hi){ var m=(lo+hi)>>1, v=+lc[m].dataset.k; steps.push({el:lc[m],f:v===x,leaf:leaf}); if(v===x) break; if(v<x) lo=m+1; else hi=m-1; }
+      play(steps,w.querySelector('.a10-n2')); });
+    var sl=w.querySelector('input[type=range]');
+    function est(){ var p=+sl.value, N=Math.pow(10,p); w.querySelector('.a10-N').textContent=N.toLocaleString('ru-RU').replace(/,/g,' ');
+      var lv=Math.max(1,Math.ceil(p/2)); var cmp=lv*7;
+      w.querySelector('.a10-est').innerHTML='SCAN: o‘rtacha <b>'+(N/2).toLocaleString('ru-RU')+'</b> ta qator ko‘riladi (topilmasa — hammasi).<br>B-daraxt (har tugunda ~100 kalit): <b>'+lv+'</b> ta daraja → taxminan <b>'+cmp+'</b> taqqoslash (har tugunda ikkilik qidiruv ~7).<br>'+(p>=6?'🕵️ Farq — '+Math.round(N/2/cmp).toLocaleString('ru-RU')+' marta! Shuning uchun bank, Uzum, my.gov.uz bazalari indekssiz yashay olmaydi.':'Kichik jadvalda farq sezilmaydi — indeks foydasi katta hajmda ochiladi.'); }
+    sl.addEventListener('input',est); est();
+  })();
+  </script>
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>Haqiqiy B-daraxtda tugun disk sahifasiga (SQLite’da sukut bo‘yicha 4 KB) mos keladi va unda yuzlab kalit sig‘adi. Shuning uchun milliard qatorli jadvalda ham daraxt balandligi odatda 4–5 dan oshmaydi. PostgreSQL va MySQL’da (MEMORY dvigatelida) <b>Hash</b> indekslar ham bor: ular faqat tenglik (<code>=</code>) uchun juda tez, lekin oraliq (<code>&lt;</code>, <code>BETWEEN</code>) va saralashda yordam bermaydi. SQLite’da faqat B-daraxt.</p></div>
+
+  <h3>Namunaviy topshiriq 1. Indeks yaratib, rejani isbotlash</h3>
+  <p><b>Shart:</b> <code>tolovlar</code> jadvalida 20 000 qator bor. <code>8600 0370</code> kartasining to‘lovlarini qidirish rejasini indeksdan oldin va keyin solishtiring.</p>
+  <ol class="steps">
+    <li><div class="st-title">Rejani ko‘ring</div><p><code>EXPLAIN QUERY PLAN SELECT * FROM tolovlar WHERE karta = '8600 0370';</code> — natijaning <code>detail</code> ustunida <b>SCAN tolovlar</b>: butun jadval o‘qiladi.</p></li>
+    <li><div class="st-title">Indeks yarating</div><p><code>CREATE INDEX idx_tolov_karta ON tolovlar(karta);</code> Nomlash odati: <code>idx_&lt;jadval&gt;_&lt;ustun&gt;</code> — keyin qaysi indeks nima uchunligini darrov tushunasiz.</p></li>
+    <li><div class="st-title">Rejani qayta ko‘ring</div><p>Endi <b>SEARCH tolovlar USING INDEX idx_tolov_karta (karta=?)</b>. «SEARCH» — B-daraxt bo‘yicha sakrash, «SCAN» — varaqlash.</p></li>
+    <li><div class="st-title">Natija o‘zgarmaganini tekshiring</div><p>Indeks <b>natijani emas, faqat tezlikni</b> o‘zgartiradi: <code>SELECT COUNT(*) …</code> ikkala holatda ham 20 qaytaradi.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 1: SCAN → SEARCH" data-desc="Bajaring (SCAN). So‘ng ikkinchi qatordagi «--» ni o‘chirib, qayta bajaring (SEARCH). Oxirida karta shartini LIKE '%0370' ga almashtirib ko‘ring." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE kartalar (id INTEGER PRIMARY KEY, raqam TEXT, egasi TEXT);
+INSERT INTO kartalar VALUES (1,'8600 1234','Aziz Karimov'),(2,'8600 5678','Malika Yusupova'),(3,'9860 1111','Jasur Tursunov'),(4,'8600 1234','N. Noma’lum'),(5,'9860 2222','Dilnoza Ergasheva');
+CREATE TABLE tolovlar (id INTEGER PRIMARY KEY, karta TEXT, summa INTEGER, sana TEXT, shahar TEXT, holat TEXT);
+INSERT INTO tolovlar (karta, summa, sana, shahar, holat)
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)
+SELECT '8600 ' || printf('%04d', (i * 37) % 1000),
+       (i * 7919) % 2000000 + 1000,
+       date('2026-01-01', '+' || (i % 300) || ' days'),
+       CASE i % 5 WHEN 0 THEN 'Andijon' WHEN 1 THEN 'Toshkent' WHEN 2 THEN 'Namangan' WHEN 3 THEN 'Farg‘ona' ELSE 'Samarqand' END,
+       CASE WHEN i % 97 = 0 THEN 'shubhali' ELSE 'ok' END
+FROM n;
+  </script>
+  <script type="text/plain" class="kod">
+-- 1) indekssiz reja:
+-- CREATE INDEX idx_tolov_karta ON tolovlar(karta);
+EXPLAIN QUERY PLAN
+SELECT * FROM tolovlar WHERE karta = '8600 0370';
+  </script></div>
+
+  <h3>Namunaviy topshiriq 2. Tarkibiy indeks va «chap prefiks» qoidasi</h3>
+  <p><b>Shart:</b> tahlilchilar ko‘pincha «Andijon shahrida mart oyidan keyingi to‘lovlar» ni so‘raydi. Bitta indeks ikki ustunga xizmat qilsin.</p>
+  <ol class="steps">
+    <li><div class="st-title">Ustunlar tartibini tanlang</div><p>Tenglik bilan qidiriladigan ustun (<code>shahar = …</code>) birinchi, oraliq bilan qidiriladigan (<code>sana &gt;= …</code>) ikkinchi: <code>(shahar, sana)</code>.</p></li>
+    <li><div class="st-title">Telefon kitobi qoidasi</div><p>Indeks avval shahar, so‘ng sana bo‘yicha tartiblangan — xuddi «familiya, ism» bo‘yicha tartiblangan telefon kitobidek. Faqat ism (sana) bo‘yicha qidirsangiz, kitob yordam bermaydi: <code>WHERE sana = …</code> → yana SCAN.</p></li>
+    <li><div class="st-title">Ortiqcha indeksni sezing</div><p><code>(shahar, sana)</code> indeksi bor bo‘lsa, alohida <code>(shahar)</code> indeksi ortiqcha: chap prefiks uni allaqachon qoplaydi.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 2: tarkibiy indeks" data-desc="Bajaring. Keyin WHERE dan shahar shartini olib tashlang — reja qanday o‘zgaradi?" data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE kartalar (id INTEGER PRIMARY KEY, raqam TEXT, egasi TEXT);
+INSERT INTO kartalar VALUES (1,'8600 1234','Aziz Karimov'),(2,'8600 5678','Malika Yusupova'),(3,'9860 1111','Jasur Tursunov'),(4,'8600 1234','N. Noma’lum'),(5,'9860 2222','Dilnoza Ergasheva');
+CREATE TABLE tolovlar (id INTEGER PRIMARY KEY, karta TEXT, summa INTEGER, sana TEXT, shahar TEXT, holat TEXT);
+INSERT INTO tolovlar (karta, summa, sana, shahar, holat)
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)
+SELECT '8600 ' || printf('%04d', (i * 37) % 1000),
+       (i * 7919) % 2000000 + 1000,
+       date('2026-01-01', '+' || (i % 300) || ' days'),
+       CASE i % 5 WHEN 0 THEN 'Andijon' WHEN 1 THEN 'Toshkent' WHEN 2 THEN 'Namangan' WHEN 3 THEN 'Farg‘ona' ELSE 'Samarqand' END,
+       CASE WHEN i % 97 = 0 THEN 'shubhali' ELSE 'ok' END
+FROM n;
+  </script>
+  <script type="text/plain" class="kod">
+CREATE INDEX idx_tolov_shahar_sana ON tolovlar(shahar, sana);
+EXPLAIN QUERY PLAN
+SELECT * FROM tolovlar
+WHERE shahar = 'Andijon' AND sana >= '2026-03-01';
+  </script></div>
+
+  <div class="callout note"><span class="ct">MySQL / Oracle’da</span>
+  <pre class="code"><span class="code-cap">MySQL</span>CREATE INDEX idx_tolov_karta ON tolovlar (karta);
+ALTER TABLE tolovlar ADD INDEX idx_tolov_karta (karta);     <span class="tc">-- muqobil yozuv</span>
+CREATE FULLTEXT INDEX ft_izoh ON tolovlar (izoh);           <span class="tc">-- matn qidiruvi</span>
+DROP INDEX idx_tolov_karta ON tolovlar;                     <span class="tc">-- jadval nomi shart</span>
+EXPLAIN SELECT * FROM tolovlar WHERE karta = '8600 0370';   <span class="tc">-- type: ref, key: idx_tolov_karta</span>
+
+<span class="code-cap">Oracle</span>CREATE INDEX idx_tolov_karta ON tolovlar (karta);
+CREATE BITMAP INDEX bx_holat ON tolovlar (holat);           <span class="tc">-- kam qiymatli ustunlar uchun</span>
+EXPLAIN PLAN FOR SELECT * FROM tolovlar WHERE karta = '8600 0370';</pre>
+  <p><b>SQLite’dagi eng yaqin muqobili:</b> <code>CREATE INDEX</code> sintaksisi bir xil; <code>DROP INDEX</code> da jadval nomi yozilmaydi; reja — <code>EXPLAIN QUERY PLAN</code>; to‘liq matnli qidiruv — FTS5 virtual jadvali; bitmap indeks yo‘q — o‘rniga qisman indeks (<code>WHERE holat = 'shubhali'</code>) ishlatiladi.</p></div>
+
+  <h3>Sinov ishlari: indeks ishlaydimi?</h3>
+  <div class="w-trials" data-title="SCAN yoki SEARCH?"><script type="application/json">
+  [{"t":"Boshida % belgisi","task":"<pre class=\"code\">CREATE INDEX idx_tolov_karta ON tolovlar(karta);\nEXPLAIN QUERY PLAN\nSELECT * FROM tolovlar WHERE karta LIKE '%0370';</pre>","predict":{"q":"Reja qanday bo‘ladi?","o":["SEARCH … USING INDEX","SCAN tolovlar","Xato","SEARCH USING PRIMARY KEY"],"a":1},"result":"<code>SCAN tolovlar</code>","why":"B-daraxt qiymat <b>boshidan</b> tartiblangan. Oxiri bo‘yicha qidirish — lug‘atda «…lik» bilan tugaydigan so‘zlarni qidirishdek: butun lug‘atni varaqlash kerak.","more":"Oxiri bo‘yicha qidiruv tez-tez kerak bo‘lsa, teskari qiymatli qo‘shimcha ustun yoki to‘liq matnli indeks (FTS) ishlatiladi."},
+   {"t":"Ustun funksiya ichida","task":"<pre class=\"code\">CREATE INDEX idx_tolov_karta ON tolovlar(karta);\nEXPLAIN QUERY PLAN\nSELECT * FROM tolovlar WHERE lower(karta) = '8600 0370';</pre>","predict":{"q":"Indeks ishlatiladimi?","o":["Ha","Yo‘q — SCAN","Faqat qisman","Xato chiqadi"],"a":1},"result":"<code>SCAN tolovlar</code>","why":"Indeksda <code>karta</code> qiymatlari saqlangan, <code>lower(karta)</code> emas. Optimizator har qator uchun funksiyani hisoblashga majbur.","more":"Yechim — ifoda bo‘yicha indeks: <code>CREATE INDEX idx_lower ON tolovlar(lower(karta));</code> (SQLite, PostgreSQL, Oracle qo‘llaydi)."},
+   {"t":"Chap prefikssiz tarkibiy indeks","task":"<pre class=\"code\">CREATE INDEX idx_tolov_shahar_sana ON tolovlar(shahar, sana);\nEXPLAIN QUERY PLAN\nSELECT * FROM tolovlar WHERE sana = '2026-03-01';</pre>","predict":{"q":"Natija?","o":["SEARCH USING INDEX idx_tolov_shahar_sana (sana=?)","SCAN tolovlar","Xato","SEARCH USING INDEX (shahar=?)"],"a":1},"result":"<code>SCAN tolovlar</code>","why":"Indeksning birinchi ustuni — shahar. Shahar berilmasa, sana bo‘yicha tartib «bo‘laklarga bo‘lingan» va undan foydalanib bo‘lmaydi.","more":"Ba’zan SQLite «skip-scan» qilishi mumkin (ANALYZE statistikasi bo‘lsa), lekin bunga tayanmang."},
+   {"t":"GROUP BY va qoplovchi indeks","task":"<pre class=\"code\">CREATE INDEX idx_tolov_karta ON tolovlar(karta);\nEXPLAIN QUERY PLAN\nSELECT karta, COUNT(*) FROM tolovlar GROUP BY karta;</pre>","predict":{"q":"Reja?","o":["SCAN tolovlar USING COVERING INDEX idx_tolov_karta","SCAN tolovlar + vaqtinchalik saralash","SEARCH … (karta=?)","Xato"],"a":0},"result":"<code>SCAN tolovlar USING COVERING INDEX idx_tolov_karta</code>","why":"So‘rovga faqat <code>karta</code> kerak va u indeksda bor — jadvalning o‘ziga murojaat qilinmaydi (qoplovchi indeks). Indeks allaqachon tartiblangan, guruhlash uchun alohida saralash shart emas.","more":"«SCAN» bo‘lsa ham bu yomon emas: kichikroq va tartiblangan indeks varaqlanyapti."}]
+  </script></div>
+  <div class="w-sql" data-title="Indeks laboratoriyasi" data-desc="Sinov ishlarini shu yerda bajaring. Har bir sinovdan oldin «↺ Asl so‘rov» bosing yoki kodni almashtiring (har bajarishda baza yangidan yaratiladi)." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE kartalar (id INTEGER PRIMARY KEY, raqam TEXT, egasi TEXT);
+INSERT INTO kartalar VALUES (1,'8600 1234','Aziz Karimov'),(2,'8600 5678','Malika Yusupova'),(3,'9860 1111','Jasur Tursunov'),(4,'8600 1234','N. Noma’lum'),(5,'9860 2222','Dilnoza Ergasheva');
+CREATE TABLE tolovlar (id INTEGER PRIMARY KEY, karta TEXT, summa INTEGER, sana TEXT, shahar TEXT, holat TEXT);
+INSERT INTO tolovlar (karta, summa, sana, shahar, holat)
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)
+SELECT '8600 ' || printf('%04d', (i * 37) % 1000),
+       (i * 7919) % 2000000 + 1000,
+       date('2026-01-01', '+' || (i % 300) || ' days'),
+       CASE i % 5 WHEN 0 THEN 'Andijon' WHEN 1 THEN 'Toshkent' WHEN 2 THEN 'Namangan' WHEN 3 THEN 'Farg‘ona' ELSE 'Samarqand' END,
+       CASE WHEN i % 97 = 0 THEN 'shubhali' ELSE 'ok' END
+FROM n;
+  </script>
+  <script type="text/plain" class="kod">
+CREATE INDEX idx_tolov_karta ON tolovlar(karta);
+EXPLAIN QUERY PLAN
+SELECT * FROM tolovlar WHERE karta LIKE '%0370';
+  </script></div>
+
+  <h3>Mustaqil topshiriqlar: indekslar</h3>
+  <p class="lead-p">Indeks nomlarini <b>aynan shartdagidek</b> yozing — tekshiruv bazadagi indekslar ro‘yxatini (nomi, ustunlari, UNIQUE/qisman belgisi) detektivniki bilan solishtiradi.</p>
+
+  <div class="w-sql" data-title="1. Karta bo‘yicha indeks" data-desc="tolovlar jadvalining karta ustuniga idx_tolov_karta nomli oddiy indeks yarating." data-rows="3" data-tekshir="SELECT il.name, ii.seqno, ii.name FROM pragma_index_list('tolovlar') il JOIN pragma_index_info(il.name) ii ORDER BY 1, 2">
+  <script type="text/plain" class="baza">
+CREATE TABLE kartalar (id INTEGER PRIMARY KEY, raqam TEXT, egasi TEXT);
+INSERT INTO kartalar VALUES (1,'8600 1234','Aziz Karimov'),(2,'8600 5678','Malika Yusupova'),(3,'9860 1111','Jasur Tursunov'),(4,'8600 1234','N. Noma’lum'),(5,'9860 2222','Dilnoza Ergasheva');
+CREATE TABLE tolovlar (id INTEGER PRIMARY KEY, karta TEXT, summa INTEGER, sana TEXT, shahar TEXT, holat TEXT);
+INSERT INTO tolovlar (karta, summa, sana, shahar, holat)
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)
+SELECT '8600 ' || printf('%04d', (i * 37) % 1000),
+       (i * 7919) % 2000000 + 1000,
+       date('2026-01-01', '+' || (i % 300) || ' days'),
+       CASE i % 5 WHEN 0 THEN 'Andijon' WHEN 1 THEN 'Toshkent' WHEN 2 THEN 'Namangan' WHEN 3 THEN 'Farg‘ona' ELSE 'Samarqand' END,
+       CASE WHEN i % 97 = 0 THEN 'shubhali' ELSE 'ok' END
+FROM n;
+  </script>
+  <script type="text/plain" class="kod">
+-- indeksni yarating
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE INDEX idx_tolov_karta ON tolovlar(karta);
+  </script></div>
+
+  <div class="w-sql" data-title="2. Tarkibiy indeks" data-desc="«Shahar bo‘yicha, sana oralig‘ida» qidiruvlar uchun idx_tolov_shahar_sana nomli tarkibiy indeks yarating (ustunlar tartibiga e’tibor bering)." data-rows="3" data-tekshir="SELECT il.name, ii.seqno, ii.name FROM pragma_index_list('tolovlar') il JOIN pragma_index_info(il.name) ii ORDER BY 1, 2">
+  <script type="text/plain" class="baza">
+CREATE TABLE kartalar (id INTEGER PRIMARY KEY, raqam TEXT, egasi TEXT);
+INSERT INTO kartalar VALUES (1,'8600 1234','Aziz Karimov'),(2,'8600 5678','Malika Yusupova'),(3,'9860 1111','Jasur Tursunov'),(4,'8600 1234','N. Noma’lum'),(5,'9860 2222','Dilnoza Ergasheva');
+CREATE TABLE tolovlar (id INTEGER PRIMARY KEY, karta TEXT, summa INTEGER, sana TEXT, shahar TEXT, holat TEXT);
+INSERT INTO tolovlar (karta, summa, sana, shahar, holat)
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)
+SELECT '8600 ' || printf('%04d', (i * 37) % 1000),
+       (i * 7919) % 2000000 + 1000,
+       date('2026-01-01', '+' || (i % 300) || ' days'),
+       CASE i % 5 WHEN 0 THEN 'Andijon' WHEN 1 THEN 'Toshkent' WHEN 2 THEN 'Namangan' WHEN 3 THEN 'Farg‘ona' ELSE 'Samarqand' END,
+       CASE WHEN i % 97 = 0 THEN 'shubhali' ELSE 'ok' END
+FROM n;
+  </script>
+  <script type="text/plain" class="kod">
+CREATE INDEX idx_tolov_shahar_sana ON tolovlar( );
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE INDEX idx_tolov_shahar_sana ON tolovlar(shahar, sana);
+  </script></div>
+
+  <div class="w-sql" data-title="3. Klon karta: UNIQUE indeks" data-desc="kartalar jadvalida bitta karta raqami ikki marta uchraydi — firibgar klon yaratgan (keyinroq qo‘shilgani, ya’ni id si kattasi — soxta). Soxta yozuvni o‘chiring va raqam ustuniga ux_karta_raqam nomli UNIQUE indeks yarating. Avval UNIQUE indeksni o‘chirmasdan yaratib ko‘ring — qanday xato chiqadi?" data-rows="4" data-tekshir="SELECT (SELECT COUNT(*) FROM kartalar) AS kartalar_soni, il.name, il.[unique], ii.name FROM pragma_index_list('kartalar') il JOIN pragma_index_info(il.name) ii ORDER BY 2">
+  <script type="text/plain" class="baza">
+CREATE TABLE kartalar (id INTEGER PRIMARY KEY, raqam TEXT, egasi TEXT);
+INSERT INTO kartalar VALUES (1,'8600 1234','Aziz Karimov'),(2,'8600 5678','Malika Yusupova'),(3,'9860 1111','Jasur Tursunov'),(4,'8600 1234','N. Noma’lum'),(5,'9860 2222','Dilnoza Ergasheva');
+CREATE TABLE tolovlar (id INTEGER PRIMARY KEY, karta TEXT, summa INTEGER, sana TEXT, shahar TEXT, holat TEXT);
+INSERT INTO tolovlar (karta, summa, sana, shahar, holat)
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)
+SELECT '8600 ' || printf('%04d', (i * 37) % 1000),
+       (i * 7919) % 2000000 + 1000,
+       date('2026-01-01', '+' || (i % 300) || ' days'),
+       CASE i % 5 WHEN 0 THEN 'Andijon' WHEN 1 THEN 'Toshkent' WHEN 2 THEN 'Namangan' WHEN 3 THEN 'Farg‘ona' ELSE 'Samarqand' END,
+       CASE WHEN i % 97 = 0 THEN 'shubhali' ELSE 'ok' END
+FROM n;
+  </script>
+  <script type="text/plain" class="kod">
+SELECT raqam, COUNT(*), GROUP_CONCAT(id) FROM kartalar GROUP BY raqam HAVING COUNT(*) > 1;
+  </script>
+  <script type="text/plain" class="yechim">
+DELETE FROM kartalar WHERE id = 4;
+CREATE UNIQUE INDEX ux_karta_raqam ON kartalar(raqam);
+  </script></div>
+
+  <div class="w-sql" data-title="4. Qisman indeks: faqat shubhalilar" data-desc="20 000 to‘lovdan atigi ~200 tasi «shubhali». Faqat shular uchun, sana ustuni bo‘yicha idx_shubhali nomli qisman indeks yarating (WHERE holat = 'shubhali')." data-rows="3" data-tekshir="SELECT il.name, il.partial, ii.name FROM pragma_index_list('tolovlar') il JOIN pragma_index_info(il.name) ii ORDER BY 1">
+  <script type="text/plain" class="baza">
+CREATE TABLE kartalar (id INTEGER PRIMARY KEY, raqam TEXT, egasi TEXT);
+INSERT INTO kartalar VALUES (1,'8600 1234','Aziz Karimov'),(2,'8600 5678','Malika Yusupova'),(3,'9860 1111','Jasur Tursunov'),(4,'8600 1234','N. Noma’lum'),(5,'9860 2222','Dilnoza Ergasheva');
+CREATE TABLE tolovlar (id INTEGER PRIMARY KEY, karta TEXT, summa INTEGER, sana TEXT, shahar TEXT, holat TEXT);
+INSERT INTO tolovlar (karta, summa, sana, shahar, holat)
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)
+SELECT '8600 ' || printf('%04d', (i * 37) % 1000),
+       (i * 7919) % 2000000 + 1000,
+       date('2026-01-01', '+' || (i % 300) || ' days'),
+       CASE i % 5 WHEN 0 THEN 'Andijon' WHEN 1 THEN 'Toshkent' WHEN 2 THEN 'Namangan' WHEN 3 THEN 'Farg‘ona' ELSE 'Samarqand' END,
+       CASE WHEN i % 97 = 0 THEN 'shubhali' ELSE 'ok' END
+FROM n;
+  </script>
+  <script type="text/plain" class="kod">
+-- qisman indeks
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE INDEX idx_shubhali ON tolovlar(sana) WHERE holat = 'shubhali';
+  </script></div>
+
+  <div class="w-sql" data-title="5. Ortiqcha indeksni olib tashlash" data-desc="Oldingi admin uchta indeks qoldirgan: idx_k (karta), idx_k_s (karta, summa) va idx_sh (shahar). Ulardan biri boshqasining chap prefiksi bo‘lgani uchun ortiqcha — faqat o‘shani DROP INDEX bilan o‘chiring." data-rows="4" data-tekshir="SELECT il.name, ii.seqno, ii.name FROM pragma_index_list('tolovlar') il JOIN pragma_index_info(il.name) ii ORDER BY 1, 2">
+  <script type="text/plain" class="baza">
+CREATE TABLE kartalar (id INTEGER PRIMARY KEY, raqam TEXT, egasi TEXT);
+INSERT INTO kartalar VALUES (1,'8600 1234','Aziz Karimov'),(2,'8600 5678','Malika Yusupova'),(3,'9860 1111','Jasur Tursunov'),(4,'8600 1234','N. Noma’lum'),(5,'9860 2222','Dilnoza Ergasheva');
+CREATE TABLE tolovlar (id INTEGER PRIMARY KEY, karta TEXT, summa INTEGER, sana TEXT, shahar TEXT, holat TEXT);
+INSERT INTO tolovlar (karta, summa, sana, shahar, holat)
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)
+SELECT '8600 ' || printf('%04d', (i * 37) % 1000),
+       (i * 7919) % 2000000 + 1000,
+       date('2026-01-01', '+' || (i % 300) || ' days'),
+       CASE i % 5 WHEN 0 THEN 'Andijon' WHEN 1 THEN 'Toshkent' WHEN 2 THEN 'Namangan' WHEN 3 THEN 'Farg‘ona' ELSE 'Samarqand' END,
+       CASE WHEN i % 97 = 0 THEN 'shubhali' ELSE 'ok' END
+FROM n;
+  
+CREATE INDEX idx_k ON tolovlar(karta);
+CREATE INDEX idx_k_s ON tolovlar(karta, summa);
+CREATE INDEX idx_sh ON tolovlar(shahar);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT name, sql FROM sqlite_master WHERE type = 'index';
+  </script>
+  <script type="text/plain" class="yechim">
+DROP INDEX idx_k;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Triggerlar" data-sub="10.2-mavzu">
+  <h2>SQLda triggerlar yaratish</h2>
+  <p class="lead-p">Ikkinchi buyruq: bazaga «soqchi» qo‘yish. Trigger dastur kodiga emas, <b>bazaning o‘ziga</b> yoziladi — shuning uchun ma’lumot qaysi ilova, sayt yoki admin paneli orqali o‘zgarmasin, qoida baribir ishlaydi.</p>
+
+  <h3>Laboratoriya: hodisalar zanjiri</h3>
+  <p>Hamyon bazasiga uchta trigger o‘rnatilgan: <code>trg_tekshir</code> (BEFORE INSERT — summa musbatmi?), <code>trg_balans</code> (AFTER INSERT — balanslarni yangilaydi) va <code>trg_audit</code> (AFTER UPDATE OF balans — jurnalga yozadi). Tugmalarni bosib, har bir amal qanday zanjir reaksiyani uyg‘otishini kuzating.</p>
+  <div class="card" id="a10-tz">
+    <style>
+      #a10-tz .a10-g{display:grid;grid-template-columns:1fr 1.3fr;gap:12px}
+      @media (max-width:640px){#a10-tz .a10-g{grid-template-columns:1fr}}
+      #a10-tz .a10-log{font:.84rem/1.55 var(--f-mono);background:var(--code-bg);color:#E6EDF3;border-radius:10px;padding:10px 12px;min-height:180px;max-height:260px;overflow:auto}
+      #a10-tz .a10-log div{opacity:0;transform:translateX(-6px);transition:all .25s}
+      #a10-tz .a10-log div.on{opacity:1;transform:none}
+      #a10-tz .ph{display:inline-block;min-width:62px;padding:0 5px;margin-right:6px;border-radius:4px;font-weight:700;font-size:.75rem;text-align:center}
+      #a10-tz .ph.b{background:#FBBF24;color:#17130F} #a10-tz .ph.r{background:#60A5FA;color:#17130F} #a10-tz .ph.a{background:#34D399;color:#17130F} #a10-tz .ph.x{background:#FB7185;color:#17130F}
+      #a10-tz table{font-size:.88rem}
+      #a10-tz .a10-btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+    </style>
+    <h4 style="margin-top:0">⛓ Trigger zanjiri simulyatori</h4>
+    <div class="a10-btns">
+      <button class="btn sm" type="button" data-a="ok">INSERT o‘tkazma: Aziz → Malika, 50 000</button>
+      <button class="btn sm" type="button" data-a="neg">INSERT o‘tkazma: −5 000</button>
+      <button class="btn sm" type="button" data-a="upd">UPDATE: Jasur balansi +20 000</button>
+      <button class="btn sm" type="button" data-a="name">UPDATE: Malika ismini o‘zgartirish</button>
+      <button class="btn sm" type="button" data-a="reset">↺ Boshidan</button>
+    </div>
+    <div class="a10-g"><div class="a10-tab"></div><div class="a10-log" aria-live="polite"></div></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a10-tz'); if(!w) return;
+    var H, J, n, q=[], t=null;
+    function init(){ H=[{id:1,e:'Aziz',b:500000},{id:2,e:'Malika',b:1200000},{id:3,e:'Jasur',b:80000}]; J=0; n=0; w.querySelector('.a10-log').innerHTML='<div class="on" style="color:#8F826C">-- hodisa kutilmoqda…</div>'; tab(); }
+    function f(x){ return x.toLocaleString('ru-RU'); }
+    function tab(){ w.querySelector('.a10-tab').innerHTML='<div class="table-wrap"><table><thead><tr><th>id</th><th>egasi</th><th>balans</th></tr></thead><tbody>'+H.map(function(h){return '<tr><td>'+h.id+'</td><td>'+h.e+'</td><td>'+f(h.b)+'</td></tr>';}).join('')+'</tbody></table></div><small>audit jurnalida: <b>'+J+'</b> ta yozuv · otkazmalar: <b>'+n+'</b></small>'; }
+    function log(ph,txt,fn){ q.push([ph,txt,fn]); }
+    function run(){ if(t) return; var L=w.querySelector('.a10-log');
+      t=setInterval(function(){ if(!q.length){clearInterval(t);t=null;return;} var x=q.shift(); var d=document.createElement('div');
+        var lab={b:'BEFORE',r:'QATOR',a:'AFTER',x:'RAD'}[x[0]]||'SQL'; d.innerHTML='<span class="ph '+x[0]+'">'+lab+'</span>'+x[1]; L.appendChild(d);
+        setTimeout(function(){d.classList.add('on');},20); L.scrollTop=L.scrollHeight; if(x[2]){x[2]();tab();} },650); }
+    function upd(h,delta){ var old=h.b; log('r','UPDATE hisoblar SET balans = '+f(old+delta)+' WHERE id = '+h.id,function(){h.b=old+delta;});
+      log('a','trg_audit: INSERT INTO audit (eski='+f(old)+', yangi='+f(old+delta)+')',function(){J++;}); }
+    function act(a){
+      var L=w.querySelector('.a10-log'); L.appendChild(Object.assign(document.createElement('div'),{className:'on',innerHTML:'<br><span style="color:#F2C14E">▶ yangi amal</span>'}));
+      if(a==='ok'||a==='neg'){ var s=a==='ok'?50000:-5000;
+        log('','INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, '+f(s)+');');
+        log('b','trg_tekshir: WHEN NEW.summa &lt;= 0 → '+(s<=0?'<b>rost</b>':'yolg‘on, o‘tkazib yuboriladi'));
+        if(s<=0){ log('x','RAISE(ABORT, \'Summa musbat bo‘lishi shart\') — qator yozilmadi, AFTER triggerlar ishlamaydi'); }
+        else { log('r','otkazmalar ga qator qo‘shildi (NEW.id = '+(n+1)+')',function(){n++;}); log('a','trg_balans ishga tushdi:'); upd(H[0],-s); upd(H[1],s); log('','✔ 1 ta INSERT → 2 ta UPDATE → 2 ta audit yozuvi'); }
+      } else if(a==='upd'){ log('','UPDATE hisoblar SET balans = balans + 20 000 WHERE id = 3;'); upd(H[2],20000); }
+      else if(a==='name'){ log('','UPDATE hisoblar SET egasi = \'Malika Y.\' WHERE id = 2;'); log('r','egasi o‘zgardi',function(){H[1].e='Malika Y.';}); log('a','trg_audit — UPDATE <b>OF balans</b>: balans o‘zgarmadi, trigger jim'); }
+      run();
+    }
+    w.querySelectorAll('.a10-btns button').forEach(function(b){ b.addEventListener('click',function(){ var a=b.getAttribute('data-a'); if(a==='reset'){ q=[]; if(t){clearInterval(t);t=null;} init(); } else act(a); }); });
+    init();
+  })();
+  </script>
+
+  <h3>Namunaviy topshiriq 3. Audit jurnali (AFTER UPDATE)</h3>
+  <p><b>Shart:</b> <code>hisoblar</code> jadvalida balans o‘zgarsa, <code>audit</code> jadvaliga kim (hisob id), eski va yangi balans yozilsin. Iz qoldirmay balans o‘zgartirish endi imkonsiz bo‘lishi kerak.</p>
+  <ol class="steps">
+    <li><div class="st-title">Vaqt va hodisani tanlang</div><p>O‘zgarish <b>sodir bo‘lgandan keyin</b> yozamiz → <code>AFTER UPDATE</code>. Faqat balans qiziq → <code>UPDATE OF balans</code>: ism o‘zgarsa, trigger jim turadi.</p></li>
+    <li><div class="st-title">OLD va NEW</div><p>UPDATE’da ikkalasi ham bor: <code>OLD.balans</code> — oldingi, <code>NEW.balans</code> — yangi qiymat.</p></li>
+    <li><div class="st-title">Tanani yozing</div><p><code>BEGIN INSERT INTO audit (…) VALUES ('hisoblar','UPDATE',NEW.id,OLD.balans,NEW.balans); END;</code> — har bir ichki buyruq «;» bilan tugaydi, keyin <code>END;</code>.</p></li>
+    <li><div class="st-title">Sinab ko‘ring</div><p>Ikkita UPDATE: biri balansni, biri ismni o‘zgartiradi. Jurnalda faqat bitta yozuv paydo bo‘lishi kerak.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 3: audit triggeri" data-desc="Bajaring va audit jadvaliga qarang. Keyin «OF balans» ni olib tashlab, qayta bajaring — jurnalda nechta yozuv bo‘ladi?" data-rows="12">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, balans INTEGER NOT NULL);
+INSERT INTO hisoblar VALUES (1,'Aziz Karimov',500000),(2,'Malika Yusupova',1200000),(3,'Jasur Tursunov',80000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER, summa INTEGER);
+CREATE TABLE audit (id INTEGER PRIMARY KEY, jadval TEXT, amal TEXT, yozuv_id INTEGER, eski TEXT, yangi TEXT);
+CREATE TABLE rad_etilgan (summa INTEGER, sabab TEXT);
+CREATE TABLE arxiv_hisoblar (id INTEGER, egasi TEXT, balans INTEGER, izoh TEXT);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TRIGGER trg_balans_audit AFTER UPDATE OF balans ON hisoblar
+BEGIN
+  INSERT INTO audit (jadval, amal, yozuv_id, eski, yangi)
+  VALUES ('hisoblar', 'UPDATE', NEW.id, OLD.balans, NEW.balans);
+END;
+UPDATE hisoblar SET balans = balans - 30000 WHERE id = 1;
+UPDATE hisoblar SET egasi = 'Malika Y.' WHERE id = 2;
+SELECT * FROM audit;
+  </script></div>
+
+  <h3>Namunaviy topshiriq 4. Soqchi: RAISE(ABORT) bilan tekshiruv</h3>
+  <p><b>Shart:</b> manfiy yoki nol summali o‘tkazma bazaga umuman kirmasin va foydalanuvchi aniq xato xabarini ko‘rsin.</p>
+  <ol class="steps">
+    <li><div class="st-title">BEFORE — eshik oldida to‘xtatish</div><p>Qator hali yozilmagan paytda tekshiramiz: <code>BEFORE INSERT</code>.</p></li>
+    <li><div class="st-title">WHEN — faqat kerak bo‘lganda</div><p><code>WHEN NEW.summa &lt;= 0</code> — trigger tanasi faqat shu holatda bajariladi.</p></li>
+    <li><div class="st-title">RAISE turini tanlang</div><p><code>RAISE(ABORT, 'xabar')</code> — butun buyruqni xato bilan bekor qiladi (ilova xabarni ko‘radi). <code>RAISE(IGNORE)</code> — faqat shu qatorni jimgina tashlab, qolgan ishni davom ettiradi.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 4: RAISE(ABORT)" data-desc="Bajaring — o‘tkazma qabul qilindi. Endi summani −5000 ga (minus belgisi bilan) o‘zgartirib, qayta bajaring va xato xabarini o‘qing." data-rows="9">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, balans INTEGER NOT NULL);
+INSERT INTO hisoblar VALUES (1,'Aziz Karimov',500000),(2,'Malika Yusupova',1200000),(3,'Jasur Tursunov',80000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER, summa INTEGER);
+CREATE TABLE audit (id INTEGER PRIMARY KEY, jadval TEXT, amal TEXT, yozuv_id INTEGER, eski TEXT, yangi TEXT);
+CREATE TABLE rad_etilgan (summa INTEGER, sabab TEXT);
+CREATE TABLE arxiv_hisoblar (id INTEGER, egasi TEXT, balans INTEGER, izoh TEXT);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TRIGGER trg_summa BEFORE INSERT ON otkazmalar
+WHEN NEW.summa <= 0
+BEGIN
+  SELECT RAISE(ABORT, 'Summa musbat bo‘lishi shart');
+END;
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, 5000);
+SELECT * FROM otkazmalar;
+  </script></div>
+
+  <div class="table-wrap"><div class="cap">10.2-jadval. Trigger turlari va NEW/OLD mavjudligi</div>
+  <table><thead><tr><th>Hodisa</th><th>NEW</th><th>OLD</th><th>BEFORE — odatiy vazifa</th><th>AFTER — odatiy vazifa</th></tr></thead><tbody>
+    <tr><td>INSERT</td><td>✓</td><td>—</td><td>qiymatni tekshirish, rad etish</td><td>audit, bog‘liq jadvalni yangilash (balans, ombor qoldig‘i)</td></tr>
+    <tr><td>UPDATE</td><td>✓</td><td>✓</td><td>o‘zgarishni taqiqlash (masalan, yopilgan bahoni)</td><td>«eski → yangi» jurnali</td></tr>
+    <tr><td>DELETE</td><td>—</td><td>✓</td><td>o‘chirishni taqiqlash</td><td>arxivga ko‘chirish</td></tr>
+    <tr><td>INSTEAD OF (faqat VIEW’da)</td><td colspan="4">tasavvurga yozishni asosiy jadvallarga yo‘naltirish (8–9-amaliyotlarga qarang)</td></tr>
+  </tbody></table></div>
+
+  <div class="callout note"><span class="ct">MySQL va Oracle’da trigger</span>
+  <pre class="code"><span class="code-cap">MySQL</span>DELIMITER $$
+CREATE TRIGGER trg_balans_audit AFTER UPDATE ON hisoblar
+FOR EACH ROW
+BEGIN
+  IF NEW.balans &lt;&gt; OLD.balans THEN
+    INSERT INTO audit (jadval, amal, yozuv_id, eski, yangi)
+    VALUES ('hisoblar', 'UPDATE', NEW.id, OLD.balans, NEW.balans);
+  END IF;
+END$$
+DELIMITER ;
+<span class="tc">-- tekshiruv: SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Summa musbat bo‘lishi shart';</span>
+
+<span class="code-cap">Oracle (PL/SQL)</span>CREATE OR REPLACE TRIGGER trg_balans_audit
+AFTER UPDATE OF balans ON hisoblar
+FOR EACH ROW
+BEGIN
+  INSERT INTO audit (jadval, amal, yozuv_id, eski, yangi)
+  VALUES ('hisoblar', 'UPDATE', :NEW.id, :OLD.balans, :NEW.balans);
+END;
+/
+<span class="tc">-- tekshiruv: RAISE_APPLICATION_ERROR(-20001, 'Summa musbat bo‘lishi shart');</span></pre>
+  <p><b>SQLite’dagi eng yaqin muqobili:</b> <code>DELIMITER</code> kerak emas (SQLite <code>BEGIN … END;</code> ni o‘zi taniydi); SQLite faqat qator darajasidagi triggerlarni qo‘llaydi (<code>FOR EACH ROW</code> ixtiyoriy); <code>IF</code> o‘rniga — <code>WHEN</code> sharti; <code>:NEW</code> o‘rniga — <code>NEW</code>; <code>SIGNAL</code> / <code>RAISE_APPLICATION_ERROR</code> o‘rniga — <code>RAISE(ABORT, '…')</code>.</p></div>
+
+  <h3>Sinov ishlari: trigger nima qiladi?</h3>
+  <div class="w-trials" data-title="Soqchining xulqi"><script type="application/json">
+  [{"t":"RAISE(IGNORE) va jurnal","task":"<pre class=\"code\">CREATE TRIGGER t1 BEFORE INSERT ON otkazmalar\nWHEN NEW.summa &lt;= 0\nBEGIN\n  INSERT INTO rad_etilgan VALUES (NEW.summa, 'manfiy');\n  SELECT RAISE(IGNORE);\nEND;\nINSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, -100);\nSELECT (SELECT COUNT(*) FROM otkazmalar), (SELECT COUNT(*) FROM rad_etilgan);</pre>","predict":{"q":"Natija qanday?","o":["0 | 1","1 | 1","0 | 0","Xato chiqadi"],"a":0},"result":"<code>0 | 1</code>","why":"RAISE(IGNORE) dan oldin bajarilgan ichki INSERT saqlanib qoladi (bekor qilinmaydi), o‘tkazmaning o‘zi esa jimgina tashlab yuboriladi.","more":"RAISE(ABORT) bo‘lganida esa butun buyruq, shu jumladan rad_etilgan ga yozuv ham bekor qilinardi."},
+   {"t":"AFTER DELETE va NEW","task":"<pre class=\"code\">CREATE TRIGGER t2 AFTER DELETE ON hisoblar\nBEGIN\n  INSERT INTO arxiv_hisoblar VALUES (NEW.id, NEW.egasi, NEW.balans, 'x');\nEND;\nDELETE FROM hisoblar WHERE id = 3;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Arxivga Jasur yoziladi","Xato: DELETE triggerida NEW yo‘q","Arxivga NULL lar yoziladi","Hech narsa"],"a":1},"result":"<b>Xato</b>: NEW ga DELETE triggerida murojaat qilib bo‘lmaydi","why":"O‘chirilayotgan qatorning faqat eski holati bor — OLD.","more":"To‘g‘risi: <code>VALUES (OLD.id, OLD.egasi, OLD.balans, 'x')</code>."},
+   {"t":"Bitta UPDATE — nechta trigger chaqiruvi?","task":"<pre class=\"code\">CREATE TRIGGER t3 AFTER UPDATE OF balans ON hisoblar\nBEGIN\n  INSERT INTO audit (jadval, amal, yozuv_id) VALUES ('hisoblar','UPDATE',NEW.id);\nEND;\nUPDATE hisoblar SET balans = balans + 1000;\nSELECT COUNT(*) FROM audit;</pre>","predict":{"q":"audit da nechta yozuv?","o":["1","3","0","Xato"],"a":1},"result":"<code>3</code>","why":"SQLite triggerlari qator darajasida: UPDATE 3 ta qatorga tegdi — trigger 3 marta ishladi.","more":"MS SQL Server’da esa triggerlar odatda buyruq darajasida (bir marta) ishlaydi va <code>inserted</code>/<code>deleted</code> psevdo-jadvallarini ko‘radi."},
+   {"t":"Trigger va indeks narxi","task":"<p>Jadvalda 5 ta indeks va 2 ta AFTER INSERT trigger bor. 10 000 ta qator yuklanmoqda.</p>","predict":{"q":"Har bir INSERT nima ish qiladi?","o":["Faqat jadvalga yozadi","Jadval + 5 ta indeks yangilanadi + 2 ta trigger tanasi bajariladi","Indekslar keyinroq yangilanadi","Triggerlar faqat oxirida bir marta ishlaydi"],"a":1},"result":"Har bir qator uchun 1 + 5 + 2 ta qo‘shimcha ish","why":"Indeks va trigger — tekin emas. Shuning uchun katta import oldidan indekslar ba’zan vaqtincha o‘chiriladi va keyin qayta yaratiladi.","more":"Bu — «o‘qish tezligi ↔ yozish tezligi» muvozanati."}]
+  </script></div>
+  <div class="w-sql" data-title="Trigger laboratoriyasi" data-desc="Sinov ishlaridagi skriptlarni shu yerda bajaring. Bazada: hisoblar, otkazmalar, audit, rad_etilgan, arxiv_hisoblar." data-rows="9">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, balans INTEGER NOT NULL);
+INSERT INTO hisoblar VALUES (1,'Aziz Karimov',500000),(2,'Malika Yusupova',1200000),(3,'Jasur Tursunov',80000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER, summa INTEGER);
+CREATE TABLE audit (id INTEGER PRIMARY KEY, jadval TEXT, amal TEXT, yozuv_id INTEGER, eski TEXT, yangi TEXT);
+CREATE TABLE rad_etilgan (summa INTEGER, sabab TEXT);
+CREATE TABLE arxiv_hisoblar (id INTEGER, egasi TEXT, balans INTEGER, izoh TEXT);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TRIGGER t1 BEFORE INSERT ON otkazmalar
+WHEN NEW.summa <= 0
+BEGIN
+  INSERT INTO rad_etilgan VALUES (NEW.summa, 'manfiy');
+  SELECT RAISE(IGNORE);
+END;
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, -100);
+SELECT (SELECT COUNT(*) FROM otkazmalar), (SELECT COUNT(*) FROM rad_etilgan);
+  </script></div>
+
+  <h3>Mustaqil topshiriqlar: triggerlar</h3>
+  <p class="lead-p">Har bir topshiriqda trigger’dan keyin <b>«sinov» qatorlari</b> berilgan — ularni o‘zgartirmang. Tekshiruv sinovlardan keyingi jadval holatini detektivniki bilan solishtiradi.</p>
+
+  <div class="w-sql" data-title="6. Har bir o‘tkazma jurnalda" data-desc="trg_otkazma_audit: otkazmalar ga yangi qator qo‘shilgandan keyin audit ga ('otkazmalar', 'INSERT', NEW.id, NULL, NEW.summa) yozilsin." data-rows="10" data-tekshir="SELECT jadval, amal, yozuv_id, eski, yangi FROM audit ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, balans INTEGER NOT NULL);
+INSERT INTO hisoblar VALUES (1,'Aziz Karimov',500000),(2,'Malika Yusupova',1200000),(3,'Jasur Tursunov',80000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER, summa INTEGER);
+CREATE TABLE audit (id INTEGER PRIMARY KEY, jadval TEXT, amal TEXT, yozuv_id INTEGER, eski TEXT, yangi TEXT);
+CREATE TABLE rad_etilgan (summa INTEGER, sabab TEXT);
+CREATE TABLE arxiv_hisoblar (id INTEGER, egasi TEXT, balans INTEGER, izoh TEXT);
+  </script>
+  <script type="text/plain" class="kod">
+-- triggerni yozing
+
+
+-- sinov (o‘zgartirmang):
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, 50000);
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (2, 3, 100000);
+SELECT * FROM audit;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TRIGGER trg_otkazma_audit AFTER INSERT ON otkazmalar
+BEGIN
+  INSERT INTO audit (jadval, amal, yozuv_id, eski, yangi)
+  VALUES ('otkazmalar', 'INSERT', NEW.id, NULL, NEW.summa);
+END;
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, 50000);
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (2, 3, 100000);
+SELECT * FROM audit;
+  </script></div>
+
+  <div class="w-sql" data-title="7. Balans izi (OLD → NEW)" data-desc="trg_balans_audit: hisoblar.balans o‘zgargandan keyin audit ga ('hisoblar', 'UPDATE', NEW.id, OLD.balans, NEW.balans) yozilsin. Ism o‘zgarganda trigger ishlamasin." data-rows="11" data-tekshir="SELECT jadval, amal, yozuv_id, eski, yangi FROM audit ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, balans INTEGER NOT NULL);
+INSERT INTO hisoblar VALUES (1,'Aziz Karimov',500000),(2,'Malika Yusupova',1200000),(3,'Jasur Tursunov',80000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER, summa INTEGER);
+CREATE TABLE audit (id INTEGER PRIMARY KEY, jadval TEXT, amal TEXT, yozuv_id INTEGER, eski TEXT, yangi TEXT);
+CREATE TABLE rad_etilgan (summa INTEGER, sabab TEXT);
+CREATE TABLE arxiv_hisoblar (id INTEGER, egasi TEXT, balans INTEGER, izoh TEXT);
+  </script>
+  <script type="text/plain" class="kod">
+-- triggerni yozing
+
+
+-- sinov (o‘zgartirmang):
+UPDATE hisoblar SET balans = balans - 30000 WHERE id = 1;
+UPDATE hisoblar SET egasi = 'Malika Y.' WHERE id = 2;
+UPDATE hisoblar SET balans = balans + 30000 WHERE id = 3;
+SELECT * FROM audit;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TRIGGER trg_balans_audit AFTER UPDATE OF balans ON hisoblar
+BEGIN
+  INSERT INTO audit (jadval, amal, yozuv_id, eski, yangi)
+  VALUES ('hisoblar', 'UPDATE', NEW.id, OLD.balans, NEW.balans);
+END;
+UPDATE hisoblar SET balans = balans - 30000 WHERE id = 1;
+UPDATE hisoblar SET egasi = 'Malika Y.' WHERE id = 2;
+UPDATE hisoblar SET balans = balans + 30000 WHERE id = 3;
+SELECT * FROM audit;
+  </script></div>
+
+  <div class="w-sql" data-title="8. Jim soqchi: RAISE(IGNORE)" data-desc="trg_summa_tekshir: summasi 0 yoki manfiy o‘tkazma kiritilmoqchi bo‘lsa, rad_etilgan ga (NEW.summa, 'summa musbat emas') yozilsin va qator jimgina tashlab yuborilsin (RAISE(IGNORE)). To‘g‘ri o‘tkazmalar odatdagidek qo‘shilsin." data-rows="12" data-tekshir="SELECT (SELECT COUNT(*) FROM otkazmalar) AS qabul_qilingan, summa, sabab FROM rad_etilgan ORDER BY summa">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, balans INTEGER NOT NULL);
+INSERT INTO hisoblar VALUES (1,'Aziz Karimov',500000),(2,'Malika Yusupova',1200000),(3,'Jasur Tursunov',80000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER, summa INTEGER);
+CREATE TABLE audit (id INTEGER PRIMARY KEY, jadval TEXT, amal TEXT, yozuv_id INTEGER, eski TEXT, yangi TEXT);
+CREATE TABLE rad_etilgan (summa INTEGER, sabab TEXT);
+CREATE TABLE arxiv_hisoblar (id INTEGER, egasi TEXT, balans INTEGER, izoh TEXT);
+  </script>
+  <script type="text/plain" class="kod">
+-- triggerni yozing
+
+
+-- sinov (o‘zgartirmang):
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, 50000);
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, -2000);
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (3, 1, 0);
+SELECT * FROM rad_etilgan;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TRIGGER trg_summa_tekshir BEFORE INSERT ON otkazmalar
+WHEN NEW.summa <= 0
+BEGIN
+  INSERT INTO rad_etilgan (summa, sabab) VALUES (NEW.summa, 'summa musbat emas');
+  SELECT RAISE(IGNORE);
+END;
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, 50000);
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, -2000);
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (3, 1, 0);
+SELECT * FROM rad_etilgan;
+  </script></div>
+
+  <div class="w-sql" data-title="9. Arxivga ko‘chirish (AFTER DELETE)" data-desc="trg_arxiv: hisoblar dan qator o‘chirilganda u arxiv_hisoblar ga (OLD.id, OLD.egasi, OLD.balans, 'yopilgan hisob') ko‘rinishida saqlansin." data-rows="10" data-tekshir="SELECT * FROM arxiv_hisoblar UNION ALL SELECT id, egasi, balans, 'faol' FROM hisoblar ORDER BY 1">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, balans INTEGER NOT NULL);
+INSERT INTO hisoblar VALUES (1,'Aziz Karimov',500000),(2,'Malika Yusupova',1200000),(3,'Jasur Tursunov',80000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER, summa INTEGER);
+CREATE TABLE audit (id INTEGER PRIMARY KEY, jadval TEXT, amal TEXT, yozuv_id INTEGER, eski TEXT, yangi TEXT);
+CREATE TABLE rad_etilgan (summa INTEGER, sabab TEXT);
+CREATE TABLE arxiv_hisoblar (id INTEGER, egasi TEXT, balans INTEGER, izoh TEXT);
+  </script>
+  <script type="text/plain" class="kod">
+-- triggerni yozing
+
+
+-- sinov (o‘zgartirmang):
+DELETE FROM hisoblar WHERE balans < 100000;
+SELECT * FROM arxiv_hisoblar;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TRIGGER trg_arxiv AFTER DELETE ON hisoblar
+BEGIN
+  INSERT INTO arxiv_hisoblar VALUES (OLD.id, OLD.egasi, OLD.balans, 'yopilgan hisob');
+END;
+DELETE FROM hisoblar WHERE balans < 100000;
+SELECT * FROM arxiv_hisoblar;
+  </script></div>
+
+  <div class="w-sql" data-title="10. Avtomatik balans" data-desc="trg_balans: otkazmalar ga yangi o‘tkazma qo‘shilgach, jo‘natuvchining (kimdan) balansidan summa ayrilsin, oluvchinikiga (kimga) qo‘shilsin." data-rows="11" data-tekshir="SELECT id, balans FROM hisoblar ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, balans INTEGER NOT NULL);
+INSERT INTO hisoblar VALUES (1,'Aziz Karimov',500000),(2,'Malika Yusupova',1200000),(3,'Jasur Tursunov',80000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER, summa INTEGER);
+CREATE TABLE audit (id INTEGER PRIMARY KEY, jadval TEXT, amal TEXT, yozuv_id INTEGER, eski TEXT, yangi TEXT);
+CREATE TABLE rad_etilgan (summa INTEGER, sabab TEXT);
+CREATE TABLE arxiv_hisoblar (id INTEGER, egasi TEXT, balans INTEGER, izoh TEXT);
+  </script>
+  <script type="text/plain" class="kod">
+-- triggerni yozing
+
+
+-- sinov (o‘zgartirmang):
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (2, 3, 200000);
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, 150000);
+SELECT * FROM hisoblar;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TRIGGER trg_balans AFTER INSERT ON otkazmalar
+BEGIN
+  UPDATE hisoblar SET balans = balans - NEW.summa WHERE id = NEW.kimdan;
+  UPDATE hisoblar SET balans = balans + NEW.summa WHERE id = NEW.kimga;
+END;
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (2, 3, 200000);
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, 150000);
+SELECT * FROM hisoblar;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Har bir ustunga «ehtiyot shart» indeks</td><td>INSERT/UPDATE sekinlashadi, baza hajmi o‘sadi</td><td>faqat WHERE, JOIN, ORDER BY da tez-tez ishlatiladigan ustunlarga</td></tr>
+    <tr><td><code>(sana, shahar)</code> indeksi, so‘rov esa <code>WHERE shahar = ?</code></td><td>SCAN — chap prefiks yo‘q</td><td>ustunlar tartibi so‘rovga mos: <code>(shahar, sana)</code></td></tr>
+    <tr><td>Duplikat bor ustunga <code>CREATE UNIQUE INDEX</code></td><td><b>UNIQUE constraint failed</b></td><td>avval takrorlanishlarni toping va tozalang</td></tr>
+    <tr><td>MySQL kodi: <code>DROP INDEX idx ON tolovlar;</code></td><td>SQLite’da sintaksis xatosi</td><td>SQLite: <code>DROP INDEX idx;</code></td></tr>
+    <tr><td>Trigger tanasida «;» unutilgan yoki <code>END</code> dan keyin «;» yo‘q</td><td>syntax error / tugallanmagan buyruq</td><td>har bir ichki buyruq va <code>END;</code> nuqta-vergul bilan</td></tr>
+    <tr><td>INSERT triggerida <code>OLD</code>, DELETE triggerida <code>NEW</code></td><td>xato: bunday qator mavjud emas</td><td>INSERT → NEW, DELETE → OLD, UPDATE → ikkalasi</td></tr>
+    <tr><td>AFTER UPDATE triggeri o‘sha jadvalni yana UPDATE qiladi</td><td>kutilmagan zanjir yoki cheksiz rekursiya xavfi</td><td><code>UPDATE OF ustun</code>, <code>WHEN</code> sharti, boshqa jadvalga yozish</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: ombor qoldig‘i" data-desc="Maqsad: sotuv qo‘shilganda mahsulot qoldig‘i kamaysin (AFTER INSERT). Triggerda 4 ta xato bor (biri — sintaksis, uchtasi — mantiqiy). Qo‘shimcha savol: nega bu yerda BEFORE emas, AFTER to‘g‘riroq? To‘g‘ri ishlaganda sinovdan keyin qoldiqlar: Termos — 7, Choynak — 4." data-rows="11" data-tekshir="SELECT nomi, qoldiq FROM ombor ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE ombor (id INTEGER PRIMARY KEY, nomi TEXT, qoldiq INTEGER);
+INSERT INTO ombor VALUES (1, 'Termos', 10), (2, 'Choynak', 5);
+CREATE TABLE sotuvlar (id INTEGER PRIMARY KEY, mahsulot_id INTEGER, soni INTEGER);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TRIGGER trg_sotuv BEFORE INSERT ON sotuvlar
+BEGIN
+  UPDATE ombor SET qoldiq = qoldiq + OLD.soni WHERE id = NEW.id
+END;
+-- sinov (o‘zgartirmang):
+INSERT INTO sotuvlar (mahsulot_id, soni) VALUES (1, 3);
+INSERT INTO sotuvlar (mahsulot_id, soni) VALUES (2, 1);
+SELECT * FROM ombor;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TRIGGER trg_sotuv AFTER INSERT ON sotuvlar
+BEGIN
+  UPDATE ombor SET qoldiq = qoldiq - NEW.soni WHERE id = NEW.mahsulot_id;
+END;
+INSERT INTO sotuvlar (mahsulot_id, soni) VALUES (1, 3);
+INSERT INTO sotuvlar (mahsulot_id, soni) VALUES (2, 1);
+SELECT * FROM ombor;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: firibgarlikka qarshi hamyon</h3>
+    <p>Detektivning yakuniy buyrug‘i — uchta himoya qatlami: <span class="xp">+60 XP</span></p>
+    <ol>
+      <li><b>Indeks</b> <code>idx_otkazma_kimdan</code> — <code>otkazmalar(kimdan)</code> bo‘yicha (jo‘natuvchining tarixini tez topish uchun).</li>
+      <li><b>BEFORE INSERT</b> trigger <code>trg_yetarli</code>: o‘tkazma summasi jo‘natuvchi balansidan katta bo‘lsa, <code>rad_etilgan</code> ga <code>(NEW.summa, 'mablag‘ yetarli emas')</code> yozilsin va qator jimgina tashlansin.</li>
+      <li><b>AFTER INSERT</b> trigger <code>trg_otkazma</code>: ikkala balansni yangilasin va <code>audit</code> ga <code>('otkazmalar', 'INSERT', NEW.id, NEW.kimdan, NEW.kimga)</code> yozsin.</li>
+    </ol>
+    <p>Sinov qatorlarini o‘zgartirmang. Tekshiruv balanslar, rad etilganlar, audit va indekslarni birga solishtiradi.</p>
+    <div class="w-sql" data-title="Boss: uch qatlamli himoya" data-rows="20" data-tekshir="SELECT 'hisob' AS tur, id AS kalit, balans AS qiymat FROM hisoblar UNION ALL SELECT 'rad', summa, sabab FROM rad_etilgan UNION ALL SELECT 'audit', yozuv_id, eski || '->' || yangi FROM audit UNION ALL SELECT 'indeks', name, tbl_name FROM sqlite_master WHERE type = 'index' ORDER BY 1, 2">
+    <script type="text/plain" class="baza">
+CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, balans INTEGER NOT NULL);
+INSERT INTO hisoblar VALUES (1,'Aziz Karimov',500000),(2,'Malika Yusupova',1200000),(3,'Jasur Tursunov',80000);
+CREATE TABLE otkazmalar (id INTEGER PRIMARY KEY, kimdan INTEGER, kimga INTEGER, summa INTEGER);
+CREATE TABLE audit (id INTEGER PRIMARY KEY, jadval TEXT, amal TEXT, yozuv_id INTEGER, eski TEXT, yangi TEXT);
+CREATE TABLE rad_etilgan (summa INTEGER, sabab TEXT);
+CREATE TABLE arxiv_hisoblar (id INTEGER, egasi TEXT, balans INTEGER, izoh TEXT);
+  </script>
+    <script type="text/plain" class="kod">
+-- 1) indeks
+
+
+-- 2) trg_yetarli
+
+
+-- 3) trg_otkazma
+
+
+-- sinov (o‘zgartirmang):
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (3, 1, 50000);
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (3, 2, 50000);
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (2, 3, 400000);
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 3, 900000);
+SELECT * FROM hisoblar;
+    </script>
+    <script type="text/plain" class="yechim">
+CREATE INDEX idx_otkazma_kimdan ON otkazmalar(kimdan);
+CREATE TRIGGER trg_yetarli BEFORE INSERT ON otkazmalar
+WHEN NEW.summa > (SELECT balans FROM hisoblar WHERE id = NEW.kimdan)
+BEGIN
+  INSERT INTO rad_etilgan (summa, sabab) VALUES (NEW.summa, 'mablag‘ yetarli emas');
+  SELECT RAISE(IGNORE);
+END;
+CREATE TRIGGER trg_otkazma AFTER INSERT ON otkazmalar
+BEGIN
+  UPDATE hisoblar SET balans = balans - NEW.summa WHERE id = NEW.kimdan;
+  UPDATE hisoblar SET balans = balans + NEW.summa WHERE id = NEW.kimga;
+  INSERT INTO audit (jadval, amal, yozuv_id, eski, yangi)
+  VALUES ('otkazmalar', 'INSERT', NEW.id, NEW.kimdan, NEW.kimga);
+END;
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (3, 1, 50000);
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (3, 2, 50000);
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (2, 3, 400000);
+INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 3, 900000);
+SELECT * FROM hisoblar;
+    </script></div>
+    <p style="margin-bottom:0"><b>O‘zingizni tekshiring:</b> sinovdan keyin Jasurda 430 000, Malikada 800 000, Azizda 550 000 qolishi kerak; ikkita o‘tkazma rad etiladi.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"EXPLAIN QUERY PLAN natijasida <code>SCAN talabalar</code> ko‘rindi. Bu nimani bildiradi?","o":["Jadvalning barcha qatorlari ketma-ket ko‘rib chiqiladi","Indeks bo‘yicha qidiruv","So‘rovda xato bor","Natija bo‘sh"],"a":0,"e":"SCAN — to‘liq skanerlash; SEARCH … USING INDEX — indeks orqali qidiruv."},
+   {"q":"<code>CREATE INDEX i ON t(a, b)</code>. Qaysi so‘rov bu indeksdan foydalana <b>olmaydi</b>?","o":["<code>WHERE b = 5</code>","<code>WHERE a = 1</code>","<code>WHERE a = 1 AND b = 5</code>","<code>WHERE a = 1 AND b &gt; 5</code>"],"a":0,"e":"Chap prefiks qoidasi: birinchi ustun (a) shartsiz bo‘lsa, indeks ishlamaydi."},
+   {"q":"Qaysi ustunga indeks qo‘yish eng foydali?","o":["Har bir qiymati deyarli noyob, tez-tez qidiriladigan telefon raqami","Faqat ikki qiymatli «jins» ustuni","Hech qachon WHERE da ishlatilmaydigan izoh","10 qatorli jadvalning har bir ustuni"],"a":0,"e":"Tanlovchanligi yuqori va tez-tez filtrlanadigan ustun — eng yaxshi nomzod."},
+   {"q":"O‘chirilgan qatorni arxivga yozuvchi triggerda qaysi yozuv to‘g‘ri?","o":["<code>AFTER DELETE … VALUES (OLD.id, OLD.nomi)</code>","<code>AFTER DELETE … VALUES (NEW.id, NEW.nomi)</code>","<code>BEFORE INSERT … VALUES (OLD.id)</code>","<code>AFTER UPDATE … VALUES (NEW.id)</code>"],"a":0,"e":"DELETE’da faqat OLD mavjud."},
+   {"q":"<code>RAISE(ABORT, '…')</code> va <code>RAISE(IGNORE)</code> farqi?","o":["ABORT — buyruqni xato bilan bekor qiladi; IGNORE — qatorni jimgina tashlab, xatosiz davom etadi","Ikkalasi bir xil","IGNORE — butun tranzaksiyani bekor qiladi","ABORT faqat MySQL’da bor"],"a":0,"e":"ABORT foydalanuvchiga xato qaytaradi va shu buyruq o‘zgarishlarini bekor qiladi; IGNORE xabarsiz o‘tkazib yuboradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Indeks nima va u so‘rovni qanday tezlashtiradi?</summary><p>Ustun qiymatlarining tartiblangan tuzilmasi (odatda B-daraxt) va qatorlarga ko‘rsatkichlar. Butun jadvalni varaqlash o‘rniga daraxt bo‘yicha bir necha qadamda kerakli qatorlarga sakraladi.</p></details>
+    <details class="qa"><summary>Indeksning kamchiliklari nimada?</summary><p>Har bir INSERT/UPDATE/DELETE da indeks ham yangilanadi (yozish sekinlashadi), qo‘shimcha disk joyi egallaydi; kichik jadvallarda va tanlovchanligi past ustunlarda foydasi yo‘q.</p></details>
+    <details class="qa"><summary>Tarkibiy indeksda ustunlar tartibi nega muhim?</summary><p>Indeks birinchi ustun, so‘ng ikkinchisi bo‘yicha tartiblangan. Chap prefiks (birinchi ustun) shartsiz so‘rov indeksdan foydalana olmaydi.</p></details>
+    <details class="qa"><summary>UNIQUE indeks va qisman indeks nima?</summary><p>UNIQUE — ustunda takroriy qiymatlarni taqiqlaydi. Qisman indeks — faqat WHERE shartiga mos qatorlarni indekslaydi (masalan, faqat shubhali to‘lovlar), shuning uchun kichik va tez.</p></details>
+    <details class="qa"><summary>Indeks ishlatilayotganini qanday tekshirasiz?</summary><p><code>EXPLAIN QUERY PLAN</code> (SQLite), <code>EXPLAIN</code> (MySQL, PostgreSQL), <code>EXPLAIN PLAN FOR</code> (Oracle). SQLite’da «SEARCH … USING INDEX nom» chiqsa — ishlayapti.</p></details>
+    <details class="qa"><summary>Trigger nima? Uning qanday turlari bor?</summary><p>Jadvaldagi hodisaga javoban avtomatik bajariladigan SQL bloki. Vaqti bo‘yicha BEFORE, AFTER, INSTEAD OF; hodisa bo‘yicha INSERT, UPDATE, DELETE.</p></details>
+    <details class="qa"><summary>NEW va OLD qaysi triggerlarda mavjud?</summary><p>INSERT — faqat NEW; DELETE — faqat OLD; UPDATE — ikkalasi.</p></details>
+    <details class="qa"><summary>Trigger yordamida qanday vazifalar hal qilinadi?</summary><p>Audit (o‘zgarishlar jurnali), murakkab tekshiruvlar, arxivlash, bog‘liq jadvallarni avtomatik yangilash (balans, ombor qoldig‘i), hisoblanadigan maydonlarni yangilab turish.</p></details>
+    <details class="qa"><summary>SQLite va MySQL triggerlari sintaksisidagi asosiy farqlar?</summary><p>MySQL’da <code>DELIMITER</code>, majburiy <code>FOR EACH ROW</code>, <code>IF … END IF</code>, xato uchun <code>SIGNAL</code>; SQLite’da <code>WHEN</code> sharti va <code>RAISE()</code>; Oracle’da <code>:NEW</code>/<code>:OLD</code> va <code>RAISE_APPLICATION_ERROR</code>.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Ma’lumotlar bazasini shakllantirishda texnologiyalar perspektivalaridan foydalanish»</b> (6 soat). Bugungi dars shu mavzuning ikki asosiy texnologiyasiga tegdi: indekslash va hodisaga asoslangan (trigger) mantiq. Variantingiz bo‘yicha:</p>
+  <ol class="num-list">
+    <li>Kamida 10 000 qatorli jadvalni <code>WITH RECURSIVE</code> bilan generatsiya qiling; 3 ta tez-tez ishlatiladigan so‘rov uchun indeksdan oldin va keyingi <code>EXPLAIN QUERY PLAN</code> natijalarini jadvalga yozing.</li>
+    <li>Kamida 2 ta trigger yozing (biri — audit yoki arxiv, biri — tekshiruv yoki bog‘liq jadvalni yangilash) va ularning ishlashini sinov qatorlari bilan ko‘rsating.</li>
+    <li>Qisqa referat (1–2 bet): B-Tree, Hash, to‘liq matnli (FTS), ustunli (columnar) va vektorli indekslar — qaysi DBMS’da, qanday masalada qo‘llanadi; trigger o‘rniga zamonaviy tizimlarda qo‘llanadigan yondashuvlar (CDC — o‘zgarishlarni oqim sifatida uzatish, hodisalar navbati).</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Uzum-ga o‘xshash do‘kon: buyurtmalar(mijoz, sana, holat); indekslar: mijoz, (holat, sana); trigger: buyurtma bekor qilinsa ombor qoldig‘ini tiklash.",
+   "Universitet: baholar(talaba, fan, ball); indeks: (fan, ball); trigger: yopilgan vedomostdagi bahoni o‘zgartirishni RAISE(ABORT) bilan taqiqlash.",
+   "Kutubxona: ijaralar(kitobxon, kitob, qaytarish_sana); qisman indeks: qaytarilmaganlar; trigger: kitob qaytarilganda mavjud nusxalar sonini oshirish.",
+   "Metro: kirishlar(karta, bekat, vaqt); indeks: (karta, vaqt); trigger: kirishda karta balansidan yo‘l haqini ayirish.",
+   "Klinika: qabullar(shifokor, sana, vaqt); UNIQUE indeks: (shifokor, sana, vaqt) — bir vaqtda ikki qabul yo‘q; trigger: bekor qilingan qabulni arxivga ko‘chirish.",
+   "Taksi: safarlar(haydovchi, masofa, narx); indeks: haydovchi; trigger: safar qo‘shilganda haydovchi reytingi va daromadini yangilash.",
+   "Bank: tranzaksiyalar(karta, summa, shahar); qisman indeks: summa > 10 mln; trigger: bir kunda limitdan oshgan o‘tkazmani rad etish.",
+   "Mehmonxona: bronlar(xona, kirish, chiqish); indeks: (xona, kirish); trigger: band xonaga ikkinchi bronni rad etish.",
+   "Sport zali: tashriflar(a’zo, sana); indeks: (a’zo, sana); trigger: abonementdagi qolgan tashriflar sonini kamaytirish.",
+   "Kinoteatr: chiptalar(seans, joy); UNIQUE indeks: (seans, joy); trigger: sotilgan chiptalar sonini seanslar jadvalida yangilash.",
+   "Ijtimoiy tarmoq: postlar(muallif, vaqt, matn); indeks: (muallif, vaqt); trigger: post o‘chirilganda arxivga yozish va muallifning post sonini kamaytirish.",
+   "Elektron hukumat (my.gov.uz uslubida): murojaatlar(fuqaro, holat, sana); qisman indeks: holat = 'ko‘rib chiqilmoqda'; trigger: holat o‘zgarishlari jurnali."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Jadval generatsiyasi va indekslar to‘g‘ri yaratilgan</td><td>1</td></tr>
+    <tr><td>EXPLAIN QUERY PLAN «oldin/keyin» jadvali va xulosalar</td><td>1</td></tr>
+    <tr><td>Ikki trigger to‘g‘ri ishlaydi, NEW/OLD to‘g‘ri ishlatilgan</td><td>1</td></tr>
+    <tr><td>Sinov qatorlari va natijalari skrinshotlari</td><td>1</td></tr>
+    <tr><td>Indeks turlari va zamonaviy yondashuvlar bo‘yicha referat</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Indeks</b>B-daraxt: millionlab qatorda ham bir necha sakrash. Natijani emas, tezlikni o‘zgartiradi.</div>
+    <div><b>SCAN vs SEARCH</b>EXPLAIN QUERY PLAN — indeks ishlayotganining yagona ishonchli isboti.</div>
+    <div><b>Tarkibiy indeks</b>Ustunlar tartibi muhim: tenglik birinchi, oraliq keyin; chap prefiks qoidasi.</div>
+    <div><b>Narx</b>Har indeks yozishni sekinlashtiradi — ortiqchalarini DROP INDEX bilan olib tashlang.</div>
+    <div><b>UNIQUE va qisman</b>UNIQUE — takrorlanishga qarshi qal’a; qisman — faqat kerakli qatorlar uchun ixcham indeks.</div>
+    <div><b>Trigger</b>Hodisa (INSERT/UPDATE/DELETE) + vaqt (BEFORE/AFTER) + tana (BEGIN … END;).</div>
+    <div><b>NEW / OLD</b>INSERT → NEW, DELETE → OLD, UPDATE → ikkalasi.</div>
+    <div><b>Soqchi</b>RAISE(ABORT) — xato bilan rad; RAISE(IGNORE) — jim tashlash; WHEN — faqat kerakli holatda.</div>
+  </div>
+</section>

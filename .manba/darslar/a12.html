@@ -1,0 +1,584 @@
+<!--meta
+{
+  "lead": "Universitetning to‘rt bo‘limi talabaning harf bahosini to‘rt xil formula bilan hisoblamoqda — biri 85 ni «A» deydi, boshqasi «B». Bugun «formulalar sindikati»ni fosh qilamiz: hisob-kitobni <b>funksiyaga</b>, ko‘p qadamli amalni esa <b>protseduraga</b> joylab, hamma uchun bitta qoidani o‘rnatamiz. MySQL sintaksisini funksiya-konstruktor simulyatorida, SQLite’da esa o‘rnatilgan funksiyalar, Python <code>create_function</code> va «protsedura-trigger» usuli bilan amalda bajarasiz.",
+  "goals": [
+    "SQLite’ning satr, son, sana va shartli o‘rnatilgan funksiyalarini so‘rovlarda qo‘llay olasiz",
+    "MySQL’da CREATE FUNCTION … RETURNS … DETERMINISTIC sintaksisi bilan skalyar funksiya tuza olasiz",
+    "Python’da funksiya yozib, uni create_function bilan SQLite’ga ro‘yxatdan o‘tkazib, SQL ichida ishlata olasiz",
+    "MySQL’da IN va OUT parametrli oddiy protsedura yozib, CALL bilan chaqira olasiz",
+    "SQLite’da VIEW va INSTEAD OF trigger yordamida protsedura ekvivalentini yarata olasiz"
+  ],
+  "z": "Bitta formula — bitta haqiqat",
+  "pyto": "Amaliyot tartibi: avval hisobni <b>oddiy SELECT ichida</b> yozing va natijani tekshiring. Ishlasa — uni funksiyaga «o‘rang». Ko‘p qadamli amal bo‘lsa — protseduraga. Har bir topshiriqda 🧪 Tekshirish tugmasi natijangizni yechim bilan solishtiradi."
+}
+-->
+<div class="hook"><b class="q">Ish №A12: «Formulalar sindikati»</b><p>Dekanatda 85 ball — «A», buxgalteriyada — «B» (stipendiya berilmadi!), kafedrada — «yaxshi», mobil ilovada esa umuman «85%». Hamma o‘z formulasini o‘zi yozgan. Tergov xulosasi: <b>qoida kodda nusxalansa, nusxalar bir-biridan uzoqlashadi</b>. Bugun hisoblash qoidalarini bazadagi <b>funksiyalarga</b>, amallarni esa <b>protseduralarga</b> ko‘chiramiz — endi har kim bitta formuladan foydalanadi.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"O‘rnatilgan funksiya (built-in)","d":"MBBT bilan birga keladigan tayyor funksiya: <code>upper()</code>, <code>round()</code>, <code>date()</code>, <code>coalesce()</code>…"},
+   {"t":"Foydalanuvchi funksiyasi (UDF)","d":"User-Defined Function — dasturchi yaratgan funksiya. MySQL’da <code>CREATE FUNCTION</code>, SQLite’da dasturdan <code>create_function</code>."},
+   {"t":"Skalyar funksiya","d":"Har bir qator uchun bitta qiymat qaytaradi: <code>harf_baho(85)</code> → 'A'."},
+   {"t":"Agregat funksiya","d":"Qatorlar guruhidan bitta qiymat: <code>COUNT</code>, <code>SUM</code>, <code>AVG</code> (13-amaliyotda o‘zimiz yaratamiz)."},
+   {"t":"RETURNS / RETURN","d":"MySQL funksiyasida: <code>RETURNS</code> — e’londa qaytish turi, <code>RETURN</code> — tanada qiymatni qaytarish."},
+   {"t":"CASE ifodasi","d":"SQL’ning «if-elif-else»i: <code>CASE WHEN ball &gt;= 86 THEN 'A' … ELSE 'F' END</code>."},
+   {"t":"create_function","d":"Python sqlite3: <code>con.create_function(\"nom\", argumentlar_soni, funksiya)</code> — Python funksiyasini SQL’ga ulaydi."},
+   {"t":"«Protsedura-trigger»","d":"SQLite usuli: bo‘sh VIEW + INSTEAD OF INSERT trigger. <code>INSERT INTO cmd_x VALUES (…)</code> ≈ <code>CALL x(…)</code>."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <div class="table-wrap"><div class="cap">12.1-jadval. SQLite’ning eng kerakli o‘rnatilgan funksiyalari</div>
+  <table><thead><tr><th>Guruh</th><th>Funksiyalar</th><th>Misol → natija</th></tr></thead><tbody>
+    <tr><td>Satr</td><td><code>upper</code>, <code>lower</code>, <code>length</code>, <code>substr</code>, <code>trim</code>, <code>replace</code>, <code>instr</code>, <code>||</code></td><td><code>substr('Andijon', 1, 3)</code> → 'And'</td></tr>
+    <tr><td>Son</td><td><code>round</code>, <code>abs</code>, <code>max</code>/<code>min</code> (ko‘p argumentli), <code>CAST(… AS INTEGER)</code></td><td><code>round(4.567, 1)</code> → 4.6</td></tr>
+    <tr><td>Sana</td><td><code>date</code>, <code>time</code>, <code>datetime</code>, <code>strftime</code>, <code>julianday</code></td><td><code>date('2026-09-01', '+30 days')</code> → '2026-10-01'</td></tr>
+    <tr><td>Shartli / NULL</td><td><code>CASE</code>, <code>iif</code>, <code>coalesce</code>, <code>ifnull</code>, <code>nullif</code></td><td><code>coalesce(NULL, 0)</code> → 0</td></tr>
+    <tr><td>Agregat</td><td><code>count</code>, <code>sum</code>, <code>avg</code>, <code>min</code>, <code>max</code>, <code>group_concat</code></td><td><code>group_concat(ism, ', ')</code></td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">MySQL’da boshqacha nomlar</span><p><code>substr</code> ↔ <code>SUBSTRING</code>, <code>||</code> ↔ <code>CONCAT()</code> (MySQL’da <code>||</code> sukut bo‘yicha «OR»!), <code>iif</code> ↔ <code>IF()</code>, <code>julianday</code> ↔ <code>DATEDIFF()</code>, <code>strftime</code> ↔ <code>DATE_FORMAT()</code>. G‘oya bir xil, nomlar — lahjaga qarab.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"<code>SELECT length('Ma’lumot')</code> natijasi 8.","a":true,"e":"SQLite length() satr uchun belgilarni (baytlarni emas) sanaydi: M,a,’,l,u,m,o,t — 8 ta."},
+   {"s":"<code>round(2.5)</code> SQLite’da 2 beradi.","a":false,"e":"SQLite round() 0.5 ni noldan uzoqlashtirib yaxlitlaydi: 3.0."},
+   {"s":"MySQL funksiyasi SELECT ichida, protsedurasi esa faqat CALL bilan chaqiriladi.","a":true,"e":"Funksiya — ifoda, protsedura — alohida buyruq."},
+   {"s":"SQLite’da <code>CREATE FUNCTION</code> buyrug‘i bor.","a":false,"e":"Yo‘q. Funksiya SQLite’ni ishlatayotgan dasturdan (Python, C) ro‘yxatga olinadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Funksiyalar yaratish" data-sub="12.1-amaliy">
+  <h2>SQLda funksiyalar yaratish</h2>
+  <p class="lead-p">Funksiya yaratishdan oldin tayyorlarini yaxshi bilish kerak — ko‘pincha yangi funksiya bir nechta o‘rnatilgan funksiyaning «yig‘indisi» bo‘ladi. Shuning uchun uch bosqichda ishlaymiz: <b>o‘rnatilgan funksiyalar</b> → <b>MySQL’da CREATE FUNCTION</b> → <b>SQLite’da Python orqali o‘z funksiyamiz</b>.</p>
+
+  <h3>Namunaviy topshiriq: harf baho uchun CASE</h3>
+  <ol class="steps">
+    <li><div class="st-title">Qoidani yozib oling</div><p>Universitet nizomi: 86–100 — «A» (a’lo), 71–85 — «B» (yaxshi), 55–70 — «C» (qoniqarli), 0–54 — «F».</p></li>
+    <li><div class="st-title">Kattadan kichikka</div><p><code>CASE</code> shartlarni yuqoridan pastga tekshiradi va birinchi rostida to‘xtaydi — xuddi Python’dagi <code>if/elif</code>. Shuning uchun pastki chegaralarni kamayish tartibida yozamiz.</p></li>
+    <li><div class="st-title">Chegaralarni sinang</div><p>85 → B, 86 → A, 55 → C, 54 → F. Bitta chegara xatosi — bir talabaning stipendiyasi.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna: CASE bilan harf baho" data-rows="9">
+  <script type="text/plain" class="baza">
+CREATE TABLE baho (id INTEGER PRIMARY KEY, talaba TEXT, ball INTEGER);
+INSERT INTO baho VALUES (1,'Aziz',85),(2,'Malika',86),(3,'Jasur',55),(4,'Nodira',54),(5,'Bekzod',100),(6,'Sardor',71);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT talaba, ball,
+       CASE
+         WHEN ball >= 86 THEN 'A'
+         WHEN ball >= 71 THEN 'B'
+         WHEN ball >= 55 THEN 'C'
+         ELSE 'F'
+       END AS harf
+FROM baho;
+  </script></div>
+
+  <h3>Mustaqil topshiriqlar: o‘rnatilgan funksiyalar</h3>
+  <div class="w-sql" data-title="1. Satr funksiyalari: ro‘yxatni tartibga keltirish" data-desc="Talabalar ro‘yxati «iflos» kiritilgan. Har bir talaba uchun: id, familiya — katta harflarda va bo‘sh joylarsiz (upper, trim), initsial — ismning birinchi harfi va nuqta (masalan, A.), uzunlik — tozalangan familiyadagi belgilar soni. Ustun nomlari: id, familiya, initsial, uzunlik." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE talaba (id INTEGER PRIMARY KEY, familiya TEXT, ism TEXT);
+INSERT INTO talaba VALUES (1,'  karimov','Aziz'),(2,'Tursunova ','malika'),(3,'aliyev','Jasur'),(4,' QODIROVA ','Nodira');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT id,
+       ... AS familiya,
+       ... AS initsial,
+       ... AS uzunlik
+FROM talaba;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT id,
+       upper(trim(familiya)) AS familiya,
+       upper(substr(ism, 1, 1)) || '.' AS initsial,
+       length(trim(familiya)) AS uzunlik
+FROM talaba;
+  </script></div>
+
+  <div class="w-sql" data-title="2. Sana funksiyalari: 1-sentabrdagi yosh" data-desc="Har bir talabaning 2026-yil 1-sentabrdagi to‘liq yoshini hisoblang: julianday farqini 365.25 ga bo‘lib, CAST(… AS INTEGER). Ustunlar: fio, yosh. Yoshi bo‘yicha kamayish tartibida (ORDER BY yosh DESC, fio)." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE talaba (id INTEGER PRIMARY KEY, fio TEXT, tug_sana TEXT);
+INSERT INTO talaba VALUES (1,'Aziz Karimov','2007-03-12'),(2,'Malika Tursunova','2006-11-02'),(3,'Jasur Aliyev','2008-08-15'),(4,'Nodira Qodirova','2005-01-30'),(5,'Bekzod Sobirov','2008-09-02');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT fio,
+       ... AS yosh
+FROM talaba
+ORDER BY yosh DESC, fio;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT fio,
+       CAST((julianday('2026-09-01') - julianday(tug_sana)) / 365.25 AS INTEGER) AS yosh
+FROM talaba
+ORDER BY yosh DESC, fio;
+  </script></div>
+
+  <div class="w-sql" data-title="3. Shartli funksiyalar: kontrakt holati" data-desc="Har bir talaba uchun: fio, qarz — kontrakt minus to‘langan (to‘langan NULL bo‘lsa 0 deb hisoblang: coalesce), holat — qarz 0 dan katta bo‘lmasa 'to‘langan', to‘langan 50% va undan ko‘p bo‘lsa 'qisman', aks holda 'qarzdor'. ORDER BY qarz DESC." data-rows="9">
+  <script type="text/plain" class="baza">
+CREATE TABLE talaba (id INTEGER PRIMARY KEY, fio TEXT, kontrakt INTEGER, tolangan INTEGER);
+INSERT INTO talaba VALUES (1,'Aziz Karimov',12000000,12000000),(2,'Malika Tursunova',12000000,7000000),(3,'Jasur Aliyev',14500000,NULL),(4,'Nodira Qodirova',12000000,3000000),(5,'Bekzod Sobirov',14500000,14500000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT fio,
+       ... AS qarz,
+       CASE
+         ...
+       END AS holat
+FROM talaba
+ORDER BY qarz DESC;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT fio,
+       kontrakt - coalesce(tolangan, 0) AS qarz,
+       CASE
+         WHEN kontrakt - coalesce(tolangan, 0) <= 0 THEN 'to‘langan'
+         WHEN coalesce(tolangan, 0) * 2 >= kontrakt THEN 'qisman'
+         ELSE 'qarzdor'
+       END AS holat
+FROM talaba
+ORDER BY qarz DESC;
+  </script></div>
+
+  <h3>MySQL: CREATE FUNCTION — konstruktor</h3>
+  <p>MySQL’da yuqoridagi CASE’ni bir marta funksiyaga o‘rasangiz, keyin uni istalgan so‘rovda <code>harf_baho(ball)</code> deb chaqirasiz:</p>
+  <pre class="code"><span class="code-cap">MySQL 8 — kompyuterda (Workbench / phpMyAdmin → Routines)</span><span class="tk">DELIMITER</span> $$
+<span class="tk">CREATE FUNCTION</span> harf_baho(p_ball <span class="tk">INT</span>)
+<span class="tk">RETURNS CHAR</span>(<span class="tn">1</span>)
+<span class="tk">DETERMINISTIC</span>
+<span class="tk">BEGIN</span>
+  <span class="tk">RETURN CASE</span>
+    <span class="tk">WHEN</span> p_ball &gt;= <span class="tn">86</span> <span class="tk">THEN</span> <span class="ts">'A'</span>
+    <span class="tk">WHEN</span> p_ball &gt;= <span class="tn">71</span> <span class="tk">THEN</span> <span class="ts">'B'</span>
+    <span class="tk">WHEN</span> p_ball &gt;= <span class="tn">55</span> <span class="tk">THEN</span> <span class="ts">'C'</span>
+    <span class="tk">ELSE</span> <span class="ts">'F'</span>
+  <span class="tk">END</span>;
+<span class="tk">END</span>$$
+<span class="tk">DELIMITER</span> ;
+
+<span class="tk">SELECT</span> talaba, ball, harf_baho(ball) <span class="tk">FROM</span> baho;
+<span class="tk">SHOW CREATE FUNCTION</span> harf_baho;      <span class="tc">-- matnini ko‘rish</span>
+<span class="tk">DROP FUNCTION IF EXISTS</span> harf_baho;   <span class="tc">-- o‘chirish</span></pre>
+  <p>Quyidagi konstruktor MySQL Workbench’dagi funksiya muharririni taqlid qiladi. Formani to‘ldiring — u <code>CREATE FUNCTION</code> matnini yig‘adi, server kabi xatolarni tekshiradi va funksiyani sinov qiymatlarida «ishga tushiradi». <b>Topshiriq:</b> Uzum yetkazib berish narxi <code>yetkazish_narxi(km)</code>: 3 km gacha (3 ham) — 10 000 so‘m, undan keyin har bir qo‘shimcha km uchun 2 500 so‘m. Tanada <code>IF(shart, rost, yolg‘on)</code>, <code>ROUND</code>, <code>LEAST</code>, <code>GREATEST</code>, <code>ABS</code> va arifmetikadan foydalanish mumkin.</p>
+  <div class="card" id="a12-wb">
+    <style>
+      #a12-wb .a12-f{display:grid;grid-template-columns:150px 1fr;gap:8px 10px;align-items:center}
+      @media (max-width:640px){#a12-wb .a12-f{grid-template-columns:1fr}}
+      #a12-wb input[type=text],#a12-wb select{padding:7px 9px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font-family:var(--f-mono);font-size:.85rem;width:100%;box-sizing:border-box}
+      #a12-wb .a12-top{display:flex;gap:6px;align-items:center;font:.78rem var(--f-mono);color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:10px}
+      #a12-wb .a12-top i{width:10px;height:10px;border-radius:50%;display:inline-block}
+      #a12-wb .a12-out{background:var(--code-bg);color:#E6E1D3;font:.8rem/1.55 var(--f-mono);border-radius:12px;padding:10px 12px;white-space:pre-wrap;margin-top:10px}
+      #a12-wb .a12-out .e{color:#FB7185}#a12-wb .a12-out .o{color:#34D399}#a12-wb .a12-out .w{color:#FBBF24}
+      #a12-wb table{width:100%;border-collapse:collapse;font:.82rem var(--f-mono);margin-top:8px}
+      #a12-wb th,#a12-wb td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left}
+      #a12-wb td.ok{color:var(--ok)}#a12-wb td.no{color:var(--bad)}
+    </style>
+    <div class="a12-top"><i style="background:#FB7185"></i><i style="background:#FBBF24"></i><i style="background:#34D399"></i>&nbsp; MySQL Workbench — uzum_db — Routine: new_function</div>
+    <div class="a12-f">
+      <label>Funksiya nomi</label><input type="text" class="a12-n" value="yetkazish_narxi">
+      <label>Parametr</label><div style="display:flex;gap:6px"><input type="text" class="a12-p" value="km" style="max-width:140px"><select class="a12-pt"><option>INT</option><option>DECIMAL(10,2)</option><option>VARCHAR(20)</option></select></div>
+      <label>RETURNS</label><select class="a12-rt"><option value="">— tanlang —</option><option>INT</option><option>DECIMAL(12,2)</option><option>VARCHAR(20)</option></select>
+      <label>Xususiyat</label><label style="font-family:var(--f-mono);font-size:.85rem"><input type="checkbox" class="a12-d"> DETERMINISTIC</label>
+      <label>RETURN ifodasi</label><input type="text" class="a12-b" value="10000 + km * 2500">
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm primary a12-ap" type="button">⚡ Apply (CREATE)</button><button class="btn sm a12-hint" type="button">💡 Maslahat</button></div>
+    <div class="a12-out">-- forma to‘ldirilgach «Apply» ni bosing</div>
+    <div class="a12-tst"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a12-wb'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+    var TESTS=[[1,10000],[3,10000],[4,12500],[7,20000],[10,27500]];
+    function compile(body,p){
+      var src=body.replace(/\s+/g,' ').trim(); if(!src) throw 'Bo‘sh ifoda';
+      var re=new RegExp('^(\\s*(\\d+(\\.\\d+)?|'+p+'|IF|ROUND|LEAST|GREATEST|ABS|AND|OR|NOT|<=|>=|<>|!=|=|<|>|\\+|-|\\*|/|\\(|\\)|,))+\\s*$','i');
+      if(!re.test(src)) throw "Noma’lum belgi yoki nom bor. Ruxsat: sonlar, "+p+", IF, ROUND, LEAST, GREATEST, ABS, AND, OR, NOT, taqqoslash va arifmetika.";
+      var js=src.replace(/<>/g,'!=').replace(/([^<>!=])=(?!=)/g,'$1==').replace(/\bAND\b/gi,'&&').replace(/\bOR\b/gi,'||').replace(/\bNOT\b/gi,'!')
+        .replace(/\bIF\s*\(/gi,'_IF(').replace(/\bROUND\s*\(/gi,'_R(').replace(/\bLEAST\s*\(/gi,'Math.min(').replace(/\bGREATEST\s*\(/gi,'Math.max(').replace(/\bABS\s*\(/gi,'Math.abs(');
+      return new Function(p,'_IF','_R','return ('+js+');');
+    }
+    function IF(c,a,b){return c?a:b;} function R(x,d){var m=Math.pow(10,d||0);return Math.round(x*m)/m;}
+    q('.a12-hint').addEventListener('click',function(){q('.a12-out').innerHTML='<span class="w">💡 3 km gacha — qat’iy 10000. Qolgan holatda: 10000 + (km - 3) * 2500. Bitta IF yetarli: IF(km &lt;= 3, …, …). RETURNS — INT, DETERMINISTIC belgisini qo‘ying: bir xil km — doim bir xil narx.</span>';});
+    q('.a12-ap').addEventListener('click',function(){
+      var n=q('.a12-n').value.trim(),p=q('.a12-p').value.trim(),pt=q('.a12-pt').value,rt=q('.a12-rt').value,d=q('.a12-d').checked,b=q('.a12-b').value.trim(),o=q('.a12-out'),t=q('.a12-tst');
+      var sql='DELIMITER $$\nCREATE FUNCTION '+n+'('+p+' '+pt+')\n'+(rt?'RETURNS '+rt+'\n':'')+(d?'DETERMINISTIC\n':'')+'BEGIN\n  RETURN '+b+';\nEND$$\nDELIMITER ;';
+      var h=esc(sql)+'\n\n'; t.innerHTML='';
+      if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(n)||!/^[A-Za-z_][A-Za-z0-9_]*$/.test(p)){o.innerHTML=h+'<span class="e">ERROR 1064 (42000): You have an error in your SQL syntax — nom faqat lotin harfi, raqam va _ dan iborat bo‘lsin.</span>';return;}
+      if(!rt){o.innerHTML=h+'<span class="e">ERROR 1064 (42000): You have an error in your SQL syntax … near \'BEGIN\' — funksiyada RETURNS majburiy!</span>';return;}
+      if(!d){o.innerHTML=h+'<span class="e">ERROR 1418 (HY000): This function has none of DETERMINISTIC, NO SQL, or READS SQL DATA in its declaration and binary logging is enabled.</span>';return;}
+      var f; try{f=compile(b,p);}catch(e){o.innerHTML=h+'<span class="e">ERROR 1064 (42000): '+esc(e)+'</span>';return;}
+      if(pt.indexOf('VARCHAR')===0){o.innerHTML=h+'<span class="w">Warning: masofa matn sifatida e’lon qilindi — son bilan arifmetika uchun INT yoki DECIMAL tanlang.</span>';return;}
+      o.innerHTML=h+'<span class="o">Query OK, 0 rows affected (0.01 sec)</span>';
+      var ok=0,rows=TESTS.map(function(c){var v;try{v=f(c[0],IF,R);}catch(e){v='xato';}var g=(+v===c[1]);if(g)ok++;return '<tr><td>SELECT '+esc(n)+'('+c[0]+')</td><td>'+esc(v)+'</td><td>'+c[1]+'</td><td class="'+(g?'ok':'no')+'">'+(g?'✓':'✕')+'</td></tr>';}).join('');
+      t.innerHTML='<table><thead><tr><th>sinov</th><th>natija</th><th>kutilgan</th><th></th></tr></thead><tbody>'+rows+'</tbody></table><p style="font-weight:700;color:'+(ok===TESTS.length?'var(--ok)':'var(--bad)')+'">'+(ok===TESTS.length?'🎉 Funksiya barcha sinovlardan o‘tdi! Endi uni SELECT ichida ishlatish mumkin. +20 XP':ok+' / '+TESTS.length+' sinov o‘tdi. Chegara (3 km) va formulani tekshiring.')+'</p>';
+    });
+  })();
+  </script>
+
+  <h3>SQLite’da o‘z funksiyamiz: Python + create_function</h3>
+  <p>SQLite’da funksiyani <b>bazani ishlatayotgan dastur</b> yaratadi. Python’da bu uch qadam: oddiy funksiya yozish → <code>con.create_function("sql_nomi", argumentlar_soni, funksiya, deterministic=True)</code> → SQL ichida chaqirish. Python funksiyasi <code>None</code> qaytarsa, SQL’da <code>NULL</code> bo‘ladi.</p>
+  <div class="w-py" data-title="Namuna: harf_baho() SQLite’da" data-desc="Ishga tushiring. Keyin harf_baho ga «A+» (96 va undan yuqori) qo‘shib ko‘ring.">
+  <script type="text/plain" class="kod">
+import sqlite3
+
+def harf_baho(ball):
+    if ball is None:
+        return None
+    if ball >= 86:
+        return "A"
+    if ball >= 71:
+        return "B"
+    if ball >= 55:
+        return "C"
+    return "F"
+
+con = sqlite3.connect(":memory:")
+con.create_function("harf_baho", 1, harf_baho, deterministic=True)
+con.execute("CREATE TABLE baho (talaba TEXT, ball INTEGER)")
+con.executemany("INSERT INTO baho VALUES (?, ?)",
+                [("Aziz", 85), ("Malika", 86), ("Jasur", 55), ("Nodira", None)])
+for talaba, ball, harf in con.execute("SELECT talaba, ball, harf_baho(ball) FROM baho"):
+    print(talaba, ball, harf)
+  </script></div>
+
+  <div class="w-py" data-title="4. yetkazish_narxi(km) — Python funksiyasi" data-desc="Masofa (butun km) kiritiladi. Python’da yetkazish_narxi funksiyasini yozing (3 km gacha — 10000, keyin har km — 2500), uni create_function bilan SQLite’ga ulang va natijani AYNAN SQL orqali oling: SELECT yetkazish_narxi(?). Chiqish: «Narx: X so‘m»." data-stdin="7">
+  <script type="text/plain" class="kod">
+import sqlite3
+
+km = int(input())
+con = sqlite3.connect(":memory:")
+# funksiyani yozing va ro‘yxatdan o‘tkazing
+
+  </script>
+  <script type="application/json" class="testlar">[{"in":"7","out":"Narx: 20000 so‘m"},{"in":"3","out":"Narx: 10000 so‘m","nom":"chegara 3 km"},{"in":"1","out":"Narx: 10000 so‘m"},{"in":"4","out":"Narx: 12500 so‘m"},{"in":"20","out":"Narx: 52500 so‘m"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+
+km = int(input())
+con = sqlite3.connect(":memory:")
+
+def yetkazish_narxi(k):
+    if k <= 3:
+        return 10000
+    return 10000 + (k - 3) * 2500
+
+con.create_function("yetkazish_narxi", 1, yetkazish_narxi, deterministic=True)
+narx = con.execute("SELECT yetkazish_narxi(?)", (km,)).fetchone()[0]
+print(f"Narx: {narx} so‘m")
+  </script></div>
+
+  <div class="w-py" data-title="5. Funksiya jadval ustida: telefonni yashirish" data-desc="Maxfiylik uchun telefon raqamini yashiruvchi niqob(tel) funksiyasini yozing: oxirgi 4 ta raqamdan boshqasi * bilan almashtirilsin (+998901234567 → *********4567). Uni SQLite’ga ulang va SELECT ism, niqob(tel) FROM mijoz ORDER BY ism natijasini «ism: niqob» ko‘rinishida chiqaring. Kirish yo‘q." data-stdin="">
+  <script type="text/plain" class="kod">
+import sqlite3
+
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE mijoz (ism TEXT, tel TEXT);
+INSERT INTO mijoz VALUES ('Malika', '+998935556677'), ('Aziz', '+998901112233'), ('Jasur', '974448899');
+""")
+# niqob funksiyasini yozing, ulang va natijani chiqaring
+
+  </script>
+  <script type="application/json" class="testlar">[{"in":"","out":"Aziz: *********2233\nJasur: *****8899\nMalika: *********6677"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE mijoz (ism TEXT, tel TEXT);
+INSERT INTO mijoz VALUES ('Malika', '+998935556677'), ('Aziz', '+998901112233'), ('Jasur', '974448899');
+""")
+
+def niqob(tel):
+    return "*" * (len(tel) - 4) + tel[-4:]
+
+con.create_function("niqob", 1, niqob, deterministic=True)
+for ism, n in con.execute("SELECT ism, niqob(tel) FROM mijoz ORDER BY ism"):
+    print(f"{ism}: {n}")
+  </script></div>
+
+  <div class="w-trials" data-title="Sinov ishlari: funksiyalar"><script type="application/json">
+  [{"t":"NULL argument","task":"<p><code>SELECT upper(NULL), length(NULL), coalesce(NULL, 'yo‘q');</code></p>","predict":{"q":"Natija?","o":["NULL, NULL, yo‘q","'', 0, yo‘q","Xato","NULL, 0, NULL"],"a":0},"result":"<code>NULL | NULL | yo‘q</code>","why":"Ko‘p skalyar funksiyalar NULL olsa NULL qaytaradi. coalesce birinchi NULL bo‘lmagan argumentni beradi."},
+   {"t":"Butun bo‘lish","task":"<p><code>SELECT 7 / 2, 7 / 2.0, CAST(7.9 AS INTEGER);</code></p>","predict":{"q":"Natija?","o":["3, 3.5, 7","3.5, 3.5, 8","3, 3.5, 8","4, 3.5, 7"],"a":0},"result":"<code>3 | 3.5 | 7</code>","why":"Ikkala operand butun bo‘lsa — butun bo‘lish. CAST kasr qismini tashlaydi (yaxlitlamaydi).","more":"Foiz hisoblashda ehtiyot bo‘ling: <code>tolangan / kontrakt * 100</code> butun sonlarda 0 beradi! <code>tolangan * 100.0 / kontrakt</code> yozing."},
+   {"t":"Argumentlar soni","task":"<p>Python: <code>con.create_function(\"narx\", 1, f)</code>, SQL: <code>SELECT narx(5, 2);</code></p>","predict":{"q":"Nima bo‘ladi?","o":["Xato: wrong number of arguments","f(5) chaqiriladi","f(5, 2) chaqiriladi","NULL"],"a":0},"result":"<b>OperationalError</b>: wrong number of arguments to function narx()","why":"Ro‘yxatdan o‘tkazishda argumentlar soni qat’iy belgilangan (−1 berilsa — istalgan son)."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Protseduralar yaratish" data-sub="12.2-amaliy">
+  <h2>Protseduralar va ularni yaratish</h2>
+  <p class="lead-p">Funksiya — hisoblaydi, protsedura — <b>ish bajaradi</b>: bir nechta jadvalni o‘zgartiradi, natija to‘plamini qaytaradi, OUT parametrlarga yozadi. Avval MySQL’da yozilishini ko‘ramiz (kompyuteringizda MySQL o‘rnatilgan bo‘lsa — bajarib ko‘ring), so‘ng SQLite’dagi ekvivalentlarni amalda qo‘llaymiz.</p>
+  <h3>MySQL: IN va OUT parametrli protseduralar</h3>
+  <pre class="code"><span class="code-cap">MySQL — 1) natija jadvali qaytaruvchi protsedura</span><span class="tk">DELIMITER</span> $$
+<span class="tk">CREATE PROCEDURE</span> guruh_royxati(<span class="tk">IN</span> p_guruh <span class="tk">VARCHAR</span>(<span class="tn">10</span>))
+<span class="tk">BEGIN</span>
+  <span class="tk">SELECT</span> fio, harf_baho(ball) <span class="tk">AS</span> baho
+  <span class="tk">FROM</span> talaba <span class="tk">WHERE</span> guruh = p_guruh
+  <span class="tk">ORDER BY</span> ball <span class="tk">DESC</span>;
+<span class="tk">END</span>$$
+
+<span class="tc">-- 2) OUT parametrli protsedura</span>
+<span class="tk">CREATE PROCEDURE</span> guruh_statistika(<span class="tk">IN</span> p_guruh <span class="tk">VARCHAR</span>(<span class="tn">10</span>),
+                                  <span class="tk">OUT</span> p_soni <span class="tk">INT</span>, <span class="tk">OUT</span> p_ortacha <span class="tk">DECIMAL</span>(<span class="tn">5</span>,<span class="tn">2</span>))
+<span class="tk">BEGIN</span>
+  <span class="tk">SELECT COUNT</span>(*), <span class="tk">AVG</span>(ball) <span class="tk">INTO</span> p_soni, p_ortacha
+  <span class="tk">FROM</span> talaba <span class="tk">WHERE</span> guruh = p_guruh;
+<span class="tk">END</span>$$
+<span class="tk">DELIMITER</span> ;
+
+<span class="tk">CALL</span> guruh_royxati(<span class="ts">'KI-22'</span>);
+<span class="tk">CALL</span> guruh_statistika(<span class="ts">'KI-22'</span>, @n, @avg);
+<span class="tk">SELECT</span> @n <span class="tk">AS</span> soni, @avg <span class="tk">AS</span> ortacha;</pre>
+  <div class="callout tip"><span class="ct">MySQL’ni kompyuterda sinash</span><p>MySQL Community Server + Workbench’ni o‘rnating (yoki XAMPP/OpenServer tarkibidagi MySQL/MariaDB). Workbench’da: chap paneldagi sxema → <b>Stored Procedures</b> → o‘ng tugma → <b>Create Stored Procedure</b> — muharrir DELIMITER’ni o‘zi qo‘yadi. phpMyAdmin’da: baza → <b>Routines</b> → <b>Add routine</b>.</p></div>
+
+  <h3>SQLite’da protsedura ekvivalentlari</h3>
+  <div class="table-wrap"><div class="cap">12.2-jadval. MySQL protsedurasi → SQLite’dagi o‘rinbosar</div>
+  <table><thead><tr><th>MySQL’da</th><th>SQLite’da</th><th>Chaqirilishi</th></tr></thead><tbody>
+    <tr><td>parametrsiz, natija jadvali qaytaruvchi protsedura</td><td><code>CREATE VIEW v_nom AS SELECT …</code></td><td><code>SELECT * FROM v_nom;</code></td></tr>
+    <tr><td>parametrli «o‘qish» protsedurasi</td><td>VIEW + chaqiruvdagi <code>WHERE</code></td><td><code>SELECT * FROM v_nom WHERE guruh = 'KI-22';</code></td></tr>
+    <tr><td>parametrli «yozish» protsedurasi</td><td>bo‘sh VIEW + <code>INSTEAD OF INSERT</code> trigger</td><td><code>INSERT INTO cmd_nom VALUES (…);</code></td></tr>
+    <tr><td>murakkab mantiq, sikllar</td><td>dastur kodi (Python, C++) + tranzaksiya</td><td>oddiy funksiya chaqiruvi</td></tr>
+  </tbody></table></div>
+
+  <h3>Namunaviy topshiriq: «protsedura» baho_qoyish</h3>
+  <ol class="steps">
+    <li><div class="st-title">Interfeys = bo‘sh VIEW</div><p><code>CREATE VIEW cmd_baho (talaba_id, fan, ball) AS SELECT NULL, NULL, NULL WHERE 0;</code> — ustunlar protsedura parametrlari bo‘ladi, <code>WHERE 0</code> tufayli ko‘rinish doim bo‘sh.</p></li>
+    <li><div class="st-title">Tana = INSTEAD OF trigger</div><p>Parametrlarga <code>NEW.talaba_id</code>, <code>NEW.ball</code> orqali murojaat qilinadi. Validatsiya — <code>SELECT RAISE(ABORT, '…') WHERE …</code>.</p></li>
+    <li><div class="st-title">Bir nechta amal</div><p>Baho jadvaliga yozish + talabaning <code>oxirgi_baho</code> ustunini yangilash — bitta chaqiruvda, bitta tranzaksiyada.</p></li>
+    <li><div class="st-title">Chaqirish</div><p><code>INSERT INTO cmd_baho VALUES (2, 'MB', 91);</code> — bu bizning <code>CALL baho_qoyish(2, 'MB', 91)</code> imiz.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna: baho_qoyish «protsedurasi»" data-rows="18" data-desc="Ishga tushiring. So‘ng oxirgi chaqiruvdagi ballni 120 ga o‘zgartirib, validatsiya ishlashini ko‘ring.">
+  <script type="text/plain" class="baza">
+CREATE TABLE talaba (id INTEGER PRIMARY KEY, fio TEXT, oxirgi_baho INTEGER);
+INSERT INTO talaba VALUES (1,'Aziz Karimov',NULL),(2,'Malika Tursunova',NULL),(3,'Jasur Aliyev',NULL);
+CREATE TABLE baho (id INTEGER PRIMARY KEY, talaba_id INTEGER, fan TEXT, ball INTEGER);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE VIEW cmd_baho (talaba_id, fan, ball) AS SELECT NULL, NULL, NULL WHERE 0;
+
+CREATE TRIGGER baho_qoyish INSTEAD OF INSERT ON cmd_baho
+BEGIN
+  SELECT RAISE(ABORT, 'Ball 0..100 oralig‘ida bo‘lishi kerak')
+   WHERE NEW.ball NOT BETWEEN 0 AND 100;
+  SELECT RAISE(ABORT, 'Bunday talaba yo‘q')
+   WHERE NOT EXISTS (SELECT 1 FROM talaba WHERE id = NEW.talaba_id);
+  INSERT INTO baho (talaba_id, fan, ball) VALUES (NEW.talaba_id, NEW.fan, NEW.ball);
+  UPDATE talaba SET oxirgi_baho = NEW.ball WHERE id = NEW.talaba_id;
+END;
+
+INSERT INTO cmd_baho VALUES (2, 'MB', 91);   -- CALL baho_qoyish(2, 'MB', 91)
+INSERT INTO cmd_baho VALUES (1, 'MB', 64);
+SELECT * FROM talaba;
+  </script></div>
+
+  <div class="w-trials" data-title="Sinov ishlari: protseduralar"><script type="application/json">
+  [{"t":"OUT parametr","task":"<p>MySQL: <code>CALL guruh_statistika('KI-22', 5, @avg);</code></p>","predict":{"q":"Nima bo‘ladi?","o":["Xato: OUT argument o‘zgaruvchi bo‘lishi kerak","5 ga natija yoziladi","@avg ham, 5 ham yangilanadi","Hech narsa"],"a":0},"result":"<b>ERROR 1414</b>: OUT or INOUT argument 2 … is not a variable","why":"Protsedura natijani yozishi uchun OUT o‘rnida o‘zgaruvchi (<code>@n</code>) bo‘lishi shart."},
+   {"t":"WHERE 0 ko‘rinish","task":"<p><code>SELECT * FROM cmd_baho;</code> (namunadagi ko‘rinish, ikki «chaqiruv»dan keyin)</p>","predict":{"q":"Nechta qator qaytadi?","o":["0","2","3","Xato"],"a":0},"result":"<b>0 ta qator</b>","why":"Ko‘rinish <code>WHERE 0</code> bilan aniqlangan — u hech qachon ma’lumot saqlamaydi, faqat «chaqiruv eshigi». Ma’lumot trigger orqali asl jadvallarga tushgan."},
+   {"t":"ABORT va yarim ish","task":"<p>Trigger tanasida avval <code>INSERT INTO baho …</code>, keyin <code>SELECT RAISE(ABORT, …) WHERE NEW.ball &gt; 100</code> yozilgan. Chaqiruv: ball = 120.</p>","predict":{"q":"baho jadvalida yozuv qoladimi?","o":["Yo‘q — butun chaqiruv bekor qilinadi","Ha — INSERT oldin bajarilgan","Faqat ball NULL bilan","Xato chiqmaydi"],"a":0},"result":"<b>qolmaydi</b>","why":"RAISE(ABORT) butun INSERT buyrug‘ini (trigger ichidagi barcha amallar bilan) orqaga qaytaradi.","more":"Shunday bo‘lsa ham, validatsiyani tananing boshiga yozish — yaxshi odat: kod tushunarliroq."}]
+  </script></div>
+
+  <h3>Mustaqil topshiriqlar: protseduralar</h3>
+  <div class="w-sql" data-title="6. Parametrsiz «protsedura»: qarzdorlar ko‘rinishi" data-desc="Buxgalteriya har kuni bir xil hisobotni so‘raydi. v_qarzdorlar ko‘rinishini yarating: fio, guruh, qarz (kontrakt − coalesce(tolangan, 0)) — faqat qarzi 0 dan katta talabalar. Oxirida SELECT * FROM v_qarzdorlar ORDER BY qarz DESC;" data-rows="8">
+  <script type="text/plain" class="baza">
+CREATE TABLE talaba (id INTEGER PRIMARY KEY, fio TEXT, guruh TEXT, kontrakt INTEGER, tolangan INTEGER);
+INSERT INTO talaba VALUES (1,'Aziz Karimov','KI-21',12000000,12000000),(2,'Malika Tursunova','KI-22',12000000,7000000),(3,'Jasur Aliyev','KI-21',14500000,NULL),(4,'Nodira Qodirova','KI-22',12000000,3000000),(5,'Bekzod Sobirov','KI-23',14500000,14500000);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE VIEW v_qarzdorlar AS
+SELECT ...;
+
+SELECT * FROM v_qarzdorlar ORDER BY qarz DESC;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE VIEW v_qarzdorlar AS
+SELECT fio, guruh, kontrakt - coalesce(tolangan, 0) AS qarz
+FROM talaba
+WHERE kontrakt - coalesce(tolangan, 0) > 0;
+
+SELECT * FROM v_qarzdorlar ORDER BY qarz DESC;
+  </script></div>
+
+  <div class="w-sql" data-title="7. Parametrli «protsedura»: kontrakt_tolov" data-desc="cmd_tolov(talaba_id, summa) ko‘rinishi va INSTEAD OF INSERT trigger kontrakt_tolov yarating: (1) tolov jadvaliga (talaba_id, summa) yozsin; (2) talaba.tolangan ni summaga oshirsin (NULL bo‘lsa 0 dan boshlab — coalesce). Sinov chaqiruvlari tayyor." data-rows="16" data-tekshir="SELECT t.id, t.tolangan, (SELECT COUNT(*) FROM tolov p WHERE p.talaba_id = t.id) FROM talaba t ORDER BY t.id">
+  <script type="text/plain" class="baza">
+CREATE TABLE talaba (id INTEGER PRIMARY KEY, fio TEXT, kontrakt INTEGER, tolangan INTEGER);
+INSERT INTO talaba VALUES (1,'Aziz Karimov',12000000,6000000),(2,'Malika Tursunova',12000000,NULL),(3,'Jasur Aliyev',14500000,1000000);
+CREATE TABLE tolov (id INTEGER PRIMARY KEY, talaba_id INTEGER, summa INTEGER);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE VIEW cmd_tolov (talaba_id, summa) AS SELECT NULL, NULL WHERE 0;
+
+-- kontrakt_tolov triggerini yozing
+
+
+-- ↓ sinov: «CALL kontrakt_tolov(…)» (o‘chirmang)
+INSERT INTO cmd_tolov VALUES (1, 6000000);
+INSERT INTO cmd_tolov VALUES (2, 4000000);
+INSERT INTO cmd_tolov VALUES (2, 2000000);
+SELECT * FROM talaba;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE VIEW cmd_tolov (talaba_id, summa) AS SELECT NULL, NULL WHERE 0;
+
+CREATE TRIGGER kontrakt_tolov INSTEAD OF INSERT ON cmd_tolov
+BEGIN
+  INSERT INTO tolov (talaba_id, summa) VALUES (NEW.talaba_id, NEW.summa);
+  UPDATE talaba SET tolangan = coalesce(tolangan, 0) + NEW.summa WHERE id = NEW.talaba_id;
+END;
+
+INSERT INTO cmd_tolov VALUES (1, 6000000);
+INSERT INTO cmd_tolov VALUES (2, 4000000);
+INSERT INTO cmd_tolov VALUES (2, 2000000);
+SELECT * FROM talaba;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>MySQL’da <code>'A' || 'B'</code></td><td>0 (mantiqiy OR!), satr ulanmaydi</td><td><code>CONCAT('A', 'B')</code></td></tr>
+    <tr><td><code>tolangan / kontrakt * 100</code></td><td>butun bo‘lish → 0</td><td><code>tolangan * 100.0 / kontrakt</code></td></tr>
+    <tr><td>CASE’da chegaralar o‘sish tartibida (<code>&gt;= 55</code> birinchi)</td><td>hamma «C» bo‘lib qoladi</td><td>eng katta chegaradan boshlang</td></tr>
+    <tr><td>Funksiyada <code>RETURNS</code> unutilgan</td><td>ERROR 1064</td><td><code>RETURNS INT DETERMINISTIC</code></td></tr>
+    <tr><td>Python funksiyasi <code>None</code> ni hisobga olmaydi</td><td>NULL qatorda TypeError → SQL xatosi</td><td><code>if x is None: return None</code></td></tr>
+    <tr><td>create_function’da argumentlar soni noto‘g‘ri</td><td>wrong number of arguments</td><td>SQL chaqiruvdagi argumentlar soni bilan bir xil</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: harf baho hammaga «C»" data-rows="10" data-desc="So‘rovda 2 ta xato: CASE shartlari tartibi va foiz hisobi (butun bo‘lish). foiz — ballning 120 balldan ulushi, bitta kasr raqam bilan (round(…, 1))." >
+  <script type="text/plain" class="baza">
+CREATE TABLE baho (id INTEGER PRIMARY KEY, talaba TEXT, ball INTEGER);
+INSERT INTO baho VALUES (1,'Aziz',85),(2,'Malika',96),(3,'Jasur',55),(4,'Nodira',40);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT talaba,
+       CASE
+         WHEN ball >= 55 THEN 'C'
+         WHEN ball >= 71 THEN 'B'
+         WHEN ball >= 86 THEN 'A'
+         ELSE 'F'
+       END AS harf,
+       round(ball / 120 * 100, 1) AS foiz
+FROM baho;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT talaba,
+       CASE
+         WHEN ball >= 86 THEN 'A'
+         WHEN ball >= 71 THEN 'B'
+         WHEN ball >= 55 THEN 'C'
+         ELSE 'F'
+       END AS harf,
+       round(ball * 100.0 / 120, 1) AS foiz
+FROM baho;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss: «Stipendiya komissiyasi»</h3>
+    <p>Semestr yakunida dekanat bitta «protsedura» chaqiradi: <code>stipendiya_tayinla(oy, summa)</code>. SQLite usulida yarating: ko‘rinish <code>cmd_stipendiya(oy, summa)</code> va trigger <code>stipendiya_tayinla</code>. Qoidalar: <span class="xp">+60 XP</span></p>
+    <ul>
+      <li>o‘rtacha bali (<code>baho</code> jadvalidan AVG) <b>86 va undan yuqori</b> talabaga — summaning <b>1.5 baravari</b> (oshirilgan stipendiya);</li>
+      <li>o‘rtacha bali <b>71–85.99</b> talabaga — <b>summa</b>;</li>
+      <li>qolganlarga — yo‘q. Har bir tayinlov <code>stipendiya(talaba_id, oy, summa)</code> jadvaliga yoziladi (summa butun son: <code>CAST(… AS INTEGER)</code>).</li>
+    </ul>
+    <div class="w-sql" data-title="Boss: stipendiya_tayinla" data-rows="18" data-tekshir="SELECT talaba_id, oy, summa FROM stipendiya ORDER BY oy, talaba_id">
+    <script type="text/plain" class="baza">
+CREATE TABLE talaba (id INTEGER PRIMARY KEY, fio TEXT);
+INSERT INTO talaba VALUES (1,'Aziz Karimov'),(2,'Malika Tursunova'),(3,'Jasur Aliyev'),(4,'Nodira Qodirova'),(5,'Bekzod Sobirov');
+CREATE TABLE baho (talaba_id INTEGER, fan TEXT, ball INTEGER);
+INSERT INTO baho VALUES (1,'MB',90),(1,'Fizika',84),(2,'MB',96),(2,'Fizika',92),(3,'MB',71),(3,'Fizika',70),(4,'MB',75),(4,'Fizika',80),(5,'MB',55),(5,'Fizika',60);
+CREATE TABLE stipendiya (id INTEGER PRIMARY KEY, talaba_id INTEGER, oy TEXT, summa INTEGER);
+    </script>
+    <script type="text/plain" class="kod">
+CREATE VIEW cmd_stipendiya (oy, summa) AS SELECT NULL, NULL WHERE 0;
+
+CREATE TRIGGER stipendiya_tayinla INSTEAD OF INSERT ON cmd_stipendiya
+BEGIN
+  INSERT INTO stipendiya (talaba_id, oy, summa)
+  SELECT ...
+END;
+
+-- ↓ sinov (o‘chirmang)
+INSERT INTO cmd_stipendiya VALUES ('2026-11', 450000);
+INSERT INTO cmd_stipendiya VALUES ('2026-12', 500000);
+SELECT * FROM stipendiya;
+    </script>
+    <script type="text/plain" class="yechim">
+CREATE VIEW cmd_stipendiya (oy, summa) AS SELECT NULL, NULL WHERE 0;
+
+CREATE TRIGGER stipendiya_tayinla INSTEAD OF INSERT ON cmd_stipendiya
+BEGIN
+  INSERT INTO stipendiya (talaba_id, oy, summa)
+  SELECT talaba_id, NEW.oy,
+         CAST(CASE WHEN AVG(ball) >= 86 THEN NEW.summa * 1.5 ELSE NEW.summa END AS INTEGER)
+  FROM baho
+  GROUP BY talaba_id
+  HAVING AVG(ball) >= 71;
+END;
+
+INSERT INTO cmd_stipendiya VALUES ('2026-11', 450000);
+INSERT INTO cmd_stipendiya VALUES ('2026-12', 500000);
+SELECT * FROM stipendiya;
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"<code>SELECT coalesce(NULL, NULL, 5, 7);</code> natijasi?","o":["5","NULL","7","Xato"],"a":0,"e":"Birinchi NULL bo‘lmagan argument."},
+   {"q":"MySQL funksiyasi e’lonida qaysi qism majburiy?","o":["RETURNS tur","OUT parametr","DELIMITER ichida LIMIT","CALL"],"a":0,"e":"Funksiya qaytish turini e’lon qilishi shart."},
+   {"q":"Python’da <code>con.create_function(\"f\", 2, g)</code> nimani bildiradi?","o":["SQL’dagi f(a, b) chaqiruvi Python’dagi g(a, b) ni ishlatadi","g funksiyasi 2 marta chaqiriladi","f jadvali 2 ustun bilan yaratiladi","g natijasi 2 ga ko‘paytiriladi"],"a":0,"e":"SQL nomi, argumentlar soni, Python funksiyasi."},
+   {"q":"SQLite’da «CALL baho_qoyish(2, 'MB', 91)» ga eng yaqin ekvivalent?","o":["INSERT INTO cmd_baho VALUES (2, 'MB', 91); — INSTEAD OF trigger bilan","SELECT baho_qoyish(2, 'MB', 91);","EXEC baho_qoyish 2, 'MB', 91;","PRAGMA baho_qoyish(2, 'MB', 91);"],"a":0,"e":"Bo‘sh VIEW + INSTEAD OF trigger."},
+   {"q":"MySQL’da OUT parametr qiymatini qanday ko‘ramiz?","o":["CALL p(…, @x); SELECT @x;","SELECT p(…);","SHOW OUT p;","RETURN @x;"],"a":0,"e":"OUT natija sessiya o‘zgaruvchisiga yoziladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>O‘rnatilgan va foydalanuvchi funksiyalarining farqi nimada?</summary><p>O‘rnatilgan funksiyalar MBBT bilan birga keladi (upper, round, date…); foydalanuvchi funksiyalarini (UDF) dasturchi yaratadi — MySQL’da CREATE FUNCTION, SQLite’da dasturdan create_function.</p></details>
+    <details class="qa"><summary>CASE ifodasi qanday ishlaydi?</summary><p>WHEN shartlari yuqoridan pastga tekshiriladi, birinchi rost shartdagi THEN qiymati qaytariladi; hech biri rost bo‘lmasa — ELSE (yo‘q bo‘lsa NULL).</p></details>
+    <details class="qa"><summary>MySQL’da CREATE FUNCTION ning majburiy qismlarini ayting.</summary><p>Nom, parametrlar (faqat IN), RETURNS tur, xususiyat (DETERMINISTIC / NO SQL / READS SQL DATA — binar log yoqilgan bo‘lsa), tana va RETURN.</p></details>
+    <details class="qa"><summary>SQLite’da funksiya qanday yaratiladi?</summary><p>SQLite’dan foydalanayotgan dasturda: Python — con.create_function(nom, n, funksiya); C — sqlite3_create_function(). Funksiya shu ulanish davomida mavjud.</p></details>
+    <details class="qa"><summary>Protsedura funksiyadan qanday farq qiladi?</summary><p>CALL bilan chaqiriladi, OUT parametrlar va natija jadvallari qaytaradi, jadvallarni o‘zgartirishi va tranzaksiyani boshqarishi mumkin; SELECT ichida ishlatilmaydi.</p></details>
+    <details class="qa"><summary>SQLite’da parametrli «yozish» protsedurasi qanday tuziladi?</summary><p>Ustunlari parametrlar bo‘lgan bo‘sh VIEW (WHERE 0) va unga INSTEAD OF INSERT trigger; chaqiruv — INSERT INTO view VALUES (…).</p></details>
+    <details class="qa"><summary>Protsedura ichida validatsiya nima uchun muhim?</summary><p>Protsedura — barcha ilovalar uchun yagona kirish nuqtasi; noto‘g‘ri ma’lumotni aynan shu yerda to‘xtatish butun tizimni himoya qiladi.</p></details>
+    <details class="qa"><summary>Nega foiz hisobida 100.0 yoziladi?</summary><p>Ikki butun sonni bo‘lish butun natija beradi (7/2 = 3). Bitta operand haqiqiy bo‘lsa, natija ham haqiqiy bo‘ladi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«ORACLE ma’lumotlar bazasi bilan ishlash»</b> (6 soat). Oracle’da funksiya va protseduralar PL/SQL tilida yoziladi — bugungi MySQL/SQLite bilimlaringizni Oracle’ga ko‘chirasiz.</p>
+  <ol class="num-list">
+    <li>Oracle Database Free (yoki onlayn Oracle Live SQL) muhitini oching. Variantingiz bo‘yicha 2–3 jadval yarating.</li>
+    <li>Variantdagi <b>funksiyani</b> PL/SQL’da yozing: <code>CREATE OR REPLACE FUNCTION nom (p IN NUMBER) RETURN NUMBER IS … BEGIN … RETURN …; END;</code> va uni <code>SELECT nom(ustun) FROM …</code> da sinang.</li>
+    <li>Variantdagi <b>protsedurani</b> PL/SQL’da yozing (IN va OUT parametrlar, <code>RAISE_APPLICATION_ERROR</code> bilan validatsiya) va anonim blokdan chaqiring: <code>DECLARE v NUMBER; BEGIN nom(1, v); DBMS_OUTPUT.PUT_LINE(v); END;</code></li>
+    <li>Xuddi shu mantiqni SQLite’da (create_function + INSTEAD OF trigger) bajaring va ikki yondashuvni jadvalda taqqoslang.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Funksiya: harf_baho(ball). Protsedura: baho_qoyish(talaba, fan, ball, OUT harf).","Funksiya: yetkazish_narxi(km). Protsedura: buyurtma_yarat(mijoz, manzil, km, OUT narx).","Funksiya: komissiya(summa). Protsedura: pul_otkazish(kimdan, kimga, summa, OUT holat).","Funksiya: yosh(tug_sana). Protsedura: talaba_qabul(fio, tug_sana, guruh, OUT talaba_id) (16 yoshdan kichik — rad).","Funksiya: kitob_jarimasi(kechikkan_kun). Protsedura: kitob_qaytarish(ijara_id, OUT jarima).","Funksiya: taksi_tarifi(km, soat). Protsedura: safar_yakunla(safar_id, km, OUT narx).","Funksiya: kommunal_tarif(kvt). Protsedura: hisob_chiqar(abonent, oy, kvt, OUT summa).","Funksiya: chegirma(summa, karta_turi). Protsedura: xarid(mijoz, summa, OUT tolanadigan).","Funksiya: mehmonxona_narxi(tunlar, xona_turi). Protsedura: bron_qil(mijoz, xona, kirish, chiqish, OUT narx).","Funksiya: soliq(oylik). Protsedura: oylik_hisobla(xodim, oy, OUT qolga_tegadi).","Funksiya: reyting_balli(ball, vaqt). Protsedura: natija_kirit(ishtirokchi, masala, ball, vaqt, OUT ball).","Funksiya: parkovka_haqi(daqiqa). Protsedura: chiqish_qayd(avto_raqam, OUT tolov)."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>PL/SQL funksiyasi to‘g‘ri va SELECT’da sinalgan</td><td>1</td></tr>
+    <tr><td>PL/SQL protsedurasi (IN/OUT, validatsiya) ishlaydi</td><td>2</td></tr>
+    <tr><td>SQLite ekvivalenti bajarilgan</td><td>1</td></tr>
+    <tr><td>Taqqoslash jadvali va ekran rasmlari</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>O‘rnatilgan funksiyalar</b>Satr, son, sana, CASE/coalesce — yangi funksiyalarning «g‘ishtlari».</div>
+    <div><b>CASE</b>Shartlar yuqoridan pastga; chegaralarni kattadan boshlang.</div>
+    <div><b>MySQL funksiyasi</b>CREATE FUNCTION … RETURNS … DETERMINISTIC … RETURN; SELECT ichida chaqiriladi.</div>
+    <div><b>SQLite funksiyasi</b>Python: create_function(nom, n, f, deterministic=True); None ↔ NULL.</div>
+    <div><b>MySQL protsedurasi</b>IN/OUT parametrlar, SELECT … INTO, CALL p(…, @x); SELECT @x.</div>
+    <div><b>SQLite protsedurasi</b>VIEW — o‘qish; bo‘sh VIEW + INSTEAD OF trigger — parametrli yozish.</div>
+    <div><b>Bitta qoida</b>Formula va amallar bir joyda — barcha ilovalar bir xil natija oladi.</div>
+  </div>
+</section>

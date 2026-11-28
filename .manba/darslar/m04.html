@@ -1,0 +1,670 @@
+<!--meta
+{
+  "lead": "Detektiv dalillarni <b>saralaydi</b>, keraksiz tafsilotlarni <b>chiqarib tashlaydi</b>, ikki ro‘yxatni <b>solishtiradi</b> va izlarni gumondorlar bilan <b>bog‘laydi</b>. Ma’lumotlar bazasi ham aynan shu ishlarni qiladi — faqat buni qat’iy matematik tilda: <b>relyatsion algebra</b> va <b>relyatsion hisoblash</b> tilida bajaradi. Bu darsda har bir SQL so‘rov ortida yashiringan «formulani» ko‘rishni o‘rganasiz.",
+  "goals": [
+    "relyatsion algebraning asosiy amallarini (σ, π, ρ, ∪, ∩, −, ×, ⋈, ÷) ta’riflay va misolda bajara olasiz",
+    "har bir amalning ma’nosini tushuntirib, unga mos SQL so‘rovni yoza olasiz",
+    "yopiqlik xossasi nima uchun murakkab so‘rovlarni «quvurdek» ulashga imkon berishini va qayta nomlash (ρ) qachon zarurligini tushuntira olasiz",
+    "amallarning kommutativlik, assotsiativlik va kaskad xossalaridan so‘rovni optimallashtirishda foydalana olasiz",
+    "kortejli va domenli relyatsion hisoblash ifodalarini o‘qiy va oddiy so‘rovni ular orqali yoza olasiz",
+    "algebra (protsedurali) va hisoblash (deklarativ) yondashuvlarini solishtira olasiz"
+  ],
+  "z": "Dalillar algebrasi",
+  "pyto": "Tergovchi qoidasi: <b>avval filtrla, keyin bog‘la</b>. Million qatorli jadvallarni avval ko‘paytirib, keyin saralash — butun shahar aholisini so‘roqqa chaqirishdek gap. Bugun nima uchun shundayligini formulalar bilan isbotlaymiz."
+}
+-->
+<div class="hook"><b class="q">Ish №4: «Uchta ro‘yxat, bitta gumondor»</b><p>Kecha soat 23:40 da Andijon markaziy bozori yonidagi do‘kondan kassa g‘oyib bo‘ldi. Tergovchi stoliga uchta ro‘yxat keldi: <b>kamera</b> qayd etgan yuzlar, o‘sha paytda tumanda bo‘lgan <b>taksi yo‘lovchilari</b> va <b>telefon operatori</b> ma’lumotlari. Savol oddiy: <i>kim uchala ro‘yxatda ham bor?</i> Qo‘lda solishtirsangiz — tun bo‘yi o‘tirasiz. Bazaga bitta ifoda yozsangiz — bir soniyada javob olasiz: <code>Kamera ∩ Taksi ∩ Telefon</code>. Bu — <b>relyatsion algebra</b>. SQL’dagi har bir so‘rov aslida shunday ifodaga aylanib, keyin bajariladi.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Tergovni boshlashdan oldin «dalillar lug‘ati» bilan tanishing. Atamani avval o‘zingiz eslang, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Relyatsiya (relation, отношение)","d":"Kortejlarning <b>to‘plami</b>; amalda — jadval. To‘plam bo‘lgani uchun unda bir xil ikki qator bo‘lmaydi va qatorlar tartibi ahamiyatsiz."},
+   {"t":"Kortej (tuple, кортеж)","d":"Relyatsiyaning bitta qatori: <code>(3, 'Sardor', 41, 'Andijon')</code>."},
+   {"t":"Atribut (attribute)","d":"Relyatsiyaning nomlangan ustuni: <code>ism</code>, <code>yosh</code>. Har bir atributning domeni (ruxsat etilgan qiymatlar to‘plami) bor."},
+   {"t":"Selektsiya σ (tanlash)","d":"Shartni qanoatlantiradigan <b>qatorlarni</b> tanlaydi: <code>σ<sub>yosh&gt;30</sub>(G)</code>. SQL’da — <code>WHERE</code>."},
+   {"t":"Proyeksiya π","d":"Kerakli <b>ustunlarni</b> qoldiradi, takror qatorlarni olib tashlaydi: <code>π<sub>ism</sub>(G)</code>. SQL’da — <code>SELECT DISTINCT ustunlar</code>."},
+   {"t":"Dekart ko‘paytma ×","d":"Birinchi relyatsiyaning har bir qatorini ikkinchisining har bir qatori bilan juftlaydi: |R×S| = |R|·|S|."},
+   {"t":"Ulanish ⋈ (join)","d":"Shart bo‘yicha bog‘langan juftliklar: <code>R ⋈<sub>θ</sub> S = σ<sub>θ</sub>(R × S)</code>."},
+   {"t":"Qayta nomlash ρ (rho)","d":"Relyatsiya yoki atributlarga yangi nom beradi: <code>ρ<sub>G2</sub>(G)</code>. SQL’da — <code>AS</code>."},
+   {"t":"Yopiqlik (closure)","d":"Har bir algebra amalining natijasi yana relyatsiya. Shu sababli amallarni ichma-ich qo‘yib, ixtiyoriy murakkab ifoda tuzish mumkin."},
+   {"t":"Relyatsion hisoblash (calculus)","d":"So‘rovni <b>«qanday topish»</b> emas, <b>«nima kerak»</b> ko‘rinishida yozadigan mantiqiy til: <code>{ t | G(t) ∧ t.yosh &gt; 30 }</code>."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Relyatsion algebra" data-sub="4.1-mavzu">
+  <h2>Relyatsion algebra</h2>
+  <p class="lead-p">Maktabdagi algebra sonlar ustida amal bajaradi: <code>(2 + 3) × 4</code>. Relyatsion algebra esa <b>jadvallar</b> ustida amal bajaradi: kiruvchi ham jadval, natija ham jadval. 1970-yilda IBM xodimi Edgar F. Kodd (Edgar F. Codd) o‘zining mashhur «Katta umumiy ma’lumotlar banklari uchun ma’lumotlarning relyatsion modeli» maqolasida aynan shu g‘oyani taklif qilgan.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Relyatsion algebra</strong> (relational algebra, реляционная алгебра) — relyatsiyalar ustida bajariladigan amallar to‘plami va ularni qo‘llash qoidalari. Har bir amal bitta yoki ikkita relyatsiyani qabul qilib, <b>yangi relyatsiya</b> qaytaradi. Algebra <b>protsedurali</b> til: ifoda natijani qaysi qadamlar bilan olishni ko‘rsatadi.</p></div>
+
+  <p>Butun dars davomida bitta «jinoyat ishi papkasi» bilan ishlaymiz. Unda ikkita asosiy relyatsiya bor:</p>
+  <div class="grid c2">
+    <div class="table-wrap"><div class="cap">4.1-jadval. G — Gumondorlar</div>
+    <table><thead><tr><th>id</th><th>ism</th><th>yosh</th><th>shahar</th></tr></thead><tbody>
+      <tr><td>1</td><td>Jasur</td><td>34</td><td>Andijon</td></tr>
+      <tr><td>2</td><td>Malika</td><td>27</td><td>Toshkent</td></tr>
+      <tr><td>3</td><td>Sardor</td><td>41</td><td>Andijon</td></tr>
+      <tr><td>4</td><td>Nodira</td><td>29</td><td>Namangan</td></tr>
+      <tr><td>5</td><td>Bekzod</td><td>38</td><td>Farg‘ona</td></tr>
+    </tbody></table></div>
+    <div class="table-wrap"><div class="cap">4.2-jadval. D — Dalillar</div>
+    <table><thead><tr><th>did</th><th>gid</th><th>turi</th><th>joy</th></tr></thead><tbody>
+      <tr><td>101</td><td>1</td><td>barmoq izi</td><td>Bozor</td></tr>
+      <tr><td>102</td><td>3</td><td>kamera</td><td>Bozor</td></tr>
+      <tr><td>103</td><td>3</td><td>telefon</td><td>Vokzal</td></tr>
+      <tr><td>104</td><td>5</td><td>kamera</td><td>Vokzal</td></tr>
+      <tr><td>105</td><td>1</td><td>telefon</td><td>Vokzal</td></tr>
+      <tr><td>106</td><td>2</td><td>kamera</td><td>Metro</td></tr>
+      <tr><td>107</td><td>3</td><td>kamera</td><td>Metro</td></tr>
+    </tbody></table></div>
+  </div>
+  <p>Bundan tashqari, to‘plam amallari uchun ikkita bir ustunli ro‘yxat ham bor: <b>K</b> — kamera qayd etgan ismlar (Jasur, Sardor, Bekzod, Laylo) va <b>T</b> — taksi yo‘lovchilari (Sardor, Malika, Jasur, Otabek).</p>
+
+  <h3>Kodd algebrasining amallari</h3>
+  <p>Kodd dastlab 8 ta amalni taklif qilgan: to‘rttasi oddiy to‘plam amallari (birlashma, kesishma, ayirma, dekart ko‘paytma), to‘rttasi esa maxsus relyatsion amallar (selektsiya, proyeksiya, ulanish, bo‘lish). Keyinchalik ularga <b>qayta nomlash</b> (ρ) qo‘shildi.</p>
+  <div class="table-wrap"><div class="cap">4.3-jadval. Relyatsion algebra amallari</div>
+  <table><thead><tr><th>Amal</th><th>Belgi</th><th>Turi</th><th>Nima qiladi</th><th>SQL’dagi muqobili</th></tr></thead><tbody>
+    <tr><td>Selektsiya (tanlash)</td><td><b>σ</b></td><td>unar</td><td>shartga mos qatorlarni qoldiradi</td><td><code>WHERE</code></td></tr>
+    <tr><td>Proyeksiya</td><td><b>π</b></td><td>unar</td><td>kerakli ustunlarni qoldiradi</td><td><code>SELECT DISTINCT</code></td></tr>
+    <tr><td>Qayta nomlash</td><td><b>ρ</b></td><td>unar</td><td>relyatsiya/atributga yangi nom beradi</td><td><code>AS</code></td></tr>
+    <tr><td>Birlashma</td><td><b>∪</b></td><td>binar</td><td>ikkala relyatsiyadagi barcha qatorlar</td><td><code>UNION</code></td></tr>
+    <tr><td>Kesishma</td><td><b>∩</b></td><td>binar</td><td>ikkalasida ham bor qatorlar</td><td><code>INTERSECT</code></td></tr>
+    <tr><td>Ayirma</td><td><b>−</b></td><td>binar</td><td>birinchisida bor, ikkinchisida yo‘q</td><td><code>EXCEPT</code> (Oracle: <code>MINUS</code>)</td></tr>
+    <tr><td>Dekart ko‘paytma</td><td><b>×</b></td><td>binar</td><td>barcha mumkin bo‘lgan juftliklar</td><td><code>CROSS JOIN</code></td></tr>
+    <tr><td>Ulanish (θ-, tabiiy)</td><td><b>⋈</b></td><td>binar</td><td>shart bo‘yicha mos juftliklar</td><td><code>JOIN … ON</code>, <code>NATURAL JOIN</code></td></tr>
+    <tr><td>Bo‘lish</td><td><b>÷</b></td><td>binar</td><td>«barchasi bilan bog‘langan» qatorlar</td><td>ikki karra <code>NOT EXISTS</code></td></tr>
+  </tbody></table></div>
+
+  <div class="callout info"><span class="ct">Asosiy va hosila amallar</span><p>Amallarning hammasi ham «mustaqil» emas. <b>σ, π, ρ, ∪, −, ×</b> — asosiy (primitiv) amallar: ularni bir-biri orqali ifodalab bo‘lmaydi. Qolganlari ular orqali chiqariladi: <code>R ∩ S = R − (R − S)</code>, <code>R ⋈<sub>θ</sub> S = σ<sub>θ</sub>(R × S)</code>. Bo‘lish ham π, ×, − orqali ifodalanadi. Ammo amalda hosila amallar juda qulay, shuning uchun ular ham alohida belgilangan.</p></div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 680 200" role="img" aria-label="Selektsiya, proyeksiya va ko‘paytma sxemasi" class="m04-svg">
+      <style>
+        .m04-svg .bx{fill:none;stroke:var(--line-2);stroke-width:1.5}
+        .m04-svg .hl{fill:rgba(242,193,78,.35);stroke:#F2C14E;stroke-width:1.5}
+        .m04-svg .hr{fill:rgba(226,85,79,.30);stroke:#E2554F;stroke-width:1.5}
+        .m04-svg text{fill:var(--text);font:600 14px var(--f-mono)}
+        .m04-svg .s{fill:var(--text-2);font:400 12px var(--f-body)}
+        .m04-svg line{stroke:var(--line-2)}
+      </style>
+      <text x="80" y="22" text-anchor="middle">σ — gorizontal kesim</text>
+      <rect class="bx" x="20" y="35" width="120" height="120"/>
+      <line x1="20" y1="65" x2="140" y2="65"/><line x1="20" y1="95" x2="140" y2="95"/><line x1="20" y1="125" x2="140" y2="125"/>
+      <rect class="hl" x="20" y="65" width="120" height="30"/><rect class="hl" x="20" y="125" width="120" height="30"/>
+      <text class="s" x="80" y="178" text-anchor="middle">qatorlar tanlanadi</text>
+      <text x="300" y="22" text-anchor="middle">π — vertikal kesim</text>
+      <rect class="bx" x="240" y="35" width="120" height="120"/>
+      <line x1="270" y1="35" x2="270" y2="155"/><line x1="300" y1="35" x2="300" y2="155"/><line x1="330" y1="35" x2="330" y2="155"/>
+      <rect class="hr" x="270" y="35" width="30" height="120"/><rect class="hr" x="330" y="35" width="30" height="120"/>
+      <text class="s" x="300" y="178" text-anchor="middle">ustunlar tanlanadi</text>
+      <text x="545" y="22" text-anchor="middle">× — har biri har biri bilan</text>
+      <rect class="bx" x="440" y="45" width="40" height="90"/><text x="460" y="75" text-anchor="middle">a</text><text x="460" y="115" text-anchor="middle">b</text>
+      <rect class="bx" x="520" y="35" width="40" height="120"/><text x="540" y="60" text-anchor="middle">1</text><text x="540" y="100" text-anchor="middle">2</text><text x="540" y="140" text-anchor="middle">3</text>
+      <text x="590" y="70">a1 a2</text><text x="590" y="95">a3 b1</text><text x="590" y="120">b2 b3</text>
+      <text class="s" x="545" y="178" text-anchor="middle">2 × 3 = 6 juftlik</text>
+    </svg>
+    <figcaption><b>4.1-rasm.</b> Uchta asosiy amalning «geometriyasi»: σ qatorlarni, π ustunlarni kesadi, × esa barcha juftliklarni hosil qiladi</figcaption>
+  </figure>
+
+  <h3>Laboratoriya: dalillar algebrasi mashinasi</h3>
+  <p>Quyidagi mashina — haqiqiy kichik relyatsion algebra interpretatori. Amalni tanlang, parametrlarini sozlang va <b>▶ Bajarish</b> tugmasini bosing. Mashina natijaviy relyatsiyani, ifodaning matematik yozuvini va unga mos SQL so‘rovni ko‘rsatadi. Har bir natija ham jadval ekaniga e’tibor bering — bu keyingi mavzuning kaliti.</p>
+
+  <div class="card" id="m04-ra">
+    <style>
+      #m04-ra .m04-ops{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+      #m04-ra .m04-ops button{min-width:46px;font:700 1.05rem var(--f-mono)}
+      #m04-ra .m04-ops button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+      #m04-ra .m04-par{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 12px;border:1px dashed var(--line-2);border-radius:12px;margin-bottom:10px;min-height:46px}
+      #m04-ra select,#m04-ra input[type=text]{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:5px 8px;font:500 .9rem var(--f-mono)}
+      #m04-ra label{font-size:.9rem;display:inline-flex;gap:4px;align-items:center}
+      #m04-ra .m04-not{font:700 1.15rem var(--f-mono);color:var(--accent);margin:8px 0 4px;word-break:break-word}
+      #m04-ra .m04-sql{font:500 .88rem var(--f-mono);background:var(--code-bg);color:#E2E8F0;border-radius:10px;padding:8px 12px;white-space:pre-wrap}
+      #m04-ra .m04-izoh{margin:8px 0;color:var(--text-2);font-size:.95rem}
+      #m04-ra table{font-size:.88rem}
+      #m04-ra .m04-cnt{font:600 .85rem var(--f-mono);color:var(--muted)}
+    </style>
+    <h4 style="margin-top:0">🔎 Dalillar algebrasi mashinasi</h4>
+    <div class="m04-ops" role="group" aria-label="Amal">
+      <button type="button" class="btn sm on" data-op="sel" title="Selektsiya">σ</button>
+      <button type="button" class="btn sm" data-op="proj" title="Proyeksiya">π</button>
+      <button type="button" class="btn sm" data-op="ren" title="Qayta nomlash">ρ</button>
+      <button type="button" class="btn sm" data-op="uni" title="Birlashma">∪</button>
+      <button type="button" class="btn sm" data-op="int" title="Kesishma">∩</button>
+      <button type="button" class="btn sm" data-op="dif" title="Ayirma">−</button>
+      <button type="button" class="btn sm" data-op="prod" title="Dekart ko‘paytma">×</button>
+      <button type="button" class="btn sm" data-op="join" title="Ulanish">⋈</button>
+      <button type="button" class="btn sm" data-op="div" title="Bo‘lish">÷</button>
+    </div>
+    <div class="m04-par"></div>
+    <div class="row"><button type="button" class="btn sm primary m04-run">▶ Bajarish</button><span class="m04-cnt"></span></div>
+    <div class="m04-not"></div>
+    <div class="m04-sql"></div>
+    <p class="m04-izoh"></p>
+    <div class="m04-out"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m04-ra'); if(!w) return;
+    var R={
+      G:{cols:['id','ism','yosh','shahar'],rows:[[1,'Jasur',34,'Andijon'],[2,'Malika',27,'Toshkent'],[3,'Sardor',41,'Andijon'],[4,'Nodira',29,'Namangan'],[5,'Bekzod',38,'Farg‘ona']],sql:'gumondorlar'},
+      D:{cols:['did','gid','turi','joy'],rows:[[101,1,'barmoq izi','Bozor'],[102,3,'kamera','Bozor'],[103,3,'telefon','Vokzal'],[104,5,'kamera','Vokzal'],[105,1,'telefon','Vokzal'],[106,2,'kamera','Metro'],[107,3,'kamera','Metro']],sql:'dalillar'},
+      K:{cols:['ism'],rows:[['Jasur'],['Sardor'],['Bekzod'],['Laylo']],sql:'kamera'},
+      T:{cols:['ism'],rows:[['Sardor'],['Malika'],['Jasur'],['Otabek']],sql:'taksi'}
+    };
+    var SHART={
+      G:[['shahar = \'Andijon\'',function(r){return r[3]==='Andijon';}],['yosh > 30',function(r){return r[2]>30;}],['yosh > 30 ∧ shahar = \'Andijon\'',function(r){return r[2]>30&&r[3]==='Andijon';}],['yosh < 30 ∨ shahar = \'Farg‘ona\'',function(r){return r[2]<30||r[3]==='Farg‘ona';}]],
+      D:[['turi = \'kamera\'',function(r){return r[2]==='kamera';}],['joy = \'Vokzal\'',function(r){return r[3]==='Vokzal';}],['turi = \'kamera\' ∧ joy ≠ \'Bozor\'',function(r){return r[2]==='kamera'&&r[3]!=='Bozor';}]]
+    };
+    var op='sel', par=w.querySelector('.m04-par');
+    function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+    function uniq(rows){var s={},o=[];rows.forEach(function(r){var k=JSON.stringify(r);if(!s[k]){s[k]=1;o.push(r);}});return o;}
+    function tab(rel,lim){lim=lim||40;var h='<div class="table-wrap"><table><thead><tr>'+rel.cols.map(function(c){return '<th>'+esc(c)+'</th>';}).join('')+'</tr></thead><tbody>';
+      if(!rel.rows.length) h+='<tr><td colspan="'+rel.cols.length+'" style="color:var(--muted)">∅ — bo‘sh relyatsiya</td></tr>';
+      rel.rows.slice(0,lim).forEach(function(r){h+='<tr>'+r.map(function(v){return '<td>'+esc(v)+'</td>';}).join('')+'</tr>';});
+      return h+'</tbody></table></div>'+(rel.rows.length>lim?'<small>… yana '+(rel.rows.length-lim)+' ta qator</small>':'');}
+    function sel(nm,arr){var s='<select class="'+nm+'">';arr.forEach(function(a,i){s+='<option value="'+i+'">'+esc(a)+'</option>';});return s+'</select>';}
+    function q(c){return w.querySelector(c);}
+    function draw(){
+      var h='';
+      if(op==='sel'){h='Relyatsiya: '+sel('m04-r',['G','D'])+' &nbsp;Shart: <span class="m04-sh"></span>';}
+      else if(op==='proj'){h='Relyatsiya: '+sel('m04-r',['G','D'])+' &nbsp;Atributlar: <span class="m04-at"></span>';}
+      else if(op==='ren'){h='G ni qayta nomlash: yangi nom <input type="text" class="m04-nn" value="Gumon" size="8"> &nbsp;atributlar <input type="text" class="m04-na" value="raqam, kim, yil, makon" size="24">';}
+      else if(op==='uni'||op==='int'||op==='dif'){h='Ifoda: '+sel('m04-ab',['K '+({uni:'∪',int:'∩',dif:'−'})[op]+' T','T '+({uni:'∪',int:'∩',dif:'−'})[op]+' K'])+' <small>(K — kamera, T — taksi ro‘yxati)</small>';}
+      else if(op==='prod'){h='Ifoda: '+sel('m04-pp',['π ism (K) × π joy (J)','G × D'])+' <small>(J — joylar: Bozor, Vokzal, Metro)</small>';}
+      else if(op==='join'){h='Ulanish turi: '+sel('m04-jt',['θ-ulanish: G ⋈ (G.id = D.gid) D','faqat kamera dalillari bilan: G ⋈ σ(turi=kamera)(D)']);}
+      else if(op==='div'){h='Ifoda: π<sub>gid, joy</sub>(D) ÷ J &nbsp;<small>— «barcha joylarda dalili bor gumondor»</small>';}
+      par.innerHTML=h; fill();
+      var r=q('.m04-r'); if(r) r.addEventListener('change',fill);
+    }
+    function fill(){
+      var r=q('.m04-r'); if(!r) return; var nm=['G','D'][+r.value];
+      if(op==='sel'){q('.m04-sh').innerHTML=sel('m04-c',SHART[nm].map(function(x){return x[0];}));}
+      if(op==='proj'){q('.m04-at').innerHTML=R[nm].cols.map(function(c,i){return '<label><input type="checkbox" value="'+i+'"'+(i===1||i===3?' checked':'')+'> '+c+'</label>';}).join(' ');}
+    }
+    function J(){return {cols:['joy'],rows:[['Bozor'],['Vokzal'],['Metro']]};}
+    function run(){
+      var res,not,sql,iz;
+      if(op==='sel'){var nm=['G','D'][+q('.m04-r').value],c=SHART[nm][+q('.m04-c').value];
+        res={cols:R[nm].cols,rows:R[nm].rows.filter(c[1])};not='σ<sub>'+esc(c[0])+'</sub>('+nm+')';
+        sql='SELECT *\nFROM '+R[nm].sql+'\nWHERE '+c[0].replace(/∧/g,'AND').replace(/∨/g,'OR').replace(/≠/g,'<>')+';';
+        iz='Selektsiya ustunlarga tegmaydi — faqat shartga mos qatorlarni qoldiradi. Natija sxemasi '+nm+' bilan bir xil, qatorlar soni esa ≤ |'+nm+'| = '+R[nm].rows.length+'.';}
+      else if(op==='proj'){var nm2=['G','D'][+q('.m04-r').value],ix=[].slice.call(w.querySelectorAll('.m04-at input:checked')).map(function(x){return +x.value;});
+        if(!ix.length){q('.m04-izoh').textContent='Kamida bitta atribut tanlang — bo‘sh sxemali proyeksiya ma’nosiz.';return;}
+        var cols=ix.map(function(i){return R[nm2].cols[i];}),all=R[nm2].rows.map(function(r){return ix.map(function(i){return r[i];});}),u=uniq(all);
+        res={cols:cols,rows:u};not='π<sub>'+cols.join(', ')+'</sub>('+nm2+')';sql='SELECT DISTINCT '+cols.join(', ')+'\nFROM '+R[nm2].sql+';';
+        iz='Proyeksiya ustunlarni kesadi va takrorlarni o‘chiradi: '+all.length+' ta qatordan '+u.length+' tasi qoldi'+(all.length>u.length?' — '+(all.length-u.length)+' ta takror yo‘qoldi (relyatsiya — to‘plam!).':'.');}
+      else if(op==='ren'){var nn=(q('.m04-nn').value.trim()||'Gumon'),na=q('.m04-na').value.split(',').map(function(s){return s.trim();}).filter(Boolean);
+        if(na.length!==4){q('.m04-izoh').textContent='G da 4 ta atribut bor — 4 ta yangi nomni vergul bilan yozing.';return;}
+        res={cols:na,rows:R.G.rows};not='ρ<sub>'+esc(nn)+'('+esc(na.join(', '))+')</sub>(G)';
+        sql='SELECT id AS '+na[0]+', ism AS '+na[1]+', yosh AS '+na[2]+', shahar AS '+na[3]+'\nFROM gumondorlar AS '+nn+';';
+        iz='Qayta nomlash ma’lumotni o‘zgartirmaydi — faqat «yorliqlarni» almashtiradi. U o‘z-o‘zi bilan ulash va to‘plam amallarida nomlarni moslash uchun kerak.';}
+      else if(op==='uni'||op==='int'||op==='dif'){var sw=+q('.m04-ab').value,A=sw?R.T:R.K,B=sw?R.K:R.T,an=sw?'T':'K',bn=sw?'K':'T';
+        var bk={};B.rows.forEach(function(r){bk[r[0]]=1;});var ak={};A.rows.forEach(function(r){ak[r[0]]=1;});var rows;
+        if(op==='uni') rows=uniq(A.rows.concat(B.rows)); else if(op==='int') rows=A.rows.filter(function(r){return bk[r[0]];}); else rows=A.rows.filter(function(r){return !bk[r[0]];});
+        var sym={uni:'∪',int:'∩',dif:'−'}[op],kw={uni:'UNION',int:'INTERSECT',dif:'EXCEPT'}[op];
+        res={cols:['ism'],rows:rows};not=an+' '+sym+' '+bn;sql='SELECT ism FROM '+A.sql+'\n'+kw+'\nSELECT ism FROM '+B.sql+';';
+        iz=op==='uni'?'Birlashma: 4 + 4 = 8 ta ism emas, '+rows.length+' ta — ikkala ro‘yxatda ham bor ismlar bir marta yoziladi. Birlashma kommutativ: K ∪ T = T ∪ K.':op==='int'?'Kesishma — ikkala ro‘yxatda ham uchragan ismlar. Bu tergovchining eng sevimli amali: «ikki joyda ham ko‘ringan kim?» K ∩ T = T ∩ K.':'Ayirma kommutativ EMAS: K − T («kamerada bor, taksida yo‘q») va T − K («taksida bor, kamerada yo‘q») turli natija beradi. Tugmani almashtirib tekshiring.';}
+      else if(op==='prod'){var v=+q('.m04-pp').value,A2,B2,an2,bn2;
+        if(v===0){A2={cols:['ism'],rows:R.K.rows};B2=J();an2='π<sub>ism</sub>(K)';bn2='π<sub>joy</sub>(J)';}else{A2=R.G;B2=R.D;an2='G';bn2='D';}
+        var rows2=[];A2.rows.forEach(function(a){B2.rows.forEach(function(b){rows2.push(a.concat(b));});});
+        res={cols:A2.cols.concat(B2.cols),rows:rows2};not=an2+' × '+bn2;sql=v===0?'SELECT k.ism, j.joy\nFROM kamera k CROSS JOIN joylar j;':'SELECT *\nFROM gumondorlar CROSS JOIN dalillar;';
+        iz='|R × S| = |R|·|S| = '+A2.rows.length+' · '+B2.rows.length+' = '+rows2.length+'. Ko‘paytma o‘z holicha kam ishlatiladi: aksariyat juftliklar ma’nosiz (masalan, Malika va Jasurning barmoq izi). Uning qiymati — ulanishning asosi bo‘lishida.';}
+      else if(op==='join'){var t=+q('.m04-jt').value,rows3=[];
+        R.G.rows.forEach(function(g){R.D.rows.forEach(function(d){if(g[0]===d[1]&&(t===0||d[2]==='kamera')) rows3.push(g.concat(d));});});
+        res={cols:R.G.cols.concat(R.D.cols),rows:rows3};
+        not=t===0?'G ⋈<sub>G.id = D.gid</sub> D':'G ⋈<sub>G.id = D.gid</sub> σ<sub>turi=\'kamera\'</sub>(D)';
+        sql=t===0?'SELECT *\nFROM gumondorlar g\nJOIN dalillar d ON g.id = d.gid;':'SELECT *\nFROM gumondorlar g\nJOIN dalillar d ON g.id = d.gid\nWHERE d.turi = \'kamera\';';
+        iz='G × D da 35 ta juftlik bor edi, ulanish shartiga esa faqat '+rows3.length+' tasi mos keldi. Ulanish = ko‘paytma + selektsiya: G ⋈θ D = σθ(G × D). Nodira (id=4) natijada yo‘q — unga tegishli dalil topilmagan.';}
+      else if(op==='div'){var gj={};R.D.rows.forEach(function(d){(gj[d[1]]=gj[d[1]]||{})[d[3]]=1;});var rows4=[];
+        Object.keys(gj).forEach(function(g){if(J().rows.every(function(j){return gj[g][j[0]];})) rows4.push([+g]);});
+        res={cols:['gid'],rows:rows4};not='π<sub>gid, joy</sub>(D) ÷ J';
+        sql='SELECT DISTINCT gid FROM dalillar d1\nWHERE NOT EXISTS (\n  SELECT * FROM joylar j\n  WHERE NOT EXISTS (\n    SELECT * FROM dalillar d2\n    WHERE d2.gid = d1.gid AND d2.joy = j.joy));';
+        iz='Bo‘lish «hamma uchun» (∀) savoliga javob beradi: qaysi gumondorning dalili Bozor, Vokzal va Metro — UCHALASIDA ham bor? Javob: gid = 3, ya’ni Sardor. Jasurda (gid=1) faqat Bozor va Vokzal bor — u o‘tmadi.';}
+      q('.m04-not').innerHTML=not;q('.m04-sql').textContent=sql;q('.m04-izoh').textContent=iz;q('.m04-out').innerHTML=tab(res);
+      q('.m04-cnt').textContent='Natija: '+res.cols.length+' ta atribut, '+res.rows.length+' ta kortej';
+    }
+    [].forEach.call(w.querySelectorAll('.m04-ops button'),function(b){b.addEventListener('click',function(){
+      [].forEach.call(w.querySelectorAll('.m04-ops button'),function(x){x.classList.remove('on');});b.classList.add('on');op=b.getAttribute('data-op');draw();run();});});
+    q('.m04-run').addEventListener('click',run);
+    draw();run();
+  })();
+  </script>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 4.1-mavzu"><script type="application/json">
+  [{"s":"Selektsiya (σ) jadvalning ustunlar sonini kamaytiradi.","a":false,"e":"σ faqat <b>qatorlarni</b> filtrlaydi, ustunlar o‘zgarmaydi. Ustunlarni proyeksiya (π) kesadi."},
+   {"s":"Relyatsion algebrada amal natijasi doimo yangi relyatsiya bo‘ladi.","a":true,"e":"Bu — yopiqlik xossasi. Shu tufayli ifodalarni ichma-ich yozish mumkin."},
+   {"s":"Kesishma (∩) asosiy amal emas: uni ayirma orqali ifodalash mumkin.","a":true,"e":"<code>R ∩ S = R − (R − S)</code>."},
+   {"s":"|R| = 5 va |S| = 7 bo‘lsa, |R × S| = 12.","a":false,"e":"Ko‘paytmada qatorlar soni ko‘paytiriladi: 5 · 7 = 35."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Amallar interpretatsiyasi" data-sub="4.2-mavzu">
+  <h2>Relyatsion amallarni umumiy interpretatsiyasi</h2>
+  <p class="lead-p">Algebra belgilari faqat qog‘ozda chiroyli ko‘rinadi. Har bir amalni «tergovchi tilida» va SQL tilida o‘qiy olish — haqiqiy ko‘nikma. Har bir amalni uchta savol orqali tushuning: <b>nimani kiritadi</b>, <b>nima qiladi</b>, <b>natija sxemasi qanday</b>.</p>
+
+  <div class="table-wrap"><div class="cap">4.4-jadval. Amallarning «tergovchi tilidagi» talqini</div>
+  <table><thead><tr><th>Ifoda</th><th>Tergovchi tilida</th><th>Natija sxemasi</th></tr></thead><tbody>
+    <tr><td><code>σ<sub>shahar='Andijon'</sub>(G)</code></td><td>«Andijonlik gumondorlarni ko‘rsat»</td><td>(id, ism, yosh, shahar)</td></tr>
+    <tr><td><code>π<sub>ism</sub>(G)</code></td><td>«Faqat ismlar ro‘yxati kerak»</td><td>(ism)</td></tr>
+    <tr><td><code>K ∩ T</code></td><td>«Ham kamerada, ham taksida qayd etilganlar»</td><td>(ism)</td></tr>
+    <tr><td><code>K − T</code></td><td>«Kamerada bor, lekin taksiga chiqmagan»</td><td>(ism)</td></tr>
+    <tr><td><code>G ⋈<sub>id=gid</sub> D</code></td><td>«Har bir dalil yoniga egasining ma’lumotini qo‘y»</td><td>(id, ism, yosh, shahar, did, gid, turi, joy)</td></tr>
+    <tr><td><code>π<sub>gid,joy</sub>(D) ÷ J</code></td><td>«Barcha joylarda izi qolgan gumondor»</td><td>(gid)</td></tr>
+  </tbody></table></div>
+
+  <h3>To‘plam amallari uchun shart: sxemalar mosligi</h3>
+  <p>∪, ∩ va − amallarini faqat <b>moslashuvchan</b> (union-compatible) relyatsiyalar ustida bajarish mumkin: atributlar soni teng va mos atributlarning domenlari bir xil bo‘lishi kerak. <code>π<sub>ism</sub>(G) ∪ K</code> — to‘g‘ri (ikkalasi ham bitta «ism» ustuni). <code>G ∪ D</code> — ma’nosiz: gumondor va dalilni «birlashtirib» bo‘lmaydi.</p>
+
+  <h3>Ifodalarni zanjir qilib o‘qish</h3>
+  <p>Murakkab ifodani <b>ichkaridan tashqariga</b> o‘qing. Masalan, «Vokzalda kamera dalili qoldirgan gumondorlarning ismi va shahri»:</p>
+  <pre class="code"><span class="code-cap">algebra ifodasi</span>π<sub>ism, shahar</sub>( G ⋈<sub>G.id = D.gid</sub> σ<sub>turi='kamera' ∧ joy='Vokzal'</sub>(D) )</pre>
+  <figure class="fig">
+    <svg viewBox="0 0 560 230" role="img" aria-label="Ifoda daraxti" class="m04-svg">
+      <rect class="hl" x="200" y="10" width="160" height="36" rx="10"/><text x="280" y="34" text-anchor="middle">π ism, shahar</text>
+      <line x1="280" y1="46" x2="280" y2="76"/>
+      <rect class="hr" x="200" y="76" width="160" height="36" rx="10"/><text x="280" y="100" text-anchor="middle">⋈ G.id = D.gid</text>
+      <line x1="250" y1="112" x2="130" y2="160"/><line x1="310" y1="112" x2="420" y2="146"/>
+      <rect class="bx" x="90" y="160" width="80" height="36" rx="10"/><text x="130" y="184" text-anchor="middle">G</text>
+      <rect class="hl" x="330" y="146" width="190" height="36" rx="10"/><text x="425" y="170" text-anchor="middle">σ kamera ∧ Vokzal</text>
+      <line x1="425" y1="182" x2="425" y2="200"/>
+      <rect class="bx" x="395" y="198" width="60" height="28" rx="8"/><text x="425" y="218" text-anchor="middle">D</text>
+      <text class="s" x="10" y="30">3. ustunlar</text><text class="s" x="10" y="98">2. bog‘lash</text><text class="s" x="10" y="216">1. filtrlash</text>
+    </svg>
+    <figcaption><b>4.2-rasm.</b> So‘rov daraxti: barglardan (jadvallardan) ildizga qarab bajariladi. Ma’lumotlar bazasi aynan shunday daraxt quradi</figcaption>
+  </figure>
+  <p>Endi shu ifodani SQL’da yozamiz. <code>WHERE</code> — σ, <code>JOIN … ON</code> — ⋈, <code>SELECT</code> ro‘yxati — π. Ishga tushiring va natija bitta qator (Bekzod, Farg‘ona) ekanini tekshiring.</p>
+  <div class="w-sql" data-title="Algebra → SQL: namunaviy so‘rov" data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumondorlar(id INTEGER PRIMARY KEY, ism TEXT, yosh INTEGER, shahar TEXT);
+INSERT INTO gumondorlar VALUES (1,'Jasur',34,'Andijon'),(2,'Malika',27,'Toshkent'),(3,'Sardor',41,'Andijon'),(4,'Nodira',29,'Namangan'),(5,'Bekzod',38,'Farg‘ona');
+CREATE TABLE dalillar(did INTEGER PRIMARY KEY, gid INTEGER, turi TEXT, joy TEXT);
+INSERT INTO dalillar VALUES (101,1,'barmoq izi','Bozor'),(102,3,'kamera','Bozor'),(103,3,'telefon','Vokzal'),(104,5,'kamera','Vokzal'),(105,1,'telefon','Vokzal'),(106,2,'kamera','Metro'),(107,3,'kamera','Metro');
+  </script>
+  <script type="text/plain" class="kod">
+-- π ism, shahar ( G ⋈ σ turi='kamera' ∧ joy='Vokzal' (D) )
+SELECT DISTINCT g.ism, g.shahar
+FROM gumondorlar g
+JOIN dalillar d ON g.id = d.gid
+WHERE d.turi = 'kamera' AND d.joy = 'Vokzal';
+  </script></div>
+
+  <div class="callout warn"><span class="ct">SQL — algebra emas, «sumka» (multiset)</span><p>Nazariyada relyatsiya — to‘plam, takror qatorlar bo‘lmaydi. SQL esa tezlik uchun takrorlarni <b>o‘z-o‘zidan o‘chirmaydi</b>: <code>SELECT shahar FROM gumondorlar</code> «Andijon»ni ikki marta qaytaradi. Algebradagi π ga aniq mos kelishi uchun <code>DISTINCT</code> yozing. Xuddi shunday, <code>UNION</code> takrorlarni o‘chiradi, <code>UNION ALL</code> esa o‘chirmaydi.</p></div>
+
+  <p>Endi o‘zingiz «tarjimon» bo‘ling. Har topshiriqda algebra ifodasi berilgan — unga mos SQL yozing va <b>🧪 Tekshirish</b>ni bosing.</p>
+  <div class="w-sql" data-title="Tarjima 1: π ism, yosh (σ yosh &lt; 35 (G))" data-desc="Yoshi 35 dan kichik gumondorlarning ismi va yoshini chiqaring." data-rows="3">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumondorlar(id INTEGER PRIMARY KEY, ism TEXT, yosh INTEGER, shahar TEXT);
+INSERT INTO gumondorlar VALUES (1,'Jasur',34,'Andijon'),(2,'Malika',27,'Toshkent'),(3,'Sardor',41,'Andijon'),(4,'Nodira',29,'Namangan'),(5,'Bekzod',38,'Farg‘ona');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT
+FROM gumondorlar
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ism, yosh FROM gumondorlar WHERE yosh < 35;
+  </script></div>
+
+  <div class="w-sql" data-title="Tarjima 2: K − T" data-desc="Kamerada qayd etilgan, lekin taksiga chiqmagan shaxslarni toping (SQLite’da ayirma — EXCEPT)." data-rows="3">
+  <script type="text/plain" class="baza">
+CREATE TABLE kamera(ism TEXT);
+INSERT INTO kamera VALUES ('Jasur'),('Sardor'),('Bekzod'),('Laylo');
+CREATE TABLE taksi(ism TEXT);
+INSERT INTO taksi VALUES ('Sardor'),('Malika'),('Jasur'),('Otabek');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism FROM kamera
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ism FROM kamera
+EXCEPT
+SELECT ism FROM taksi;
+  </script></div>
+
+  <div class="w-sql" data-title="Tarjima 3: π ism, joy (G ⋈ σ turi='telefon' (D))" data-desc="Telefon dalili topilgan gumondorlarning ismi va dalil joyini chiqaring." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumondorlar(id INTEGER PRIMARY KEY, ism TEXT, yosh INTEGER, shahar TEXT);
+INSERT INTO gumondorlar VALUES (1,'Jasur',34,'Andijon'),(2,'Malika',27,'Toshkent'),(3,'Sardor',41,'Andijon'),(4,'Nodira',29,'Namangan'),(5,'Bekzod',38,'Farg‘ona');
+CREATE TABLE dalillar(did INTEGER PRIMARY KEY, gid INTEGER, turi TEXT, joy TEXT);
+INSERT INTO dalillar VALUES (101,1,'barmoq izi','Bozor'),(102,3,'kamera','Bozor'),(103,3,'telefon','Vokzal'),(104,5,'kamera','Vokzal'),(105,1,'telefon','Vokzal'),(106,2,'kamera','Metro'),(107,3,'kamera','Metro');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT g.ism, d.joy
+FROM gumondorlar g
+JOIN dalillar d ON
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT g.ism, d.joy
+FROM gumondorlar g
+JOIN dalillar d ON g.id = d.gid
+WHERE d.turi = 'telefon';
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yopiqlik va qayta nomlash" data-sub="4.3-mavzu">
+  <h2>Relyatsion algebra va qayta nomlash amallarining yopiqligi</h2>
+  <p class="lead-p">Sonlarni qo‘shsangiz — yana son chiqadi, shuning uchun <code>(2 + 3) + 4</code> deb yozish mumkin. Relyatsion algebrada ham xuddi shunday: har bir amalning natijasi yana relyatsiya. Bu oddiy ko‘ringan xossa butun SQL’ning «quvvat manbai».</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Yopiqlik (closure) xossasi</strong> — relyatsion algebra amallari relyatsiyalar to‘plamida yopiq: istalgan amalning operandlari ham, natijasi ham relyatsiya. Demak, bir amalning natijasini boshqa amalga operand sifatida berish (ifodalarni <b>ichma-ich joylash</b>) mumkin.</p></div>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>Ichma-ich ifodalar</h4><p><code>π(σ(G ⋈ D))</code> — har bir qavs ichida ham relyatsiya turadi.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Qism so‘rovlar</h4><p>SQL’da <code>FROM (SELECT …) AS t</code> — so‘rov natijasi jadval sifatida ishlatiladi (4-amaliy mashg‘ulot).</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Tasavvurlar (VIEW)</h4><p>Saqlangan so‘rov xuddi jadvaldek ishlatiladi (8–9-amaliy mashg‘ulotlar).</p></div>
+  </div>
+
+  <h3>Qayta nomlash (ρ) qachon zarur?</h3>
+  <p>Yopiqlik ifodalarni ulashga ruxsat beradi, lekin ba’zan <b>nomlar to‘qnashadi</b>. Klassik holat — relyatsiyani <b>o‘zi bilan</b> solishtirish. Masalan, tergovchi «bir shahardan bo‘lgan gumondorlar juftligini» qidiryapti (ehtimol, ular sherik). Buning uchun G ni ikki marta olish kerak, ammo <code>G × G</code> da ikkita <code>shahar</code> ustuni paydo bo‘ladi — qaysi biri qaysi? Yechim — qayta nomlash:</p>
+  <pre class="code"><span class="code-cap">sheriklar juftligi</span>π<sub>G1.ism, G2.ism</sub>( σ<sub>G1.shahar = G2.shahar ∧ G1.id &lt; G2.id</sub>( ρ<sub>G1</sub>(G) × ρ<sub>G2</sub>(G) ) )</pre>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Qayta nomlash</strong> <code>ρ<sub>S(B1, …, Bn)</sub>(R)</code> — R relyatsiyasini S deb, uning atributlarini esa B1, …, Bn deb nomlaydi. Ma’lumot o‘zgarmaydi, faqat nomlar. SQL’da jadval uchun <code>FROM gumondorlar AS g1</code>, ustun uchun <code>SELECT ism AS gumondor</code>.</p></div>
+  <p><code>G1.id &lt; G2.id</code> sharti nima uchun kerak? Usiz (Jasur, Jasur) kabi «o‘zi bilan juftlik» va (Jasur, Sardor) hamda (Sardor, Jasur) kabi takrorlar chiqadi. Avval shartsiz ishga tushirib ko‘ring, keyin shartni qo‘shing.</p>
+  <div class="w-sql" data-title="ρ amalda: bir shahardan bo‘lgan juftliklar" data-desc="So‘rov hozir G × G ni bir shahar bo‘yicha filtrlaydi. «AND g1.id &lt; g2.id» ni qo‘shib, faqat haqiqiy juftlik qolishiga erishing — natija bitta qator bo‘lishi kerak." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumondorlar(id INTEGER PRIMARY KEY, ism TEXT, yosh INTEGER, shahar TEXT);
+INSERT INTO gumondorlar VALUES (1,'Jasur',34,'Andijon'),(2,'Malika',27,'Toshkent'),(3,'Sardor',41,'Andijon'),(4,'Nodira',29,'Namangan'),(5,'Bekzod',38,'Farg‘ona');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT g1.ism, g2.ism
+FROM gumondorlar AS g1, gumondorlar AS g2
+WHERE g1.shahar = g2.shahar;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT g1.ism, g2.ism
+FROM gumondorlar AS g1, gumondorlar AS g2
+WHERE g1.shahar = g2.shahar AND g1.id < g2.id;
+  </script></div>
+
+  <h3>Ifodani bosqichma-bosqich qurish</h3>
+  <p>Yopiqlik tufayli murakkab ifodani <b>oraliq natijalarga</b> bo‘lib yozish mumkin — xuddi tergovchi daftarida «1-xulosa, 2-xulosa» deb yozgandek. Buning uchun tayinlash belgisi <code>←</code> ishlatiladi:</p>
+  <pre class="code"><span class="code-cap">bosqichli yozuv</span>Kam   ← σ<sub>turi='kamera'</sub>(D)          <span class="tc">-- 1-xulosa: kamera dalillari</span>
+Bog   ← G ⋈<sub>G.id = Kam.gid</sub> Kam             <span class="tc">-- 2-xulosa: egalari bilan</span>
+Javob ← π<sub>ism</sub>(Bog)                         <span class="tc">-- 3-xulosa: faqat ismlar</span></pre>
+  <p>SQL’da bunday bosqichli yozuvning zamonaviy muqobili — <code>WITH</code> (umumiy jadval ifodasi, CTE):</p>
+  <div class="w-sql" data-title="Bosqichli yozuv: WITH" data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumondorlar(id INTEGER PRIMARY KEY, ism TEXT, yosh INTEGER, shahar TEXT);
+INSERT INTO gumondorlar VALUES (1,'Jasur',34,'Andijon'),(2,'Malika',27,'Toshkent'),(3,'Sardor',41,'Andijon'),(4,'Nodira',29,'Namangan'),(5,'Bekzod',38,'Farg‘ona');
+CREATE TABLE dalillar(did INTEGER PRIMARY KEY, gid INTEGER, turi TEXT, joy TEXT);
+INSERT INTO dalillar VALUES (101,1,'barmoq izi','Bozor'),(102,3,'kamera','Bozor'),(103,3,'telefon','Vokzal'),(104,5,'kamera','Vokzal'),(105,1,'telefon','Vokzal'),(106,2,'kamera','Metro'),(107,3,'kamera','Metro');
+  </script>
+  <script type="text/plain" class="kod">
+WITH kam AS (SELECT * FROM dalillar WHERE turi = 'kamera'),
+     bog AS (SELECT g.ism, kam.joy FROM gumondorlar g JOIN kam ON g.id = kam.gid)
+SELECT DISTINCT ism FROM bog;
+  </script></div>
+
+  <div class="w-quiz" data-title="Yopiqlik va ρ"><script type="application/json">
+  [{"q":"Nima uchun SQL’da <code>FROM (SELECT …) AS t</code> yozish mumkin?","o":["Chunki so‘rov natijasi ham relyatsiya (yopiqlik xossasi)","Chunki SQLite shunday qilib qo‘ygan","Chunki AS kalit so‘zi jadval yaratadi","Bu faqat MySQL’da ishlaydi"],"a":0,"e":"Yopiqlik: har bir so‘rov natijasi jadval, demak uni boshqa so‘rovda jadval sifatida ishlatish mumkin."},
+   {"q":"Qaysi holatda qayta nomlash (ρ) <b>albatta</b> kerak?","o":["Jadvalni o‘zi bilan solishtirganda (self-join)","Har bir SELECT so‘rovida","Faqat UNION’da","Jadvalni o‘chirishda"],"a":0,"e":"Bir jadval ikki marta qatnashganda nusxalarni farqlash uchun ularga turli nom beriladi."},
+   {"q":"<code>ρ<sub>S(a,b)</sub>(R)</code> amali R dagi ma’lumotlarni qanday o‘zgartiradi?","o":["Hech qanday — faqat nomlar o‘zgaradi","Qatorlarni saralaydi","Takrorlarni o‘chiradi","Ustunlarni qisqartiradi"],"a":0,"e":"ρ — faqat «yorliq almashtirish»."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Amallar xususiyatlari" data-sub="4.4-mavzu">
+  <h2>Relyatsion algebra amallarining xususiyatlari</h2>
+  <p class="lead-p">Bitta savolga bir nechta ekvivalent ifoda yozish mumkin — xuddi <code>2·(3+4)</code> va <code>2·3 + 2·4</code> kabi. Natija bir xil, lekin <b>bajarish narxi</b> keskin farq qiladi. Ma’lumotlar bazasining so‘rov optimizatori (query optimizer) aynan algebra xususiyatlaridan foydalanib, eng arzon ifodani tanlaydi.</p>
+
+  <div class="table-wrap"><div class="cap">4.5-jadval. Asosiy ekvivalentlik qoidalari</div>
+  <table><thead><tr><th>Xususiyat</th><th>Qoida</th><th>Izoh</th></tr></thead><tbody>
+    <tr><td>Kommutativlik</td><td><code>R ∪ S = S ∪ R</code>, <code>R ∩ S = S ∩ R</code>, <code>R ⋈ S = S ⋈ R</code>, <code>R × S ≅ S × R</code></td><td>Ayirma kommutativ <b>emas</b>: <code>R − S ≠ S − R</code></td></tr>
+    <tr><td>Assotsiativlik</td><td><code>(R ∪ S) ∪ T = R ∪ (S ∪ T)</code>, <code>(R ⋈ S) ⋈ T = R ⋈ (S ⋈ T)</code></td><td>Ko‘p jadvalli ulanishlarda tartibni tanlash imkonini beradi</td></tr>
+    <tr><td>Selektsiyalar kaskadi</td><td><code>σ<sub>c1 ∧ c2</sub>(R) = σ<sub>c1</sub>(σ<sub>c2</sub>(R))</code></td><td>Murakkab shartni bo‘laklarga ajratish mumkin</td></tr>
+    <tr><td>Selektsiyalar o‘rin almashinuvi</td><td><code>σ<sub>c1</sub>(σ<sub>c2</sub>(R)) = σ<sub>c2</sub>(σ<sub>c1</sub>(R))</code></td><td>Filtrlar tartibi natijaga ta’sir qilmaydi</td></tr>
+    <tr><td>Proyeksiyalar kaskadi</td><td><code>π<sub>A</sub>(π<sub>A,B</sub>(R)) = π<sub>A</sub>(R)</code></td><td>Faqat oxirgi (eng tor) proyeksiya muhim</td></tr>
+    <tr><td>Selektsiyani «pastga tushirish»</td><td><code>σ<sub>c</sub>(R ⋈ S) = σ<sub>c</sub>(R) ⋈ S</code> (agar c faqat R atributlariga tegishli bo‘lsa)</td><td><b>Eng muhim optimallashtirish</b>: avval filtrla, keyin ula</td></tr>
+    <tr><td>Idempotentlik</td><td><code>R ∪ R = R</code>, <code>R ∩ R = R</code>, <code>σ<sub>c</sub>(σ<sub>c</sub>(R)) = σ<sub>c</sub>(R)</code></td><td>Bir amalni takrorlash natijani o‘zgartirmaydi</td></tr>
+    <tr><td>Distributivlik</td><td><code>σ<sub>c</sub>(R ∪ S) = σ<sub>c</sub>(R) ∪ σ<sub>c</sub>(S)</code></td><td>Filtrni har bir manbaga alohida qo‘llash mumkin</td></tr>
+  </tbody></table></div>
+
+  <h3>Simulyator: «avval filtrla, keyin ula»</h3>
+  <p>Tasavvur qiling: viloyat bazasida <b>|G|</b> ta fuqaro va <b>|D|</b> ta qayd (kamera, telefon, to‘lov) bor. Sizga faqat bitta tuman fuqarolari kerak (selektivlik — tanlanadigan qatorlar ulushi). Ikki ekvivalent rejani solishtiring: biri avval ko‘paytirib keyin filtrlaydi, ikkinchisi avval filtrlab keyin ulaydi. Slayderlarni suring.</p>
+  <div class="card" id="m04-opt">
+    <style>
+      #m04-opt .m04-sl{display:grid;grid-template-columns:150px 1fr 120px;gap:8px;align-items:center;margin:6px 0}
+      @media (max-width:640px){#m04-opt .m04-sl{grid-template-columns:1fr}}
+      #m04-opt input[type=range]{width:100%;accent-color:#F2C14E}
+      #m04-opt .m04-v{font:700 .95rem var(--f-mono);color:var(--accent);text-align:right}
+      #m04-opt .m04-plan{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
+      #m04-opt .m04-bar{height:18px;border-radius:6px;margin:6px 0;transition:width .3s}
+      #m04-opt .m04-a{background:linear-gradient(90deg,#E2554F,#FB7185)}
+      #m04-opt .m04-b{background:linear-gradient(90deg,#34D399,#F2C14E)}
+      #m04-opt .m04-ff{font:600 .9rem var(--f-mono)}
+      #m04-opt .m04-xul{margin-top:10px;font-weight:600}
+    </style>
+    <h4 style="margin-top:0">⚙ So‘rov optimizatori laboratoriyasi</h4>
+    <div class="m04-sl"><span>|G| — fuqarolar</span><input type="range" class="m04-g" min="2" max="6" step="0.1" value="5" aria-label="G hajmi"><span class="m04-v m04-gv"></span></div>
+    <div class="m04-sl"><span>|D| — qaydlar</span><input type="range" class="m04-d" min="2" max="7" step="0.1" value="6" aria-label="D hajmi"><span class="m04-v m04-dv"></span></div>
+    <div class="m04-sl"><span>Selektivlik σ</span><input type="range" class="m04-s" min="0.1" max="50" step="0.1" value="2" aria-label="selektivlik"><span class="m04-v m04-sv"></span></div>
+    <div class="m04-plan"><div class="m04-ff">A reja: σ<sub>tuman</sub>( G × D ) → oraliq natija: <span class="m04-ra"></span> qator</div><div class="m04-bar m04-a"></div>
+      <div class="m04-ff">B reja: σ<sub>tuman</sub>(G) ⋈ D → oraliq natija: <span class="m04-rb"></span> qator</div><div class="m04-bar m04-b"></div>
+      <small>Ustunlar uzunligi logarifmik shkalada. Har ikkala reja <b>bir xil</b> yakuniy natija beradi.</small></div>
+    <div class="m04-xul"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m04-opt'); if(!w) return;
+    function f(n){if(n>=1e12) return (n/1e12).toFixed(1)+' trln'; if(n>=1e9) return (n/1e9).toFixed(1)+' mlrd'; if(n>=1e6) return (n/1e6).toFixed(1)+' mln'; if(n>=1e3) return (n/1e3).toFixed(1)+' ming'; return Math.round(n)+'';}
+    function upd(){
+      var G=Math.round(Math.pow(10,+w.querySelector('.m04-g').value)),D=Math.round(Math.pow(10,+w.querySelector('.m04-d').value)),s=+w.querySelector('.m04-s').value/100;
+      w.querySelector('.m04-gv').textContent=f(G);w.querySelector('.m04-dv').textContent=f(D);w.querySelector('.m04-sv').textContent=(s*100).toFixed(1)+'%';
+      var A=G*D, B=G*s+D;
+      w.querySelector('.m04-ra').textContent=f(A);w.querySelector('.m04-rb').textContent=f(Math.max(B,1));
+      var mx=Math.log10(1e13);
+      w.querySelector('.m04-a').style.width=Math.max(3,Math.log10(A)/mx*100)+'%';w.querySelector('.m04-b').style.width=Math.max(3,Math.log10(Math.max(B,1))/mx*100)+'%';
+      var k=A/Math.max(B,1);
+      w.querySelector('.m04-xul').textContent='B reja taxminan '+f(k)+' marta kamroq oraliq qator bilan ishlaydi. 1 mln qatorni ~1 soniyada qayta ishlovchi server A rejani '+f(A/1e6)+' s, B rejani '+(B/1e6).toFixed(2)+' s da bajaradi.';
+    }
+    [].forEach.call(w.querySelectorAll('input'),function(i){i.addEventListener('input',upd);}); upd();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Amaliy xulosa</span><p>Siz SQL’da <code>JOIN</code> va <code>WHERE</code> ni qaysi tartibda yozsangiz ham, zamonaviy MBBT (PostgreSQL, MySQL, Oracle, SQLite) o‘z optimizatorida yuqoridagi qoidalarni qo‘llab, odatda B rejani tanlaydi. Rejani ko‘rish uchun <code>EXPLAIN</code> (SQLite’da <code>EXPLAIN QUERY PLAN</code>) buyrug‘i bor. Lekin optimizatorga yordam berish — indekslar yaratish (10–11-amaliy mashg‘ulotlar) sizning vazifangiz.</p></div>
+
+  <div class="w-match" data-title="Ekvivalent ifodalarni juftlang"><script type="application/json">
+  [["<code>σ<sub>a ∧ b</sub>(R)</code>","<code>σ<sub>a</sub>(σ<sub>b</sub>(R))</code>"],["<code>R ∩ S</code>","<code>R − (R − S)</code>"],["<code>R ⋈<sub>θ</sub> S</code>","<code>σ<sub>θ</sub>(R × S)</code>"],["<code>π<sub>A</sub>(π<sub>A,B</sub>(R))</code>","<code>π<sub>A</sub>(R)</code>"],["<code>σ<sub>c</sub>(R ∪ S)</code>","<code>σ<sub>c</sub>(R) ∪ σ<sub>c</sub>(S)</code>"]]
+  </script></div>
+
+  <div class="w-trials" data-title="Bashorat qiling: ekvivalentmi?"><script type="application/json">
+  [{"t":"Ayirmaning o‘rni almashsa","task":"<p>K = {Jasur, Sardor, Bekzod, Laylo}, T = {Sardor, Malika, Jasur, Otabek}. <code>K − T</code> va <code>T − K</code> ni solishtiring.</p>","predict":{"q":"Natijalar bir xilmi?","o":["Ha, bir xil","Yo‘q, farq qiladi","Ikkalasi ham bo‘sh","Xato — ayirma mumkin emas"],"a":1},"result":"<code>K − T</code> = {Bekzod, Laylo}, <code>T − K</code> = {Malika, Otabek}","why":"Ayirma kommutativ emas: «birinchisida bor, ikkinchisida yo‘q» savoli yo‘nalishga bog‘liq."},
+   {"t":"Proyeksiya va selektsiya tartibi","task":"<p><code>σ<sub>yosh&gt;30</sub>(π<sub>ism</sub>(G))</code> ifodasini bajarishga urinamiz.</p>","predict":{"q":"Nima bo‘ladi?","o":["Yoshi 30 dan katta ismlar chiqadi","Ifoda noto‘g‘ri: π dan keyin «yosh» atributi qolmagan","Barcha ismlar chiqadi","Bo‘sh natija"],"a":1},"result":"Ifoda <b>noto‘g‘ri</b>","why":"π<sub>ism</sub> natijasida faqat «ism» ustuni qoladi — undan keyin «yosh» bo‘yicha filtrlab bo‘lmaydi. To‘g‘ri tartib: <code>π<sub>ism</sub>(σ<sub>yosh&gt;30</sub>(G))</code>.","more":"Qoida: σ va π o‘rnini faqat σ shartidagi atributlar π ro‘yxatida qolsagina almashtirish mumkin."},
+   {"t":"Takroriy filtr","task":"<p><code>σ<sub>shahar='Andijon'</sub>(σ<sub>shahar='Andijon'</sub>(G))</code></p>","predict":{"q":"Natijada nechta kortej?","o":["2","4","0","1"],"a":0},"result":"2 ta (Jasur, Sardor)","why":"Idempotentlik: bir xil filtrni qayta qo‘llash natijani o‘zgartirmaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Relyatsion sanash" data-sub="4.5-mavzu">
+  <h2>Relyatsion sanash</h2>
+  <p class="lead-p">Algebra — bu «retsept»: <i>avval filtrla, keyin ula, keyin ustunlarni ol</i>. Relyatsion sanash (hisoblash, relational calculus, реляционное исчисление) esa — «buyurtma»: <i>menga shunday shartga mos keladigan narsalarni ber</i>. Taksi ilovasida yo‘lni o‘zingiz chizmaysiz, faqat manzilni aytasiz — qolganini ilova hal qiladi. Hisoblash ham xuddi shunday <b>deklarativ</b>.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Relyatsion sanash (hisoblash)</strong> — matematik mantiq (predikatlar hisobi) asosidagi so‘rovlar tili. Unda natija <b>qanday olinishi</b> emas, balki <b>qanday shartni qanoatlantirishi</b> yoziladi. Kodd uni 1972-yilda taklif qilgan va ikki ko‘rinishi bor: <b>kortejli</b> (tuple relational calculus, TRC) va <b>domenli</b> (domain relational calculus, DRC).</p></div>
+
+  <h3>Kortejli relyatsion hisoblash (TRC)</h3>
+  <p>O‘zgaruvchilar — <b>kortejlar</b> (qatorlar). Umumiy ko‘rinishi: <code>{ t | P(t) }</code> — «P shartni qanoatlantiruvchi barcha t kortejlar to‘plami».</p>
+  <pre class="code"><span class="code-cap">TRC misollari</span>{ t | G(t) ∧ t.yosh &gt; 30 }
+    <span class="tc">-- yoshi 30 dan katta gumondorlar (σ yosh&gt;30 (G))</span>
+
+{ t.ism | G(t) ∧ ∃d ( D(d) ∧ d.gid = t.id ∧ d.turi = 'kamera' ) }
+    <span class="tc">-- kamera dalili bor gumondorlarning ismlari</span>
+
+{ t.ism | G(t) ∧ ∀j ( J(j) → ∃d ( D(d) ∧ d.gid = t.id ∧ d.joy = j.joy ) ) }
+    <span class="tc">-- barcha joylarda dalili bor gumondorlar (bo‘lish!)</span></pre>
+
+  <div class="table-wrap"><div class="cap">4.6-jadval. Hisoblash tilining belgilari</div>
+  <table><thead><tr><th>Belgi</th><th>O‘qilishi</th><th>SQL’dagi izi</th></tr></thead><tbody>
+    <tr><td><code>∧</code>, <code>∨</code>, <code>¬</code></td><td>va, yoki, emas</td><td><code>AND</code>, <code>OR</code>, <code>NOT</code></td></tr>
+    <tr><td><code>∃x</code></td><td>«shunday x mavjudki…» (mavjudlik kvantori)</td><td><code>EXISTS (SELECT …)</code></td></tr>
+    <tr><td><code>∀x</code></td><td>«barcha x uchun…» (umumiylik kvantori)</td><td>to‘g‘ridan-to‘g‘ri yo‘q: <code>NOT EXISTS (… NOT EXISTS …)</code></td></tr>
+    <tr><td><code>→</code></td><td>«agar …, u holda …» (implikatsiya)</td><td><code>NOT a OR b</code></td></tr>
+  </tbody></table></div>
+
+  <div class="callout info"><span class="ct">Nima uchun ∀ «ikki karra yo‘q» bo‘ladi?</span><p>Mantiq qonuni: <code>∀x P(x) ≡ ¬∃x ¬P(x)</code>. «Hamma joyda izi bor» = «izi <b>yo‘q</b> joy <b>mavjud emas</b>». Shuning uchun SQL’da bo‘lish ikki karra <code>NOT EXISTS</code> bilan yoziladi.</p></div>
+
+  <div class="w-sql" data-title="∀ kvantori SQL’da: bo‘lish" data-desc="Barcha joylarda (Bozor, Vokzal, Metro) dalili topilgan gumondorlarning ismini toping. Shablon «izi yo‘q joy mavjud emas» mantig‘ida. Ichki shartni yakunlang." data-rows="10">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumondorlar(id INTEGER PRIMARY KEY, ism TEXT, yosh INTEGER, shahar TEXT);
+INSERT INTO gumondorlar VALUES (1,'Jasur',34,'Andijon'),(2,'Malika',27,'Toshkent'),(3,'Sardor',41,'Andijon'),(4,'Nodira',29,'Namangan'),(5,'Bekzod',38,'Farg‘ona');
+CREATE TABLE dalillar(did INTEGER PRIMARY KEY, gid INTEGER, turi TEXT, joy TEXT);
+INSERT INTO dalillar VALUES (101,1,'barmoq izi','Bozor'),(102,3,'kamera','Bozor'),(103,3,'telefon','Vokzal'),(104,5,'kamera','Vokzal'),(105,1,'telefon','Vokzal'),(106,2,'kamera','Metro'),(107,3,'kamera','Metro');
+CREATE TABLE joylar(joy TEXT);
+INSERT INTO joylar VALUES ('Bozor'),('Vokzal'),('Metro');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT g.ism
+FROM gumondorlar g
+WHERE NOT EXISTS (
+  SELECT * FROM joylar j
+  WHERE NOT EXISTS (
+    SELECT * FROM dalillar d
+    WHERE d.gid = g.id  -- va shu joyda...
+  )
+);
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT g.ism
+FROM gumondorlar g
+WHERE NOT EXISTS (
+  SELECT * FROM joylar j
+  WHERE NOT EXISTS (
+    SELECT * FROM dalillar d
+    WHERE d.gid = g.id AND d.joy = j.joy
+  )
+);
+  </script></div>
+
+  <h3>Domenli relyatsion hisoblash (DRC)</h3>
+  <p>Bu yerda o‘zgaruvchilar butun qatorlar emas, alohida <b>maydon qiymatlari</b> (domen elementlari). Ko‘rinishi: <code>{ ⟨x1, …, xn⟩ | P(x1, …, xn) }</code>.</p>
+  <pre class="code"><span class="code-cap">DRC misoli</span>{ ⟨i, s⟩ | ∃id ∃y ( G(id, i, y, s) ∧ y &gt; 30 ) }
+    <span class="tc">-- yoshi 30 dan katta gumondorlarning ismi va shahri</span></pre>
+  <p>DRC g‘oyasi asosida IBM’da 1970-yillarda <b>QBE</b> (Query By Example — «namuna bo‘yicha so‘rov») tili yaratilgan. Microsoft Access’dagi so‘rov konstruktori (jadval katakchalariga shart yozish) aynan QBE’ning avlodi: siz ustun ostiga <code>&gt;30</code> deb yozasiz — bu domen o‘zgaruvchisiga qo‘yilgan shart.</p>
+
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Relyatsion algebra</h4><ul class="clean"><li>⚙ <b>Protsedurali</b>: «qanday qilib» olish</li><li>Amallar ketma-ketligi (daraxt)</li><li>MBBT ichida so‘rov rejasi shu tilda quriladi</li><li>Misol: <code>π<sub>ism</sub>(σ<sub>yosh&gt;30</sub>(G))</code></li></ul></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">Relyatsion hisoblash</h4><ul class="clean"><li>🎯 <b>Deklarativ</b>: «nima» kerak</li><li>Mantiqiy formula (∃, ∀, ∧, ∨, ¬)</li><li>SQL (TRC) va QBE (DRC) shu g‘oyadan kelib chiqqan</li><li>Misol: <code>{ t.ism | G(t) ∧ t.yosh &gt; 30 }</code></li></ul></div>
+  </div>
+
+  <div class="callout note"><span class="ct">Kodd teoremasi</span><p>Relyatsion algebra va <b>xavfsiz</b> (safe) relyatsion hisoblash ifoda kuchi jihatidan <b>ekvivalent</b>: biri bilan yozilgan har qanday so‘rovni ikkinchisi bilan ham yozish mumkin. «Xavfsiz» degani — natija cheksiz bo‘lib ketmasligi. Masalan, <code>{ t | ¬G(t) }</code> («gumondor bo‘lmagan hamma narsa») — xavfsiz emas: dunyodagi barcha kortejlarni sanab bo‘lmaydi. Kamida shu ifoda kuchiga ega til <b>relyatsion to‘liq</b> (relationally complete) deyiladi — SQL shunday til.</p></div>
+
+  <div class="w-match" data-title="Algebra ↔ hisoblash"><script type="application/json">
+  [["<code>σ<sub>shahar='Andijon'</sub>(G)</code>","<code>{ t | G(t) ∧ t.shahar = 'Andijon' }</code>"],["<code>π<sub>ism</sub>(G)</code>","<code>{ t.ism | G(t) }</code>"],["<code>K ∩ T</code>","<code>{ t | K(t) ∧ T(t) }</code>"],["<code>K − T</code>","<code>{ t | K(t) ∧ ¬T(t) }</code>"],["<code>K ∪ T</code>","<code>{ t | K(t) ∨ T(t) }</code>"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Nima uchun xato</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>σ va π ni adashtirish</td><td>σ qatorlarni, π ustunlarni tanlaydi</td><td>«Qaysi qatorlar?» — σ; «qaysi ustunlar?» — π</td></tr>
+    <tr><td><code>G ∪ D</code></td><td>Sxemalar mos emas (union-compatible emas)</td><td>Avval π bilan bir xil sxemaga keltiring</td></tr>
+    <tr><td><code>σ<sub>yosh&gt;30</sub>(π<sub>ism</sub>(G))</code></td><td>Proyeksiyadan keyin «yosh» qolmagan</td><td><code>π<sub>ism</sub>(σ<sub>yosh&gt;30</sub>(G))</code></td></tr>
+    <tr><td><code>R − S = S − R</code> deb hisoblash</td><td>Ayirma kommutativ emas</td><td>Yo‘nalishni savoldan aniqlang</td></tr>
+    <tr><td>Ulanishda shartni unutish</td><td><code>FROM a, b</code> shartsiz — bu dekart ko‘paytma (×)</td><td><code>JOIN … ON a.id = b.a_id</code></td></tr>
+    <tr><td>π da takrorlar qoladi deb o‘ylash</td><td>Nazariyada relyatsiya — to‘plam, takror bo‘lmaydi</td><td>SQL’da buning uchun <code>DISTINCT</code></td></tr>
+    <tr><td>«Barchasi» savoliga <code>IN</code> yozish</td><td><code>IN</code> — «kamida bittasi» (∃)</td><td>∀ uchun bo‘lish: ikki karra <code>NOT EXISTS</code></td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: shartsiz ulanish" data-desc="Tergovchi yordamchisi Sardorning dalillari joyini chiqarmoqchi edi, ammo natijada 7 ta qator chiqdi — u hamma dalillarni oldi! Xatoni toping: natija 3 ta qator (Bozor, Vokzal, Metro) bo‘lishi kerak." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumondorlar(id INTEGER PRIMARY KEY, ism TEXT, yosh INTEGER, shahar TEXT);
+INSERT INTO gumondorlar VALUES (1,'Jasur',34,'Andijon'),(2,'Malika',27,'Toshkent'),(3,'Sardor',41,'Andijon'),(4,'Nodira',29,'Namangan'),(5,'Bekzod',38,'Farg‘ona');
+CREATE TABLE dalillar(did INTEGER PRIMARY KEY, gid INTEGER, turi TEXT, joy TEXT);
+INSERT INTO dalillar VALUES (101,1,'barmoq izi','Bozor'),(102,3,'kamera','Bozor'),(103,3,'telefon','Vokzal'),(104,5,'kamera','Vokzal'),(105,1,'telefon','Vokzal'),(106,2,'kamera','Metro'),(107,3,'kamera','Metro');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT d.joy
+FROM gumondorlar g, dalillar d
+WHERE g.ism = 'Sardor';
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT d.joy
+FROM gumondorlar g, dalillar d
+WHERE g.id = d.gid AND g.ism = 'Sardor';
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>σ — qatorlar (WHERE), π — ustunlar (SELECT DISTINCT), ρ — nomlar (AS).</li>
+    <li>∪, ∩, − — to‘plam amallari, faqat mos sxemalar uchun; − kommutativ emas.</li>
+    <li>× — barcha juftliklar; ⋈ = σ(×); ÷ — «barchasi bilan» (∀).</li>
+    <li>Yopiqlik: natija ham relyatsiya → ifodalarni ichma-ich yozish, qism so‘rovlar, VIEW.</li>
+    <li>Optimallashtirish oltin qoidasi: <b>avval filtrla (σ), keyin ula (⋈)</b>.</li>
+    <li>Algebra — «qanday», hisoblash — «nima»; ikkalasining kuchi teng (Kodd teoremasi).</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">🛒</span><b>Uzum Market</b>«Elektronika, narxi 5 mln gacha, Andijonga yetkaziladi» filtri — bir nechta σ ning kaskadi.</div>
+    <div><span class="e">💳</span><b>Payme</b>«Oxirgi oyda ham Click, ham Payme’dan to‘lagan mijozlar» — ikki ro‘yxat kesishmasi (∩).</div>
+    <div><span class="e">🎓</span><b>HEMIS</b>«Barcha fanlardan o‘tgan talabalar» — klassik bo‘lish (÷) so‘rovi.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"<code>R ⋈<sub>θ</sub> S</code> ni <code>σ<sub>θ</sub>(R × S)</code> ko‘rinishida yozish mumkin.","a":true,"e":"Ulanish — ko‘paytma va selektsiyaning birikmasi."},
+   {"s":"Relyatsion hisoblash protsedurali til.","a":false,"e":"Hisoblash deklarativ: natija sharti yoziladi, qadamlar emas."},
+   {"s":"SQL’dagi EXISTS mavjudlik kvantori ∃ ga mos keladi.","a":true,"e":"«Shunday qator mavjudki…»."},
+   {"s":"<code>UNION</code> va <code>UNION ALL</code> bir xil natija beradi.","a":false,"e":"<code>UNION</code> takrorlarni o‘chiradi (algebradagi ∪), <code>UNION ALL</code> — yo‘q."},
+   {"s":"Selektsiyani ulanishdan oldin bajarish odatda tezroq.","a":true,"e":"Oraliq natija kichrayadi — bu optimizatorning asosiy qoidasi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="4-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Qaysi amal jadvaldan faqat kerakli <b>ustunlarni</b> qoldiradi?","o":["Proyeksiya (π)","Selektsiya (σ)","Dekart ko‘paytma (×)","Ayirma (−)"],"a":0,"e":"π — vertikal kesim."},
+   {"q":"|R| = 4, |S| = 6. |R × S| = ?","o":["24","10","6","4"],"a":0,"e":"Ko‘paytmada qatorlar soni ko‘paytiriladi."},
+   {"q":"Qaysi amal kommutativ <b>emas</b>?","o":["Ayirma (−)","Birlashma (∪)","Kesishma (∩)","Tabiiy ulanish (⋈)"],"a":0,"e":"R − S va S − R turli natija beradi."},
+   {"q":"<code>R ∩ S</code> ni asosiy amallar orqali ifodalang.","o":["R − (R − S)","R ∪ (R − S)","σ(R × S)","π(R) − S"],"a":0,"e":"R dan S da yo‘qlarini olib tashlasak, ikkalasida ham borlari qoladi."},
+   {"q":"«Barcha fanlardan o‘tgan talabalar» savoliga qaysi amal mos?","o":["Bo‘lish (÷)","Birlashma (∪)","Proyeksiya (π)","Qayta nomlash (ρ)"],"a":0,"e":"Bo‘lish — «barchasi bilan bog‘langan» (∀) qatorlar."},
+   {"q":"Yopiqlik xossasi nimani bildiradi?","o":["Har qanday amal natijasi yana relyatsiya","Jadvalni o‘zgartirib bo‘lmaydi","So‘rov natijasi yashirin","Faqat ikki jadval bilan ishlash mumkin"],"a":0,"e":"Shu tufayli ifodalar ichma-ich yoziladi."},
+   {"q":"Jadvalni o‘zi bilan ulashda (self-join) qaysi amal zarur?","o":["Qayta nomlash (ρ)","Bo‘lish (÷)","Ayirma (−)","Birlashma (∪)"],"a":0,"e":"Ikki nusxani farqlash uchun ularga turli nom beriladi."},
+   {"q":"Qaysi ifoda optimallashtirish nuqtai nazaridan odatda yaxshiroq?","o":["σ<sub>c</sub>(R) ⋈ S","σ<sub>c</sub>(R × S)","π(R × S)","R × S × σ<sub>c</sub>(R)"],"a":0,"e":"Avval filtrlash oraliq natijani keskin kamaytiradi."},
+   {"q":"SQL’da ∃ kvantoriga nima mos keladi?","o":["EXISTS","DISTINCT","GROUP BY","ORDER BY"],"a":0,"e":"EXISTS — «shunday qator mavjudmi?»"},
+   {"q":"Relyatsion algebra va xavfsiz relyatsion hisoblash haqida qaysi fikr to‘g‘ri?","o":["Ifoda kuchi teng (Kodd teoremasi)","Hisoblash kuchliroq","Algebra kuchliroq","Ular bir-biriga bog‘liq emas"],"a":0,"e":"Har qanday so‘rovni ikkala tilda ham yozish mumkin."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Relyatsion algebra nima va uni kim taklif qilgan?</summary><p>Relyatsiyalar ustida amallar to‘plami; natija ham relyatsiya. E. F. Kodd 1970-yilda relyatsion model bilan birga taklif qilgan.</p></details>
+    <details class="qa"><summary>Selektsiya va proyeksiyaning farqi nimada?</summary><p>σ shartga mos qatorlarni tanlaydi (sxema o‘zgarmaydi), π ustunlarni tanlaydi va takrorlarni o‘chiradi.</p></details>
+    <details class="qa"><summary>To‘plam amallarini qo‘llash sharti qanday?</summary><p>Relyatsiyalar moslashuvchan bo‘lishi kerak: atributlar soni teng va mos domenlar bir xil.</p></details>
+    <details class="qa"><summary>Ulanish (⋈) ni ko‘paytma orqali qanday ifodalash mumkin?</summary><p><code>R ⋈<sub>θ</sub> S = σ<sub>θ</sub>(R × S)</code>.</p></details>
+    <details class="qa"><summary>Bo‘lish (÷) amali qanday savolga javob beradi? Misol keltiring.</summary><p>«Barchasi bilan bog‘langan» savoliga: barcha joylarda izi bor gumondor, barcha fanlardan o‘tgan talaba.</p></details>
+    <details class="qa"><summary>Yopiqlik xossasining amaliy ahamiyati nimada?</summary><p>Ifodalarni ichma-ich yozish, SQL’da qism so‘rovlar, CTE (WITH) va VIEW’lardan foydalanish imkonini beradi.</p></details>
+    <details class="qa"><summary>Qayta nomlash amali qachon zarur?</summary><p>Jadval o‘zi bilan ulanganda, nomlar to‘qnashganda va to‘plam amallari uchun atribut nomlarini moslashtirishda.</p></details>
+    <details class="qa"><summary>Qaysi amallar kommutativ va qaysilari emas?</summary><p>∪, ∩, ×, ⋈ — kommutativ; − (ayirma) va ÷ (bo‘lish) — kommutativ emas.</p></details>
+    <details class="qa"><summary>«Selektsiyani pastga tushirish» qoidasi nima va nima uchun foydali?</summary><p><code>σ<sub>c</sub>(R ⋈ S) = σ<sub>c</sub>(R) ⋈ S</code> (c faqat R ga tegishli bo‘lsa). Oraliq natija kichrayadi, so‘rov tezlashadi.</p></details>
+    <details class="qa"><summary>Kortejli va domenli relyatsion hisoblashning farqi nimada?</summary><p>TRC da o‘zgaruvchilar — butun kortejlar (<code>{t | P(t)}</code>), DRC da — alohida maydon qiymatlari (<code>{⟨x,y⟩ | P(x,y)}</code>). SQL TRC’ga, QBE DRC’ga asoslangan.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Kodd relyatsion algebrasi. Relyatsion xisoblash»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Variantingizdagi predmet sohasi uchun 2–3 ta relyatsiyani (5–8 qatordan) tuzing va jadval ko‘rinishida yozing.</li>
+    <li>Har bir amal (σ, π, ρ, ∪, ∩, −, ×, ⋈, ÷) uchun bittadan hayotiy savol o‘ylab, unga algebra ifodasini yozing va natijani qo‘lda hisoblang.</li>
+    <li>Kamida 4 ta savolni kortejli hisoblash (TRC) ko‘rinishida ham yozing; ulardan bittasi ∀ kvantorli bo‘lsin.</li>
+    <li>Barcha ifodalarni SQL’ga o‘tkazib, ushbu darsdagi SQL maydonlarida (yoki DB Browser for SQLite’da) tekshiring, ekran rasmlarini hisobotga qo‘shing.</li>
+    <li>Bitta murakkab so‘rov uchun ikkita ekvivalent ifoda yozib, qaysi biri tezroq bajarilishini asoslang.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq (predmet sohasi)"><script type="application/json">
+  ["Kutubxona: Kitoblar(id, nomi, muallif, yil), Kitobxonlar(id, ism, fakultet), Berilgan(kitob_id, kitobxon_id, sana). ÷ savoli: barcha 2020-yil kitoblarini o‘qigan kitobxonlar.","Poliklinika: Shifokorlar, Bemorlar, Qabullar. ÷ savoli: barcha terapevtlar qabulida bo‘lgan bemorlar.","Universitet: Talabalar, Fanlar, Baholar. ÷ savoli: barcha majburiy fanlardan o‘tgan talabalar.","Uzum Market: Mahsulotlar, Mijozlar, Buyurtmalar. ÷ savoli: «Elektronika» toifasidagi barcha mahsulotlarni sotib olgan mijozlar.","Metro: Bekatlar, Liniyalar, Yo‘lovchi_kirishlari. ÷ savoli: Chilonzor liniyasining barcha bekatlarida bo‘lgan kartalar.","Futbol ligasi: Jamoalar, O‘yinchilar, Gollar. ÷ savoli: barcha raqiblarga gol urgan o‘yinchilar.","Avtosalon: Modellar, Xaridorlar, Sotuvlar. ÷ savoli: barcha elektr modellarni test-drayv qilgan xaridorlar.","Kinoteatr: Filmlar, Zallar, Seanslar. ÷ savoli: barcha zallarda namoyish etilgan filmlar.","Telegram kanallar: Kanallar, Foydalanuvchilar, Obunalar. ÷ savoli: barcha IT kanallarga obuna bo‘lgan foydalanuvchilar.","Mehmonxona: Xonalar, Mehmonlar, Bronlar. ÷ savoli: barcha «lyuks» xonalarda yashagan mehmonlar.","Sport zali: Trenerlar, Mijozlar, Mashg‘ulotlar. ÷ savoli: barcha trenerlar bilan shug‘ullangan mijozlar.","Aviakassa: Reyslar, Yo‘lovchilar, Chiptalar. ÷ savoli: Toshkentdan chiqadigan barcha reyslarda uchgan yo‘lovchilar."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Relyatsiyalar to‘g‘ri tuzilgan, kalitlar ko‘rsatilgan</td><td>1</td></tr>
+    <tr><td>9 ta amalning har biri uchun to‘g‘ri algebra ifodasi va qo‘lda hisoblangan natija</td><td>2</td></tr>
+    <tr><td>TRC ifodalari to‘g‘ri (∀ kvantorli misol bilan)</td><td>1</td></tr>
+    <tr><td>SQL ekvivalentlari ishlaydi, ekvivalent ifodalar tahlili asoslangan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Relyatsion algebra</b>Jadvallar ustida amallar tili; Kodd, 1970; har bir SQL so‘rov ichida algebra ifodasi yotadi.</div>
+    <div><b>σ, π, ρ</b>Qatorlar, ustunlar, nomlar: WHERE, SELECT DISTINCT, AS.</div>
+    <div><b>∪, ∩, −</b>To‘plam amallari; mos sxema shart; ayirma kommutativ emas.</div>
+    <div><b>×, ⋈, ÷</b>Barcha juftliklar; shartli juftliklar (σ(×)); «barchasi bilan» (∀).</div>
+    <div><b>Yopiqlik</b>Natija ham relyatsiya → ichma-ich ifodalar, qism so‘rovlar, VIEW.</div>
+    <div><b>Ekvivalentlik</b>Kommutativlik, assotsiativlik, kaskad — optimizatorning qurollari.</div>
+    <div><b>Avval filtrla</b>σ ni ⋈ dan oldin bajarish oraliq natijani million marta kamaytirishi mumkin.</div>
+    <div><b>Relyatsion hisoblash</b>Deklarativ: TRC (SQL asosi) va DRC (QBE asosi); kuchi algebra bilan teng.</div>
+  </div>
+</section>

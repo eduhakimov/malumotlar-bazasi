@@ -1,0 +1,615 @@
+<!--meta
+{
+  "lead": "Amaliy ish №A3. 27-noyabr kechasi soat 23:00 dan keyin viloyatdagi bankomatlardan bir necha million so‘m naqd pul yechildi. Bankning xavfsizlik bo‘limi sizga ikki jadvalni berdi: tranzaksiyalar va gumonlanuvchilar. Bugun SQL’ning eng muhim operatori — SELECT bilan «so‘roq» o‘tkazasiz: kerakli ustunlarni tanlaysiz, WHERE bilan dalillarni filtrlaysiz, ORDER BY bilan saralaysiz va oxirida bitta so‘rov bilan eng shubhali operatsiyalarni topasiz.",
+  "goals": [
+    "SELECT operatorining tuzilishini (SELECT, FROM, WHERE, ORDER BY, LIMIT) va bajarilish tartibini tushuntira olasiz",
+    "kerakli ustunlarni tanlash, hisoblanadigan ustunlar va AS taxalluslari, DISTINCT bilan ishlay olasiz",
+    "WHERE shartlarida taqqoslash, AND/OR/NOT, BETWEEN, IN, LIKE va IS NULL ni qo‘llay olasiz",
+    "ORDER BY bilan bir va bir nechta ustun bo‘yicha o‘sish/kamayish tartibida saralay olasiz",
+    "LIMIT/OFFSET bilan natijani cheklay olasiz va SQLite, MySQL, Oracle farqlarini bila olasiz",
+    "kamida 9 ta so‘rovni mustaqil yozib, avtomatik tekshiruvdan o‘tkaza olasiz"
+  ],
+  "z": "To‘g‘ri savol — yarim javob",
+  "pyto": "Tergovchi, SELECT yozishdan oldin uch savolga javob bering: <b>qaysi jadvaldan?</b> (FROM), <b>qaysi qatorlar?</b> (WHERE), <b>qaysi ustunlar va qanday tartibda?</b> (SELECT, ORDER BY). Javoblar tayyor bo‘lsa, so‘rov o‘zi yoziladi."
+}
+-->
+<div class="hook"><b class="q">Ish №A3: «23:00 dan keyin»</b><p>Bankning tungi navbatchisi xabar berdi: 27-noyabr kechasi turli shaharlardagi bankomatlardan katta summalar yechilgan, ba’zi kartalarda esa operatsiyalar rad etilgan. Jadvalda 18 ta tranzaksiya va 12 ta gumonlanuvchi bor. Ko‘z bilan qarab chiqish mumkin, lekin haqiqiy bankda ular <b>millionlab</b>. Tergovchining quroli — bitta to‘g‘ri yozilgan <code>SELECT</code>. Bugun uni mukammal o‘zlashtiramiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"SELECT","d":"Bazadan ma’lumot o‘qish (tanlash) operatori. Natijasi — yangi, vaqtinchalik jadval."},
+   {"t":"Proyeksiya","d":"Kerakli ustunlarni tanlash: <code>SELECT ism, yosh</code>. Relyatsion algebradagi π amali."},
+   {"t":"Seleksiya (filtrlash)","d":"Shartga mos qatorlarni tanlash: <code>WHERE yosh &gt; 25</code>. Relyatsion algebradagi σ amali."},
+   {"t":"Taxallus (alias, AS)","d":"Ustun yoki ifodaga natijada beriladigan nom: <code>summa / 1000 AS ming_som</code>."},
+   {"t":"DISTINCT","d":"Natijadagi takror qatorlarni olib tashlaydi: <code>SELECT DISTINCT shahar</code>."},
+   {"t":"Predikat","d":"Rost yoki yolg‘on (yoki noma’lum) qiymat beruvchi shart: <code>summa BETWEEN 100000 AND 500000</code>."},
+   {"t":"ORDER BY","d":"Natijani saralash: <code>ASC</code> — o‘sish (sukut bo‘yicha), <code>DESC</code> — kamayish."},
+   {"t":"LIMIT / OFFSET","d":"Natijadan faqat N ta qatorni olish va boshidan M tasini o‘tkazib yuborish. MySQL va SQLite sintaksisi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <pre class="code"><span class="code-cap">SELECT ning to‘liq ko‘rinishi (yozilish tartibi)</span><span class="tk">SELECT</span> [<span class="tk">DISTINCT</span>] ustunlar yoki ifodalar [<span class="tk">AS</span> taxallus]
+<span class="tk">FROM</span> jadval
+[<span class="tk">WHERE</span> qatorlar sharti]
+[<span class="tk">GROUP BY</span> … <span class="tk">HAVING</span> …]          <span class="tc">-- 5-amaliyotda</span>
+[<span class="tk">ORDER BY</span> ustun [<span class="tk">ASC</span>|<span class="tk">DESC</span>], …]
+[<span class="tk">LIMIT</span> n [<span class="tk">OFFSET</span> m]];</pre>
+  <div class="table-wrap"><div class="cap">A3.1-jadval. WHERE dagi asosiy operatorlar</div>
+  <table><thead><tr><th>Operator</th><th>Misol</th><th>Ma’nosi</th></tr></thead><tbody>
+    <tr><td><code>= &lt;&gt; &lt; &gt; &lt;= &gt;=</code></td><td><code>shahar &lt;&gt; 'Andijon'</code></td><td>taqqoslash (<code>!=</code> ham ishlaydi)</td></tr>
+    <tr><td><code>AND, OR, NOT</code></td><td><code>yosh &gt; 25 AND shahar = 'Asaka'</code></td><td>mantiqiy bog‘lash (AND ustuvor!)</td></tr>
+    <tr><td><code>BETWEEN a AND b</code></td><td><code>yosh BETWEEN 20 AND 30</code></td><td>oraliq, <b>chegaralar ham kiradi</b></td></tr>
+    <tr><td><code>IN (…)</code></td><td><code>shahar IN ('Asaka', 'Xonobod')</code></td><td>ro‘yxatdagi biriga teng</td></tr>
+    <tr><td><code>LIKE</code></td><td><code>mashina LIKE '%Cobalt%'</code></td><td>shablon: <code>%</code> — istalgan belgilar, <code>_</code> — bitta belgi</td></tr>
+    <tr><td><code>IS [NOT] NULL</code></td><td><code>alibi IS NULL</code></td><td>qiymat yo‘qligini tekshirish</td></tr>
+  </tbody></table></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"<code>BETWEEN 20 AND 30</code> sharti 20 va 30 ni ham o‘z ichiga oladi.","a":true,"e":"BETWEEN — yopiq oraliq: <code>yosh &gt;= 20 AND yosh &lt;= 30</code>."},
+   {"s":"<code>WHERE alibi = NULL</code> alibisi yo‘qlarni topadi.","a":false,"e":"NULL bilan taqqoslash noma’lum natija beradi; <code>IS NULL</code> kerak."},
+   {"s":"<code>ORDER BY</code> yozilmasa, natija har doim id bo‘yicha tartiblangan bo‘ladi.","a":false,"e":"Tartib kafolatlanmaydi (munosabat xususiyati). Ko‘pincha shunday chiqadi, lekin bunga tayanib bo‘lmaydi."},
+   {"s":"SQL kalit so‘zlarini kichik harf bilan yozish ham mumkin: <code>select * from t</code>.","a":true,"e":"Kalit so‘zlar registrga sezgir emas; katta harf — faqat o‘qishni osonlashtiruvchi odat."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="SELECT va parametrlari" data-sub="3.1-mavzu">
+  <h2>SQL tilining SELECT (tanlash) operatori va uning parametrlari</h2>
+  <p class="lead-p">SELECT’ni <b>yozilish</b> tartibi va <b>bajarilish</b> tartibi farq qiladi. Biz <code>SELECT … FROM … WHERE … ORDER BY …</code> deb yozamiz, MBBT esa mantiqan avval <b>FROM</b> (qaysi jadval), keyin <b>WHERE</b> (qaysi qatorlar), so‘ng <b>SELECT</b> (qaysi ustunlar), keyin <b>ORDER BY</b> va <b>LIMIT</b> ni bajaradi. Konveyerda buni ko‘ring:</p>
+
+  <div class="card" id="a03-kv">
+    <style>
+      #a03-kv .a03k-c{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+      @media (max-width:720px){#a03-kv .a03k-c{grid-template-columns:1fr 1fr}}
+      #a03-kv label{display:flex;flex-direction:column;gap:3px;font:600 .78rem var(--f-mono)}
+      #a03-kv select{font:500 .85rem var(--f-mono);padding:5px 7px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text)}
+      #a03-kv .a03k-cols{display:flex;flex-wrap:wrap;gap:4px 12px;font:500 .85rem var(--f-mono);margin-top:6px}
+      #a03-kv .a03k-sql{margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--code-bg);color:#E5E7EB;font:500 .9rem var(--f-mono);white-space:pre-wrap}
+      #a03-kv .a03k-sql b{color:#F2C14E;background:rgba(242,193,78,.18);border-radius:4px;padding:0 3px}
+      #a03-kv .a03k-st{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+      #a03-kv .a03k-st span{font:700 .78rem var(--f-mono);padding:4px 10px;border-radius:999px;border:1px solid var(--line);opacity:.5}
+      #a03-kv .a03k-st span.on{opacity:1;border-color:var(--accent);background:rgba(var(--accent-rgb),.18)}
+      #a03-kv .a03k-st span.done{opacity:.9;border-color:var(--ok)}
+      #a03-kv table{border-collapse:collapse;font:500 .82rem var(--f-mono);width:100%}
+      #a03-kv th,#a03-kv td{border:1px solid var(--line);padding:4px 8px;text-align:left;transition:all .3s}
+      #a03-kv tr.out td{opacity:.35;text-decoration:line-through}
+      #a03-kv td.dim,#a03-kv th.dim{opacity:.25}
+      #a03-kv .a03k-x{margin-top:8px;font-size:.92rem;min-height:1.4em}
+    </style>
+    <h4 style="margin-top:0">🏭 SELECT konveyeri</h4>
+    <div class="a03k-c">
+      <label>WHERE<select class="a03k-w"><option value="0">— shartsiz —</option><option value="1">shahar = 'Andijon'</option><option value="2">yosh &gt; 25</option><option value="3">mashina LIKE '%Cobalt%'</option><option value="4">mashina IS NULL</option><option value="5">shahar = 'Asaka' OR yosh &lt; 23</option></select></label>
+      <label>ORDER BY<select class="a03k-o"><option value="">— saralamaslik —</option><option value="yosh ASC">yosh ASC</option><option value="yosh DESC">yosh DESC</option><option value="ism ASC">ism ASC</option><option value="shahar ASC, yosh DESC">shahar, yosh DESC</option></select></label>
+      <label>LIMIT<select class="a03k-l"><option value="">— cheksiz —</option><option>2</option><option>3</option><option>5</option></select></label>
+      <label>DISTINCT<select class="a03k-d"><option value="">yo‘q</option><option value="1">ha</option></select></label>
+    </div>
+    <div class="a03k-cols">SELECT ustunlari: <label style="flex-direction:row"><input type="checkbox" value="id"> id</label><label style="flex-direction:row"><input type="checkbox" value="ism" checked> ism</label><label style="flex-direction:row"><input type="checkbox" value="yosh" checked> yosh</label><label style="flex-direction:row"><input type="checkbox" value="shahar" checked> shahar</label><label style="flex-direction:row"><input type="checkbox" value="mashina"> mashina</label></div>
+    <div class="a03k-sql"></div>
+    <div class="a03k-st"><span>1 FROM</span><span>2 WHERE</span><span>3 SELECT</span><span>4 DISTINCT</span><span>5 ORDER BY</span><span>6 LIMIT</span></div>
+    <div class="row"><button class="btn sm primary a03k-n" type="button">▶ Keyingi qadam</button><button class="btn sm a03k-a" type="button">⏩ Natija</button><button class="btn sm a03k-r" type="button">↺ Boshidan</button></div>
+    <div class="table-wrap" style="margin-top:8px"><table><thead class="a03k-h"></thead><tbody class="a03k-b"></tbody></table></div>
+    <div class="a03k-x"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a03-kv'); if(!w) return;
+    var C=['id','ism','yosh','shahar','mashina'];
+    var R=[[1,'Aziz Karimov',24,'Andijon','Cobalt oq'],[2,'Malika Yusupova',31,'Asaka','Spark qora'],[3,'Jasur Tursunov',19,'Andijon',null],[4,'Dilnoza Ergasheva',27,'Xonobod','Nexia kulrang'],[5,'Bobur Aliyev',35,'Andijon','Cobalt qora'],[6,'Sevara Qodirova',22,'Shahrixon','Malibu oq'],[7,'Otabek Rahimov',29,'Asaka','Cobalt kulrang'],[8,'Nilufar Saidova',26,'Andijon','Tracker qora']];
+    var WT=['','shahar = \'Andijon\'','yosh > 25','mashina LIKE \'%Cobalt%\'','mashina IS NULL','shahar = \'Asaka\' OR yosh < 23'];
+    var WF=[function(){return true;},function(r){return r[3]==='Andijon';},function(r){return r[2]>25;},function(r){return r[4]!==null&&r[4].toLowerCase().indexOf('cobalt')>=0;},function(r){return r[4]===null;},function(r){return r[3]==='Asaka'||r[2]<23;}];
+    var step=0;
+    function cfg(){ var cols=[]; w.querySelectorAll('.a03k-cols input').forEach(function(c){ if(c.checked) cols.push(c.value); }); if(!cols.length) cols=['ism'];
+      return {w:+w.querySelector('.a03k-w').value,o:w.querySelector('.a03k-o').value,l:w.querySelector('.a03k-l').value,d:!!w.querySelector('.a03k-d').value,cols:cols}; }
+    function sql(c,hl){ function H(t,k){ return hl===k?'<b>'+t+'</b>':t; }
+      var s=H('SELECT '+(c.d?'DISTINCT ':'')+c.cols.join(', '),3)+'\n'+H('FROM gumonlanuvchilar',1);
+      if(c.w) s+='\n'+H('WHERE '+WT[c.w].replace(/</g,'&lt;').replace(/>/g,'&gt;'),2);
+      if(c.o) s+='\n'+H('ORDER BY '+c.o,5);
+      if(c.l) s+='\n'+H('LIMIT '+c.l,6);
+      return s+';'; }
+    function cmp(a,b){ return a<b?-1:a>b?1:0; }
+    function render(){
+      var c=cfg(); w.querySelector('.a03k-sql').innerHTML=sql(c,step);
+      w.querySelectorAll('.a03k-st span').forEach(function(s,i){ s.className=(i+1===step?'on':(i+1<step?'done':'')); });
+      var x='', rows=R.map(function(r){return {r:r,out:false};}), showCols=C.slice(), dimCols=[];
+      if(step===0){ w.querySelector('.a03k-h').innerHTML=''; w.querySelector('.a03k-b').innerHTML=''; w.querySelector('.a03k-x').textContent='Sozlamalarni tanlang va «Keyingi qadam»ni bosing.'; return; }
+      if(step>=2){ rows.forEach(function(o){ o.out=!WF[c.w](o.r); }); }
+      if(step>=3){ rows=rows.filter(function(o){return !o.out;}); dimCols=C.filter(function(k){return c.cols.indexOf(k)<0;}); }
+      if(step>=4){ showCols=c.cols; if(c.d){ var seen={}; rows=rows.filter(function(o){ var k=c.cols.map(function(k2){return o.r[C.indexOf(k2)];}).join('|'); if(seen[k]) return false; seen[k]=1; return true; }); } dimCols=[]; }
+      if(step>=5 && c.o){ var keys=c.o.split(', ').map(function(p){ var a=p.split(' '); return {i:C.indexOf(a[0]),d:a[1]==='DESC'}; });
+        rows.sort(function(A,B){ for(var j=0;j<keys.length;j++){ var va=A.r[keys[j].i], vb=B.r[keys[j].i], t=cmp(va,vb); if(t) return keys[j].d?-t:t; } return 0; }); }
+      if(step>=6 && c.l){ rows=rows.slice(0,+c.l); }
+      var vis=step>=4?showCols:C;
+      w.querySelector('.a03k-h').innerHTML='<tr>'+vis.map(function(k){return '<th class="'+(dimCols.indexOf(k)>=0?'dim':'')+'">'+k+'</th>';}).join('')+'</tr>';
+      w.querySelector('.a03k-b').innerHTML=rows.map(function(o){ return '<tr class="'+(o.out?'out':'')+'">'+vis.map(function(k){ var v=o.r[C.indexOf(k)]; return '<td class="'+(dimCols.indexOf(k)>=0?'dim':'')+'">'+(v===null?'<i>NULL</i>':v)+'</td>'; }).join('')+'</tr>'; }).join('');
+      var T=['','FROM: MBBT jadvalning barcha '+R.length+' qatorini oldi.',c.w?'WHERE: shartga mos kelmagan qatorlar chizib tashlandi ('+rows.filter(function(o){return o.out;}).length+' ta).':'WHERE yo‘q — barcha qatorlar o‘tadi.','SELECT: faqat tanlangan ustunlar qoladi (xira ustunlar tashlanadi).',c.d?'DISTINCT: bir xil qatorlar bittaga qisqardi.':'DISTINCT yo‘q — o‘tkazib yuboriladi.',c.o?'ORDER BY: qatorlar '+c.o+' bo‘yicha saralandi.':'ORDER BY yo‘q — tartib kafolatlanmaydi.',c.l?'LIMIT: faqat birinchi '+c.l+' ta qator qoldi. ✅ Yakuniy natija.':'LIMIT yo‘q. ✅ Yakuniy natija: '+rows.length+' ta qator.'];
+      w.querySelector('.a03k-x').textContent=T[step];
+    }
+    w.querySelector('.a03k-n').addEventListener('click',function(){ step=Math.min(6,step+1); render(); });
+    w.querySelector('.a03k-a').addEventListener('click',function(){ step=6; render(); });
+    w.querySelector('.a03k-r').addEventListener('click',function(){ step=0; render(); });
+    w.querySelectorAll('select,input').forEach(function(e){ e.addEventListener('change',function(){ if(step) render(); else w.querySelector('.a03k-sql').innerHTML=sql(cfg(),0); }); });
+    render(); w.querySelector('.a03k-sql').innerHTML=sql(cfg(),0);
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Bajarilish tartibidan kelib chiqadigan qoida</span><p>SELECT’dagi taxallus WHERE bajarilganda hali «tug‘ilmagan», shuning uchun standart SQL’da (va MySQL’da) <code>WHERE ming_som &gt; 100</code> deb taxallusni ishlatib bo‘lmaydi — ifodani to‘liq yozing: <code>WHERE summa / 1000 &gt; 100</code>. ORDER BY esa SELECT dan keyin bajariladi — unda taxallusni bemalol ishlatish mumkin. (SQLite istisno tariqasida WHERE da ham taxallusga ruxsat beradi, lekin bunga o‘rganib qolmang.)</p></div>
+
+  <h3>Namunaviy topshiriq: proyeksiya, ifodalar, taxalluslar</h3>
+  <ol class="steps">
+    <li><div class="st-title">Barcha ustunlar: <code>*</code></div><p><code>SELECT * FROM gumonlanuvchilar;</code> — jadvalni «ko‘zdan kechirish» uchun qulay. Ishchi so‘rovlarda esa kerakli ustunlarni nomma-nom yozing: tez, tushunarli va jadvalga ustun qo‘shilganda buzilmaydi.</p></li>
+    <li><div class="st-title">Hisoblanadigan ustun</div><p><code>SELECT ism, 2026 - yosh AS tugilgan_yil</code> — SELECT da arifmetika (<code>+ - * /</code>), satrlarni ulash (<code>||</code>) va funksiyalar (<code>UPPER</code>, <code>LENGTH</code>, <code>ROUND</code>) ishlatiladi.</p></li>
+    <li><div class="st-title">Taxallus</div><p><code>AS</code> natija ustuniga tushunarli nom beradi. Bo‘sh joyli taxallus qo‘shtirnoqda: <code>AS "Tug‘ilgan yil"</code>.</p></li>
+    <li><div class="st-title">DISTINCT</div><p><code>SELECT DISTINCT shahar</code> — har shahar bir marta. DISTINCT butun qatorga ta’sir qiladi: <code>SELECT DISTINCT shahar, yosh</code> juftliklarni noyob qiladi.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna: SELECT imkoniyatlari" data-desc="Bajaring. Keyin quyidagilarni sinab ko‘ring: (1) * o‘rniga ism, shahar; (2) DISTINCT shahar; (3) LIMIT 3 OFFSET 3." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar (id INTEGER PRIMARY KEY, ism TEXT, yosh INTEGER, shahar TEXT, telefon TEXT, mashina TEXT, alibi TEXT);
+INSERT INTO gumonlanuvchilar VALUES
+ (1,'Aziz Karimov',24,'Andijon','+998901234567','Cobalt oq','Kinoteatrda'),
+ (2,'Malika Yusupova',31,'Asaka','+998935551122','Spark qora',NULL),
+ (3,'Jasur Tursunov',19,'Andijon','+998977004411',NULL,'Yotoqxonada'),
+ (4,'Dilnoza Ergasheva',27,'Xonobod','+998998887766','Nexia kulrang',NULL),
+ (5,'Bobur Aliyev',35,'Andijon','+998912223344','Cobalt qora','Ishda'),
+ (6,'Sevara Qodirova',22,'Shahrixon','+998946667788','Malibu oq','Uyda'),
+ (7,'Otabek Rahimov',29,'Asaka','+998931112233','Cobalt kulrang',NULL),
+ (8,'Nilufar Saidova',26,'Andijon','+998905556677','Tracker qora','Sport zalida'),
+ (9,'Ulug‘bek Sobirov',41,'Xonobod','+998937778899','Cobalt qora',NULL),
+ (10,'Kamola Nazarova',23,'Andijon','+998994443322','Spark oq','Kutubxonada'),
+ (11,'Sardor Usmonov',30,'Asaka','+998977001122','Gentra qora','Ishda'),
+ (12,'Rustam Hasanov',38,'Shahrixon','+998939990011',NULL,NULL);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism,
+       yosh,
+       2026 - yosh AS tugilgan_yil,
+       UPPER(shahar) || ' / ' || ifnull(mashina, 'mashinasiz') AS izoh
+FROM gumonlanuvchilar;
+  </script></div>
+  <div class="table-wrap"><div class="cap">A3.2-jadval. Natijani cheklash turli MBBTlarda</div>
+  <table><thead><tr><th>MBBT</th><th>«Eng katta 5 ta summa»</th></tr></thead><tbody>
+    <tr><td>SQLite, MySQL, PostgreSQL</td><td><code>… ORDER BY summa DESC LIMIT 5;</code></td></tr>
+    <tr><td>MS SQL Server, MS Access</td><td><code>SELECT TOP 5 … ORDER BY summa DESC;</code></td></tr>
+    <tr><td>Oracle (12c+), standart SQL</td><td><code>… ORDER BY summa DESC FETCH FIRST 5 ROWS ONLY;</code></td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Jadvallar ustida so‘rovlar" data-sub="3.2-mavzu">
+  <h2>Jadvallar ustida so‘rovlar</h2>
+  <p class="lead-p">WHERE — tergovchining filtri. Shart har bir qator uchun alohida tekshiriladi: <b>rost</b> bo‘lsa qator natijaga o‘tadi, <b>yolg‘on</b> yoki <b>noma’lum</b> (NULL) bo‘lsa — yo‘q.</p>
+  <h3>Namunaviy topshiriq: tungi naqd pul yechishlar</h3>
+  <ol class="steps">
+    <li><div class="st-title">Jadvalni tanishing</div><p><code>tranzaksiyalar(id, karta, mijoz_id, summa, vaqt, shahar, tur, holat)</code>; vaqt <code>'YYYY-MM-DD HH:MM'</code> ko‘rinishidagi matn — bunday matnlar alifbo tartibida taqqoslansa ham vaqt tartibi saqlanadi.</p></li>
+    <li><div class="st-title">Shartlarni alohida yozing</div><p>tur = <code>'naqd yechish'</code>; vaqt 23:00 dan keyin: <code>vaqt &gt;= '2026-11-27 23:00'</code>; summa 1 mln dan katta: <code>summa &gt; 1000000</code>.</p></li>
+    <li><div class="st-title">AND bilan bog‘lang, OR bo‘lsa — qavs!</div><p><code>AND</code> ning ustuvorligi <code>OR</code> dan yuqori. <code>a OR b AND c</code> = <code>a OR (b AND c)</code>. Shubha bo‘lsa, qavs qo‘ying.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna: tungi naqd yechishlar" data-desc="Bajaring. Keyin shartlarni birma-bir olib tashlab, natija qanday kengayishini kuzating. OR bilan tajriba: tur = 'naqd yechish' OR summa &gt; 2000000 AND holat = 'bajarildi' — qavslarni turlicha qo‘yib ko‘ring." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE tranzaksiyalar (id INTEGER PRIMARY KEY, karta TEXT, mijoz_id INTEGER, summa INTEGER, vaqt TEXT, shahar TEXT, tur TEXT, holat TEXT);
+INSERT INTO tranzaksiyalar VALUES
+ (1,'4567',1,85000,'2026-11-27 09:15','Andijon','xarid','bajarildi'),
+ (2,'1122',2,1250000,'2026-11-27 23:41','Toshkent','naqd yechish','bajarildi'),
+ (3,'4411',3,42000,'2026-11-27 12:30','Andijon','xarid','bajarildi'),
+ (4,'7766',4,3200000,'2026-11-27 23:55','Namangan','naqd yechish','bajarildi'),
+ (5,'3344',5,560000,'2026-11-27 18:05','Andijon','otkazma','bajarildi'),
+ (6,'7788',6,15000,'2026-11-27 23:10','Shahrixon','xarid','rad etildi'),
+ (7,'2233',7,2100000,'2026-11-27 23:20','Farg‘ona','naqd yechish','bajarildi'),
+ (8,'6677',8,99000,'2026-11-27 20:45','Andijon','xarid','bajarildi'),
+ (9,'8899',9,4750000,'2026-11-27 02:14','Toshkent','otkazma','kutilmoqda'),
+ (10,'3322',10,23000,'2026-11-27 08:50','Andijon','xarid','bajarildi'),
+ (11,'1122',11,780000,'2026-11-27 23:05','Asaka','naqd yechish','rad etildi'),
+ (12,'0011',12,1500000,'2026-11-27 23:59','Andijon','naqd yechish','bajarildi'),
+ (13,'4567',1,310000,'2026-11-27 14:20','Andijon','otkazma','bajarildi'),
+ (14,'2233',7,64000,'2026-11-27 21:30','Asaka','xarid','bajarildi'),
+ (15,'7766',4,900000,'2026-11-27 23:48','Namangan','naqd yechish','rad etildi'),
+ (16,'8899',9,1890000,'2026-11-27 23:33','Toshkent','naqd yechish','bajarildi'),
+ (17,'5566',NULL,120000,'2026-11-27 22:10','Andijon','xarid','kutilmoqda'),
+ (18,'3344',5,2750000,'2026-11-27 10:00','Andijon','otkazma','bajarildi');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT id, mijoz_id, summa, vaqt, shahar
+FROM tranzaksiyalar
+WHERE tur = 'naqd yechish'
+  AND vaqt >= '2026-11-27 23:00'
+  AND summa > 1000000;
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <p>Har bir sinovni yuqoridagi namuna oynasida (tranzaksiyalar jadvali) yoki pastdagi «Laboratoriya» oynasida (gumonlanuvchilar jadvali) bajarib tekshiring.</p>
+  <div class="w-trials" data-title="WHERE tuzoqlari"><script type="application/json">
+  [{"t":"AND va OR ustuvorligi","task":"<pre class=\"code\">SELECT ism FROM gumonlanuvchilar\nWHERE shahar = 'Asaka' OR shahar = 'Xonobod' AND yosh &gt; 30;</pre>","predict":{"q":"Nechta qator chiqadi?","o":["2 ta (faqat 30 dan kattalar)","4 ta","5 ta","0 ta"],"a":1},"result":"4 ta: Malika (31, Asaka), Otabek (29, Asaka), Sardor (30, Asaka), Ulug‘bek (41, Xonobod)","why":"AND avval bajariladi: <code>shahar = 'Asaka' OR (shahar = 'Xonobod' AND yosh &gt; 30)</code>. Asakaliklar yoshidan qat’i nazar o‘tadi; Xonoboddan faqat Ulug‘bek (41) — Dilnoza 27 yoshda.","more":"Niyat «Asaka yoki Xonobod va 30 dan katta» bo‘lsa: <code>(shahar = 'Asaka' OR shahar = 'Xonobod') AND yosh &gt; 30</code> → 2 ta."},
+   {"t":"NOT va NULL","task":"<pre class=\"code\">SELECT COUNT(*) FROM gumonlanuvchilar\nWHERE mashina NOT LIKE '%Cobalt%';</pre><p>(12 kishidan 4 tasida Cobalt, 2 tasida mashina yo‘q — NULL)</p>","predict":{"q":"Natija?","o":["8","6","12","2"],"a":1},"result":"<code>6</code>","why":"Mashinasi NULL bo‘lgan 2 kishi uchun shart <b>noma’lum</b> — ular natijaga kirmaydi. 12 − 4 (Cobalt) − 2 (NULL) = 6, garchi «Cobalt emaslar» aslida 8 kishi bo‘lsa ham.","more":"Mashinasizlarni ham qo‘shish uchun: <code>… OR mashina IS NULL</code>."},
+   {"t":"LIKE va katta-kichik harf","task":"<pre class=\"code\">SELECT ism FROM gumonlanuvchilar\nWHERE mashina LIKE '%cobalt%';</pre>","predict":{"q":"Natija qanday?","o":["Bo‘sh — «Cobalt» katta harf bilan","Barcha Cobalt egalari (4 kishi)","Xato","Faqat bitta qator"],"a":1},"result":"4 ta qator","why":"SQLite’da LIKE lotin (ASCII) harflari uchun registrga sezgir emas. MySQL’da ham odatiy kollatsiyalarda sezgir emas. PostgreSQL’da esa LIKE sezgir — u yerda <code>ILIKE</code> ishlatiladi.","more":"Diqqat: SQLite’da kirill yoki «o‘» kabi ASCII bo‘lmagan harflar uchun LIKE registrga sezgir bo‘lib qoladi."},
+   {"t":"Matn sifatidagi sonlar","task":"<pre class=\"code\">SELECT '9' &gt; '10', 9 &gt; 10;</pre>","predict":{"q":"Natija qanday?","o":["0 va 0","1 va 0","0 va 1","1 va 1"],"a":1},"result":"<code>1</code> va <code>0</code>","why":"Matnlar belgima-belgi taqqoslanadi: «9» &gt; «1», shuning uchun '9' &gt; '10' rost. Sonlar esa qiymati bo‘yicha.","more":"Shu sababli summa, yosh kabi ustunlar albatta son toifasida saqlanishi kerak. Sana-vaqt esa 'YYYY-MM-DD HH:MM' formatida bo‘lsagina matn sifatida to‘g‘ri taqqoslanadi."}]
+  </script></div>
+  <div class="w-sql" data-title="Laboratoriya: gumonlanuvchilar" data-desc="Sinovlarni shu yerda bajaring. «📋 Jadvallar» tugmasi ustunlar ro‘yxatini ko‘rsatadi." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar (id INTEGER PRIMARY KEY, ism TEXT, yosh INTEGER, shahar TEXT, telefon TEXT, mashina TEXT, alibi TEXT);
+INSERT INTO gumonlanuvchilar VALUES
+ (1,'Aziz Karimov',24,'Andijon','+998901234567','Cobalt oq','Kinoteatrda'),
+ (2,'Malika Yusupova',31,'Asaka','+998935551122','Spark qora',NULL),
+ (3,'Jasur Tursunov',19,'Andijon','+998977004411',NULL,'Yotoqxonada'),
+ (4,'Dilnoza Ergasheva',27,'Xonobod','+998998887766','Nexia kulrang',NULL),
+ (5,'Bobur Aliyev',35,'Andijon','+998912223344','Cobalt qora','Ishda'),
+ (6,'Sevara Qodirova',22,'Shahrixon','+998946667788','Malibu oq','Uyda'),
+ (7,'Otabek Rahimov',29,'Asaka','+998931112233','Cobalt kulrang',NULL),
+ (8,'Nilufar Saidova',26,'Andijon','+998905556677','Tracker qora','Sport zalida'),
+ (9,'Ulug‘bek Sobirov',41,'Xonobod','+998937778899','Cobalt qora',NULL),
+ (10,'Kamola Nazarova',23,'Andijon','+998994443322','Spark oq','Kutubxonada'),
+ (11,'Sardor Usmonov',30,'Asaka','+998977001122','Gentra qora','Ishda'),
+ (12,'Rustam Hasanov',38,'Shahrixon','+998939990011',NULL,NULL);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism FROM gumonlanuvchilar
+WHERE shahar = 'Asaka' OR shahar = 'Xonobod' AND yosh > 30;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Saralash" data-sub="3.3-mavzu">
+  <h2>Ma’lumotlarni saralash</h2>
+  <p class="lead-p">Tergov hisobotida tartib muhim: «eng katta summalar birinchi», «shaharlar alifbo bo‘yicha, ichida — yoshi kattalar oldin». Buni <code>ORDER BY</code> bajaradi. U SELECT’ning <b>oxirgi</b> bosqichlaridan biri (LIMIT dan oldin).</p>
+  <div class="table-wrap"><div class="cap">A3.3-jadval. ORDER BY imkoniyatlari</div>
+  <table><thead><tr><th>Yozuv</th><th>Ma’nosi</th></tr></thead><tbody>
+    <tr><td><code>ORDER BY summa</code></td><td>o‘sish tartibida (ASC — sukut bo‘yicha)</td></tr>
+    <tr><td><code>ORDER BY summa DESC</code></td><td>kamayish tartibida</td></tr>
+    <tr><td><code>ORDER BY shahar, yosh DESC</code></td><td>avval shahar (A→Z), bir xil shahar ichida yosh (katta→kichik)</td></tr>
+    <tr><td><code>ORDER BY 2026 - yosh</code> yoki <code>ORDER BY tugilgan_yil</code></td><td>ifoda yoki SELECT’dagi taxallus bo‘yicha</td></tr>
+    <tr><td><code>ORDER BY 3</code></td><td>SELECT’dagi 3-ustun bo‘yicha (qisqa, lekin o‘qish qiyin — tavsiya etilmaydi)</td></tr>
+    <tr><td><code>ORDER BY alibi NULLS LAST</code></td><td>NULL larni oxiriga (SQLite 3.30+, PostgreSQL, Oracle)</td></tr>
+    <tr><td><code>ORDER BY ism COLLATE NOCASE</code></td><td>katta-kichik harfni farqlamasdan (SQLite)</td></tr>
+  </tbody></table></div>
+  <div class="callout note"><span class="ct">NULL va o‘zbek alifbosi</span><p>SQLite va MySQL’da o‘sish tartibida NULL lar <b>birinchi</b> keladi, PostgreSQL va Oracle’da esa <b>oxirida</b>. Yana bir nozik joy: MBBT satrlarni odatda belgilar kodi bo‘yicha saralaydi, o‘zbek alifbosi qoidalari bo‘yicha emas. Shu sabab «O‘», «G‘», «Sh», «Ch» harflari kutilgan joyda chiqmasligi mumkin (masalan, «Ulug‘bek» va «Ulugbek» turli joyga tushadi). Rasmiy ro‘yxatlarda bunga e’tibor bering.</p></div>
+  <div class="w-sql" data-title="Namuna: ko‘p kalitli saralash" data-desc="Bajaring. Keyin DESC ni olib tashlang, ustunlar o‘rnini almashtiring (ORDER BY yosh DESC, shahar) va farqni kuzating. ORDER BY alibi bilan NULL lar qayerga tushishini ham ko‘ring." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar (id INTEGER PRIMARY KEY, ism TEXT, yosh INTEGER, shahar TEXT, telefon TEXT, mashina TEXT, alibi TEXT);
+INSERT INTO gumonlanuvchilar VALUES
+ (1,'Aziz Karimov',24,'Andijon','+998901234567','Cobalt oq','Kinoteatrda'),
+ (2,'Malika Yusupova',31,'Asaka','+998935551122','Spark qora',NULL),
+ (3,'Jasur Tursunov',19,'Andijon','+998977004411',NULL,'Yotoqxonada'),
+ (4,'Dilnoza Ergasheva',27,'Xonobod','+998998887766','Nexia kulrang',NULL),
+ (5,'Bobur Aliyev',35,'Andijon','+998912223344','Cobalt qora','Ishda'),
+ (6,'Sevara Qodirova',22,'Shahrixon','+998946667788','Malibu oq','Uyda'),
+ (7,'Otabek Rahimov',29,'Asaka','+998931112233','Cobalt kulrang',NULL),
+ (8,'Nilufar Saidova',26,'Andijon','+998905556677','Tracker qora','Sport zalida'),
+ (9,'Ulug‘bek Sobirov',41,'Xonobod','+998937778899','Cobalt qora',NULL),
+ (10,'Kamola Nazarova',23,'Andijon','+998994443322','Spark oq','Kutubxonada'),
+ (11,'Sardor Usmonov',30,'Asaka','+998977001122','Gentra qora','Ishda'),
+ (12,'Rustam Hasanov',38,'Shahrixon','+998939990011',NULL,NULL);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT shahar, yosh, ism
+FROM gumonlanuvchilar
+ORDER BY shahar, yosh DESC;
+  </script></div>
+  <div class="w-order" data-title="So‘rov qismlarini to‘g‘ri yozilish tartibiga keltiring"><script type="application/json">
+  ["<code>SELECT DISTINCT shahar</code>","<code>FROM gumonlanuvchilar</code>","<code>WHERE yosh &gt;= 25</code>","<code>ORDER BY shahar DESC</code>","<code>LIMIT 3;</code>"]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">9 ta topshiriq: oson → qiyin. Har biri o‘z bazasida ishlaydi (gumonlanuvchilar yoki tranzaksiyalar — «📋 Jadvallar» tugmasi bilan ko‘ring). Ustunlar <b>aynan shartdagi tartibda</b> bo‘lsin; ORDER BY talab qilingan topshiriqlarda qatorlar tartibi ham tekshiriladi.</p>
+
+  <div class="w-sql" data-title="1. Proyeksiya: ism, yosh, shahar" data-desc="gumonlanuvchilar jadvalidan barcha gumonlanuvchilarning ism, yosh va shahar ustunlarini chiqaring." data-rows="3">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar (id INTEGER PRIMARY KEY, ism TEXT, yosh INTEGER, shahar TEXT, telefon TEXT, mashina TEXT, alibi TEXT);
+INSERT INTO gumonlanuvchilar VALUES
+ (1,'Aziz Karimov',24,'Andijon','+998901234567','Cobalt oq','Kinoteatrda'),(2,'Malika Yusupova',31,'Asaka','+998935551122','Spark qora',NULL),
+ (3,'Jasur Tursunov',19,'Andijon','+998977004411',NULL,'Yotoqxonada'),(4,'Dilnoza Ergasheva',27,'Xonobod','+998998887766','Nexia kulrang',NULL),
+ (5,'Bobur Aliyev',35,'Andijon','+998912223344','Cobalt qora','Ishda'),(6,'Sevara Qodirova',22,'Shahrixon','+998946667788','Malibu oq','Uyda'),
+ (7,'Otabek Rahimov',29,'Asaka','+998931112233','Cobalt kulrang',NULL),(8,'Nilufar Saidova',26,'Andijon','+998905556677','Tracker qora','Sport zalida'),
+ (9,'Ulug‘bek Sobirov',41,'Xonobod','+998937778899','Cobalt qora',NULL),(10,'Kamola Nazarova',23,'Andijon','+998994443322','Spark oq','Kutubxonada'),
+ (11,'Sardor Usmonov',30,'Asaka','+998977001122','Gentra qora','Ishda'),(12,'Rustam Hasanov',38,'Shahrixon','+998939990011',NULL,NULL);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ism, yosh, shahar FROM gumonlanuvchilar;
+  </script></div>
+
+  <div class="w-sql" data-title="2. DISTINCT: qaysi shaharlardan?" data-desc="Tranzaksiyalar qaysi shaharlarda amalga oshirilgan? Har bir shaharni bir martadan chiqaring (faqat shahar ustuni)." data-rows="3">
+  <script type="text/plain" class="baza">
+CREATE TABLE tranzaksiyalar (id INTEGER PRIMARY KEY, karta TEXT, mijoz_id INTEGER, summa INTEGER, vaqt TEXT, shahar TEXT, tur TEXT, holat TEXT);
+INSERT INTO tranzaksiyalar VALUES
+ (1,'4567',1,85000,'2026-11-27 09:15','Andijon','xarid','bajarildi'),(2,'1122',2,1250000,'2026-11-27 23:41','Toshkent','naqd yechish','bajarildi'),
+ (3,'4411',3,42000,'2026-11-27 12:30','Andijon','xarid','bajarildi'),(4,'7766',4,3200000,'2026-11-27 23:55','Namangan','naqd yechish','bajarildi'),
+ (5,'3344',5,560000,'2026-11-27 18:05','Andijon','otkazma','bajarildi'),(6,'7788',6,15000,'2026-11-27 23:10','Shahrixon','xarid','rad etildi'),
+ (7,'2233',7,2100000,'2026-11-27 23:20','Farg‘ona','naqd yechish','bajarildi'),(8,'6677',8,99000,'2026-11-27 20:45','Andijon','xarid','bajarildi'),
+ (9,'8899',9,4750000,'2026-11-27 02:14','Toshkent','otkazma','kutilmoqda'),(10,'3322',10,23000,'2026-11-27 08:50','Andijon','xarid','bajarildi'),
+ (11,'1122',11,780000,'2026-11-27 23:05','Asaka','naqd yechish','rad etildi'),(12,'0011',12,1500000,'2026-11-27 23:59','Andijon','naqd yechish','bajarildi'),
+ (13,'4567',1,310000,'2026-11-27 14:20','Andijon','otkazma','bajarildi'),(14,'2233',7,64000,'2026-11-27 21:30','Asaka','xarid','bajarildi'),
+ (15,'7766',4,900000,'2026-11-27 23:48','Namangan','naqd yechish','rad etildi'),(16,'8899',9,1890000,'2026-11-27 23:33','Toshkent','naqd yechish','bajarildi'),
+ (17,'5566',NULL,120000,'2026-11-27 22:10','Andijon','xarid','kutilmoqda'),(18,'3344',5,2750000,'2026-11-27 10:00','Andijon','otkazma','bajarildi');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT shahar FROM tranzaksiyalar;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT DISTINCT shahar FROM tranzaksiyalar;
+  </script></div>
+
+  <div class="w-sql" data-title="3. Hisoblanadigan ustun" data-desc="Har bir gumonlanuvchi uchun ism va taxminiy tug‘ilgan yilini (2026 − yosh) chiqaring; ikkinchi ustun taxallusi — tugilgan_yil." data-rows="3">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar (id INTEGER PRIMARY KEY, ism TEXT, yosh INTEGER, shahar TEXT, telefon TEXT, mashina TEXT, alibi TEXT);
+INSERT INTO gumonlanuvchilar VALUES
+ (1,'Aziz Karimov',24,'Andijon','+998901234567','Cobalt oq','Kinoteatrda'),(2,'Malika Yusupova',31,'Asaka','+998935551122','Spark qora',NULL),
+ (3,'Jasur Tursunov',19,'Andijon','+998977004411',NULL,'Yotoqxonada'),(4,'Dilnoza Ergasheva',27,'Xonobod','+998998887766','Nexia kulrang',NULL),
+ (5,'Bobur Aliyev',35,'Andijon','+998912223344','Cobalt qora','Ishda'),(6,'Sevara Qodirova',22,'Shahrixon','+998946667788','Malibu oq','Uyda'),
+ (7,'Otabek Rahimov',29,'Asaka','+998931112233','Cobalt kulrang',NULL),(8,'Nilufar Saidova',26,'Andijon','+998905556677','Tracker qora','Sport zalida'),
+ (9,'Ulug‘bek Sobirov',41,'Xonobod','+998937778899','Cobalt qora',NULL),(10,'Kamola Nazarova',23,'Andijon','+998994443322','Spark oq','Kutubxonada'),
+ (11,'Sardor Usmonov',30,'Asaka','+998977001122','Gentra qora','Ishda'),(12,'Rustam Hasanov',38,'Shahrixon','+998939990011',NULL,NULL);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism,
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ism, 2026 - yosh AS tugilgan_yil FROM gumonlanuvchilar;
+  </script></div>
+
+  <div class="w-sql" data-title="4. Ikki shart: AND va BETWEEN" data-desc="Andijonlik, yoshi 20 dan 30 gacha (chegaralar ham kiradi) bo‘lgan gumonlanuvchilarning ism va yosh ustunlarini chiqaring." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar (id INTEGER PRIMARY KEY, ism TEXT, yosh INTEGER, shahar TEXT, telefon TEXT, mashina TEXT, alibi TEXT);
+INSERT INTO gumonlanuvchilar VALUES
+ (1,'Aziz Karimov',24,'Andijon','+998901234567','Cobalt oq','Kinoteatrda'),(2,'Malika Yusupova',31,'Asaka','+998935551122','Spark qora',NULL),
+ (3,'Jasur Tursunov',19,'Andijon','+998977004411',NULL,'Yotoqxonada'),(4,'Dilnoza Ergasheva',27,'Xonobod','+998998887766','Nexia kulrang',NULL),
+ (5,'Bobur Aliyev',35,'Andijon','+998912223344','Cobalt qora','Ishda'),(6,'Sevara Qodirova',22,'Shahrixon','+998946667788','Malibu oq','Uyda'),
+ (7,'Otabek Rahimov',29,'Asaka','+998931112233','Cobalt kulrang',NULL),(8,'Nilufar Saidova',26,'Andijon','+998905556677','Tracker qora','Sport zalida'),
+ (9,'Ulug‘bek Sobirov',41,'Xonobod','+998937778899','Cobalt qora',NULL),(10,'Kamola Nazarova',23,'Andijon','+998994443322','Spark oq','Kutubxonada'),
+ (11,'Sardor Usmonov',30,'Asaka','+998977001122','Gentra qora','Ishda'),(12,'Rustam Hasanov',38,'Shahrixon','+998939990011',NULL,NULL);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism, yosh FROM gumonlanuvchilar
+WHERE
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ism, yosh FROM gumonlanuvchilar WHERE shahar = 'Andijon' AND yosh BETWEEN 20 AND 30;
+  </script></div>
+
+  <div class="w-sql" data-title="5. LIKE: guvoh ko‘rgan mashina" data-desc="Guvoh: «qora rangli Cobalt edi». Mashinasi LIKE bilan 'Cobalt' so‘zini ham, 'qora' so‘zini ham o‘z ichiga olgan gumonlanuvchilarning ism, mashina va telefon ustunlarini chiqaring." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar (id INTEGER PRIMARY KEY, ism TEXT, yosh INTEGER, shahar TEXT, telefon TEXT, mashina TEXT, alibi TEXT);
+INSERT INTO gumonlanuvchilar VALUES
+ (1,'Aziz Karimov',24,'Andijon','+998901234567','Cobalt oq','Kinoteatrda'),(2,'Malika Yusupova',31,'Asaka','+998935551122','Spark qora',NULL),
+ (3,'Jasur Tursunov',19,'Andijon','+998977004411',NULL,'Yotoqxonada'),(4,'Dilnoza Ergasheva',27,'Xonobod','+998998887766','Nexia kulrang',NULL),
+ (5,'Bobur Aliyev',35,'Andijon','+998912223344','Cobalt qora','Ishda'),(6,'Sevara Qodirova',22,'Shahrixon','+998946667788','Malibu oq','Uyda'),
+ (7,'Otabek Rahimov',29,'Asaka','+998931112233','Cobalt kulrang',NULL),(8,'Nilufar Saidova',26,'Andijon','+998905556677','Tracker qora','Sport zalida'),
+ (9,'Ulug‘bek Sobirov',41,'Xonobod','+998937778899','Cobalt qora',NULL),(10,'Kamola Nazarova',23,'Andijon','+998994443322','Spark oq','Kutubxonada'),
+ (11,'Sardor Usmonov',30,'Asaka','+998977001122','Gentra qora','Ishda'),(12,'Rustam Hasanov',38,'Shahrixon','+998939990011',NULL,NULL);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism, mashina, telefon FROM gumonlanuvchilar
+WHERE mashina LIKE
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ism, mashina, telefon FROM gumonlanuvchilar WHERE mashina LIKE '%Cobalt%' AND mashina LIKE '%qora%';
+  </script></div>
+
+  <div class="w-sql" data-title="6. IN va IS NULL: alibisiz gumonlanuvchilar" data-desc="Asaka, Xonobod yoki Shahrixondan bo‘lgan (IN bilan) va alibisi yo‘q (NULL) gumonlanuvchilarning id, ism va shahar ustunlarini chiqaring." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar (id INTEGER PRIMARY KEY, ism TEXT, yosh INTEGER, shahar TEXT, telefon TEXT, mashina TEXT, alibi TEXT);
+INSERT INTO gumonlanuvchilar VALUES
+ (1,'Aziz Karimov',24,'Andijon','+998901234567','Cobalt oq','Kinoteatrda'),(2,'Malika Yusupova',31,'Asaka','+998935551122','Spark qora',NULL),
+ (3,'Jasur Tursunov',19,'Andijon','+998977004411',NULL,'Yotoqxonada'),(4,'Dilnoza Ergasheva',27,'Xonobod','+998998887766','Nexia kulrang',NULL),
+ (5,'Bobur Aliyev',35,'Andijon','+998912223344','Cobalt qora','Ishda'),(6,'Sevara Qodirova',22,'Shahrixon','+998946667788','Malibu oq','Uyda'),
+ (7,'Otabek Rahimov',29,'Asaka','+998931112233','Cobalt kulrang',NULL),(8,'Nilufar Saidova',26,'Andijon','+998905556677','Tracker qora','Sport zalida'),
+ (9,'Ulug‘bek Sobirov',41,'Xonobod','+998937778899','Cobalt qora',NULL),(10,'Kamola Nazarova',23,'Andijon','+998994443322','Spark oq','Kutubxonada'),
+ (11,'Sardor Usmonov',30,'Asaka','+998977001122','Gentra qora','Ishda'),(12,'Rustam Hasanov',38,'Shahrixon','+998939990011',NULL,NULL);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT id, ism, shahar FROM gumonlanuvchilar
+WHERE
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT id, ism, shahar FROM gumonlanuvchilar WHERE shahar IN ('Asaka', 'Xonobod', 'Shahrixon') AND alibi IS NULL;
+  </script></div>
+
+  <div class="w-sql" data-title="7. Rad etilgan va kutilayotganlar" data-desc="Holati 'rad etildi' yoki 'kutilmoqda' bo‘lgan tranzaksiyalarning id, karta, summa va holat ustunlarini chiqaring." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE tranzaksiyalar (id INTEGER PRIMARY KEY, karta TEXT, mijoz_id INTEGER, summa INTEGER, vaqt TEXT, shahar TEXT, tur TEXT, holat TEXT);
+INSERT INTO tranzaksiyalar VALUES
+ (1,'4567',1,85000,'2026-11-27 09:15','Andijon','xarid','bajarildi'),(2,'1122',2,1250000,'2026-11-27 23:41','Toshkent','naqd yechish','bajarildi'),
+ (3,'4411',3,42000,'2026-11-27 12:30','Andijon','xarid','bajarildi'),(4,'7766',4,3200000,'2026-11-27 23:55','Namangan','naqd yechish','bajarildi'),
+ (5,'3344',5,560000,'2026-11-27 18:05','Andijon','otkazma','bajarildi'),(6,'7788',6,15000,'2026-11-27 23:10','Shahrixon','xarid','rad etildi'),
+ (7,'2233',7,2100000,'2026-11-27 23:20','Farg‘ona','naqd yechish','bajarildi'),(8,'6677',8,99000,'2026-11-27 20:45','Andijon','xarid','bajarildi'),
+ (9,'8899',9,4750000,'2026-11-27 02:14','Toshkent','otkazma','kutilmoqda'),(10,'3322',10,23000,'2026-11-27 08:50','Andijon','xarid','bajarildi'),
+ (11,'1122',11,780000,'2026-11-27 23:05','Asaka','naqd yechish','rad etildi'),(12,'0011',12,1500000,'2026-11-27 23:59','Andijon','naqd yechish','bajarildi'),
+ (13,'4567',1,310000,'2026-11-27 14:20','Andijon','otkazma','bajarildi'),(14,'2233',7,64000,'2026-11-27 21:30','Asaka','xarid','bajarildi'),
+ (15,'7766',4,900000,'2026-11-27 23:48','Namangan','naqd yechish','rad etildi'),(16,'8899',9,1890000,'2026-11-27 23:33','Toshkent','naqd yechish','bajarildi'),
+ (17,'5566',NULL,120000,'2026-11-27 22:10','Andijon','xarid','kutilmoqda'),(18,'3344',5,2750000,'2026-11-27 10:00','Andijon','otkazma','bajarildi');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT id, karta, summa, holat FROM tranzaksiyalar
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT id, karta, summa, holat FROM tranzaksiyalar WHERE holat IN ('rad etildi', 'kutilmoqda');
+  </script></div>
+
+  <div class="w-sql" data-title="8. TOP-5: eng katta summalar" data-desc="Eng katta summali 5 ta tranzaksiyaning id, summa va tur ustunlarini summa kamayish tartibida chiqaring." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE tranzaksiyalar (id INTEGER PRIMARY KEY, karta TEXT, mijoz_id INTEGER, summa INTEGER, vaqt TEXT, shahar TEXT, tur TEXT, holat TEXT);
+INSERT INTO tranzaksiyalar VALUES
+ (1,'4567',1,85000,'2026-11-27 09:15','Andijon','xarid','bajarildi'),(2,'1122',2,1250000,'2026-11-27 23:41','Toshkent','naqd yechish','bajarildi'),
+ (3,'4411',3,42000,'2026-11-27 12:30','Andijon','xarid','bajarildi'),(4,'7766',4,3200000,'2026-11-27 23:55','Namangan','naqd yechish','bajarildi'),
+ (5,'3344',5,560000,'2026-11-27 18:05','Andijon','otkazma','bajarildi'),(6,'7788',6,15000,'2026-11-27 23:10','Shahrixon','xarid','rad etildi'),
+ (7,'2233',7,2100000,'2026-11-27 23:20','Farg‘ona','naqd yechish','bajarildi'),(8,'6677',8,99000,'2026-11-27 20:45','Andijon','xarid','bajarildi'),
+ (9,'8899',9,4750000,'2026-11-27 02:14','Toshkent','otkazma','kutilmoqda'),(10,'3322',10,23000,'2026-11-27 08:50','Andijon','xarid','bajarildi'),
+ (11,'1122',11,780000,'2026-11-27 23:05','Asaka','naqd yechish','rad etildi'),(12,'0011',12,1500000,'2026-11-27 23:59','Andijon','naqd yechish','bajarildi'),
+ (13,'4567',1,310000,'2026-11-27 14:20','Andijon','otkazma','bajarildi'),(14,'2233',7,64000,'2026-11-27 21:30','Asaka','xarid','bajarildi'),
+ (15,'7766',4,900000,'2026-11-27 23:48','Namangan','naqd yechish','rad etildi'),(16,'8899',9,1890000,'2026-11-27 23:33','Toshkent','naqd yechish','bajarildi'),
+ (17,'5566',NULL,120000,'2026-11-27 22:10','Andijon','xarid','kutilmoqda'),(18,'3344',5,2750000,'2026-11-27 10:00','Andijon','otkazma','bajarildi');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT id, summa, tur FROM tranzaksiyalar
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT id, summa, tur FROM tranzaksiyalar ORDER BY summa DESC LIMIT 5;
+  </script></div>
+
+  <div class="w-sql" data-title="9. Ko‘p kalitli saralash" data-desc="Hisobot uchun barcha gumonlanuvchilarning shahar, ism va yosh ustunlarini chiqaring: avval shahar bo‘yicha alifbo tartibida, bir shahar ichida — yoshi kattadan kichikka." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar (id INTEGER PRIMARY KEY, ism TEXT, yosh INTEGER, shahar TEXT, telefon TEXT, mashina TEXT, alibi TEXT);
+INSERT INTO gumonlanuvchilar VALUES
+ (1,'Aziz Karimov',24,'Andijon','+998901234567','Cobalt oq','Kinoteatrda'),(2,'Malika Yusupova',31,'Asaka','+998935551122','Spark qora',NULL),
+ (3,'Jasur Tursunov',19,'Andijon','+998977004411',NULL,'Yotoqxonada'),(4,'Dilnoza Ergasheva',27,'Xonobod','+998998887766','Nexia kulrang',NULL),
+ (5,'Bobur Aliyev',35,'Andijon','+998912223344','Cobalt qora','Ishda'),(6,'Sevara Qodirova',22,'Shahrixon','+998946667788','Malibu oq','Uyda'),
+ (7,'Otabek Rahimov',29,'Asaka','+998931112233','Cobalt kulrang',NULL),(8,'Nilufar Saidova',26,'Andijon','+998905556677','Tracker qora','Sport zalida'),
+ (9,'Ulug‘bek Sobirov',41,'Xonobod','+998937778899','Cobalt qora',NULL),(10,'Kamola Nazarova',23,'Andijon','+998994443322','Spark oq','Kutubxonada'),
+ (11,'Sardor Usmonov',30,'Asaka','+998977001122','Gentra qora','Ishda'),(12,'Rustam Hasanov',38,'Shahrixon','+998939990011',NULL,NULL);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT shahar, ism, yosh FROM gumonlanuvchilar
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT shahar, ism, yosh FROM gumonlanuvchilar ORDER BY shahar ASC, yosh DESC;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>WHERE shahar = Andijon</code></td><td><code>no such column: Andijon</code></td><td>Matn — bittalik qo‘shtirnoqda: <code>'Andijon'</code></td></tr>
+    <tr><td><code>WHERE shahar = "Andijon"</code></td><td>SQLite’da ko‘pincha ishlaydi, boshqa MBBTlarda — ustun nomi deb tushuniladi</td><td>Standart: matn — <code>'…'</code>, nom — <code>"…"</code></td></tr>
+    <tr><td><code>WHERE alibi = NULL</code></td><td>hech narsa topilmaydi</td><td><code>alibi IS NULL</code></td></tr>
+    <tr><td><code>ORDER BY</code> ni <code>WHERE</code> dan oldin yozish</td><td><code>syntax error</code></td><td>Tartib: SELECT → FROM → WHERE → ORDER BY → LIMIT</td></tr>
+    <tr><td><code>a OR b AND c</code> (niyat: (a OR b) AND c)</td><td>ortiqcha qatorlar</td><td>Qavs qo‘ying</td></tr>
+    <tr><td><code>SELECT ism yosh FROM …</code></td><td><code>yosh</code> — <code>ism</code> ning taxallusi bo‘lib qoladi!</td><td>Vergul: <code>SELECT ism, yosh</code></td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: tergovchi stajyorining so‘rovi" data-desc="Niyat: Asaka YOKI Xonobodlik, 30 yoshdan katta gumonlanuvchilarning ism, yosh va shahar ustunlarini yosh kamayish tartibida chiqarish. So‘rovda 4 ta xato bor (sintaksis va mantiq)." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar (id INTEGER PRIMARY KEY, ism TEXT, yosh INTEGER, shahar TEXT, telefon TEXT, mashina TEXT, alibi TEXT);
+INSERT INTO gumonlanuvchilar VALUES
+ (1,'Aziz Karimov',24,'Andijon','+998901234567','Cobalt oq','Kinoteatrda'),(2,'Malika Yusupova',31,'Asaka','+998935551122','Spark qora',NULL),
+ (3,'Jasur Tursunov',19,'Andijon','+998977004411',NULL,'Yotoqxonada'),(4,'Dilnoza Ergasheva',27,'Xonobod','+998998887766','Nexia kulrang',NULL),
+ (5,'Bobur Aliyev',35,'Andijon','+998912223344','Cobalt qora','Ishda'),(6,'Sevara Qodirova',22,'Shahrixon','+998946667788','Malibu oq','Uyda'),
+ (7,'Otabek Rahimov',29,'Asaka','+998931112233','Cobalt kulrang',NULL),(8,'Nilufar Saidova',26,'Andijon','+998905556677','Tracker qora','Sport zalida'),
+ (9,'Ulug‘bek Sobirov',41,'Xonobod','+998937778899','Cobalt qora',NULL),(10,'Kamola Nazarova',23,'Andijon','+998994443322','Spark oq','Kutubxonada'),
+ (11,'Sardor Usmonov',30,'Asaka','+998977001122','Gentra qora','Ishda'),(12,'Rustam Hasanov',38,'Shahrixon','+998939990011',NULL,NULL);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism yosh, shahar
+FROM gumonlanuvchilar
+ORDER BY yosh DESC
+WHERE shahar = 'Asaka' OR shahar = Xonobod AND yosh > 30;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ism, yosh, shahar
+FROM gumonlanuvchilar
+WHERE (shahar = 'Asaka' OR shahar = 'Xonobod') AND yosh > 30
+ORDER BY yosh DESC;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: «23:00 dan keyin» ishini yopish</h3>
+    <p>Bank xavfsizlik bo‘limi rasmiy so‘rov yubordi. Barcha belgilarga mos tranzaksiyalarni toping: <span class="xp">+50 XP</span></p>
+    <ul class="checklist">
+      <li data-pts="1">turi — <code>'naqd yechish'</code>;</li>
+      <li data-pts="1">holati — <code>'bajarildi'</code> (rad etilganlar pul olib ketmagan);</li>
+      <li data-pts="1">vaqti 2026-11-27 kuni soat 23:00 dan keyin (23:00 ham kiradi);</li>
+      <li data-pts="1">summa 1 000 000 so‘mdan katta;</li>
+      <li data-pts="1">shahar — Andijon emas (mahalliy bankomatlar kamera bilan tekshirilgan).</li>
+    </ul>
+    <p>Natija ustunlari: <code>id, mijoz_id, summa, shahar, vaqt</code>; summa kamayish tartibida. Keyin natijadagi <code>mijoz_id</code> larni gumonlanuvchilar jadvalidagi id bilan solishtiring — jinoyatchilar kimlar? (Ikki jadvalni JOIN bilan birlashtirishni 6-amaliyotda o‘rganamiz.)</p>
+    <div class="w-sql" data-title="Ishni yopish" data-rows="8">
+    <script type="text/plain" class="baza">
+CREATE TABLE tranzaksiyalar (id INTEGER PRIMARY KEY, karta TEXT, mijoz_id INTEGER, summa INTEGER, vaqt TEXT, shahar TEXT, tur TEXT, holat TEXT);
+INSERT INTO tranzaksiyalar VALUES
+ (1,'4567',1,85000,'2026-11-27 09:15','Andijon','xarid','bajarildi'),(2,'1122',2,1250000,'2026-11-27 23:41','Toshkent','naqd yechish','bajarildi'),
+ (3,'4411',3,42000,'2026-11-27 12:30','Andijon','xarid','bajarildi'),(4,'7766',4,3200000,'2026-11-27 23:55','Namangan','naqd yechish','bajarildi'),
+ (5,'3344',5,560000,'2026-11-27 18:05','Andijon','otkazma','bajarildi'),(6,'7788',6,15000,'2026-11-27 23:10','Shahrixon','xarid','rad etildi'),
+ (7,'2233',7,2100000,'2026-11-27 23:20','Farg‘ona','naqd yechish','bajarildi'),(8,'6677',8,99000,'2026-11-27 20:45','Andijon','xarid','bajarildi'),
+ (9,'8899',9,4750000,'2026-11-27 02:14','Toshkent','otkazma','kutilmoqda'),(10,'3322',10,23000,'2026-11-27 08:50','Andijon','xarid','bajarildi'),
+ (11,'1122',11,780000,'2026-11-27 23:05','Asaka','naqd yechish','rad etildi'),(12,'0011',12,1500000,'2026-11-27 23:59','Andijon','naqd yechish','bajarildi'),
+ (13,'4567',1,310000,'2026-11-27 14:20','Andijon','otkazma','bajarildi'),(14,'2233',7,64000,'2026-11-27 21:30','Asaka','xarid','bajarildi'),
+ (15,'7766',4,900000,'2026-11-27 23:48','Namangan','naqd yechish','rad etildi'),(16,'8899',9,1890000,'2026-11-27 23:33','Toshkent','naqd yechish','bajarildi'),
+ (17,'5566',NULL,120000,'2026-11-27 22:10','Andijon','xarid','kutilmoqda'),(18,'3344',5,2750000,'2026-11-27 10:00','Andijon','otkazma','bajarildi');
+CREATE TABLE gumonlanuvchilar (id INTEGER PRIMARY KEY, ism TEXT, yosh INTEGER, shahar TEXT, telefon TEXT, mashina TEXT, alibi TEXT);
+INSERT INTO gumonlanuvchilar VALUES
+ (1,'Aziz Karimov',24,'Andijon','+998901234567','Cobalt oq','Kinoteatrda'),(2,'Malika Yusupova',31,'Asaka','+998935551122','Spark qora',NULL),
+ (3,'Jasur Tursunov',19,'Andijon','+998977004411',NULL,'Yotoqxonada'),(4,'Dilnoza Ergasheva',27,'Xonobod','+998998887766','Nexia kulrang',NULL),
+ (5,'Bobur Aliyev',35,'Andijon','+998912223344','Cobalt qora','Ishda'),(6,'Sevara Qodirova',22,'Shahrixon','+998946667788','Malibu oq','Uyda'),
+ (7,'Otabek Rahimov',29,'Asaka','+998931112233','Cobalt kulrang',NULL),(8,'Nilufar Saidova',26,'Andijon','+998905556677','Tracker qora','Sport zalida'),
+ (9,'Ulug‘bek Sobirov',41,'Xonobod','+998937778899','Cobalt qora',NULL),(10,'Kamola Nazarova',23,'Andijon','+998994443322','Spark oq','Kutubxonada'),
+ (11,'Sardor Usmonov',30,'Asaka','+998977001122','Gentra qora','Ishda'),(12,'Rustam Hasanov',38,'Shahrixon','+998939990011',NULL,NULL);
+    </script>
+    <script type="text/plain" class="kod">
+SELECT id, mijoz_id, summa, shahar, vaqt
+FROM tranzaksiyalar
+WHERE
+    </script>
+    <script type="text/plain" class="yechim">
+SELECT id, mijoz_id, summa, shahar, vaqt
+FROM tranzaksiyalar
+WHERE tur = 'naqd yechish'
+  AND holat = 'bajarildi'
+  AND vaqt >= '2026-11-27 23:00'
+  AND summa > 1000000
+  AND shahar <> 'Andijon'
+ORDER BY summa DESC;
+    </script></div>
+    <details class="qa"><summary>Tergov xulosasi (topshiriqni bajargandan keyin oching)</summary><p>To‘rtta tranzaksiya: mijozlar 4, 7, 9 va 2. Gumonlanuvchilar jadvaliga ko‘ra Dilnoza Ergasheva, Otabek Rahimov, Ulug‘bek Sobirov va Malika Yusupova — to‘rttalasining ham <b>alibisi yo‘q (NULL)</b>. Tasodifmi? Haqiqiy tergovchi buni tasodif deb hisoblamaydi. Ikki jadvalni bitta so‘rovda bog‘lashni (JOIN) 6–7-amaliyotlarda o‘rganasiz.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"SELECT so‘rovi qismlarining mantiqiy bajarilish tartibi qaysi?","o":["FROM → WHERE → SELECT → ORDER BY → LIMIT","SELECT → FROM → WHERE → ORDER BY → LIMIT","WHERE → FROM → SELECT → LIMIT → ORDER BY","FROM → SELECT → WHERE → ORDER BY → LIMIT"],"a":0,"e":"Avval jadval, keyin qatorlar filtri, keyin ustunlar, so‘ng saralash va cheklash."},
+   {"q":"<code>yosh BETWEEN 20 AND 30</code> ga teng kuchli shart qaysi?","o":["<code>yosh &gt;= 20 AND yosh &lt;= 30</code>","<code>yosh &gt; 20 AND yosh &lt; 30</code>","<code>yosh &gt;= 20 OR yosh &lt;= 30</code>","<code>yosh IN (20, 30)</code>"],"a":0,"e":"BETWEEN chegaralarni ham qamraydi."},
+   {"q":"Nomi «A» harfi bilan boshlanuvchi shaharlarni topish uchun qaysi shart to‘g‘ri?","o":["<code>shahar LIKE 'A%'</code>","<code>shahar LIKE '%A'</code>","<code>shahar = 'A*'</code>","<code>shahar LIKE 'A_'</code>"],"a":0,"e":"% — istalgan uzunlikdagi davom; '%A' — A bilan tugaydi; 'A_' — aynan 2 harfli."},
+   {"q":"<code>ORDER BY shahar, yosh DESC</code> qanday saralaydi?","o":["Shahar o‘sish, bir shahar ichida yosh kamayish tartibida","Ikkalasi ham kamayish tartibida","Faqat yosh bo‘yicha","Shahar kamayish, yosh o‘sish tartibida"],"a":0,"e":"DESC faqat o‘zidan oldingi ustunga tegishli; shahar uchun sukut bo‘yicha ASC."},
+   {"q":"MS SQL Server’da «eng katta 3 ta summa» qanday yoziladi?","o":["<code>SELECT TOP 3 … ORDER BY summa DESC</code>","<code>… ORDER BY summa DESC LIMIT 3</code>","<code>… FETCH 3</code>","<code>SELECT FIRST 3 …</code>"],"a":0,"e":"LIMIT — SQLite/MySQL/PostgreSQL; TOP — SQL Server va Access; FETCH FIRST — standart va Oracle."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>SELECT operatorining asosiy qismlarini yozilish va bajarilish tartibida ayting.</summary><p>Yozilishi: SELECT, FROM, WHERE, (GROUP BY, HAVING), ORDER BY, LIMIT. Bajarilishi: FROM, WHERE, (GROUP BY, HAVING), SELECT, DISTINCT, ORDER BY, LIMIT.</p></details>
+    <details class="qa"><summary>Proyeksiya va seleksiya nima? SQL’da qanday ifodalanadi?</summary><p>Proyeksiya — ustunlarni tanlash (SELECT ro‘yxati, π); seleksiya — qatorlarni shart bo‘yicha tanlash (WHERE, σ).</p></details>
+    <details class="qa"><summary>Nega ishchi so‘rovlarda <code>SELECT *</code> dan qochish tavsiya etiladi?</summary><p>Ortiqcha ma’lumot uzatiladi, so‘rov sekinlashadi, jadvalga ustun qo‘shilsa ilova kutilmagan ustunlarni oladi, kod tushunarsiz bo‘ladi.</p></details>
+    <details class="qa"><summary>DISTINCT qanday ishlaydi?</summary><p>Natijadagi butunlay bir xil qatorlarni bittaga qisqartiradi; SELECT’dagi barcha ustunlar birgalikda hisobga olinadi.</p></details>
+    <details class="qa"><summary>LIKE shablonidagi % va _ belgilarining farqi?</summary><p><code>%</code> — istalgan sondagi (nol ham) belgilar, <code>_</code> — aynan bitta belgi.</p></details>
+    <details class="qa"><summary>AND va OR birga kelganda nimaga e’tibor berish kerak?</summary><p>AND ustuvorroq; niyatni aniq ifodalash uchun qavslar qo‘yiladi.</p></details>
+    <details class="qa"><summary>NULL qiymatlar WHERE va ORDER BY da qanday ishlaydi?</summary><p>WHERE’da NULL bilan taqqoslash noma’lum natija beradi — qator o‘tmaydi (IS NULL kerak). ORDER BY’da SQLite/MySQL NULL ni eng kichik deb, PostgreSQL/Oracle eng katta deb saralaydi; NULLS FIRST/LAST bilan boshqariladi.</p></details>
+    <details class="qa"><summary>Natija qatorlarini cheklash turli MBBTlarda qanday yoziladi?</summary><p>SQLite/MySQL/PostgreSQL: LIMIT n OFFSET m; SQL Server/Access: TOP n; Oracle va standart: FETCH FIRST n ROWS ONLY.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Kodd relyatsion algebrasi. Relyatsion xisoblash»</b> (6 soat). SELECT — relyatsion algebra amallarining SQL’dagi ifodasi. Variantingiz bo‘yicha:</p>
+  <ol class="num-list">
+    <li>Variantdagi jadvalni (kamida 15 qator) SQLite’da yarating.</li>
+    <li>Kamida 8 ta so‘rov yozing: proyeksiya, seleksiya (AND/OR, BETWEEN, IN, LIKE, IS NULL), hisoblanadigan ustun, DISTINCT, bir va ko‘p kalitli saralash, LIMIT.</li>
+    <li>Har bir so‘rovni relyatsion algebra yozuvida ham ifodalang, masalan: <code>π<sub>ism, yosh</sub>(σ<sub>shahar='Andijon' ∧ yosh&gt;25</sub>(Gumonlanuvchilar))</code>, va kortejli relyatsion hisoblash ko‘rinishida: <code>{ t.ism | Gumonlanuvchilar(t) ∧ t.shahar = 'Andijon' }</code>.</li>
+    <li>So‘rovlar, natijalar ekran rasmlari va algebraik ifodalarni bitta hisobotda topshiring.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["talabalar(id, fio, guruh, kurs, gpa, shahar, stipendiya)","kitoblar(id, nomi, muallif, yil, sahifalar, janr, narx)","filmlar(id, nomi, rejissyor, yil, davomiylik, janr, reyting)","mahsulotlar(id, nomi, toifa, narx, qoldiq, ishlab_chiqaruvchi, yaroqlilik_sanasi)","xodimlar(id, fio, bolim, lavozim, maosh, ishga_kirgan, telefon)","avtomobillar(id, model, rang, yil, narx, probeg, shahar)","reyslar(id, raqam, qayerdan, qayerga, jonash_vaqti, narx, orinlar)","futbolchilar(id, ism, jamoa, pozitsiya, yosh, gollar, transfer_narxi)","bemorlar(id, fio, yosh, tashxis, shifokor, qabul_sanasi, tolov)","qoshiqlar(id, nomi, ijrochi, albom, yil, davomiylik, tinglashlar)","kvartiralar(id, tuman, xonalar, maydon, qavat, narx, holat)","buyurtmalar(id, mijoz, tovar, miqdor, summa, sana, holat)"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Jadval yaratilgan va to‘ldirilgan, 8 ta so‘rov xatosiz</td><td>2</td></tr>
+    <tr><td>Barcha talab qilingan WHERE operatorlari va saralash turlari ishlatilgan</td><td>1</td></tr>
+    <tr><td>Relyatsion algebra va hisoblash ifodalari to‘g‘ri</td><td>1</td></tr>
+    <tr><td>Hisobot tartibli, natijalar izohlangan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Tuzilish</b>SELECT … FROM … WHERE … ORDER BY … LIMIT — shu tartibda yoziladi.</div>
+    <div><b>Bajarilish</b>FROM → WHERE → SELECT → DISTINCT → ORDER BY → LIMIT; taxallus WHERE da hali yo‘q.</div>
+    <div><b>Proyeksiya</b>Kerakli ustunlar, ifodalar va AS taxalluslari; DISTINCT takrorlarni olib tashlaydi.</div>
+    <div><b>WHERE</b>Taqqoslash, AND/OR/NOT (AND ustuvor), BETWEEN, IN, LIKE, IS NULL.</div>
+    <div><b>NULL</b>Shartda «noma’lum» — qator o‘tmaydi; IS NULL bilan tekshiring.</div>
+    <div><b>ORDER BY</b>ASC/DESC, ko‘p kalit, ifoda va taxallus bo‘yicha; NULL lar o‘rni MBBTga bog‘liq.</div>
+    <div><b>Cheklash</b>LIMIT (SQLite, MySQL), TOP (SQL Server), FETCH FIRST (Oracle, standart).</div>
+  </div>
+</section>

@@ -1,0 +1,568 @@
+<!--meta
+{
+  "lead": "<b>15-ish: «Qalbaki yozuv».</b> Agentlik saytidagi qidiruv maydoniga kimdir ism o‘rniga <code>x' OR '1'='1</code> deb yozdi — va ekranga barcha maxfiy kartochkalar chiqdi. Boshqa safar «G'ayrat» ismli guvohni umuman kiritib bo‘lmadi: dastur xato berdi. Ikkala jinoyatning «qotili» bitta — SQL so‘rovni satrlarni ulab yasash. Bu darsda C++ dasturini MBBTga, xususan MySQL’ga ulashni, yozuvlarni qo‘shish, o‘zgartirish va o‘chirishni hamda buni <b>xavfsiz</b> qilishni o‘rganamiz.",
+  "goals": [
+    "C++ dasturini MBBTga bog‘lashning asosiy yo‘llarini (native C API, ODBC/ADO, C++ kutubxonalari) taqqoslay olasiz",
+    "MySQL server va mijoz o‘rtasidagi ulanish parametrlarini (host, port, foydalanuvchi, baza, kodlash) to‘g‘ri bera olasiz",
+    "MySQL C API va Connector/C++ yordamida ulanib, SELECT natijasini o‘qiy olasiz",
+    "INSERT, UPDATE, DELETE amallarini tayyorlangan so‘rovlar (prepared statements) bilan bajarib, ta’sir qilgan qatorlar sonini ola olasiz",
+    "SQL-in’ektsiya qanday ishlashini ko‘rsatib, undan himoyalana olasiz",
+    "o‘zaro bog‘liq o‘zgarishlarni tranzaksiya (commit/rollback) bilan bajara olasiz"
+  ],
+  "z": "Ulanish — so‘rov — himoya",
+  "pyto": "Bu darsning bitta qoidasi bor, uni tatuirovka qilsangiz ham bo‘ladi: <b>foydalanuvchi kiritgan qiymat hech qachon SQL matniga ulanmaydi</b> — u faqat parametr (<code>?</code>) orqali uzatiladi."
+}
+-->
+<div class="hook"><b class="q">Bitta apostrof butun bazani qanday ochib yuborishi mumkin?</b><p>O‘zbek ismlarida apostrof ko‘p: G‘ayrat, O‘tkir, Ne’mat. Klaviaturada ko‘pincha oddiy <code>'</code> belgisi bilan yoziladi. Agar dasturchi so‘rovni <code>"… WHERE ism = '" + ism + "'"</code> ko‘rinishida yig‘sa, «G'ayrat» ismi so‘rovni sindiradi, ayyor foydalanuvchi esa apostrof orqali o‘z SQL kodini «ichkariga» kiritadi. Bugungi tergovimiz — dastur va MBBT o‘rtasidagi aloqani ishonchli va xavfsiz qurish.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Mijoz kutubxonasi (client library)","d":"MBBT serveri bilan tarmoq protokoli orqali gaplashadigan kutubxona: libmysqlclient, libpq (PostgreSQL), OCI (Oracle)."},
+   {"t":"Mijoz–server MBBT","d":"Baza alohida server jarayonida ishlaydi (MySQL — mysqld, odatda 3306-port), dasturlar unga tarmoq orqali ulanadi."},
+   {"t":"Ichki (embedded) MBBT","d":"Baza dastur ichida kutubxona sifatida ishlaydi, server yo‘q: SQLite — bitta fayl."},
+   {"t":"MySQL Connector/C++","d":"MySQL’ning rasmiy C++ kutubxonasi. Klassik API JDBC’ga o‘xshaydi: Driver, Connection, PreparedStatement, ResultSet."},
+   {"t":"CRUD","d":"Create, Read, Update, Delete — ma’lumot bilan ishlashning to‘rt asosiy amali: INSERT, SELECT, UPDATE, DELETE."},
+   {"t":"Tayyorlangan so‘rov (prepared statement)","d":"SQL matni <code>?</code> belgilar bilan oldindan serverga yuboriladi, qiymatlar esa alohida uzatiladi. Tez va in’ektsiyadan himoyalangan."},
+   {"t":"SQL-in’ektsiya (SQL injection)","d":"Kiritilgan ma’lumot ichiga SQL kodi qo‘shib, so‘rov ma’nosini o‘zgartiradigan hujum. OWASP ro‘yxatidagi eng mashhur zaifliklardan biri."},
+   {"t":"executeUpdate()","d":"Connector/C++ da INSERT/UPDATE/DELETE ni bajarib, ta’sir qilgan qatorlar sonini qaytaradigan metod."},
+   {"t":"LAST_INSERT_ID()","d":"MySQL funksiyasi: shu ulanishda AUTO_INCREMENT orqali oxirgi yaratilgan id. C API’da — mysql_insert_id()."},
+   {"t":"RAII","d":"C++ tamoyili: resurs (ulanish, natija) obyekt yaratilganda olinadi va destruktorda avtomatik bo‘shatiladi. std::unique_ptr bunga misol."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="C++ ni MBBTga bog‘lash" data-sub="15.1-mavzu">
+  <h2>C++ dasturlash tilini MBBT ga bog‘lash</h2>
+  <p class="lead-p">C++ tilining o‘zida «baza bilan ishlash» buyrug‘i yo‘q. Ulanish har doim <b>tashqi kutubxona</b> orqali bo‘ladi. Oldingi ikki darsda ADO va ODBC — «universal adapterlar»ni ko‘rdik. Endi to‘liq manzarani chizamiz.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>C++ dasturini MBBTga bog‘lash</strong> — dasturga mijoz kutubxonasini ulab (sarlavha fayllari + kutubxona), uning funksiyalari orqali serverga ulanish o‘rnatish, SQL buyruqlarni yuborish, natijani C++ o‘zgaruvchilariga o‘tkazish va resurslarni to‘g‘ri yopish jarayoni.</p></div>
+
+  <div class="table-wrap"><div class="cap">15.1-jadval. C++ dan MBBTga murojaat qilish yo‘llari</div>
+  <table><thead><tr><th>Yo‘l</th><th>Misollar</th><th>Afzalligi</th><th>Kamchiligi</th></tr></thead><tbody>
+    <tr><td><b>MBBTning native C API’si</b></td><td>libmysqlclient, libpq, sqlite3, Oracle OCI</td><td>Eng tez, barcha imkoniyatlar ochiq</td><td>Faqat bitta MBBT; C uslubida qo‘l mehnati</td></tr>
+    <tr><td><b>Standart oraliq interfeys</b></td><td>ODBC, ADO/OLE DB</td><td>MBBT almashtirish oson</td><td>Qo‘shimcha qatlam, drayver o‘rnatish kerak</td></tr>
+    <tr><td><b>C++ kutubxonalari</b></td><td>MySQL Connector/C++, libpqxx, SOCI, Qt SQL, SQLiteCpp</td><td>Klasslar, istisnolar, RAII</td><td>Har birining o‘z API’si</td></tr>
+    <tr><td><b>ORM</b></td><td>ODB, sqlpp11</td><td>Jadval ↔ klass avtomatik</td><td>O‘rganish va sozlash murakkab</td></tr>
+  </tbody></table></div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 700 200" role="img" aria-label="Mijoz-server va ichki MBBT taqqoslanishi">
+      <defs><marker id="m15ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#F2C14E"/></marker></defs>
+      <g font-family="Fira Code, monospace" font-size="13" fill="currentColor">
+        <text x="170" y="20" text-anchor="middle" font-weight="700">Mijoz–server (MySQL)</text>
+        <rect x="10" y="40" width="130" height="70" rx="12" fill="rgba(242,193,78,.12)" stroke="#F2C14E" stroke-width="2"/><text x="75" y="70" text-anchor="middle">C++ dastur</text><text x="75" y="90" text-anchor="middle" font-size="11">+ libmysqlclient</text>
+        <rect x="200" y="40" width="130" height="70" rx="12" fill="rgba(52,211,153,.12)" stroke="#34D399" stroke-width="2"/><text x="265" y="70" text-anchor="middle">mysqld</text><text x="265" y="90" text-anchor="middle" font-size="11">server, :3306</text>
+        <path d="M140 75 H195" stroke="#F2C14E" stroke-width="2" marker-end="url(#m15ar)"/><text x="168" y="130" text-anchor="middle" font-size="11">TCP/IP tarmoq</text>
+        <rect x="200" y="140" width="130" height="44" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/><text x="265" y="167" text-anchor="middle" font-size="12">ma’lumot fayllari</text>
+        <path d="M265 110 V136" stroke="#60A5FA" stroke-width="1.6" marker-end="url(#m15ar)"/>
+        <text x="530" y="20" text-anchor="middle" font-weight="700">Ichki (SQLite)</text>
+        <rect x="420" y="40" width="220" height="90" rx="12" fill="rgba(242,193,78,.12)" stroke="#F2C14E" stroke-width="2"/><text x="530" y="66" text-anchor="middle">C++ dastur jarayoni</text>
+        <rect x="445" y="80" width="170" height="38" rx="9" fill="rgba(226,85,79,.12)" stroke="#E2554F"/><text x="530" y="104" text-anchor="middle" font-size="12">sqlite3 kutubxonasi</text>
+        <rect x="465" y="145" width="130" height="40" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/><text x="530" y="170" text-anchor="middle" font-size="12">agentlik.db</text>
+        <path d="M530 118 V141" stroke="#60A5FA" stroke-width="1.6" marker-end="url(#m15ar)"/>
+      </g>
+    </svg>
+    <figcaption><b>15.1-rasm.</b> Mijoz–server modelida dastur tarmoq orqali serverga ulanadi; ichki MBBTda esa baza dastur ichida, faylga to‘g‘ridan-to‘g‘ri yoziladi</figcaption>
+  </figure>
+
+  <h3>Har qanday MBBT bilan ishlashning umumiy algoritmi</h3>
+  <p>Kutubxona qaysi bo‘lishidan qat’i nazar, dastur doim bir xil «tergov protokoli»ga amal qiladi. Uni tartibga keltiring:</p>
+  <div class="w-order" data-title="Umumiy algoritm" data-desc="C++ dasturi MBBT bilan ishlash bosqichlarini to‘g‘ri tartibga keltiring."><script type="application/json">
+  ["Kutubxonani ulash: #include va kutubxona fayli (linker)","Ulanish obyektini yaratish va serverga ulanish (host, port, login, baza)","Kodlashni o‘rnatish (utf8mb4)","SQL so‘rovni tayyorlash (? parametrlar bilan)","Parametr qiymatlarini bog‘lash","So‘rovni bajarish","Natijani o‘qish yoki ta’sir qilgan qatorlar sonini olish","Xatolarni ushlash (istisno / xato kodi)","Natija, so‘rov va ulanishni yopish"]
+  </script></div>
+
+  <h3>Uch bosqich, uch xil xato</h3>
+  <p>Ko‘p talabalar «kod ishlamayapti» deydi, lekin xato qaysi bosqichda chiqqanini aniqlash — yarim tergov. Tashqi kutubxona bilan ishlaganda dastur uch bosqichdan o‘tadi:</p>
+  <div class="table-wrap"><div class="cap">15.2-jadval. Kompilyatsiya, bog‘lash va ishga tushirish xatolari</div>
+  <table><thead><tr><th>Bosqich</th><th>Nima kerak</th><th>Odatiy xato</th><th>Davolash</th></tr></thead><tbody>
+    <tr><td>Kompilyatsiya</td><td>Sarlavha fayllari (<code>mysql.h</code>)</td><td><code>fatal error: mysql.h: No such file or directory</code></td><td><code>-I"…\MySQL Server 8.0\include"</code></td></tr>
+    <tr><td>Bog‘lash (linking)</td><td>Kutubxona (<code>libmysql.lib</code>, <code>-lmysqlclient</code>)</td><td><code>undefined reference to `mysql_init'</code></td><td><code>-L… -lmysqlclient</code> yoki loyiha sozlamasiga .lib qo‘shish</td></tr>
+    <tr><td>Ishga tushirish</td><td>Dinamik kutubxona (<code>libmysql.dll</code>)</td><td>«libmysql.dll topilmadi» oynasi</td><td>DLL’ni .exe yoniga yoki PATH ga qo‘yish</td></tr>
+    <tr><td>Ulanish</td><td>Ishlab turgan server va huquqlar</td><td>2003, 1045, 1049 kodlari</td><td>15.2-mavzudagi jadvalga qarang</td></tr>
+  </tbody></table></div>
+
+  <h3>RAII: ulanish o‘zini o‘zi yopsin</h3>
+  <p>Xato chiqqanda ham ulanish yopilishi shart — aks holda server «osilgan» ulanishlar bilan to‘lib qoladi (MySQL’da sukut bo‘yicha <code>max_connections</code> chegarasi bor). C++ da buning eng yaxshi yo‘li — destruktor resursni avtomatik bo‘shatadigan obyektlar:</p>
+  <pre class="code"><span class="code-cap">C++ · RAII o‘rami (C API uchun)</span><span class="tk">struct</span> MySqlUlanish {
+    MYSQL* con = mysql_init(<span class="tk">nullptr</span>);
+    ~MySqlUlanish() { mysql_close(con); }          <span class="tc">// istisno bo‘lsa ham chaqiriladi</span>
+    MySqlUlanish(<span class="tk">const</span> MySqlUlanish&amp;) = <span class="tk">delete</span>;     <span class="tc">// nusxalash taqiqlanadi</span>
+    MySqlUlanish&amp; <span class="tk">operator</span>=(<span class="tk">const</span> MySqlUlanish&amp;) = <span class="tk">delete</span>;
+    MySqlUlanish() = <span class="tk">default</span>;
+};
+<span class="tc">// Connector/C++ da tayyor: std::unique_ptr&lt;sql::Connection&gt; con(driver-&gt;connect(…));</span></pre>
+
+  <div class="w-quiz" data-title="Tez tekshiruv: 15.1-mavzu"><script type="application/json">
+  [{"q":"«undefined reference to mysql_init» xatosi qaysi bosqichda chiqadi?","o":["Bog‘lash (linking)","Kompilyatsiya","Ishga tushirish","SQL bajarish"],"a":0,"e":"Sarlavha topildi, lekin kutubxona fayli ulanmagan."},
+   {"q":"Server jarayonisiz, bitta faylda ishlaydigan MBBT qaysi?","o":["SQLite","MySQL","Oracle","SQL Server"],"a":0,"e":"SQLite — ichki (embedded) MBBT."},
+   {"q":"Bitta dasturni MySQL’dan PostgreSQL’ga eng kam o‘zgartirish bilan ko‘chirish uchun qaysi yo‘l qulay?","o":["ODBC kabi standart interfeys","libmysqlclient","MySQL’ning maxsus SQL kengaytmalari","Ma’lumot fayllarini ko‘chirish"],"a":0,"e":"Standart API’da odatda faqat drayver va ulanish satri o‘zgaradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="MySQL ga bog‘lash" data-sub="15.2-mavzu">
+  <h2>MYSQL ga bog‘lash</h2>
+  <p class="lead-p">MySQL — dunyodagi eng mashhur ochiq kodli mijoz–server MBBTlaridan biri: ko‘plab veb-saytlar, onlayn do‘konlar va mobil ilovalar backend’i unda ishlaydi. Server <code>mysqld</code> jarayoni sifatida ishlaydi va sukut bo‘yicha <b>3306</b>-portni tinglaydi.</p>
+
+  <h3>1-qadam: serverda baza va foydalanuvchi tayyorlash</h3>
+  <p>Dastur hech qachon <code>root</code> nomidan ulanmasligi kerak. Unga faqat kerakli huquqlarga ega alohida foydalanuvchi ochiladi (eng kam imtiyoz tamoyili, 11-ma’ruzani eslang).</p>
+  <pre class="code"><span class="code-cap">MySQL · administrator bajaradi</span><span class="tk">CREATE DATABASE</span> agentlik <span class="tk">CHARACTER SET</span> utf8mb4 <span class="tk">COLLATE</span> utf8mb4_unicode_ci;
+<span class="tk">CREATE USER</span> <span class="ts">'detektiv'</span>@<span class="ts">'localhost'</span> <span class="tk">IDENTIFIED BY</span> <span class="ts">'Maxfiy_2026'</span>;
+<span class="tk">GRANT SELECT, INSERT, UPDATE, DELETE ON</span> agentlik.* <span class="tk">TO</span> <span class="ts">'detektiv'</span>@<span class="ts">'localhost'</span>;
+<span class="tk">USE</span> agentlik;
+<span class="tk">CREATE TABLE</span> gumonlanuvchilar (
+    id    <span class="tk">INT AUTO_INCREMENT PRIMARY KEY</span>,
+    ism   <span class="tk">VARCHAR</span>(<span class="tn">50</span>) <span class="tk">NOT NULL</span>,
+    tuman <span class="tk">VARCHAR</span>(<span class="tn">30</span>),
+    yosh  <span class="tk">INT CHECK</span> (yosh <span class="tk">BETWEEN</span> <span class="tn">14</span> <span class="tk">AND</span> <span class="tn">120</span>)
+);</pre>
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>mysql — buyruq qatori mijozi bilan tekshirish</span></div><pre>$ mysql -u detektiv -p -h 127.0.0.1 -P 3306 agentlik
+Enter password: ***********
+mysql&gt; SELECT COUNT(*) FROM gumonlanuvchilar;
++----------+
+| COUNT(*) |
++----------+
+|        5 |
++----------+
+1 row in set (0.00 sec)</pre></div>
+  <div class="callout tip"><span class="ct">Maslahat: utf8mb4</span><p>MySQL’da eski <code>utf8</code> (aslida <code>utf8mb3</code>) bir belgi uchun ko‘pi bilan 3 bayt saqlaydi va ba’zi belgilarni (masalan, emoji) yozolmaydi. Har doim <b>utf8mb4</b> ishlating — ham bazada, ham ulanishda (<code>mysql_set_character_set(con, "utf8mb4")</code>). Aks holda «G‘ayrat» ismidagi <code>‘</code> belgisi «?» ga aylanishi mumkin.</p></div>
+
+  <h3>2-qadam: ulanish — ikki yo‘l</h3>
+  <div class="tabs">
+    <div class="tab" data-label="MySQL C API (libmysqlclient)">
+      <pre class="code"><span class="code-cap">C++ · MySQL C API</span><span class="tk">#include</span> &lt;mysql.h&gt;
+<span class="tk">#include</span> &lt;iostream&gt;
+
+<span class="tk">int</span> main() {
+    MYSQL* con = mysql_init(<span class="tk">nullptr</span>);
+    <span class="tk">if</span> (!mysql_real_connect(con, <span class="ts">"127.0.0.1"</span>, <span class="ts">"detektiv"</span>, <span class="ts">"Maxfiy_2026"</span>,
+                            <span class="ts">"agentlik"</span>, <span class="tn">3306</span>, <span class="tk">nullptr</span>, <span class="tn">0</span>)) {
+        std::cerr &lt;&lt; <span class="ts">"Xato "</span> &lt;&lt; mysql_errno(con) &lt;&lt; <span class="ts">": "</span> &lt;&lt; mysql_error(con) &lt;&lt; <span class="ts">"\n"</span>;
+        mysql_close(con);
+        <span class="tk">return</span> <span class="tn">1</span>;
+    }
+    mysql_set_character_set(con, <span class="ts">"utf8mb4"</span>);
+
+    <span class="tk">if</span> (mysql_query(con, <span class="ts">"SELECT id, ism, tuman FROM gumonlanuvchilar ORDER BY id"</span>) == <span class="tn">0</span>) {
+        MYSQL_RES* res = mysql_store_result(con);         <span class="tc">// butun natija mijozga</span>
+        MYSQL_ROW row;
+        <span class="tk">while</span> ((row = mysql_fetch_row(res)) != <span class="tk">nullptr</span>)  <span class="tc">// row[i] — char*, NULL bo‘lsa nullptr</span>
+            std::cout &lt;&lt; row[<span class="tn">0</span>] &lt;&lt; <span class="ts">" "</span> &lt;&lt; row[<span class="tn">1</span>] &lt;&lt; <span class="ts">" - "</span> &lt;&lt; (row[<span class="tn">2</span>] ? row[<span class="tn">2</span>] : <span class="ts">"(noma’lum)"</span>) &lt;&lt; <span class="ts">"\n"</span>;
+        std::cout &lt;&lt; mysql_num_rows(res) &lt;&lt; <span class="ts">" ta yozuv\n"</span>;
+        mysql_free_result(res);
+    }
+    mysql_close(con);
+}</pre>
+      <div class="term"><div class="tbar"><i></i><i></i><i></i><span>yig‘ish</span></div><pre># Linux:
+g++ main.cpp -o agentlik $(mysql_config --cflags --libs)
+# Windows (MinGW, MySQL Server o‘rnatilgan papka):
+g++ main.cpp -o agentlik.exe -I"C:\Program Files\MySQL\MySQL Server 8.0\include" ^
+    -L"C:\Program Files\MySQL\MySQL Server 8.0\lib" -lmysql</pre></div>
+    </div>
+    <div class="tab" data-label="MySQL Connector/C++">
+      <pre class="code"><span class="code-cap">C++ · Connector/C++ (klassik JDBC uslubidagi API)</span><span class="tk">#include</span> &lt;mysql/jdbc.h&gt;     <span class="tc">// 8.x versiya; eskilarida: mysql_driver.h, cppconn/*.h</span>
+<span class="tk">#include</span> &lt;iostream&gt;
+<span class="tk">#include</span> &lt;memory&gt;
+
+<span class="tk">int</span> main() {
+    <span class="tk">try</span> {
+        sql::mysql::MySQL_Driver* driver = sql::mysql::get_mysql_driver_instance();
+        std::unique_ptr&lt;sql::Connection&gt; con(
+            driver-&gt;connect(<span class="ts">"tcp://127.0.0.1:3306"</span>, <span class="ts">"detektiv"</span>, <span class="ts">"Maxfiy_2026"</span>));
+        con-&gt;setSchema(<span class="ts">"agentlik"</span>);
+
+        std::unique_ptr&lt;sql::Statement&gt; st(con-&gt;createStatement());
+        std::unique_ptr&lt;sql::ResultSet&gt; rs(
+            st-&gt;executeQuery(<span class="ts">"SELECT id, ism, tuman FROM gumonlanuvchilar ORDER BY id"</span>));
+        <span class="tk">while</span> (rs-&gt;next())
+            std::cout &lt;&lt; rs-&gt;getInt(<span class="ts">"id"</span>) &lt;&lt; <span class="ts">" "</span> &lt;&lt; rs-&gt;getString(<span class="ts">"ism"</span>) &lt;&lt; <span class="ts">" - "</span>
+                      &lt;&lt; (rs-&gt;isNull(<span class="ts">"tuman"</span>) ? <span class="ts">"(noma’lum)"</span> : rs-&gt;getString(<span class="ts">"tuman"</span>)) &lt;&lt; <span class="ts">"\n"</span>;
+    }                                                   <span class="tc">// unique_ptr’lar o‘zi yopadi (RAII)</span>
+    <span class="tk">catch</span> (sql::SQLException&amp; e) {
+        std::cerr &lt;&lt; <span class="ts">"Xato "</span> &lt;&lt; e.getErrorCode() &lt;&lt; <span class="ts">" ["</span> &lt;&lt; e.getSQLState() &lt;&lt; <span class="ts">"]: "</span> &lt;&lt; e.what() &lt;&lt; <span class="ts">"\n"</span>;
+    }
+}</pre>
+      <div class="term"><div class="tbar"><i></i><i></i><i></i><span>yig‘ish</span></div><pre>g++ -std=c++17 main.cpp -o agentlik -lmysqlcppconn</pre></div>
+    </div>
+  </div>
+
+  <div class="table-wrap"><div class="cap">15.3-jadval. mysql_real_connect parametrlari</div>
+  <table><thead><tr><th>№</th><th>Parametr</th><th>Misol</th><th>Izoh</th></tr></thead><tbody>
+    <tr><td>1</td><td><code>MYSQL*</code></td><td><code>con</code></td><td><code>mysql_init</code> qaytargan obyekt</td></tr>
+    <tr><td>2</td><td>host</td><td><code>"127.0.0.1"</code></td><td><code>"localhost"</code> Linux’da socket orqali, IP — TCP orqali ulanadi</td></tr>
+    <tr><td>3–4</td><td>user, password</td><td><code>"detektiv"</code>, <code>"…"</code></td><td>Parolni kodga yozmang — sozlama fayli yoki muhit o‘zgaruvchisi</td></tr>
+    <tr><td>5</td><td>db</td><td><code>"agentlik"</code></td><td>Boshlang‘ich baza (keyin <code>USE</code> ham mumkin)</td></tr>
+    <tr><td>6</td><td>port</td><td><code>3306</code></td><td>0 — sukut bo‘yicha port</td></tr>
+    <tr><td>7</td><td>unix_socket</td><td><code>nullptr</code></td><td>Linux’dagi socket fayli</td></tr>
+    <tr><td>8</td><td>client_flag</td><td><code>0</code></td><td>Masalan, <code>CLIENT_MULTI_STATEMENTS</code> (ehtiyot bo‘ling!)</td></tr>
+  </tbody></table></div>
+
+  <div class="w-match" data-title="Xato kodi va uning sababi" data-desc="MySQL ulanish va so‘rov xatolarini sabablari bilan juftlang."><script type="application/json">
+  [["2003 Can't connect to MySQL server","Server ishlamayapti yoki port yopiq"],["1045 Access denied for user","Login yoki parol noto‘g‘ri"],["1049 Unknown database","Baza nomi xato yoki yaratilmagan"],["2059 Authentication plugin cannot be loaded","Mijoz kutubxonasi eski, serverning autentifikatsiya plagini mos emas"],["1062 Duplicate entry","PRIMARY KEY yoki UNIQUE qiymat takrorlandi"],["1451 Cannot delete or update a parent row","O‘chirilayotgan yozuvga boshqa jadval FOREIGN KEY bilan bog‘langan"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Qo‘shish, o‘zgartirish, o‘chirish" data-sub="15.3-mavzu">
+  <h2>Ma’lumotlarni qo‘shishi, o‘zgartirish va o‘chirish</h2>
+  <p class="lead-p">Ulanish tayyor. Endi agentlik ishining asosiy qismi — yozuvlarni yaratish, yangilash va olib tashlash. C++ da bu uchala amal bir xil sxemada bajariladi: <b>tayyorlash → parametr bog‘lash → bajarish → ta’sir qilgan qatorlarni tekshirish</b>.</p>
+
+  <div class="table-wrap"><div class="cap">15.4-jadval. CRUD amallari: SQL, Connector/C++ va C API</div>
+  <table><thead><tr><th>Amal</th><th>SQL</th><th>Connector/C++</th><th>C API natijasi</th></tr></thead><tbody>
+    <tr><td>Create</td><td><code>INSERT INTO … VALUES (?, ?)</code></td><td><code>ps-&gt;executeUpdate()</code> → 1</td><td><code>mysql_affected_rows()</code>, <code>mysql_insert_id()</code></td></tr>
+    <tr><td>Read</td><td><code>SELECT … WHERE x = ?</code></td><td><code>ps-&gt;executeQuery()</code> → ResultSet</td><td><code>mysql_store_result()</code></td></tr>
+    <tr><td>Update</td><td><code>UPDATE … SET … WHERE id = ?</code></td><td><code>executeUpdate()</code> → 0..N</td><td><code>mysql_affected_rows()</code></td></tr>
+    <tr><td>Delete</td><td><code>DELETE FROM … WHERE id = ?</code></td><td><code>executeUpdate()</code> → 0..N</td><td><code>mysql_affected_rows()</code></td></tr>
+  </tbody></table></div>
+
+  <pre class="code"><span class="code-cap">C++ · Connector/C++ bilan CRUD</span><span class="tc">// CREATE — yangi gumonlanuvchi</span>
+std::unique_ptr&lt;sql::PreparedStatement&gt; ins(con-&gt;prepareStatement(
+    <span class="ts">"INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES (?, ?, ?)"</span>));
+ins-&gt;setString(<span class="tn">1</span>, <span class="ts">"G'ayrat Usmonov"</span>);          <span class="tc">// apostrof — muammo emas!</span>
+ins-&gt;setNull(<span class="tn">2</span>, sql::DataType::VARCHAR);          <span class="tc">// tuman noma’lum → NULL</span>
+ins-&gt;setInt(<span class="tn">3</span>, <span class="tn">27</span>);
+ins-&gt;executeUpdate();
+std::unique_ptr&lt;sql::ResultSet&gt; r(st-&gt;executeQuery(<span class="ts">"SELECT LAST_INSERT_ID()"</span>));
+r-&gt;next();  std::cout &lt;&lt; <span class="ts">"Yangi id: "</span> &lt;&lt; r-&gt;getInt64(<span class="tn">1</span>) &lt;&lt; <span class="ts">"\n"</span>;
+
+<span class="tc">// UPDATE — yoshni yangilash</span>
+std::unique_ptr&lt;sql::PreparedStatement&gt; upd(con-&gt;prepareStatement(
+    <span class="ts">"UPDATE gumonlanuvchilar SET yosh = ? WHERE id = ?"</span>));
+upd-&gt;setInt(<span class="tn">1</span>, <span class="tn">35</span>);  upd-&gt;setInt(<span class="tn">2</span>, <span class="tn">1</span>);
+<span class="tk">int</span> n = upd-&gt;executeUpdate();
+<span class="tk">if</span> (n == <span class="tn">0</span>) std::cout &lt;&lt; <span class="ts">"Bunday id yo‘q\n"</span>;        <span class="tc">// 0 — xato emas, lekin tekshiring!</span>
+
+<span class="tc">// DELETE — xato kiritilgan yozuv</span>
+std::unique_ptr&lt;sql::PreparedStatement&gt; del(con-&gt;prepareStatement(
+    <span class="ts">"DELETE FROM gumonlanuvchilar WHERE id = ?"</span>));
+del-&gt;setInt(<span class="tn">1</span>, <span class="tn">4</span>);
+std::cout &lt;&lt; del-&gt;executeUpdate() &lt;&lt; <span class="ts">" ta yozuv o‘chirildi\n"</span>;</pre>
+
+  <div class="callout warn"><span class="ct">Diqqat: WHERE’siz UPDATE va DELETE</span><p><code>DELETE FROM gumonlanuvchilar</code> — <b>butun jadvalni</b> tozalaydi. MySQL’ning buyruq qatori mijozida bunga qarshi <code>--safe-updates</code> rejimi bor (kalit ustunisiz WHERE’siz UPDATE/DELETE’ni rad etadi). Dasturda esa himoya — sizning kodingiz: <code>executeUpdate()</code> natijasini kutilgan son bilan solishtiring.</p></div>
+
+  <h3>SQL-in’ektsiya: jinoyat qanday sodir bo‘ladi</h3>
+  <p>Satrlarni ulab yasalgan so‘rovda foydalanuvchi matni SQL kodining <b>bir qismiga aylanadi</b>. Tayyorlangan so‘rovda esa u har doim faqat <b>qiymat</b> bo‘lib qoladi — server uni kod sifatida tahlil qilmaydi. Quyidagi «sinov poligoni»da ikkala usulni bir xil kiritish bilan solishtiring. Tayyor hujumlarni ham sinab ko‘ring — xavotir olmang, bu faqat simulyatsiya.</p>
+  <div class="card" id="m15-crud">
+    <style>
+      #m15-crud .m15-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+      #m15-crud input[type=text]{flex:1;min-width:220px;padding:8px 10px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg);color:var(--text);font:14px var(--f-mono)}
+      #m15-crud select{padding:7px 8px;border-radius:9px;background:var(--bg);color:var(--text);border:1px solid var(--line-2)}
+      #m15-crud .m15-pre{margin:8px 0;padding:10px 12px;border-radius:12px;background:#05080F;color:#CFFFE3;font:12.5px/1.55 var(--f-mono);white-space:pre-wrap;word-break:break-word}
+      #m15-crud .m15-pre b{color:#FB7185}
+      #m15-crud .m15-v{padding:10px 12px;border-radius:12px;font-weight:600;margin:6px 0}
+      #m15-crud .m15-v.bad{border:1px solid var(--bad);color:var(--bad)}
+      #m15-crud .m15-v.ok{border:1px solid var(--ok);color:var(--ok)}
+      #m15-crud .m15-v.warn{border:1px solid var(--warn);color:var(--warn)}
+      #m15-crud .m15-pr{font-size:.8rem}
+      #m15-crud table{font-size:.85rem}
+    </style>
+    <h4 style="margin-top:0">🧪 SQL-in’ektsiya poligoni</h4>
+    <div class="m15-row">
+      <label>Amal: <select class="m15-op"><option value="s">Qidirish (SELECT)</option><option value="d">O‘chirish (DELETE)</option></select></label>
+      <label>Usul: <select class="m15-mode"><option value="c">Satrlarni ulash (+)</option><option value="p">Tayyorlangan so‘rov (?)</option></select></label>
+    </div>
+    <div class="m15-row"><input type="text" class="m15-in" value="Aziz Karimov" aria-label="Ism"><button class="btn sm primary m15-go" type="button">▶ Bajarish</button><button class="btn sm m15-rs" type="button">⟲ Bazani tiklash</button></div>
+    <div class="m15-row m15-pr">Tayyor kiritishlar:
+      <button class="btn sm" type="button" data-v="Aziz Karimov">Aziz Karimov</button>
+      <button class="btn sm" type="button" data-v="G'ayrat Usmonov">G'ayrat Usmonov</button>
+      <button class="btn sm" type="button" data-v="x' OR '1'='1">x' OR '1'='1</button>
+      <button class="btn sm" type="button" data-v="' OR 1=1 -- ">' OR 1=1 -- </button>
+      <button class="btn sm" type="button" data-v="'; DROP TABLE gumonlanuvchilar; -- ">'; DROP TABLE … --</button>
+    </div>
+    <div class="m15-pre m15-cpp"></div>
+    <div class="m15-v"></div>
+    <div class="table-wrap"><div class="cap m15-cap">Natija</div><table class="m15-tb"></table></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m15-crud'); if(!w) return;
+    var ASL=[[1,"Aziz Karimov","Asaka"],[2,"Malika Tursunova","Xonobod"],[3,"Bobur Rahimov","Andijon"],[4,"G'ayrat Usmonov","Marhamat"],[5,"Jasur Qodirov","Asaka"]];
+    var db;function Q(s){return w.querySelector(s);}
+    function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+    function tahlil(inp){
+      var s="'"+inp+"'",i=1,lit='';
+      while(i<s.length){if(s[i]==="'"){if(s[i+1]==="'"){lit+="'";i+=2;continue;}break;}lit+=s[i];i++;}
+      if(i>=s.length)return {xato:'1064'};
+      var rest=s.slice(i+1),c=rest.search(/--\s|#/);if(c>=0)rest=rest.slice(0,c);rest=rest.trim();
+      if(!rest)return {lit:lit};
+      if(rest[0]===';')return {xato:'multi'};
+      var m=rest.match(/^or\s+(.+)$/i);
+      if(m){var t=m[1].trim(),a=t.match(/^'([^']*)'\s*=\s*'([^']*)'$/),b=t.match(/^(\d+)\s*=\s*(\d+)$/);
+        if(a)return {lit:lit,hammasi:a[1]===a[2]};if(b)return {lit:lit,hammasi:b[1]===b[2]};}
+      return {xato:'1064'};
+    }
+    function jadval(rows){var h='<thead><tr><th>id</th><th>ism</th><th>tuman</th></tr></thead><tbody>';
+      rows.forEach(function(r){h+='<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td></tr>';});
+      if(!rows.length)h+='<tr><td colspan="3">(0 ta qator)</td></tr>';Q('.m15-tb').innerHTML=h+'</tbody>';}
+    function hukm(cls,t){var v=Q('.m15-v');v.className='m15-v '+cls;v.textContent=t;}
+    function bajar(){
+      var inp=Q('.m15-in').value,op=Q('.m15-op').value,md=Q('.m15-mode').value;
+      var bosh=op==='s'?'SELECT id, ism, tuman FROM gumonlanuvchilar WHERE ism = ':'DELETE FROM gumonlanuvchilar WHERE ism = ';
+      var res,kod;
+      if(md==='c'){
+        kod='// ✕ XAVFLI: satrlarni ulash\nstd::string sql = "'+bosh+'\'" + ism + "\'";\nstmt->'+(op==='s'?'executeQuery':'executeUpdate')+'(sql);\n\n// Serverga ketgan SQL matni:\n'+esc(bosh)+'<b>\''+esc(inp)+'\'</b>';
+        res=tahlil(inp);
+      } else {
+        kod='// ✓ XAVFSIZ: tayyorlangan so‘rov\nauto ps = con->prepareStatement("'+bosh+'?");\nps->setString(1, ism);\nps->'+(op==='s'?'executeQuery':'executeUpdate')+'();\n\n// Serverga ketgan SQL matni (o‘zgarmaydi):\n'+esc(bosh)+'?\n// Alohida uzatilgan parametr 1: «'+esc(inp)+'»';
+        res={lit:inp};
+      }
+      Q('.m15-cpp').innerHTML=kod;
+      if(res.xato==='1064'){Q('.m15-cap').textContent='Natija';jadval([]);hukm('warn','sql::SQLException 1064 (42000): You have an error in your SQL syntax… Apostrof so‘rovni buzdi. '+(inp.indexOf("'")>=0&&!/or|;/i.test(inp)?'Bu hujum emas — oddiy o‘zbekcha ism! Satrlarni ulash halol foydalanuvchini ham jabrlaydi.':'Hujum bu safar muvaffaqiyatsiz, lekin bu tasodif.'));return;}
+      if(res.xato==='multi'){Q('.m15-cap').textContent='Natija';jadval([]);hukm('warn','sql::SQLException 1064: bir so‘rovda ikki buyruq. MySQL sukut bo‘yicha multi-statement’ni o‘chirib qo‘ygani uchun DROP TABLE bajarilmadi. Lekin CLIENT_MULTI_STATEMENTS yoqilgan yoki boshqa MBBTda bu jadval yo‘q bo‘lardi!');return;}
+      var mos=db.filter(function(r){return res.hammasi||r[1]===res.lit;});
+      if(op==='s'){Q('.m15-cap').textContent='SELECT natijasi';jadval(mos);}
+      else{db=db.filter(function(r){return mos.indexOf(r)<0;});Q('.m15-cap').textContent='DELETE’dan keyingi jadval ('+mos.length+' ta qator o‘chirildi)';jadval(db);}
+      if(res.hammasi)hukm('bad','🚨 IN’EKTSIYA MUVAFFAQIYATLI! Shart «… OR rost» ga aylandi va '+(op==='s'?'barcha '+mos.length+' ta maxfiy yozuv ochildi.':mos.length+' ta yozuvning hammasi o‘chirildi.'));
+      else if(md==='p'&&/or\s|--|;/i.test(inp))hukm('ok','🛡 Hujum zararsizlantirildi: butun matn faqat ism qiymati sifatida qidirildi. Mos yozuvlar: '+mos.length+' ta.');
+      else if(md==='p'&&inp.indexOf("'")>=0)hukm('ok','✔ Apostrof muammo emas: qiymat SQL matnidan alohida uzatildi. '+mos.length+' ta yozuv '+(op==='s'?'topildi.':'o‘chirildi.'));
+      else hukm('ok','✔ So‘rov odatdagidek ishladi: '+mos.length+' ta yozuv '+(op==='s'?'topildi.':'o‘chirildi.'));
+    }
+    function tikla(){db=ASL.map(function(r){return r.slice();});jadval(db);Q('.m15-cap').textContent='Bazadagi jadval';Q('.m15-cpp').textContent='// «Bajarish» ni bosing';var v=Q('.m15-v');v.className='m15-v';v.textContent='';}
+    Q('.m15-go').addEventListener('click',bajar);Q('.m15-rs').addEventListener('click',tikla);
+    Q('.m15-in').addEventListener('keydown',function(e){if(e.key==='Enter')bajar();});
+    w.querySelectorAll('[data-v]').forEach(function(b){b.addEventListener('click',function(){Q('.m15-in').value=b.getAttribute('data-v');bajar();});});
+    tikla();
+  })();
+  </script>
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>In’ektsiyaga qarshi «qo‘lda himoya» — apostroflarni ekranlash funksiyalari ham bor (C API’da <code>mysql_real_escape_string</code>). Lekin bitta joyda unutish kifoya, butun tizim ochiladi. Shuning uchun xavfsizlik standartlari (OWASP) asosiy himoya sifatida <b>parametrlangan so‘rovlar</b>ni tavsiya qiladi.</p></div>
+
+  <h3>Tranzaksiya: «yo hammasi, yo hech narsa»</h3>
+  <p>Dalil omborxonadan ekspertizaga o‘tkazilmoqda: bitta UPDATE va bitta INSERT. Ikkinchisi xato bersa, birinchisi ham bekor bo‘lishi kerak. Connector/C++ da avtomatik tasdiqlash (autocommit) o‘chiriladi:</p>
+  <pre class="code"><span class="code-cap">C++ · tranzaksiya</span>con-&gt;setAutoCommit(<span class="tk">false</span>);
+<span class="tk">try</span> {
+    std::unique_ptr&lt;sql::PreparedStatement&gt; a(con-&gt;prepareStatement(
+        <span class="ts">"UPDATE dalillar SET joyi = 'ekspertiza' WHERE id = ?"</span>));
+    a-&gt;setInt(<span class="tn">1</span>, <span class="tn">17</span>);
+    <span class="tk">if</span> (a-&gt;executeUpdate() != <span class="tn">1</span>) <span class="tk">throw</span> std::runtime_error(<span class="ts">"Dalil topilmadi"</span>);
+    std::unique_ptr&lt;sql::PreparedStatement&gt; b(con-&gt;prepareStatement(
+        <span class="ts">"INSERT INTO ekspertiza(dalil_id, sana) VALUES (?, CURDATE())"</span>));
+    b-&gt;setInt(<span class="tn">1</span>, <span class="tn">17</span>);
+    b-&gt;executeUpdate();
+    con-&gt;commit();                                   <span class="tc">// ikkalasi birga saqlanadi</span>
+}
+<span class="tk">catch</span> (std::exception&amp; e) {                        <span class="tc">// sql::SQLException ham shu yerga tushadi</span>
+    con-&gt;rollback();                                 <span class="tc">// ikkalasi birga bekor</span>
+    std::cerr &lt;&lt; <span class="ts">"Bekor qilindi: "</span> &lt;&lt; e.what() &lt;&lt; <span class="ts">"\n"</span>;
+}
+con-&gt;setAutoCommit(<span class="tk">true</span>);</pre>
+
+  <h3>O‘chirish strategiyasi: «qattiq» yoki «yumshoq»</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">🗑 Qattiq o‘chirish (hard delete)</h4><p style="margin:0"><code>DELETE FROM …</code> — yozuv butunlay yo‘qoladi. Bog‘langan jadvallar <code>FOREIGN KEY … ON DELETE RESTRICT</code> bo‘lsa, MySQL 1451-xato beradi; <code>ON DELETE CASCADE</code> bo‘lsa, bog‘liq yozuvlar ham o‘chadi.</p></div>
+    <div class="card"><h4 style="margin-top:0">🗄 Yumshoq o‘chirish (soft delete)</h4><p style="margin:0"><code>UPDATE … SET ochirilgan = 1</code> — yozuv joyida qoladi, faqat ko‘rinmaydi. Arxiv, audit va «qaytarish» imkoniyati uchun qulay: tergov hujjatlari hech qachon izsiz yo‘qolmasligi kerak.</p></div>
+  </div>
+
+  <h3>SQL tomonini mashq qiling</h3>
+  <p>Quyidagi uchta topshiriq — C++ dasturi <code>executeUpdate()</code> orqali yuboradigan buyruqlar. Har birini yozib, 🧪 bilan tekshiring.</p>
+  <div class="w-sql" data-title="Ish 15-A: yangi guvoh (INSERT)" data-desc="Yangi guvohni qo‘shing: ism Nodira Aliyeva, tuman noma’lum (NULL), yosh 27. id ni o‘zingiz bermang — AUTO INCREMENT (INTEGER PRIMARY KEY) o‘zi beradi." data-tekshir="SELECT id, ism, tuman, yosh FROM gumonlanuvchilar ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY AUTOINCREMENT, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER CHECK (yosh BETWEEN 14 AND 120));
+INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34),('Malika Tursunova','Xonobod',29),('Bobur Rahimov','Andijon',41),('Dilnoza Ergasheva','Shahrixon',25),('Jasur Qodirov','Asaka',38);
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO gumonlanuvchilar(ism, tuman, yosh)
+VALUES ('...', ..., ...);
+SELECT * FROM gumonlanuvchilar;
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO gumonlanuvchilar(ism, tuman, yosh)
+VALUES ('Nodira Aliyeva', NULL, 27);
+SELECT * FROM gumonlanuvchilar;
+  </script></div>
+
+  <div class="w-sql" data-title="Ish 15-B: ishlarni yopish (UPDATE)" data-desc="Asaka tumanidagi barcha ochiq ishlarning holatini «yopilgan» qiling. Boshqa tumandagi ishlarga tegmang." data-tekshir="SELECT id, nom, tuman, holat FROM ishlar ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, tuman TEXT, holat TEXT CHECK (holat IN ('ochiq','yopilgan')));
+INSERT INTO ishlar VALUES (1,'Bozordagi o‘g‘rilik','Asaka','ochiq'),(2,'Yo‘qolgan noutbuk','Andijon','yopilgan'),(3,'Soxta chek','Xonobod','ochiq'),(4,'Tungi qo‘ng‘iroq','Asaka','ochiq'),(5,'Buzilgan qulf','Asaka','yopilgan');
+  </script>
+  <script type="text/plain" class="kod">
+UPDATE ishlar
+SET holat = 'yopilgan';
+SELECT * FROM ishlar;
+  </script>
+  <script type="text/plain" class="yechim">
+UPDATE ishlar
+SET holat = 'yopilgan'
+WHERE tuman = 'Asaka' AND holat = 'ochiq';
+SELECT * FROM ishlar;
+  </script></div>
+
+  <div class="w-sql" data-title="Ish 15-C: yopilgan ishlarning dalillari (DELETE)" data-desc="Holati «yopilgan» bo‘lgan ishlarga tegishli barcha dalillarni o‘chiring. Maslahat: WHERE ish_id IN (SELECT …)." data-tekshir="SELECT id, ish_id, turi FROM dalillar ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, tuman TEXT, holat TEXT);
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, ish_id INTEGER REFERENCES ishlar(id), turi TEXT);
+INSERT INTO ishlar VALUES (1,'Bozordagi o‘g‘rilik','Asaka','ochiq'),(2,'Yo‘qolgan noutbuk','Andijon','yopilgan'),(3,'Soxta chek','Xonobod','ochiq'),(4,'Buzilgan qulf','Asaka','yopilgan');
+INSERT INTO dalillar VALUES (1,1,'video'),(2,2,'chek'),(3,2,'barmoq izi'),(4,3,'chek'),(5,4,'surat'),(6,1,'guvoh');
+  </script>
+  <script type="text/plain" class="kod">
+DELETE FROM dalillar
+WHERE ish_id IN (SELECT ...);
+SELECT * FROM dalillar;
+  </script>
+  <script type="text/plain" class="yechim">
+DELETE FROM dalillar
+WHERE ish_id IN (SELECT id FROM ishlar WHERE holat = 'yopilgan');
+SELECT * FROM dalillar;
+  </script></div>
+
+  <h3>Python egizagi: konsol CRUD dasturi</h3>
+  <p>C++ dagi menyuli konsol ilovasining mantiqini Python’da yozamiz — sintaksis boshqa, qadamlar o‘sha-o‘sha: parametrli so‘rov, <code>rowcount</code> (≈ <code>executeUpdate()</code> natijasi), <code>lastrowid</code> (≈ <code>LAST_INSERT_ID()</code>).</p>
+  <div class="w-py" data-title="Topshiriq: agentlik kartotekasi (CRUD)" data-desc="Buyruqlar END gacha o‘qiladi. ADD ism;tuman;yosh → «Qo‘shildi: id=N». UPD id;yosh → «Yangilandi» yoki «Topilmadi». DEL id → «O‘chirildi» yoki «Topilmadi». LIST → har yozuv «id ism tuman yosh» (id tartibida). Faqat parametrli so‘rovlar!" data-stdin="ADD G'ayrat Usmonov;Marhamat;27\nUPD 2;30\nDEL 1\nDEL 9\nLIST\nEND">
+  <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY AUTOINCREMENT, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER);
+INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34),('Malika Tursunova','Xonobod',29),('Bobur Rahimov','Andijon',41);
+""")
+while True:
+    satr = input()
+    if satr == "END":
+        break
+    buyruq, _, qolgan = satr.partition(" ")
+    # ADD / UPD / DEL / LIST ni shu yerda ishlang
+  </script>
+  <script type="application/json" class="testlar">[{"in":"ADD G'ayrat Usmonov;Marhamat;27\nUPD 2;30\nDEL 1\nDEL 9\nLIST\nEND","out":"Qo‘shildi: id=4\nYangilandi\nO‘chirildi\nTopilmadi\n2 Malika Tursunova Xonobod 30\n3 Bobur Rahimov Andijon 41\n4 G'ayrat Usmonov Marhamat 27","nom":"apostrofli ism va barcha buyruqlar"},{"in":"UPD 7;50\nLIST\nEND","out":"Topilmadi\n1 Aziz Karimov Asaka 34\n2 Malika Tursunova Xonobod 29\n3 Bobur Rahimov Andijon 41","nom":"mavjud bo‘lmagan id"},{"in":"ADD x' OR '1'='1;Asaka;20\nDEL 5\nLIST\nEND","out":"Qo‘shildi: id=4\nTopilmadi\n1 Aziz Karimov Asaka 34\n2 Malika Tursunova Xonobod 29\n3 Bobur Rahimov Andijon 41\n4 x' OR '1'='1 Asaka 20","nom":"in’ektsiya urinishi — oddiy matn bo‘lib qoladi"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY AUTOINCREMENT, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER);
+INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34),('Malika Tursunova','Xonobod',29),('Bobur Rahimov','Andijon',41);
+""")
+while True:
+    satr = input()
+    if satr == "END":
+        break
+    buyruq, _, qolgan = satr.partition(" ")
+    if buyruq == "ADD":
+        ism, tuman, yosh = qolgan.split(";")
+        cur = con.execute("INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES (?, ?, ?)", (ism, tuman, int(yosh)))
+        con.commit()
+        print(f"Qo‘shildi: id={cur.lastrowid}")
+    elif buyruq == "UPD":
+        gid, yosh = qolgan.split(";")
+        cur = con.execute("UPDATE gumonlanuvchilar SET yosh = ? WHERE id = ?", (int(yosh), int(gid)))
+        con.commit()
+        print("Yangilandi" if cur.rowcount else "Topilmadi")
+    elif buyruq == "DEL":
+        cur = con.execute("DELETE FROM gumonlanuvchilar WHERE id = ?", (int(qolgan),))
+        con.commit()
+        print("O‘chirildi" if cur.rowcount else "Topilmadi")
+    elif buyruq == "LIST":
+        for r in con.execute("SELECT id, ism, tuman, yosh FROM gumonlanuvchilar ORDER BY id"):
+            print(*r)
+  </script></div>
+
+  <h3>Sinov ishlari</h3>
+  <div class="w-trials" data-title="CRUD tergovchisining tuzoqlari"><script type="application/json">
+  [{"t":"UPDATE hech narsaga tegmadi","task":"<pre class=\"code\">upd-&gt;setInt(1, 40); upd-&gt;setInt(2, 999);   // id = 999 yo‘q\nint n = upd-&gt;executeUpdate();</pre>","predict":{"q":"Nima bo‘ladi?","o":["sql::SQLException tashlanadi","n = 0, xato yo‘q","n = −1","Yangi yozuv yaratiladi"],"a":1},"result":"<code>n = 0</code>, istisno yo‘q","why":"WHERE sharti hech qatorga mos kelmasa, bu SQL nuqtai nazaridan xato emas — shunchaki 0 ta qator o‘zgardi.","more":"Shuning uchun natijani tekshirish dasturchining vazifasi: <code>if (n == 0) …</code>"},
+   {"t":"Takroriy kalit","task":"<pre class=\"code\">// id = 3 allaqachon bor\nst-&gt;executeUpdate(\"INSERT INTO gumonlanuvchilar(id, ism) VALUES (3, 'Ali')\");</pre>","predict":{"q":"Natija?","o":["Eski yozuv yangisiga almashadi","sql::SQLException 1062 Duplicate entry","Ikkita id = 3 paydo bo‘ladi","Jimgina o‘tkazib yuboriladi"],"a":1},"result":"<b>SQLException 1062</b>: Duplicate entry '3' for key 'PRIMARY' (SQLSTATE 23000)","why":"PRIMARY KEY qiymatlari takrorlanmasligi shart — MBBT yaxlitlikni himoya qiladi.","more":"Almashtirish kerak bo‘lsa — <code>UPDATE</code> yoki MySQL’dagi <code>INSERT … ON DUPLICATE KEY UPDATE</code>."},
+   {"t":"autocommit o‘chiq, commit unutildi","task":"<pre class=\"code\">con-&gt;setAutoCommit(false);\ndel-&gt;setInt(1, 4); del-&gt;executeUpdate();\n// dastur shu yerda tugadi, commit() yo‘q</pre>","predict":{"q":"4-yozuv bazadan o‘chadimi?","o":["Ha, o‘chadi","Yo‘q — ulanish yopilganda tranzaksiya bekor qilinadi","Yarim o‘chadi","Xato chiqadi"],"a":1},"result":"Yo‘q, yozuv joyida qoladi","why":"Tasdiqlanmagan tranzaksiya ulanish yopilishi bilan orqaga qaytariladi (rollback).","more":"autocommit o‘chirilgan bo‘lsa, har muvaffaqiyatli blokdan keyin <code>commit()</code> shart."},
+   {"t":"Bog‘langan yozuvni o‘chirish","task":"<pre class=\"code\">// dalillar.ish_id → ishlar.id (FOREIGN KEY, ON DELETE RESTRICT)\nst-&gt;executeUpdate(\"DELETE FROM ishlar WHERE id = 1\");  // 1-ishning dalillari bor</pre>","predict":{"q":"Natija?","o":["Ish va dalillar o‘chadi","Faqat ish o‘chadi","SQLException 1451","0 qaytadi"],"a":2},"result":"<b>SQLException 1451</b>: Cannot delete or update a parent row: a foreign key constraint fails","why":"RESTRICT — «bog‘liq yozuvlar bor ekan, otani o‘chirma».","more":"Avval dalillarni o‘chiring yoki kalitni <code>ON DELETE CASCADE</code> bilan yarating (ehtiyotkorlik bilan!)."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>"… WHERE ism = '" + ism + "'"</code></td><td>SQL-in’ektsiya; apostrofli ismlarda 1064 xato</td><td>Tayyorlangan so‘rov va <code>setString</code></td></tr>
+    <tr><td>Dastur <code>root</code> nomidan ulanadi</td><td>Zaiflik bo‘lsa, butun server buziladi</td><td>Alohida foydalanuvchi, faqat kerakli GRANT</td></tr>
+    <tr><td>Parol manba kodida</td><td>GitHub’ga yuklansa — hamma ko‘radi</td><td>Sozlama fayli (.gitignore), muhit o‘zgaruvchisi</td></tr>
+    <tr><td><code>utf8</code> kodlash yoki <code>set_character_set</code> yo‘q</td><td>«G‘ayrat» → «G?ayrat»</td><td>utf8mb4 bazada ham, ulanishda ham</td></tr>
+    <tr><td><code>executeUpdate()</code> natijasi tekshirilmaydi</td><td>«Yangilandi» deyiladi, aslida hech narsa o‘zgarmagan</td><td>Qaytgan sonni kutilgani bilan solishtiring</td></tr>
+    <tr><td><code>mysql_free_result</code> / <code>mysql_close</code> unutilgan</td><td>Xotira oqishi, ulanishlar chegarasi tugaydi</td><td>RAII: <code>unique_ptr</code> yoki o‘ram klass</td></tr>
+    <tr><td>WHERE’siz UPDATE/DELETE</td><td>Butun jadval o‘zgaradi</td><td>Avval o‘sha WHERE bilan SELECT qilib ko‘ring</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>C++ → MBBT: native C API, ODBC/ADO, C++ kutubxonalari, ORM.</li>
+    <li>Uch bosqich: sarlavha (kompilyatsiya), .lib/-l (bog‘lash), .dll (ishga tushirish).</li>
+    <li>MySQL: <code>mysql_real_connect(con, host, user, pass, db, 3306, …)</code> yoki <code>driver-&gt;connect("tcp://…:3306", …)</code> + utf8mb4.</li>
+    <li>CRUD: <code>prepareStatement("… ?")</code> → <code>setX()</code> → <code>executeUpdate()</code> → sonini tekshirish.</li>
+    <li>Kiritilgan qiymat <b>hech qachon</b> SQL matniga ulanmaydi.</li>
+    <li>Bog‘liq o‘zgarishlar: <code>setAutoCommit(false)</code> → <code>commit()</code> / <code>rollback()</code>.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">🛒</span><b>Onlayn do‘kon</b>«Savatga qo‘shish» — INSERT, miqdorni o‘zgartirish — UPDATE, «olib tashlash» — DELETE. Hammasi parametrli so‘rovlar bilan.</div>
+    <div><span class="e">🎓</span><b>HEMIS / talaba portali</b>Baho kiritish va o‘zgartirish tranzaksiyada bo‘lishi kerak: jurnal va reyting birga yangilanadi.</div>
+    <div><span class="e">🔐</span><b>Kiberxavfsizlik</b>SQL-in’ektsiya hujumlari bugun ham real ma’lumotlar sizib chiqishlarining sabablaridan biri bo‘lib qolmoqda.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Tayyorlangan so‘rovda foydalanuvchi kiritgan apostrof SQL sintaksisini buzmaydi.","a":true,"e":"Qiymat SQL matnidan alohida uzatiladi va kod sifatida tahlil qilinmaydi."},
+   {"s":"<code>executeUpdate()</code> 0 qaytarsa, bu har doim xato bo‘lib, istisno tashlanadi.","a":false,"e":"0 — hech qator mos kelmadi; istisno yo‘q. Tekshirish dasturchiga bog‘liq."},
+   {"s":"MySQL sukut bo‘yicha 3306-portni tinglaydi.","a":true,"e":"Sozlamada boshqa port berilishi mumkin, lekin standart — 3306."},
+   {"s":"Dastur uchun <code>root</code> foydalanuvchisidan foydalanish eng qulay va xavfsiz yo‘l.","a":false,"e":"Eng kam imtiyoz tamoyili: alohida foydalanuvchi va faqat kerakli huquqlar."},
+   {"s":"autocommit o‘chirilganda <code>commit()</code> chaqirilmasa, o‘zgarishlar ulanish yopilganda bekor bo‘ladi.","a":true,"e":"Tasdiqlanmagan tranzaksiya orqaga qaytariladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="15-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"MySQL C API’da serverga ulanuvchi funksiya qaysi?","o":["mysql_real_connect","mysql_open","SQLConnect","sqlite3_open"],"a":0,"e":"mysql_init dan keyin mysql_real_connect(host, user, pass, db, port…)."},
+   {"q":"Connector/C++ da INSERT/UPDATE/DELETE ni bajarib, ta’sir qilgan qatorlar sonini qaytaruvchi metod?","o":["executeUpdate()","executeQuery()","next()","commit()"],"a":0,"e":"executeQuery — SELECT uchun, ResultSet qaytaradi."},
+   {"q":"MySQL’ning standart porti?","o":["3306","5432","1433","1521"],"a":0,"e":"5432 — PostgreSQL, 1433 — SQL Server, 1521 — Oracle."},
+   {"q":"«undefined reference to mysql_init» xatosi qanday tuzatiladi?","o":["Kutubxonani bog‘lash: -lmysqlclient yoki libmysql.lib","mysql.h ni qayta yozish","Serverni qayta ishga tushirish","Parolni o‘zgartirish"],"a":0,"e":"Bu linker xatosi."},
+   {"q":"Qaysi kod SQL-in’ektsiyadan himoyalangan?","o":["prepareStatement(\"… WHERE ism = ?\") va setString(1, ism)","\"… WHERE ism = '\" + ism + \"'\"","Ismni katta harfga o‘tkazish","Ismni ikki marta tekshirish"],"a":0,"e":"Parametrlangan so‘rov qiymatni koddan ajratadi."},
+   {"q":"Shu ulanishda AUTO_INCREMENT bilan oxirgi yaratilgan id ni MySQL’da qanday olasiz?","o":["SELECT LAST_INSERT_ID()","SELECT MAX(id) — har doim to‘g‘ri","SELECT COUNT(*)","SHOW TABLES"],"a":0,"e":"MAX(id) boshqa foydalanuvchilar qo‘shganini ham olishi mumkin; LAST_INSERT_ID — ulanishga xos."},
+   {"q":"«G‘ayrat» ismi bazada «G?ayrat» bo‘lib saqlandi. Eng ehtimolli sabab?","o":["Kodlash utf8mb4 emas (baza yoki ulanishda)","PRIMARY KEY yo‘q","Port noto‘g‘ri","Tranzaksiya ochilmagan"],"a":0,"e":"Bazada ham, mysql_set_character_set da ham utf8mb4 kerak."},
+   {"q":"1451-xato («Cannot delete or update a parent row») nimani bildiradi?","o":["O‘chirilayotgan yozuvga FOREIGN KEY orqali bog‘liq yozuvlar bor","Parol noto‘g‘ri","Jadval yo‘q","Satr juda uzun"],"a":0,"e":"RESTRICT qoidasi ota yozuvni himoya qiladi."},
+   {"q":"Ikki bog‘liq o‘zgarishni bitta tranzaksiyada bajarishning to‘g‘ri tartibi?","o":["setAutoCommit(false) → amallar → commit(); xatoda rollback()","commit() → amallar → setAutoCommit(false)","Har amaldan keyin rollback()","Tranzaksiya faqat SELECT uchun kerak"],"a":0,"e":"Yo hammasi, yo hech narsa."},
+   {"q":"RAII tamoyili ma’lumotlar bazasi bilan ishlashda nima beradi?","o":["Xato bo‘lsa ham ulanish va natijalar destruktorda avtomatik yopiladi","So‘rovlar tezroq bajariladi","Parol shifrlanadi","SQL-in’ektsiya imkonsiz bo‘ladi"],"a":0,"e":"Masalan, std::unique_ptr&lt;sql::Connection&gt;."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>C++ dasturini MBBTga bog‘lashning qanday yo‘llari bor?</summary><p>MBBTning native C API’si (libmysqlclient, libpq, sqlite3), standart oraliq interfeyslar (ODBC, ADO), C++ kutubxonalari (Connector/C++, libpqxx, SOCI, Qt SQL) va ORM’lar.</p></details>
+    <details class="qa"><summary>Mijoz–server va ichki MBBT farqini tushuntiring.</summary><p>Mijoz–serverda baza alohida server jarayonida ishlaydi va dastur tarmoq orqali ulanadi (MySQL). Ichki MBBTda baza dastur ichida kutubxona sifatida, odatda bitta faylda (SQLite).</p></details>
+    <details class="qa"><summary>Tashqi kutubxonali dasturda qaysi uch bosqichda xato chiqishi mumkin?</summary><p>Kompilyatsiya (sarlavha topilmadi), bog‘lash (kutubxona ulanmagan — undefined reference), ishga tushirish (DLL topilmadi); undan keyin — ulanish xatolari.</p></details>
+    <details class="qa"><summary>MySQL’ga ulanish uchun qaysi parametrlar kerak?</summary><p>Host, port (3306), foydalanuvchi, parol, baza nomi; qo‘shimcha — kodlash (utf8mb4), socket, mijoz bayroqlari.</p></details>
+    <details class="qa"><summary>MySQL C API’da SELECT natijasi qanday o‘qiladi?</summary><p><code>mysql_query</code> → <code>mysql_store_result</code> → <code>while ((row = mysql_fetch_row(res)))</code> (row[i] — char*, NULL uchun nullptr) → <code>mysql_free_result</code>.</p></details>
+    <details class="qa"><summary>Connector/C++ da CRUD amallari qanday bajariladi?</summary><p><code>con-&gt;prepareStatement("… ?")</code>, <code>setString/setInt/setNull</code>, SELECT uchun <code>executeQuery()</code> + <code>rs-&gt;next()</code>, qolganlari uchun <code>executeUpdate()</code> (qatorlar soni).</p></details>
+    <details class="qa"><summary>SQL-in’ektsiya nima va undan qanday himoyalaniladi?</summary><p>Kiritilgan matn SQL kodining bir qismiga aylanib, so‘rov ma’nosini o‘zgartiradigan hujum. Asosiy himoya — parametrlangan (tayyorlangan) so‘rovlar; qo‘shimcha — eng kam imtiyozli foydalanuvchi.</p></details>
+    <details class="qa"><summary>Nega dastur root nomidan ulanmasligi kerak?</summary><p>Eng kam imtiyoz tamoyili: zaiflik bo‘lsa ham hujumchi faqat shu foydalanuvchiga berilgan huquqlar doirasida harakat qila oladi.</p></details>
+    <details class="qa"><summary>Qattiq va yumshoq o‘chirish farqi nimada?</summary><p>Qattiq — DELETE, yozuv yo‘qoladi (FOREIGN KEY qoidalari ta’sir qiladi). Yumshoq — UPDATE bilan «o‘chirilgan» belgisi qo‘yiladi, yozuv tarix uchun saqlanadi.</p></details>
+    <details class="qa"><summary>Connector/C++ da tranzaksiya qanday boshqariladi?</summary><p><code>setAutoCommit(false)</code>, so‘ng amallar, muvaffaqiyatda <code>commit()</code>, catch blokida <code>rollback()</code>.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«C++ va SQL orqali yangi ma’lumotlar qo‘shish, o‘zgartirish va o‘chirish»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>MySQL Server va MySQL Connector/C++ (yoki libmysqlclient) ni o‘rnating. Variantingiz bo‘yicha baza, ikki bog‘liq jadval va alohida foydalanuvchi (faqat SELECT, INSERT, UPDATE, DELETE huquqi) yarating.</li>
+    <li>C++ konsol dasturini yozing: menyu orqali ro‘yxat, qo‘shish, o‘zgartirish, o‘chirish. Barcha so‘rovlar <b>tayyorlangan</b> bo‘lsin; <code>executeUpdate()</code> natijasi foydalanuvchiga ko‘rsatilsin.</li>
+    <li>Variantdagi «bog‘liq amal»ni tranzaksiya bilan bajaring va xatoni sun’iy chaqirib rollback ishlashini isbotlang.</li>
+    <li>Hisobotda in’ektsiya sinovi: qidiruv maydoniga <code>x' OR '1'='1</code> kiritib, dasturingiz himoyalanganini ko‘rsating.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq (jadvallar va bog‘liq amal)"><script type="application/json">
+  ["Kutubxona: kitoblar, ijaralar. Bog‘liq amal: kitob berilganda ijara yozuvi qo‘shiladi va nusxa soni kamayadi.","Bank: hisoblar, otkazmalar. Bog‘liq amal: pul o‘tkazish (ikki UPDATE + bitta INSERT).","Ombor: mahsulotlar, harakatlar. Bog‘liq amal: chiqim yozuvi va qoldiqni kamaytirish.","Mehmonxona: xonalar, bronlar. Bog‘liq amal: bron qo‘shilganda xona «band» bo‘ladi.","Poliklinika: bemorlar, qabullar. Bog‘liq amal: qabul bekor qilinganda vaqt bo‘shatiladi.","Avtomaktab: oquvchilar, mashgulotlar. Bog‘liq amal: mashg‘ulot qo‘shilganda o‘tilgan soat oshadi.","Internet do‘kon: buyurtmalar, buyurtma_tarkibi. Bog‘liq amal: buyurtma va uning qatorlarini birga yaratish.","Universitet: talabalar, baholar. Bog‘liq amal: baho kiritilganda o‘rtacha ball yangilanadi.","Kinoteatr: seanslar, chiptalar. Bog‘liq amal: chipta sotilganda bo‘sh o‘rinlar kamayadi.","Sport klubi: azolar, tolovlar. Bog‘liq amal: to‘lov qabul qilinganda abonement muddati uzayadi.","Detektiv agentligi: dalillar, ekspertiza. Bog‘liq amal: dalilni ekspertizaga o‘tkazish.","Kafe: menyu, buyurtmalar. Bog‘liq amal: buyurtma qo‘shilganda ingredient qoldig‘i kamayadi."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Baza, jadvallar va alohida foydalanuvchi to‘g‘ri yaratilgan (utf8mb4)</td><td>1</td></tr>
+    <tr><td>C++ dan ulanish ishlaydi, xatolar ushlanadi</td><td>1</td></tr>
+    <tr><td>Qo‘shish, o‘zgartirish, o‘chirish tayyorlangan so‘rovlar bilan, natija soni tekshiriladi</td><td>1</td></tr>
+    <tr><td>Bog‘liq amal tranzaksiyada, rollback isbotlangan</td><td>1</td></tr>
+    <tr><td>In’ektsiya sinovi va hisobot (kod izohlari, ekran rasmlari)</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Bog‘lash yo‘llari</b>Native C API, ODBC/ADO, C++ kutubxonalari, ORM — vazifaga qarab tanlanadi.</div>
+    <div><b>Uch bosqich</b>Sarlavha, kutubxona (linker) va DLL — xatoni qaysi bosqichda ekanidan qidiring.</div>
+    <div><b>MySQL</b>mysqld, 3306-port, alohida foydalanuvchi va GRANT, utf8mb4.</div>
+    <div><b>Ikki API</b>C API: mysql_real_connect, mysql_query, mysql_fetch_row. Connector/C++: Connection, PreparedStatement, ResultSet.</div>
+    <div><b>CRUD</b>prepareStatement → setX → executeUpdate/executeQuery → natijani tekshirish.</div>
+    <div><b>Xavfsizlik</b>Kiritilgan qiymat faqat parametr bo‘lib uzatiladi — in’ektsiya va apostrof muammosi yo‘q.</div>
+    <div><b>Tranzaksiya</b>setAutoCommit(false) → commit / rollback.</div>
+    <div><b>RAII</b>unique_ptr va o‘ram klasslar resurslarni o‘zi yopadi.</div>
+  </div>
+</section>

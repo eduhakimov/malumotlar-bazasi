@@ -1,0 +1,736 @@
+<!--meta
+{
+  "lead": "Ish №21 — <b>so‘nggi ish</b>. Interpol’dan shifrlanmagan, lekin g‘alati fayl keldi: ichida jadval yo‘q, faqat burchakli qavslar — <b>XML</b>. Bugun ma’lumotlar bazasini XML’ga aylantirishni (eksport), XML’dan jadvalga qaytarishni (import) va XPath bilan XML ichidan iz qidirishni o‘rganamiz. Oxirida esa butun kurs bo‘yicha yig‘ilgan tajriba sinovdan o‘tadi: sxema, ma’lumot, so‘rovlar va yakuniy hisobot — <b>«Andijon soyalari»</b> ishini yopamiz.",
+  "goals": [
+    "XML hujjatining tuzilishini (prolog, ildiz, element, atribut, entity) va «to‘g‘ri tuzilgan» (well-formed) qoidalarini qo‘llay olasiz",
+    "jadval ↔ XML moslashtirish usullarini (qator → element, ustun → ichki element yoki atribut) tanlay olasiz",
+    "SQL yordamida (satr funksiyalari, Oracle XMLELEMENT/XMLAGG, SQL Server FOR XML) jadvaldan XML yasay olasiz",
+    "Python sqlite3 + ElementTree bilan bazani XML’ga eksport va XML’dan bazaga import qila olasiz",
+    "XPath ifodalari bilan XML ichidan kerakli tugunlarni topa olasiz",
+    "kichik ma’lumotlar bazasi loyihasini to‘liq (sxema, cheklovlar, ma’lumot, ko‘rinish, so‘rovlar, XML hisobot) bajara olasiz"
+  ],
+  "z": "Ish yopildi",
+  "pyto": "So‘nggi maslahat: XML’da ham, SQL’da ham «maxsus belgilar» eng ko‘p jinoyat qiladi. SQL’da apostrof — parametr bilan, XML’da <code>&amp;</code> va <code>&lt;</code> — qochirish (escape) bilan zararsizlantiriladi. Qo‘lda satr yopishtirmang — kutubxonaga ishoning."
+}
+-->
+<div class="hook"><b class="q">Nega bitta «&amp;» belgisi butun hisobotni o‘qib bo‘lmas qildi?</b><p>Hamkor idora dalillar ro‘yxatini XML qilib yubordi. Dasturimiz uni ochishga urinib, «not well-formed (invalid token)» deb to‘xtadi. Sabab — bitta yozuv: <code>&lt;nom&gt;Tom &amp; Jerry MChJ cheki&lt;/nom&gt;</code>. XML’da yalang‘och <code>&amp;</code> — taqiqlangan belgi; u <code>&amp;amp;</code> bo‘lib yozilishi kerak edi. Kimdir XML’ni «qo‘lda», satrlarni yopishtirib yasagan… 18-ishda SQL in’ektsiyada ko‘rgan xatoning aynan o‘zi — faqat boshqa tilda. Bugun bu ishni ham, butun seriyani ham yopamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama — tergovchi lug‘ati"><script type="application/json">
+  [
+   {"t":"XML (eXtensible Markup Language)","d":"Ma’lumotni teglar bilan tavsiflovchi matnli format. Teglarni o‘zingiz o‘ylab topasiz: <code>&lt;dalil&gt;</code>, <code>&lt;ish&gt;</code>. Tizimlar orasida ma’lumot almashish uchun keng qo‘llanadi."},
+   {"t":"Element va atribut","d":"Element: <code>&lt;nom&gt;Pichoq&lt;/nom&gt;</code>. Atribut — boshlovchi teg ichidagi «nom=qiymat»: <code>&lt;dalil id=\"7\"&gt;</code>."},
+   {"t":"Well-formed (to‘g‘ri tuzilgan)","d":"Sintaksis qoidalariga mos: bitta ildiz, har teg yopilgan, to‘g‘ri ichma-ichlik, katta-kichik harf mos, atribut qo‘shtirnoqda, maxsus belgilar qochirilgan."},
+   {"t":"Valid (yaroqli)","d":"Well-formed + sxemaga (DTD yoki XSD) mos: qaysi elementlar, qaysi tartibda, qanday turda bo‘lishi belgilangan. Jadvaldagi CHECK/NOT NULL ning XML’dagi ekvivalenti."},
+   {"t":"Entity (belgi havolasi)","d":"Maxsus belgilarni yozish usuli: <code>&amp;amp;</code> (&amp;), <code>&amp;lt;</code> (&lt;), <code>&amp;gt;</code> (&gt;), <code>&amp;quot;</code> (\"), <code>&amp;apos;</code> (')."},
+   {"t":"XPath","d":"XML ichidan tugunlarni tanlash tili: <code>/ish/dalil</code>, <code>//dalil[@ish='7']</code>, <code>count(//dalil)</code>. XML uchun «SELECT … WHERE»."},
+   {"t":"Eksport (serializatsiya)","d":"Jadval qatorlarini XML hujjatga aylantirish. Oracle: XMLELEMENT/XMLAGG, SQL Server: FOR XML, Python: ElementTree."},
+   {"t":"Import (shredding)","d":"XML hujjatini «maydalab», tugunlarini jadval qatorlari va ustunlariga joylash. Oracle: XMLTABLE, SQL Server: nodes()/value(), Python: parse + INSERT."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>Relyatsion baza ma’lumotni <b>jadval</b> ko‘rinishida saqlaydi, XML esa <b>daraxt</b> ko‘rinishida. Banklar orasidagi to‘lov xabarlari, soliq hisobotlari, ofis hujjatlari (.docx, .xlsx — ichida XML fayllar to‘plami), RSS lentalari, SVG rasmlar — hammasi XML. Shuning uchun bazani XML bilan «gaplashtira» olish — muhim ko‘nikma.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 760 230" role="img" aria-label="Jadval va XML moslashuvi" style="width:100%;height:auto">
+      <g font-family="Fira Code, monospace" font-size="12">
+        <text x="140" y="20" text-anchor="middle" fill="#F2C14E">dalillar (jadval)</text>
+        <rect x="10" y="30" width="260" height="26" fill="#3a2a1c" stroke="#C9BBA0"/><text x="20" y="48" fill="#F3EAD8">id │ nom          │ ish │ vaqt</text>
+        <rect x="10" y="56" width="260" height="26" fill="#2a2119" stroke="#C9BBA0"/><text x="20" y="74" fill="#F3EAD8">1  │ Barmoq izi   │ 7   │ 21:40</text>
+        <rect x="10" y="82" width="260" height="26" fill="#2a2119" stroke="#C9BBA0"/><text x="20" y="100" fill="#F3EAD8">2  │ Kamera yozuvi│ 7   │ 22:15</text>
+        <text x="140" y="135" text-anchor="middle" fill="#C9BBA0">qator → element</text>
+        <text x="140" y="152" text-anchor="middle" fill="#C9BBA0">ustun → ichki element yoki atribut</text>
+        <text x="140" y="169" text-anchor="middle" fill="#C9BBA0">jadval → ildiz element</text>
+        <path d="M280,75 C330,75 330,75 370,75" stroke="#F2C14E" stroke-width="2" fill="none"/><path d="M362,69 L372,75 L362,81 z" fill="#F2C14E"/>
+        <rect x="380" y="10" width="370" height="210" rx="10" fill="#0B1020" stroke="#F2C14E"/>
+        <text x="395" y="34" fill="#93C5FD">&lt;dalillar&gt;</text>
+        <text x="410" y="56" fill="#93C5FD">&lt;dalil <tspan fill="#F2C14E">id="1" ish="7"</tspan>&gt;</text>
+        <text x="430" y="76" fill="#E5E7EB">&lt;nom&gt;Barmoq izi&lt;/nom&gt;</text>
+        <text x="430" y="96" fill="#E5E7EB">&lt;vaqt&gt;21:40&lt;/vaqt&gt;</text>
+        <text x="410" y="116" fill="#93C5FD">&lt;/dalil&gt;</text>
+        <text x="410" y="140" fill="#93C5FD">&lt;dalil <tspan fill="#F2C14E">id="2" ish="7"</tspan>&gt;</text>
+        <text x="430" y="160" fill="#E5E7EB">&lt;nom&gt;Kamera yozuvi&lt;/nom&gt; …</text>
+        <text x="410" y="180" fill="#93C5FD">&lt;/dalil&gt;</text>
+        <text x="395" y="204" fill="#93C5FD">&lt;/dalillar&gt;</text>
+      </g>
+    </svg>
+    <figcaption>21.1-rasm. Jadval → XML: kalit ma’lumotlar (id, ish) — atribut, mazmun (nom, vaqt) — ichki element. Bu yagona to‘g‘ri yo‘l emas, lekin keng tarqalgan kelishuv.</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">21.1-jadval. XML’ning «well-formed» qoidalari</div>
+  <table><thead><tr><th>Qoida</th><th>Noto‘g‘ri</th><th>To‘g‘ri</th></tr></thead><tbody>
+    <tr><td>Bitta ildiz element</td><td><code>&lt;ish/&gt;&lt;ish/&gt;</code></td><td><code>&lt;ishlar&gt;&lt;ish/&gt;&lt;ish/&gt;&lt;/ishlar&gt;</code></td></tr>
+    <tr><td>Har bir teg yopiladi</td><td><code>&lt;nom&gt;Pichoq</code></td><td><code>&lt;nom&gt;Pichoq&lt;/nom&gt;</code> yoki <code>&lt;nom/&gt;</code></td></tr>
+    <tr><td>To‘g‘ri ichma-ichlik</td><td><code>&lt;a&gt;&lt;b&gt;&lt;/a&gt;&lt;/b&gt;</code></td><td><code>&lt;a&gt;&lt;b&gt;&lt;/b&gt;&lt;/a&gt;</code></td></tr>
+    <tr><td>Katta-kichik harf farqlanadi</td><td><code>&lt;Dalil&gt;…&lt;/dalil&gt;</code></td><td><code>&lt;dalil&gt;…&lt;/dalil&gt;</code></td></tr>
+    <tr><td>Atribut qiymati qo‘shtirnoqda</td><td><code>&lt;dalil id=7&gt;</code></td><td><code>&lt;dalil id="7"&gt;</code></td></tr>
+    <tr><td>Maxsus belgilar qochiriladi</td><td><code>Tom &amp; Jerry</code>, <code>5 &lt; 7</code></td><td><code>Tom &amp;amp; Jerry</code>, <code>5 &amp;lt; 7</code></td></tr>
+    <tr><td>Teg nomi raqam bilan boshlanmaydi, bo‘sh joysiz</td><td><code>&lt;1dalil&gt;</code>, <code>&lt;ish raqami&gt;</code></td><td><code>&lt;dalil1&gt;</code>, <code>&lt;ish_raqami&gt;</code></td></tr>
+  </tbody></table></div>
+  <div class="table-wrap"><div class="cap">21.2-jadval. MBBT’larda XML bilan ishlash</div>
+  <table><thead><tr><th>MBBT</th><th>XML turi</th><th>Jadval → XML</th><th>XML → jadval / qidiruv</th></tr></thead><tbody>
+    <tr><td>Oracle</td><td><code>XMLType</code></td><td><code>XMLELEMENT</code>, <code>XMLATTRIBUTES</code>, <code>XMLAGG</code></td><td><code>XMLTABLE</code>, <code>XMLQUERY</code>, <code>XMLEXISTS</code></td></tr>
+    <tr><td>SQL Server</td><td><code>xml</code></td><td><code>FOR XML PATH / RAW / AUTO</code></td><td><code>.nodes()</code>, <code>.value()</code>, <code>.query()</code></td></tr>
+    <tr><td>PostgreSQL</td><td><code>xml</code></td><td><code>xmlelement</code>, <code>xmlagg</code>, <code>table_to_xml</code></td><td><code>xpath()</code>, <code>XMLTABLE</code></td></tr>
+    <tr><td>MySQL</td><td>(alohida tur yo‘q, TEXT)</td><td>satr funksiyalari; <code>mysqldump --xml</code></td><td><code>ExtractValue()</code>, <code>UpdateXML()</code></td></tr>
+    <tr><td>SQLite</td><td>(yo‘q)</td><td>satr ulash <code>||</code> + <code>group_concat</code></td><td>ilova darajasida (Python, C++)</td></tr>
+  </tbody></table></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Har qanday valid XML hujjat well-formed ham bo‘ladi.","a":true,"e":"Yaroqlilik (valid) — well-formed bo‘lish ustiga qo‘yiladigan qo‘shimcha talab (sxemaga moslik)."},
+   {"s":"<code>&lt;Ish&gt;&lt;/ish&gt;</code> — to‘g‘ri tuzilgan XML.","a":false,"e":"XML katta-kichik harfga sezgir: Ish va ish — turli teglar."},
+   {"s":"Bitta XML hujjatda ikkita ildiz element bo‘lishi mumkin.","a":false,"e":"Ildiz yagona. Bir nechta yozuvni umumiy «o‘ram» (masalan, &lt;dalillar&gt;) ichiga olish kerak."},
+   {"s":"Atributlar tartibi XML ma’nosiga ta’sir qilmaydi, elementlar tartibi esa saqlanadi.","a":true,"e":"Atributlar — tartibsiz to‘plam; bola elementlar ketma-ketligi esa hujjatning bir qismi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="XML va MB" data-sub="21-amaliy">
+  <h2>XML va ma’lumotlar bazasi</h2>
+  <p class="lead-p">Uchta namunaviy topshiriq: (1) SQL’ning o‘zi bilan XML yasash, (2) «katta» MBBT’lardagi maxsus XML funksiyalari, (3) Python’da to‘liq eksport/import. Keyin laboratoriyada XML’ni tekshirib, XPath bilan tergov qilamiz.</p>
+
+  <h3>Namunaviy topshiriq 1. SQLite’da jadvaldan XML (satr funksiyalari)</h3>
+  <ol class="steps">
+    <li><div class="st-title">Har qatorga — bitta element</div><p><code>'&lt;dalil id="' || id || '"&gt;' || nom || '&lt;/dalil&gt;'</code> — <code>||</code> satrlarni ulaydi.</p></li>
+    <li><div class="st-title">Qochirish (escape)</div><p>Ma’lumotda <code>&amp;</code> yoki <code>&lt;</code> bo‘lishi mumkin: <code>replace(replace(nom, '&amp;', '&amp;amp;'), '&lt;', '&amp;lt;')</code>. Tartib muhim: avval <code>&amp;</code>!</p></li>
+    <li><div class="st-title">Yagona hujjat</div><p><code>group_concat</code> barcha elementlarni bitta satrga yig‘adi, ildiz teg bilan o‘raymiz. Tartib uchun — ichki so‘rovda <code>ORDER BY</code>.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 1: SQL bilan XML" data-desc="Ikkala so‘rovni ham bajaring. Ikkinchisi — bitta qator, bitta to‘liq XML hujjat. «Tom &amp; Jerry» qatori qanday qochirilganiga qarang.">
+  <script type="text/plain" class="baza">
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT, ish_id INTEGER, vaqt TEXT);
+INSERT INTO dalillar VALUES (1,'Barmoq izi',7,'21:40'),(2,'Kamera yozuvi',7,'22:15'),(3,'Tom & Jerry MChJ cheki',7,'21:05'),(4,'Sumka',8,'19:00');
+  </script>
+  <script type="text/plain" class="kod">
+-- 1) har qatorga bitta element
+SELECT '<dalil id="' || id || '" vaqt="' || vaqt || '">'
+       || replace(replace(nom, '&', '&amp;'), '<', '&lt;')
+       || '</dalil>' AS xml
+FROM dalillar WHERE ish_id = 7 ORDER BY id;
+
+-- 2) butun hujjat bitta satrda
+SELECT '<ish id="7">' || group_concat(el, '') || '</ish>' AS hujjat
+FROM (SELECT '<dalil id="' || id || '">' || replace(replace(nom, '&', '&amp;'), '<', '&lt;') || '</dalil>' AS el
+      FROM dalillar WHERE ish_id = 7 ORDER BY id);
+  </script></div>
+
+  <h3>Namunaviy topshiriq 2. Oracle, SQL Server va PostgreSQL’da</h3>
+  <p>«Katta» MBBT’lar qochirishni o‘zi bajaradi va natijani maxsus XML turida qaytaradi — qo‘lda satr yopishtirishdan ancha ishonchli.</p>
+  <div class="tabs">
+    <div class="tab" data-label="Oracle">
+      <pre class="code"><span class="code-cap">Oracle: XMLELEMENT + XMLAGG</span><span class="tk">SELECT</span> XMLSERIALIZE(CONTENT
+         XMLELEMENT(<span class="ts">"ish"</span>, XMLATTRIBUTES(<span class="tn">7</span> <span class="tk">AS</span> <span class="ts">"id"</span>),
+           XMLAGG(
+             XMLELEMENT(<span class="ts">"dalil"</span>, XMLATTRIBUTES(d.id <span class="tk">AS</span> <span class="ts">"id"</span>, d.vaqt <span class="tk">AS</span> <span class="ts">"vaqt"</span>), d.nom)
+             <span class="tk">ORDER BY</span> d.id))
+         <span class="tk">AS</span> CLOB INDENT) <span class="tk">AS</span> hujjat
+<span class="tk">FROM</span> dalillar d
+<span class="tk">WHERE</span> d.ish_id = <span class="tn">7</span>;
+
+<span class="tc">-- teskari yo‘l: XML → qatorlar</span>
+<span class="tk">SELECT</span> x.id, x.nom
+<span class="tk">FROM</span> XMLTABLE(<span class="ts">'/ish/dalil'</span> PASSING XMLTYPE(:hujjat)
+       COLUMNS id  <span class="tb">NUMBER</span>        PATH <span class="ts">'@id'</span>,
+               nom <span class="tb">VARCHAR2(100)</span> PATH <span class="ts">'text()'</span>) x;</pre>
+    </div>
+    <div class="tab" data-label="SQL Server">
+      <pre class="code"><span class="code-cap">SQL Server: FOR XML PATH</span><span class="tk">SELECT</span> id <span class="tk">AS</span> <span class="ts">'@id'</span>, vaqt <span class="tk">AS</span> <span class="ts">'@vaqt'</span>, nom <span class="tk">AS</span> <span class="ts">'text()'</span>
+<span class="tk">FROM</span> dalillar
+<span class="tk">WHERE</span> ish_id = <span class="tn">7</span>
+<span class="tk">ORDER BY</span> id
+<span class="tk">FOR XML PATH</span>(<span class="ts">'dalil'</span>), <span class="tk">ROOT</span>(<span class="ts">'ish'</span>);
+
+<span class="tc">-- teskari yo‘l</span>
+<span class="tk">SELECT</span> t.c.value(<span class="ts">'@id'</span>, <span class="ts">'int'</span>) <span class="tk">AS</span> id,
+       t.c.value(<span class="ts">'.'</span>, <span class="ts">'nvarchar(100)'</span>) <span class="tk">AS</span> nom
+<span class="tk">FROM</span> @hujjat.nodes(<span class="ts">'/ish/dalil'</span>) <span class="tk">AS</span> t(c);</pre>
+    </div>
+    <div class="tab" data-label="PostgreSQL">
+      <pre class="code"><span class="code-cap">PostgreSQL: xmlelement + xmlagg, xpath()</span><span class="tk">SELECT</span> xmlelement(name ish, xmlattributes(<span class="tn">7</span> <span class="tk">AS</span> id),
+         xmlagg(xmlelement(name dalil, xmlattributes(id, vaqt), nom) <span class="tk">ORDER BY</span> id))
+<span class="tk">FROM</span> dalillar <span class="tk">WHERE</span> ish_id = <span class="tn">7</span>;
+
+<span class="tc">-- XPath bilan qidiruv</span>
+<span class="tk">SELECT</span> xpath(<span class="ts">'//dalil[@ish="7"]/text()'</span>, hujjat) <span class="tk">FROM</span> kelgan_xml;</pre>
+    </div>
+  </div>
+
+  <h3>Namunaviy topshiriq 3. Python: eksport va import (ElementTree)</h3>
+  <ol class="steps">
+    <li><div class="st-title">Eksport</div><p><code>ET.Element("ish", id="7")</code> — ildiz; har qator uchun <code>ET.SubElement(ildiz, "dalil", id=…)</code>, matn — <code>.text</code>. <code>ET.tostring(..., encoding="unicode")</code> — satr. Qochirishni kutubxona o‘zi qiladi.</p></li>
+    <li><div class="st-title">Import</div><p><code>ET.fromstring(xml)</code> — daraxt; <code>findall("dalil")</code> yoki <code>iter("dalil")</code> bilan aylanib, <code>.get("id")</code> va <code>.text</code> qiymatlarini <b>parametrli</b> INSERT ga beramiz.</p></li>
+    <li><div class="st-title">Xatoga tayyor turing</div><p>Buzilgan XML <code>ET.ParseError</code> istisnosini beradi — uni ushlab, foydalanuvchiga tushunarli xabar chiqaring.</p></li>
+  </ol>
+  <div class="w-py" data-title="Namuna 3: bazadan XML va XML’dan bazaga" data-desc="Bitta dasturda ikkala yo‘nalish: eksport → satr → import boshqa jadvalga. & belgisiga e’tibor bering.">
+  <script type="text/plain" class="kod">
+import sqlite3
+import xml.etree.ElementTree as ET
+
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT, ish_id INTEGER, vaqt TEXT);
+INSERT INTO dalillar VALUES (1,'Barmoq izi',7,'21:40'), (2,'Kamera yozuvi',7,'22:15'),
+                            (3,'Tom & Jerry MChJ cheki',7,'21:05'), (4,'Sumka',8,'19:00');
+CREATE TABLE arxiv(id INTEGER, nom TEXT, vaqt TEXT);
+""")
+
+# --- EKSPORT: jadval → XML ---
+ildiz = ET.Element("ish", id="7")
+for i, nom, vaqt in con.execute("SELECT id, nom, vaqt FROM dalillar WHERE ish_id = ? ORDER BY id", (7,)):
+    ET.SubElement(ildiz, "dalil", id=str(i), vaqt=vaqt).text = nom
+hujjat = ET.tostring(ildiz, encoding="unicode")
+print(hujjat)
+
+# --- IMPORT: XML → jadval ---
+for d in ET.fromstring(hujjat).iter("dalil"):
+    con.execute("INSERT INTO arxiv VALUES (?, ?, ?)", (int(d.get("id")), d.text, d.get("vaqt")))
+print(con.execute("SELECT * FROM arxiv ORDER BY vaqt").fetchall())
+  </script></div>
+
+  <h3>Laboratoriya: XML tergov stoli</h3>
+  <p>Uch qismli asbob: <b>(1)</b> jadvaldan XML yasash (element yoki atribut uslubida, qochirish yoqilgan/o‘chirilgan), <b>(2)</b> XML’ni «well-formed»likka tekshirish va daraxt ko‘rinishida ko‘rish, <b>(3)</b> XPath bilan qidirish. Avval qochirishni o‘chirib XML yasang va tekshiring — hook’dagi xatoni o‘z ko‘zingiz bilan ko‘rasiz. Keyin XML’ni qo‘lda buzing: tegni yopmang, harf katta-kichikligini almashtiring.</p>
+  <div class="card" id="a21-lab">
+    <style>
+      #a21-lab .a21-g{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+      @media (max-width:760px){#a21-lab .a21-g{grid-template-columns:1fr}}
+      #a21-lab table{width:100%;border-collapse:collapse;font:500 .8rem var(--f-mono)}
+      #a21-lab th,#a21-lab td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
+      #a21-lab .a21-opt{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0;font-size:.86rem}
+      #a21-lab .a21-opt input[type=text]{width:90px;padding:4px 7px;border-radius:7px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:500 .82rem var(--f-mono)}
+      #a21-lab textarea{width:100%;min-height:210px;padding:9px 11px;border-radius:10px;border:1px solid var(--line-2);background:var(--code-bg);color:#E5E7EB;font:500 .8rem/1.5 var(--f-mono);resize:vertical}
+      #a21-lab .a21-res{margin-top:8px;padding:9px 12px;border-radius:10px;background:var(--surface-2);font-size:.88rem;white-space:pre-wrap;word-break:break-word}
+      #a21-lab .a21-res.bad{border:1px solid var(--bad)} #a21-lab .a21-res.ok{border:1px solid var(--ok)}
+      #a21-lab .a21-tree{font:500 .8rem/1.6 var(--f-mono);max-height:220px;overflow:auto;margin-top:8px}
+      #a21-lab .a21-tree ul{list-style:none;margin:0;padding-left:16px;border-left:1px dashed var(--line-2)}
+      #a21-lab .a21-tree .t{color:var(--accent)} #a21-lab .a21-tree .a{color:#93C5FD} #a21-lab .a21-tree .x{color:var(--text-2)}
+      #a21-lab .a21-xp{display:flex;gap:6px;margin-top:8px} #a21-lab .a21-xp input{flex:1;padding:6px 9px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:500 .84rem var(--f-mono)}
+      #a21-lab .a21-pre{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+      #a21-lab .a21-pre button{font:500 .74rem var(--f-mono);padding:3px 8px;border-radius:7px;border:1px solid var(--line-2);background:var(--surface);color:var(--text-2);cursor:pointer}
+      #a21-lab .a21-pre button:hover{border-color:var(--accent);color:var(--text)}
+    </style>
+    <h4 style="margin-top:0">🧾 XML tergov stoli</h4>
+    <div class="a21-g">
+      <div>
+        <b>1. Jadval: dalillar</b>
+        <div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>id</th><th>nom</th><th>ish</th><th>vaqt</th></tr></thead><tbody id="a21-tb"></tbody></table></div>
+        <div class="a21-opt">
+          <label><input type="radio" name="a21-m" value="el" checked> ustun → element</label>
+          <label><input type="radio" name="a21-m" value="at"> ustun → atribut</label>
+          <label><input type="checkbox" id="a21-esc" checked> qochirish (&amp;amp;)</label>
+        </div>
+        <div class="a21-opt">ildiz: <input type="text" id="a21-root" value="dalillar"> qator: <input type="text" id="a21-row" value="dalil"> <button class="btn sm primary" type="button" id="a21-gen">⇢ XML yasash</button></div>
+        <b>3. XPath qidiruv</b>
+        <div class="a21-xp"><input id="a21-q" value="//dalil[@ish='7']/nom" aria-label="XPath"><button class="btn sm" type="button" id="a21-run">🔎 Izlash</button></div>
+        <div class="a21-pre" id="a21-pre"><button type="button">/dalillar/dalil</button><button type="button">//dalil[@ish='7']/nom</button><button type="button">count(//dalil)</button><button type="button">//dalil[translate(vaqt,':','') &gt; 2130]/nom</button><button type="button">//@ish</button><button type="button">//dalil[last()]/nom</button><button type="button">//dalil[contains(nom,'Jerry')]</button></div>
+        <div class="a21-res" id="a21-xr">XPath natijasi shu yerda.</div>
+      </div>
+      <div>
+        <b>2. XML hujjat (tahrirlash mumkin)</b>
+        <textarea id="a21-x" spellcheck="false" aria-label="XML hujjat"></textarea>
+        <div class="row"><button class="btn sm primary" type="button" id="a21-chk">✔ Well-formed tekshiruvi</button><button class="btn sm" type="button" id="a21-break">💥 Tasodifiy buzish</button></div>
+        <div class="a21-res" id="a21-cr">Tekshiruv natijasi shu yerda.</div>
+        <div class="a21-tree" id="a21-tree"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var W=document.getElementById('a21-lab'); if(!W) return;
+    function $(s){return W.querySelector(s);}
+    var D=[[1,'Barmoq izi',7,'21:40'],[2,'Kamera yozuvi',7,'22:15'],[3,'Tom & Jerry MChJ cheki',7,'21:05'],[4,'Sumka <qora>',8,'19:00'],[5,'Telefon signali',7,'22:05']];
+    var C=['id','nom','ish','vaqt'], doc=null;
+    function h(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+    $('#a21-tb').innerHTML=D.map(function(r){return '<tr>'+r.map(function(v){return '<td>'+h(v)+'</td>';}).join('')+'</tr>';}).join('');
+    function gen(){
+      var esc=$('#a21-esc').checked, m=W.querySelector('input[name=a21-m]:checked').value, R=$('#a21-root').value.trim()||'dalillar', Q=$('#a21-row').value.trim()||'dalil';
+      var e=esc?h:function(s){return String(s);};
+      var out='<?xml version="1.0" encoding="UTF-8"?>\n<'+R+'>\n';
+      D.forEach(function(r){
+        if(m==='at') out+='  <'+Q+' '+C.map(function(c,i){return c+'="'+e(r[i])+'"';}).join(' ')+'/>\n';
+        else out+='  <'+Q+' id="'+r[0]+'" ish="'+r[2]+'">\n    <nom>'+e(r[1])+'</nom>\n    <vaqt>'+e(r[3])+'</vaqt>\n  </'+Q+'>\n';
+      });
+      $('#a21-x').value=out+'</'+R+'>'; chk();
+    }
+    function tree(n){
+      if(n.nodeType===3){ var t=n.nodeValue.trim(); return t?'<li class="x">"'+h(t)+'"</li>':''; }
+      if(n.nodeType!==1) return '';
+      var a=[].map.call(n.attributes,function(x){return ' <span class="a">@'+h(x.name)+'="'+h(x.value)+'"</span>';}).join('');
+      var ch=[].map.call(n.childNodes,tree).join('');
+      return '<li><span class="t">&lt;'+h(n.nodeName)+'&gt;</span>'+a+(ch?'<ul>'+ch+'</ul>':'')+'</li>';
+    }
+    function chk(){
+      var r=$('#a21-cr'), src=$('#a21-x').value; doc=null; $('#a21-tree').innerHTML='';
+      var d=new DOMParser().parseFromString(src,'application/xml'), pe=d.getElementsByTagName('parsererror');
+      if(pe.length){ var t=(pe[0].textContent||'').replace(/\s+/g,' ').trim();
+        var hint=/&|entity|EntityRef|reference/i.test(t)||/&(?![a-z#][a-z0-9]*;)/i.test(src)?'\n💡 Yalang‘och «&» yoki «<» bormi? Ularni &amp; va &lt; deb yozing (qochirishni yoqing).':/mismatch|match|closing|end tag|Opening and ending/i.test(t)?'\n💡 Ochilgan va yopilgan teg nomlari (katta-kichik harf ham!) mos emas.':'';
+        r.className='a21-res bad'; r.textContent='✖ Well-formed EMAS.\nBrauzer tahlilchisi: '+t.slice(0,300)+hint; return; }
+      doc=d; var el=d.getElementsByTagName('*').length, at=0; [].forEach.call(d.getElementsByTagName('*'),function(x){at+=x.attributes.length;});
+      r.className='a21-res ok'; r.textContent='✔ Well-formed. Ildiz: <'+d.documentElement.nodeName+'>, elementlar: '+el+', atributlar: '+at+'.';
+      $('#a21-tree').innerHTML='<ul style="border:0;padding:0">'+tree(d.documentElement)+'</ul>';
+    }
+    function xp(){
+      var r=$('#a21-xr'); if(!doc) chk(); if(!doc){ r.className='a21-res bad'; r.textContent='Avval XML well-formed bo‘lishi kerak.'; return; }
+      try{ var res=doc.evaluate($('#a21-q').value,doc,null,XPathResult.ANY_TYPE,null), o=[];
+        if(res.resultType===XPathResult.NUMBER_TYPE) o.push('son: '+res.numberValue);
+        else if(res.resultType===XPathResult.STRING_TYPE) o.push('satr: "'+res.stringValue+'"');
+        else if(res.resultType===XPathResult.BOOLEAN_TYPE) o.push('mantiqiy: '+res.booleanValue);
+        else { var n; while((n=res.iterateNext())){ o.push(n.nodeType===2?'@'+n.name+' = "'+n.value+'"':n.nodeType===1?'<'+n.nodeName+'> '+n.textContent.replace(/\s+/g,' ').trim():n.textContent); } if(!o.length) o.push('(hech narsa topilmadi)'); else o.unshift(o.length+' ta tugun:'); }
+        r.className='a21-res ok'; r.textContent=o.join('\n');
+      }catch(e){ r.className='a21-res bad'; r.textContent='✖ XPath ifodasida xato: '+e.message; }
+    }
+    $('#a21-gen').addEventListener('click',gen);
+    $('#a21-chk').addEventListener('click',chk);
+    $('#a21-run').addEventListener('click',xp);
+    $('#a21-q').addEventListener('keydown',function(e){ if(e.key==='Enter') xp(); });
+    $('#a21-pre').addEventListener('click',function(e){ var b=e.target.closest('button'); if(b){ $('#a21-q').value=b.textContent; xp(); } });
+    $('#a21-break').addEventListener('click',function(){
+      var s=$('#a21-x').value, v=[
+        function(s){return s.replace('</nom>','</Nom>');}, function(s){return s.replace(/<\/vaqt>/,'');}, function(s){return s.replace(/id="(\d+)"/,'id=$1');},
+        function(s){return s.replace('Barmoq izi','Barmoq & izi');}, function(s){return s+'\n<qoshimcha/>';}];
+      var i=Math.floor(Math.random()*v.length); $('#a21-x').value=v[i](s); chk();
+    });
+    gen();
+  })();
+  </script>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Well-formedmi? Natija qanday?"><script type="application/json">
+  [{"t":"Yalang‘och ampersand","task":"<pre class=\"code\">&lt;dalil&gt;Tom &amp; Jerry MChJ cheki&lt;/dalil&gt;</pre>","predict":{"q":"Tahlilchi nima deydi?","o":["Hammasi joyida","Xato: noto‘g‘ri belgi / entity","Faqat ogohlantirish","«&» o‘chirib yuboriladi"],"a":1},"result":"<b>Xato</b> — not well-formed","why":"«&» XML’da entity boshlanishini bildiradi; «&amp; Jerry» to‘g‘ri entity emas.","more":"To‘g‘risi: <code>Tom &amp;amp; Jerry</code>. ElementTree va boshqa kutubxonalar buni avtomatik qiladi."},
+   {"t":"Python’da qochirish","task":"<pre class=\"code\">e = ET.Element(\"nom\")\ne.text = \"5 &lt; 7 &amp; 8 &gt; 2\"\nprint(ET.tostring(e, encoding=\"unicode\"))</pre>","predict":{"q":"Nima chiqadi?","o":["&lt;nom&gt;5 &amp;lt; 7 &amp;amp; 8 &amp;gt; 2&lt;/nom&gt;","&lt;nom&gt;5 &lt; 7 &amp; 8 &gt; 2&lt;/nom&gt;","ParseError","&lt;nom/&gt;"],"a":0},"result":"<code>&amp;lt;nom&amp;gt;5 &amp;amp;lt; 7 &amp;amp;amp; 8 &amp;amp;gt; 2&amp;lt;/nom&amp;gt;</code>","why":"Kutubxona matndagi &amp;, &lt;, &gt; ni o‘zi qochiradi — natija har doim well-formed.","more":"Shuning uchun XML’ni satr ulab emas, kutubxona bilan yasash kerak — xuddi SQL’da parametrlar kabi."},
+   {"t":"XPath va atribut","task":"<pre class=\"code\">&lt;ish&gt;&lt;dalil ish=\"7\"/&gt;&lt;dalil ish=\"8\"/&gt;&lt;dalil ish=\"7\"/&gt;&lt;/ish&gt;\nXPath: count(//dalil[@ish='7'])</pre>","predict":{"q":"Natija?","o":["2","3","1","0"],"a":0},"result":"<code>2</code>","why":"[@ish='7'] — filtr (SQL’dagi WHERE), count() — COUNT(*).","more":"XPath’da @ — atribut, // — istalgan chuqurlikdagi avlod."},
+   {"t":"Bo‘sh element","task":"<pre class=\"code\">ET.tostring(ET.Element(\"ish\", raqam=\"21\"), encoding=\"unicode\")</pre>","predict":{"q":"Natija?","o":["&lt;ish raqam=\"21\" /&gt;","&lt;ish raqam=\"21\"&gt;&lt;/ish&gt;","&lt;ish&gt;21&lt;/ish&gt;","Xato"],"a":0},"result":"<code>&amp;lt;ish raqam=\"21\" /&amp;gt;</code>","why":"Mazmunsiz element qisqa shaklda yoziladi (ElementTree «/&gt;» oldidan bo‘sh joy qo‘yadi).","more":"<code>&lt;ish/&gt;</code> va <code>&lt;ish&gt;&lt;/ish&gt;</code> — XML nuqtai nazaridan bir xil."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq, oson → qiyin: XML qoidalari, MBBT funksiyalari, SQL bilan XML yasash (w-sql) va Python’da eksport/import/qidiruv (w-py). Hammasi avtomatik tekshiriladi.</p>
+
+  <div class="w-tf" data-title="1. Well-formed yoki yo‘q? (6 ta parcha)"><script type="application/json">
+  [{"s":"<code>&lt;dalil id='7'&gt;Pichoq&lt;/dalil&gt;</code>","a":true,"e":"Atribut qiymati bitta qo‘shtirnoqda ham bo‘lishi mumkin."},
+   {"s":"<code>&lt;dalil&gt;&lt;nom&gt;Pichoq&lt;/dalil&gt;&lt;/nom&gt;</code>","a":false,"e":"Ichma-ichlik buzilgan: avval ichkisi (nom) yopilishi kerak."},
+   {"s":"<code>&lt;?xml version=\"1.0\"?&gt;&lt;ishlar/&gt;</code>","a":true,"e":"Prolog + bitta bo‘sh ildiz element — to‘g‘ri hujjat."},
+   {"s":"<code>&lt;vaqt&gt;21:00 &lt; 23:00&lt;/vaqt&gt;</code>","a":false,"e":"Matndagi «&lt;» yangi teg boshlanishi deb o‘qiladi. To‘g‘risi: &amp;lt;"},
+   {"s":"<code>&lt;ish raqami=\"21\"&gt;&lt;/ish raqami&gt;</code>","a":false,"e":"Teg nomida bo‘sh joy bo‘lmaydi: «ish» — teg, «raqami» — atribut deb o‘qiladi, yopuvchi teg esa buzilgan."},
+   {"s":"<code>&lt;guvoh&gt;O'tkir &amp;amp; Malika&lt;/guvoh&gt;</code>","a":true,"e":"Apostrof matnda ruxsat etilgan; &amp;amp; — to‘g‘ri qochirilgan ampersand."}]
+  </script></div>
+
+  <div class="w-match" data-title="2. MBBT → XML vositasi"><script type="application/json">
+  [["Oracle","XMLType, XMLELEMENT, XMLAGG, XMLTABLE"],["SQL Server","FOR XML PATH, .nodes(), .value()"],["PostgreSQL","xmlelement, xmlagg, xpath()"],["MySQL","ExtractValue(), UpdateXML()"],["SQLite","XML turi yo‘q — satr funksiyalari yoki ilova (Python/C++)"],["Python","xml.etree.ElementTree: Element, SubElement, tostring, fromstring"]]
+  </script></div>
+
+  <div class="w-sql" data-title="3. Har qatordan XML element" data-desc="7-ish dalillari uchun har biriga bitta satr: &lt;dalil id=&quot;ID&quot; vaqt=&quot;VAQT&quot;&gt;NOM&lt;/dalil&gt;. Ustun nomi — xml. id bo‘yicha tartibda. (Bu topshiriqda maxsus belgilar yo‘q.)">
+  <script type="text/plain" class="baza">
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT, ish_id INTEGER, vaqt TEXT);
+INSERT INTO dalillar VALUES (1,'Barmoq izi',7,'21:40'),(2,'Kamera yozuvi',7,'22:15'),(3,'Sumka',8,'19:00'),(4,'Telefon signali',7,'22:05'),(5,'Chek',9,'21:00');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT '<dalil id="' || id || '">' || nom AS xml
+FROM dalillar;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT '<dalil id="' || id || '" vaqt="' || vaqt || '">' || nom || '</dalil>' AS xml
+FROM dalillar
+WHERE ish_id = 7
+ORDER BY id;
+  </script></div>
+
+  <div class="w-sql" data-title="4. Qochirish bilan guvohlar ro‘yxati" data-desc="Har bir guvoh uchun satr: &lt;guvoh&gt;FIO&lt;/guvoh&gt;, bunda FIO ichidagi &amp; → &amp;amp;, &lt; → &amp;lt;, &gt; → &amp;gt; ga almashtirilsin (avval &amp;!). Ustun nomi — xml, id bo‘yicha tartibda.">
+  <script type="text/plain" class="baza">
+CREATE TABLE guvohlar(id INTEGER PRIMARY KEY, fio TEXT);
+INSERT INTO guvohlar VALUES (1,'Dilnoza Ergasheva'),(2,'«Tom & Jerry» MChJ'),(3,'Bekzod <Bek> Nazarov'),(4,'A&B > C savdo');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT '<guvoh>' || fio || '</guvoh>' AS xml
+FROM guvohlar
+ORDER BY id;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT '<guvoh>' || replace(replace(replace(fio, '&', '&amp;'), '<', '&lt;'), '>', '&gt;') || '</guvoh>' AS xml
+FROM guvohlar
+ORDER BY id;
+  </script></div>
+
+  <div class="w-sql" data-title="5. Har bir ish — bitta XML hujjat" data-desc="Har bir ish uchun bitta qator: ish_id va hujjat = &lt;ish id=&quot;ISH&quot;&gt; + shu ishning dalillari (&lt;dalil&gt;NOM&lt;/dalil&gt;, id tartibida, ajratgichsiz) + &lt;/ish&gt;. ish_id bo‘yicha tartibda. Maslahat: ichki so‘rovda ORDER BY ish_id, id, tashqarida GROUP BY ish_id va group_concat(el, '')." data-tartib>
+  <script type="text/plain" class="baza">
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT, ish_id INTEGER);
+INSERT INTO dalillar VALUES (1,'Barmoq izi',7),(2,'Kamera yozuvi',7),(3,'Sumka',8),(4,'Telefon signali',7),(5,'Chek',9),(6,'Kalit',8);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ish_id, group_concat(nom, ', ') AS hujjat
+FROM dalillar
+GROUP BY ish_id;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ish_id, '<ish id="' || ish_id || '">' || group_concat(el, '') || '</ish>' AS hujjat
+FROM (SELECT ish_id, '<dalil>' || nom || '</dalil>' AS el FROM dalillar ORDER BY ish_id, id)
+GROUP BY ish_id
+ORDER BY ish_id;
+  </script></div>
+
+  <div class="w-py" data-title="6. Eksport: ish dalillari → XML" data-desc="Ish raqami kiritiladi. ElementTree bilan &lt;ish id=&quot;N&quot;&gt; ildiz va har dalil uchun &lt;dalil id=&quot;…&quot; vaqt=&quot;…&quot;&gt;nom&lt;/dalil&gt; (id tartibida) yasang va ET.tostring(…, encoding=&quot;unicode&quot;) ni chiqaring. Dalil bo‘lmasa ham ildiz chiqsin." data-stdin="7">
+  <script type="text/plain" class="kod">
+import sqlite3
+import xml.etree.ElementTree as ET
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT, ish_id INTEGER, vaqt TEXT);
+INSERT INTO dalillar VALUES (1,'Barmoq izi',7,'21:40'), (2,'Kamera yozuvi',7,'22:15'),
+  (3,'Tom & Jerry MChJ cheki',7,'21:05'), (4,'Sumka',8,'19:00');
+""")
+ish = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"7","out":"<ish id=\"7\"><dalil id=\"1\" vaqt=\"21:40\">Barmoq izi</dalil><dalil id=\"2\" vaqt=\"22:15\">Kamera yozuvi</dalil><dalil id=\"3\" vaqt=\"21:05\">Tom &amp; Jerry MChJ cheki</dalil></ish>","nom":"7-ish (& qochiriladi)"},{"in":"8","out":"<ish id=\"8\"><dalil id=\"4\" vaqt=\"19:00\">Sumka</dalil></ish>"},{"in":"99","out":"<ish id=\"99\" />","nom":"dalilsiz ish"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+import xml.etree.ElementTree as ET
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT, ish_id INTEGER, vaqt TEXT);
+INSERT INTO dalillar VALUES (1,'Barmoq izi',7,'21:40'), (2,'Kamera yozuvi',7,'22:15'),
+  (3,'Tom & Jerry MChJ cheki',7,'21:05'), (4,'Sumka',8,'19:00');
+""")
+ish = int(input())
+ildiz = ET.Element("ish", id=str(ish))
+for i, nom, vaqt in con.execute("SELECT id, nom, vaqt FROM dalillar WHERE ish_id = ? ORDER BY id", (ish,)):
+    ET.SubElement(ildiz, "dalil", id=str(i), vaqt=vaqt).text = nom
+print(ET.tostring(ildiz, encoding="unicode"))
+  </script></div>
+
+  <div class="w-py" data-title="7. Import: XML → jadval (shredding)" data-desc="Bitta qatorda XML: &lt;guvohlar&gt;&lt;guvoh id=&quot;…&quot; yosh=&quot;…&quot;&gt;FIO&lt;/guvoh&gt;…&lt;/guvohlar&gt;. Har guvohni parametrli INSERT bilan guvohlar jadvaliga yozing, so‘ng SQL bilan hisoblab chiqaring: «Yuklandi: N ta», «O‘rtacha yosh: X» (1 xonagacha yaxlitlangan, ROUND), «Eng katta: FIO (YOSH)». XML buzilgan bo‘lsa — faqat «XML buzilgan». Guvoh bo‘lmasa — faqat «Yuklandi: 0 ta»." data-stdin="&lt;guvohlar&gt;&lt;guvoh id=&quot;1&quot; yosh=&quot;34&quot;&gt;Dilnoza Ergasheva&lt;/guvoh&gt;&lt;guvoh id=&quot;2&quot; yosh=&quot;51&quot;&gt;Rustam Aliyev&lt;/guvoh&gt;&lt;guvoh id=&quot;3&quot; yosh=&quot;27&quot;&gt;O'tkir Qodirov&lt;/guvoh&gt;&lt;/guvohlar&gt;">
+  <script type="text/plain" class="kod">
+import sqlite3
+import xml.etree.ElementTree as ET
+con = sqlite3.connect(":memory:")
+con.execute("CREATE TABLE guvohlar(id INTEGER PRIMARY KEY, fio TEXT, yosh INTEGER)")
+matn = input()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"<guvohlar><guvoh id=\"1\" yosh=\"34\">Dilnoza Ergasheva</guvoh><guvoh id=\"2\" yosh=\"51\">Rustam Aliyev</guvoh><guvoh id=\"3\" yosh=\"27\">O'tkir Qodirov</guvoh></guvohlar>","out":"Yuklandi: 3 ta\nO‘rtacha yosh: 37.3\nEng katta: Rustam Aliyev (51)"},{"in":"<guvohlar><guvoh id=\"5\" yosh=\"40\">Tom &amp; Jerry vakili</guvoh></guvohlar>","out":"Yuklandi: 1 ta\nO‘rtacha yosh: 40.0\nEng katta: Tom & Jerry vakili (40)","nom":"entity qaytariladi"},{"in":"<guvohlar><guvoh id=\"1\" yosh=\"34\">Tom & Jerry</guvoh></guvohlar>","out":"XML buzilgan","nom":"yalang‘och &"},{"in":"<guvohlar></guvohlar>","out":"Yuklandi: 0 ta","nom":"bo‘sh ro‘yxat"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+import xml.etree.ElementTree as ET
+con = sqlite3.connect(":memory:")
+con.execute("CREATE TABLE guvohlar(id INTEGER PRIMARY KEY, fio TEXT, yosh INTEGER)")
+matn = input()
+try:
+    ildiz = ET.fromstring(matn)
+except ET.ParseError:
+    print("XML buzilgan")
+else:
+    for g in ildiz.iter("guvoh"):
+        con.execute("INSERT INTO guvohlar VALUES (?, ?, ?)", (int(g.get("id")), g.text, int(g.get("yosh"))))
+    n = con.execute("SELECT COUNT(*) FROM guvohlar").fetchone()[0]
+    print(f"Yuklandi: {n} ta")
+    if n:
+        print("O‘rtacha yosh:", con.execute("SELECT ROUND(AVG(yosh), 1) FROM guvohlar").fetchone()[0])
+        fio, yosh = con.execute("SELECT fio, yosh FROM guvohlar ORDER BY yosh DESC, id LIMIT 1").fetchone()
+        print(f"Eng katta: {fio} ({yosh})")
+  </script></div>
+
+  <div class="w-py" data-title="8. XPath bilan statistika" data-desc="Bitta qatorda XML: &lt;dalillar&gt;&lt;dalil ish=&quot;…&quot; vaqt=&quot;…&quot;&gt;nom&lt;/dalil&gt;…&lt;/dalillar&gt;, keyin vaqt chegarasi (HH:MM). ElementTree’ning XPath imkoniyatidan foydalaning: ildiz.findall(&quot;.//dalil[@ish='7']&quot;) kabi. Har bir ish uchun (ish raqamining son qiymati bo‘yicha o‘sish tartibida) «ish N: jami K ta, kechki M ta» chiqaring; kechki — vaqti chegaradan KATTA yoki TENG." data-stdin="&lt;dalillar&gt;&lt;dalil ish=&quot;7&quot; vaqt=&quot;21:40&quot;&gt;Barmoq izi&lt;/dalil&gt;&lt;dalil ish=&quot;8&quot; vaqt=&quot;19:00&quot;&gt;Sumka&lt;/dalil&gt;&lt;dalil ish=&quot;7&quot; vaqt=&quot;22:15&quot;&gt;Kamera&lt;/dalil&gt;&lt;dalil ish=&quot;7&quot; vaqt=&quot;18:30&quot;&gt;Chek&lt;/dalil&gt;&lt;/dalillar&gt;\n21:00">
+  <script type="text/plain" class="kod">
+import xml.etree.ElementTree as ET
+ildiz = ET.fromstring(input())
+chegara = input()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"<dalillar><dalil ish=\"7\" vaqt=\"21:40\">Barmoq izi</dalil><dalil ish=\"8\" vaqt=\"19:00\">Sumka</dalil><dalil ish=\"7\" vaqt=\"22:15\">Kamera</dalil><dalil ish=\"7\" vaqt=\"18:30\">Chek</dalil></dalillar>\n21:00","out":"ish 7: jami 3 ta, kechki 2 ta\nish 8: jami 1 ta, kechki 0 ta"},{"in":"<dalillar><dalil ish=\"10\" vaqt=\"23:00\">A</dalil><dalil ish=\"9\" vaqt=\"20:00\">B</dalil><dalil ish=\"10\" vaqt=\"20:00\">C</dalil></dalillar>\n20:00","out":"ish 9: jami 1 ta, kechki 1 ta\nish 10: jami 2 ta, kechki 2 ta","nom":"10 &gt; 9 (son tartibi), chegara teng"},{"in":"<dalillar></dalillar>\n21:00","out":"","nom":"bo‘sh hujjat"}]</script>
+  <script type="text/plain" class="yechim">
+import xml.etree.ElementTree as ET
+ildiz = ET.fromstring(input())
+chegara = input()
+ishlar = sorted({d.get("ish") for d in ildiz.findall(".//dalil")}, key=int)
+for ish in ishlar:
+    hammasi = ildiz.findall(f".//dalil[@ish='{ish}']")
+    kechki = [d for d in hammasi if d.get("vaqt") >= chegara]
+    print(f"ish {ish}: jami {len(hammasi)} ta, kechki {len(kechki)} ta")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>XML’ni satr ulab yasash, qochirishsiz</td><td>«&amp;», «&lt;» bilan hujjat buziladi; XML in’ektsiya</td><td>ElementTree / XMLELEMENT / FOR XML yoki <code>replace</code> bilan qochirish (avval &amp;)</td></tr>
+    <tr><td>Bir nechta ildiz element</td><td>«junk after document element»</td><td>umumiy o‘ram element</td></tr>
+    <tr><td>Teg nomlarida katta-kichik harf aralash</td><td>«mismatched tag»</td><td>bitta uslub: hammasi kichik harf</td></tr>
+    <tr><td>Kodlash e’lon qilingan (UTF-8), fayl esa boshqa kodlashda saqlangan</td><td>o‘zbekcha harflar buziladi yoki tahlil xatosi</td><td>faylni UTF-8 da saqlash; prolog bilan mos bo‘lsin</td></tr>
+    <tr><td>Import’da qiymatlarni turiga keltirmaslik</td><td>«34» satr bo‘lib saqlanadi, hisob-kitob noto‘g‘ri</td><td><code>int(g.get("yosh"))</code></td></tr>
+    <tr><td>Import’da satr ulab INSERT</td><td>XML ichidagi «O'tkir» SQL’ni buzadi</td><td>parametrli INSERT</td></tr>
+    <tr><td>XPath’da atributni @ siz yozish</td><td><code>//dalil[ish='7']</code> — ichki element qidiriladi, natija bo‘sh</td><td><code>//dalil[@ish='7']</code></td></tr>
+    <tr><td>Ishonchsiz manbadan kelgan XML’ni oddiy tahlilchi bilan ochish</td><td>XXE (tashqi entity) va «billion laughs» hujumlari: fayl o‘g‘irlanishi, xotira to‘lishi</td><td>tashqi manbalar uchun <code>defusedxml</code> kutubxonasi yoki entity’larni o‘chirib qo‘yilgan tahlilchi</td></tr>
+    <tr><td><code>group_concat</code> tartibiga ishonish</td><td>elementlar aralash tartibda</td><td>ichki so‘rovda ORDER BY</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Boss level: yakuniy ish" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: «Andijon soyalari» — kursning yakuniy ishi</h3>
+    <p><b>Ish fabulasi.</b> Kecha kechqurun <b>Eski shahar bozori</b>dagi zargarlik do‘koni o‘marildi. Guvohlarning aytishicha, voqea <b>21:00 dan 23:00 gacha</b> bo‘lgan. Tergov guruhi to‘rt gumonlanuvchi va yettita dalilni yig‘di. Sizning vazifangiz — bu ish uchun kichik ma’lumotlar bazasini <b>noldan qurish</b>, so‘rovlar bilan aybdorni aniqlash va yakuniy hisobotni XML’da topshirish. Uch bosqich — uch topshiriq. <span class="xp">+150 XP</span></p>
+
+    <div class="table-wrap"><div class="cap">Ish materiallari (ma’lumotlar)</div>
+    <table><thead><tr><th>joylar</th><th>gumonlanuvchilar (id, fio, tug‘ilgan yil, alibi)</th><th>dalillar (id, nom, joy, gumon, vaqt)</th></tr></thead><tbody>
+      <tr><td>1 — Eski shahar bozori<br>2 — Bobur bog‘i<br>3 — Temir yo‘l vokzali</td>
+      <td>1 — Jasur Karimov, 1995, «kinoteatrda edi»<br>2 — Anvar Toshev, 1988, —<br>3 — Malika Qodirova, 2001, «ishda edi»<br>4 — Sardor Aliyev, 1990, —</td>
+      <td>1 — Barmoq izi, 1, 2, 21:40<br>2 — Kamera yozuvi, 1, 4, 22:15<br>3 — Oyoq izi, 2, 4, 20:10<br>4 — Telefon signali, 1, 2, 22:05<br>5 — Chek, 3, 1, 21:00<br>6 — Sigaret qoldig‘i, 1, —, 22:30<br>7 — Qo‘lqop, 1, 3, 19:30</td></tr>
+    </tbody></table></div>
+    <p>«—» — NULL (alibi yo‘q yoki dalil egasi noma’lum).</p>
+
+    <h4>1-bosqich. Sxema va ma’lumotlar (DDL + DML)</h4>
+    <p>Quyidagi spetsifikatsiya bo‘yicha bazani yarating:</p>
+    <ul>
+      <li><code>joylar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL UNIQUE)</code></li>
+      <li><code>gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, tugilgan_yil INTEGER CHECK (tugilgan_yil &gt; 1900), alibi TEXT)</code></li>
+      <li><code>dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, joy_id INTEGER NOT NULL REFERENCES joylar(id), gumon_id INTEGER REFERENCES gumonlanuvchilar(id), vaqt TEXT)</code> — ustunlar aynan shu tartibda</li>
+      <li>Ish materiallaridagi barcha ma’lumotlar (3 + 4 + 7 qator)</li>
+      <li>Ko‘rinish <code>ish_hisoboti(id, dalil, joy, gumon, vaqt)</code>: har bir dalil, uning joyi nomi va gumonlanuvchi FIO’si; egasi noma’lum bo‘lsa <code>gumon</code> = <code>'aniqlanmagan'</code> (LEFT JOIN + COALESCE)</li>
+    </ul>
+    <p>Tekshiruv bazadagi obyektlar ro‘yxatini, <code>dalillar</code> ustunlari va NOT NULL’larini, tashqi kalitlar sonini, qatorlar sonini va ko‘rinish natijasini solishtiradi.</p>
+    <div class="w-sql" data-title="Boss · 1-bosqich: bazani qurish" data-rows="22" data-tekshir="SELECT (SELECT group_concat(name, ',') FROM (SELECT name FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY name)) AS obyektlar, (SELECT group_concat(name || ':' || &quot;notnull&quot;, ',') FROM pragma_table_info('dalillar')) AS ustunlar, (SELECT COUNT(*) FROM pragma_foreign_key_list('dalillar')) AS fk, (SELECT COUNT(*) FROM joylar) || '/' || (SELECT COUNT(*) FROM gumonlanuvchilar) || '/' || (SELECT COUNT(*) FROM dalillar) AS qatorlar, (SELECT group_concat(id || '|' || dalil || '|' || joy || '|' || gumon || '|' || vaqt, ';') FROM (SELECT * FROM ish_hisoboti ORDER BY id)) AS hisobot">
+    <script type="text/plain" class="baza">
+PRAGMA foreign_keys = ON;
+    </script>
+    <script type="text/plain" class="kod">
+CREATE TABLE joylar (
+  id  INTEGER PRIMARY KEY,
+  nom TEXT NOT NULL UNIQUE
+);
+INSERT INTO joylar VALUES (1, 'Eski shahar bozori'), (2, 'Bobur bog‘i'), (3, 'Temir yo‘l vokzali');
+
+-- gumonlanuvchilar jadvali va ma’lumotlari
+
+-- dalillar jadvali va ma’lumotlari
+
+-- ish_hisoboti ko‘rinishi
+
+SELECT * FROM ish_hisoboti;
+    </script>
+    <script type="text/plain" class="yechim">
+CREATE TABLE joylar (
+  id  INTEGER PRIMARY KEY,
+  nom TEXT NOT NULL UNIQUE
+);
+INSERT INTO joylar VALUES (1, 'Eski shahar bozori'), (2, 'Bobur bog‘i'), (3, 'Temir yo‘l vokzali');
+
+CREATE TABLE gumonlanuvchilar (
+  id           INTEGER PRIMARY KEY,
+  fio          TEXT NOT NULL,
+  tugilgan_yil INTEGER CHECK (tugilgan_yil > 1900),
+  alibi        TEXT
+);
+INSERT INTO gumonlanuvchilar VALUES
+  (1, 'Jasur Karimov', 1995, 'kinoteatrda edi'),
+  (2, 'Anvar Toshev', 1988, NULL),
+  (3, 'Malika Qodirova', 2001, 'ishda edi'),
+  (4, 'Sardor Aliyev', 1990, NULL);
+
+CREATE TABLE dalillar (
+  id       INTEGER PRIMARY KEY,
+  nom      TEXT NOT NULL,
+  joy_id   INTEGER NOT NULL REFERENCES joylar(id),
+  gumon_id INTEGER REFERENCES gumonlanuvchilar(id),
+  vaqt     TEXT
+);
+INSERT INTO dalillar VALUES
+  (1, 'Barmoq izi', 1, 2, '21:40'),
+  (2, 'Kamera yozuvi', 1, 4, '22:15'),
+  (3, 'Oyoq izi', 2, 4, '20:10'),
+  (4, 'Telefon signali', 1, 2, '22:05'),
+  (5, 'Chek', 3, 1, '21:00'),
+  (6, 'Sigaret qoldig‘i', 1, NULL, '22:30'),
+  (7, 'Qo‘lqop', 1, 3, '19:30');
+
+CREATE VIEW ish_hisoboti AS
+SELECT d.id, d.nom AS dalil, j.nom AS joy, COALESCE(g.fio, 'aniqlanmagan') AS gumon, d.vaqt
+FROM dalillar d
+JOIN joylar j ON j.id = d.joy_id
+LEFT JOIN gumonlanuvchilar g ON g.id = d.gumon_id;
+
+SELECT * FROM ish_hisoboti;
+    </script></div>
+
+    <h4>2-bosqich. Tergov so‘rovlari</h4>
+    <p>Endi baza tayyor (quyidagi topshiriqlarda u oldindan yaratilgan). Ikki so‘rov bilan aybdorni toping.</p>
+    <div class="w-sql" data-title="Boss · 2a: vaqt oynasidagi izlar" data-desc="Har bir gumonlanuvchi uchun: fio, alibi (NULL bo‘lsa 'yo‘q'), izlar = Eski shahar bozori (joy_id = 1) da 21:00–23:00 oralig‘idagi (ikkala chegara ham kiradi) dalillari soni. Dalili bo‘lmaganlar ham 0 bilan chiqsin. Tartib: izlar kamayishi, so‘ng fio. Maslahat: LEFT JOIN … ON … AND shartlar." data-rows="10">
+    <script type="text/plain" class="baza">
+CREATE TABLE joylar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL UNIQUE);
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, tugilgan_yil INTEGER CHECK (tugilgan_yil > 1900), alibi TEXT);
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, joy_id INTEGER NOT NULL REFERENCES joylar(id), gumon_id INTEGER REFERENCES gumonlanuvchilar(id), vaqt TEXT);
+INSERT INTO joylar VALUES (1,'Eski shahar bozori'),(2,'Bobur bog‘i'),(3,'Temir yo‘l vokzali');
+INSERT INTO gumonlanuvchilar VALUES (1,'Jasur Karimov',1995,'kinoteatrda edi'),(2,'Anvar Toshev',1988,NULL),(3,'Malika Qodirova',2001,'ishda edi'),(4,'Sardor Aliyev',1990,NULL);
+INSERT INTO dalillar VALUES (1,'Barmoq izi',1,2,'21:40'),(2,'Kamera yozuvi',1,4,'22:15'),(3,'Oyoq izi',2,4,'20:10'),(4,'Telefon signali',1,2,'22:05'),(5,'Chek',3,1,'21:00'),(6,'Sigaret qoldig‘i',1,NULL,'22:30'),(7,'Qo‘lqop',1,3,'19:30');
+    </script>
+    <script type="text/plain" class="kod">
+SELECT g.fio, g.alibi, COUNT(*) AS izlar
+FROM gumonlanuvchilar g
+JOIN dalillar d ON d.gumon_id = g.id
+GROUP BY g.id;
+    </script>
+    <script type="text/plain" class="yechim">
+SELECT g.fio,
+       COALESCE(g.alibi, 'yo‘q') AS alibi,
+       COUNT(d.id) AS izlar
+FROM gumonlanuvchilar g
+LEFT JOIN dalillar d
+       ON d.gumon_id = g.id
+      AND d.joy_id = 1
+      AND d.vaqt BETWEEN '21:00' AND '23:00'
+GROUP BY g.id, g.fio, g.alibi
+ORDER BY izlar DESC, g.fio;
+    </script></div>
+    <div class="w-sql" data-title="Boss · 2b: aybdor" data-desc="Alibisi yo‘q (IS NULL), jinoyat joyida vaqt oynasida kamida 2 ta izi bor gumonlanuvchini toping. Ustunlar: fio, izlar, birinchi_iz (MIN(vaqt)), oxirgi_iz (MAX(vaqt))." data-rows="9">
+    <script type="text/plain" class="baza">
+CREATE TABLE joylar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL UNIQUE);
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, tugilgan_yil INTEGER CHECK (tugilgan_yil > 1900), alibi TEXT);
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, joy_id INTEGER NOT NULL REFERENCES joylar(id), gumon_id INTEGER REFERENCES gumonlanuvchilar(id), vaqt TEXT);
+INSERT INTO joylar VALUES (1,'Eski shahar bozori'),(2,'Bobur bog‘i'),(3,'Temir yo‘l vokzali');
+INSERT INTO gumonlanuvchilar VALUES (1,'Jasur Karimov',1995,'kinoteatrda edi'),(2,'Anvar Toshev',1988,NULL),(3,'Malika Qodirova',2001,'ishda edi'),(4,'Sardor Aliyev',1990,NULL);
+INSERT INTO dalillar VALUES (1,'Barmoq izi',1,2,'21:40'),(2,'Kamera yozuvi',1,4,'22:15'),(3,'Oyoq izi',2,4,'20:10'),(4,'Telefon signali',1,2,'22:05'),(5,'Chek',3,1,'21:00'),(6,'Sigaret qoldig‘i',1,NULL,'22:30'),(7,'Qo‘lqop',1,3,'19:30');
+    </script>
+    <script type="text/plain" class="kod">
+SELECT g.fio, COUNT(*) AS izlar
+FROM dalillar d
+JOIN gumonlanuvchilar g ON g.id = d.gumon_id
+WHERE d.joy_id = 1
+GROUP BY g.id;
+    </script>
+    <script type="text/plain" class="yechim">
+SELECT g.fio, COUNT(*) AS izlar, MIN(d.vaqt) AS birinchi_iz, MAX(d.vaqt) AS oxirgi_iz
+FROM dalillar d
+JOIN gumonlanuvchilar g ON g.id = d.gumon_id
+WHERE d.joy_id = 1
+  AND d.vaqt BETWEEN '21:00' AND '23:00'
+  AND g.alibi IS NULL
+GROUP BY g.id, g.fio
+HAVING COUNT(*) >= 2;
+    </script></div>
+
+    <h4>3-bosqich. Ishni yopish: XML hisobot</h4>
+    <p>Prokuraturaga hisobot XML’da yuboriladi. Dastur jinoyat joyi (joy_id) va vaqt oynasini (dan, gacha — ikkala chegara kiradi) qabul qiladi, aybdorni so‘rov bilan topadi va hisobotni chiqaradi. <b>Aybdor:</b> alibisi yo‘q, shu joyda shu oynada eng ko‘p dalili bor gumonlanuvchi (teng bo‘lsa — id kichigi). Natija — <code>ET.tostring(…, encoding="unicode")</code>:</p>
+    <pre class="code"><span class="code-cap">kutilgan tuzilma</span>&lt;ish raqam="21" holat="yopildi"&gt;
+  &lt;aybdor dalillar="2"&gt;Anvar Toshev&lt;/aybdor&gt;
+  &lt;dalillar&gt;
+    &lt;dalil vaqt="21:40" joy="Eski shahar bozori"&gt;Barmoq izi&lt;/dalil&gt;  &lt;!-- vaqt tartibida --&gt;
+    …
+  &lt;/dalillar&gt;
+&lt;/ish&gt;
+<span class="tc">aybdor topilmasa:</span> &lt;ish raqam="21" holat="ochiq" /&gt;
+<span class="tc">(chiqishda bo‘sh joy va yangi qatorlar yo‘q — bitta satr; atributlar aynan shu tartibda)</span></pre>
+    <div class="w-py" data-title="Boss · 3: yakuniy XML hisobot" data-stdin="1\n21:00\n23:00" data-rows="20">
+    <script type="text/plain" class="kod">
+import sqlite3
+import xml.etree.ElementTree as ET
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE joylar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL UNIQUE);
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, tugilgan_yil INTEGER, alibi TEXT);
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, joy_id INTEGER NOT NULL REFERENCES joylar(id),
+                      gumon_id INTEGER REFERENCES gumonlanuvchilar(id), vaqt TEXT);
+INSERT INTO joylar VALUES (1,'Eski shahar bozori'),(2,'Bobur bog‘i'),(3,'Temir yo‘l vokzali');
+INSERT INTO gumonlanuvchilar VALUES (1,'Jasur Karimov',1995,'kinoteatrda edi'),(2,'Anvar Toshev',1988,NULL),
+ (3,'Malika Qodirova',2001,'ishda edi'),(4,'Sardor Aliyev',1990,NULL);
+INSERT INTO dalillar VALUES (1,'Barmoq izi',1,2,'21:40'),(2,'Kamera yozuvi',1,4,'22:15'),(3,'Oyoq izi',2,4,'20:10'),
+ (4,'Telefon signali',1,2,'22:05'),(5,'Chek',3,1,'21:00'),(6,'Sigaret qoldig‘i',1,NULL,'22:30'),(7,'Qo‘lqop',1,3,'19:30');
+""")
+joy = int(input())
+dan = input()
+gacha = input()
+# 1) aybdorni toping (parametrli so‘rov, GROUP BY, ORDER BY, LIMIT 1)
+# 2) ElementTree bilan hisobotni yasang va chiqaring
+    </script>
+    <script type="application/json" class="testlar">[{"in":"1\n21:00\n23:00","out":"<ish raqam=\"21\" holat=\"yopildi\"><aybdor dalillar=\"2\">Anvar Toshev</aybdor><dalillar><dalil vaqt=\"21:40\" joy=\"Eski shahar bozori\">Barmoq izi</dalil><dalil vaqt=\"22:05\" joy=\"Eski shahar bozori\">Telefon signali</dalil></dalillar></ish>","nom":"asosiy ish"},{"in":"2\n20:00\n21:00","out":"<ish raqam=\"21\" holat=\"yopildi\"><aybdor dalillar=\"1\">Sardor Aliyev</aybdor><dalillar><dalil vaqt=\"20:10\" joy=\"Bobur bog‘i\">Oyoq izi</dalil></dalillar></ish>","nom":"boshqa joy"},{"in":"3\n20:00\n22:00","out":"<ish raqam=\"21\" holat=\"ochiq\" />","nom":"alibisi bor — ish ochiq qoladi"},{"in":"1\n22:00\n22:20","out":"<ish raqam=\"21\" holat=\"yopildi\"><aybdor dalillar=\"1\">Anvar Toshev</aybdor><dalillar><dalil vaqt=\"22:05\" joy=\"Eski shahar bozori\">Telefon signali</dalil></dalillar></ish>","nom":"teng — id kichigi"},{"in":"1\n19:00\n19:59","out":"<ish raqam=\"21\" holat=\"ochiq\" />","nom":"faqat alibili gumonlanuvchi izi"}]</script>
+    <script type="text/plain" class="yechim">
+import sqlite3
+import xml.etree.ElementTree as ET
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE joylar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL UNIQUE);
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, tugilgan_yil INTEGER, alibi TEXT);
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, joy_id INTEGER NOT NULL REFERENCES joylar(id),
+                      gumon_id INTEGER REFERENCES gumonlanuvchilar(id), vaqt TEXT);
+INSERT INTO joylar VALUES (1,'Eski shahar bozori'),(2,'Bobur bog‘i'),(3,'Temir yo‘l vokzali');
+INSERT INTO gumonlanuvchilar VALUES (1,'Jasur Karimov',1995,'kinoteatrda edi'),(2,'Anvar Toshev',1988,NULL),
+ (3,'Malika Qodirova',2001,'ishda edi'),(4,'Sardor Aliyev',1990,NULL);
+INSERT INTO dalillar VALUES (1,'Barmoq izi',1,2,'21:40'),(2,'Kamera yozuvi',1,4,'22:15'),(3,'Oyoq izi',2,4,'20:10'),
+ (4,'Telefon signali',1,2,'22:05'),(5,'Chek',3,1,'21:00'),(6,'Sigaret qoldig‘i',1,NULL,'22:30'),(7,'Qo‘lqop',1,3,'19:30');
+""")
+joy = int(input())
+dan = input()
+gacha = input()
+r = con.execute("""
+    SELECT g.id, g.fio, COUNT(*) AS n
+    FROM dalillar d JOIN gumonlanuvchilar g ON g.id = d.gumon_id
+    WHERE d.joy_id = ? AND d.vaqt BETWEEN ? AND ? AND g.alibi IS NULL
+    GROUP BY g.id, g.fio
+    ORDER BY n DESC, g.id
+    LIMIT 1""", (joy, dan, gacha)).fetchone()
+ish = ET.Element("ish", raqam="21")
+if r is None:
+    ish.set("holat", "ochiq")
+else:
+    ish.set("holat", "yopildi")
+    ET.SubElement(ish, "aybdor", dalillar=str(r[2])).text = r[1]
+    ro = ET.SubElement(ish, "dalillar")
+    for nom, joynom, vaqt in con.execute("""
+        SELECT d.nom, j.nom, d.vaqt FROM dalillar d JOIN joylar j ON j.id = d.joy_id
+        WHERE d.gumon_id = ? AND d.joy_id = ? AND d.vaqt BETWEEN ? AND ?
+        ORDER BY d.vaqt""", (r[0], joy, dan, gacha)):
+        ET.SubElement(ro, "dalil", vaqt=vaqt, joy=joynom).text = nom
+print(ET.tostring(ish, encoding="unicode"))
+    </script></div>
+    <p>🗂 <b>Uchala bosqich ham yashil bo‘lsa — ish yopildi.</b> Siz kurs davomida o‘rgangan deyarli hamma narsani ishlatdingiz: ER-model va normallashtirish (uch jadval, takrorlanishsiz), DDL va cheklovlar, DML, JOIN va LEFT JOIN, GROUP BY/HAVING, VIEW, parametrli so‘rovlar, dastur ↔ baza aloqasi va XML.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"XML matnida «&amp;» belgisi qanday yoziladi?","o":["<code>&amp;amp;</code>","<code>\\&amp;</code>","<code>&amp;&amp;</code>","Hech qanday o‘zgarishsiz"],"a":0,"e":"&amp;amp; — ampersand entity’si. Xuddi shunday &amp;lt; — «&lt;»."},
+   {"q":"Well-formed va valid XML farqi nimada?","o":["Valid — well-formed bo‘lishdan tashqari sxemaga (DTD/XSD) ham mos","Ular bir xil tushuncha","Well-formed — sxemaga mos, valid — sintaksisga mos","Valid XML’da atribut bo‘lmaydi"],"a":0,"e":"Well-formed — sintaksis to‘g‘ri; valid — qo‘shimcha ravishda belgilangan tuzilmaga mos."},
+   {"q":"Jadvaldan XML yasashda «ustun → atribut» usuli qachon qulay?","o":["Qiymat qisqa, oddiy va takrorlanmaydigan bo‘lsa (id, sana, kod)","Qiymat uzun matn yoki ichki tuzilmali bo‘lsa","Hech qachon","Faqat SQL Server’da"],"a":0,"e":"Atribut — oddiy skalyar qiymat uchun; murakkab yoki takrorlanuvchi ma’lumot — ichki element."},
+   {"q":"<code>//dalil[@ish='7']/nom</code> XPath ifodasining SQL’dagi o‘xshashi qaysi?","o":["<code>SELECT nom FROM dalil WHERE ish = '7'</code>","<code>SELECT ish FROM dalil WHERE nom = '7'</code>","<code>SELECT * FROM nom</code>","<code>SELECT COUNT(*) FROM dalil</code>"],"a":0,"e":"[@ish='7'] — filtr (WHERE), /nom — tanlanadigan ustun."},
+   {"q":"XML’ni Python’da bazaga import qilishda eng xavfsiz yo‘l?","o":["<code>ET.fromstring</code> + parametrli <code>INSERT … VALUES (?, ?)</code>","Satrni regex bilan bo‘lib, f-string SQL bilan yozish","XML’ni to‘g‘ridan-to‘g‘ri TEXT ustunga, tahlilsiz","<code>eval()</code> bilan o‘qish"],"a":0,"e":"Kutubxona tahlil qiladi va entity’larni qaytaradi; parametrlar SQL in’ektsiyadan himoya qiladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>XML nima va u ma’lumotlar bazasi bilan qanday bog‘liq?</summary><p>XML — ma’lumotni teglar bilan tavsiflovchi matnli format. Bazalar XML orqali boshqa tizimlar bilan ma’lumot almashadi (eksport/import), ayrim MBBT’lar XML’ni maxsus turda saqlab, XPath bilan so‘rov qila oladi.</p></details>
+    <details class="qa"><summary>Well-formed XML’ning asosiy qoidalarini sanang.</summary><p>Bitta ildiz; har teg yopiladi; to‘g‘ri ichma-ichlik; teglar katta-kichik harfga sezgir; atributlar qo‘shtirnoqda; &amp; va &lt; qochiriladi; teg nomi harf yoki _ bilan boshlanadi, bo‘sh joysiz.</p></details>
+    <details class="qa"><summary>DTD va XSD nima uchun kerak?</summary><p>XML hujjatning tuzilishini (qaysi elementlar, tartibi, majburiyligi, ma’lumot turlari) belgilaydi — shunda hujjatni «valid»likka tekshirish mumkin. XSD — XML’ning o‘zida yozilgan, turlari boy zamonaviy sxema tili.</p></details>
+    <details class="qa"><summary>Jadvalni XML’ga moslashtirishning ikki usulini taqqoslang.</summary><p>Ustun → ichki element: o‘qish oson, kengaytirish qulay, uzun matnga mos. Ustun → atribut: ixcham, kalit va oddiy qiymatlar uchun qulay, lekin ichki tuzilma va takrorlanish bo‘lmaydi.</p></details>
+    <details class="qa"><summary>Oracle va SQL Server’da jadvaldan XML yasash vositalari qaysilar?</summary><p>Oracle: XMLELEMENT, XMLATTRIBUTES, XMLAGG, XMLSERIALIZE (va XMLType turi). SQL Server: SELECT … FOR XML PATH/RAW/AUTO, ROOT(); teskari yo‘l — .nodes(), .value().</p></details>
+    <details class="qa"><summary>SQLite’da XML bilan qanday ishlanadi?</summary><p>Maxsus XML turi va funksiyalari yo‘q: XML satr funksiyalari (<code>||</code>, <code>replace</code>, <code>group_concat</code>) bilan yasaladi yoki ilova darajasida (Python ElementTree, C++ kutubxonalari) qayta ishlanadi.</p></details>
+    <details class="qa"><summary>XPath’da <code>/</code>, <code>//</code>, <code>@</code> va <code>[...]</code> nimani bildiradi?</summary><p><code>/</code> — bevosita bola, <code>//</code> — istalgan chuqurlikdagi avlod, <code>@</code> — atribut, <code>[...]</code> — filtr (predikat), masalan <code>//dalil[@ish='7']</code>.</p></details>
+    <details class="qa"><summary>Nima uchun XML’ni satr ulab yasash xavfli?</summary><p>Ma’lumotdagi &amp;, &lt;, " kabi belgilar hujjatni buzadi yoki tuzilmani o‘zgartiradi (XML in’ektsiya). Kutubxonalar qochirishni avtomatik bajaradi — xuddi SQL’dagi parametrli so‘rovlar kabi.</p></details>
+    <details class="qa"><summary>Yakuniy ishda qaysi kurs mavzulari qo‘llanildi?</summary><p>Mohiyat-aloqa modeli va normallashtirish (joylar, gumonlanuvchilar, dalillar), DDL va cheklovlar (PK, FK, NOT NULL, UNIQUE, CHECK), DML, JOIN/LEFT JOIN, GROUP BY/HAVING, VIEW, parametrli so‘rovlar orqali dastur ↔ baza aloqasi va XML eksport.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«XMLda ma’lumotlar bazasini tasvirlash»</b> (6 soat). Variantingiz bo‘yicha kamida 3 ta bog‘langan jadvalli bazani (avvalgi ishlaringizdan foydalanish mumkin) XML’da tasvirlang: (1) jadval ↔ XML moslashtirish sxemasini asoslang (nima element, nima atribut); (2) bazani XML faylga eksport qiluvchi va shu fayldan boshqa bazaga import qiluvchi dastur yozing (Python yoki C++); (3) hujjat uchun soddalashtirilgan XSD yoki DTD tuzing; (4) 5 ta XPath so‘rovi va ularning SQL ekvivalentlarini keltiring.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Kutubxona: kitoblar, mualliflar, ijaralar → &lt;kutubxona&gt; hujjati.","Universitet: fakultetlar, guruhlar, talabalar → ichma-ich XML daraxt.","Internet-do‘kon: buyurtmalar va buyurtma tarkibi → har buyurtma alohida element.","Shifoxona: bo‘limlar, shifokorlar, qabullar → sana bo‘yicha guruhlangan XML.","Futbol ligasi: jamoalar, o‘yinchilar, o‘yinlar → turnir jadvali XML’da.","Avtovokzal: reyslar, bekatlar, chiptalar → reys jadvali XML’da.","Mehmonxona: xonalar, bronlar → bo‘sh xonalarni XPath bilan topish.","Kinoteatr: filmlar, seanslar, zallar → afisha XML’i.","Bank filiali: mijozlar, hisoblar, o‘tkazmalar → oylik ko‘chirma XML’da.","Olimpiada: ishtirokchilar, masalalar, natijalar → reyting XML’i.","Ombor: mahsulotlar, kirim-chiqim → inventarizatsiya hisoboti XML’da.","Tuman sudi: ishlar, tomonlar, majlislar → ish varaqasi XML’da (bugungi boss uslubida)."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Jadval ↔ XML moslashtirish sxemasi asoslangan, hujjat well-formed</td><td>1</td></tr>
+    <tr><td>Eksport va import dasturi (kutubxona bilan qochirish, parametrli INSERT, xatolarni ushlash)</td><td>2</td></tr>
+    <tr><td>XSD yoki DTD sxemasi va unga moslik tekshiruvi</td><td>1</td></tr>
+    <tr><td>5 ta XPath so‘rovi va SQL ekvivalentlari, hisobot</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>XML — daraxt</b>Jadval → ildiz, qator → element, ustun → ichki element yoki atribut.</div>
+    <div><b>Well-formed</b>Bitta ildiz, yopilgan teglar, to‘g‘ri ichma-ichlik, harf sezgirligi, qo‘shtirnoq, qochirish.</div>
+    <div><b>Valid</b>Qo‘shimcha ravishda sxemaga (DTD/XSD) mos — XML’ning «cheklovlari».</div>
+    <div><b>MBBT’lar</b>Oracle XMLType/XMLAGG, SQL Server FOR XML, PostgreSQL xpath(); SQLite — satr funksiyalari yoki ilova.</div>
+    <div><b>Kutubxonaga ishoning</b>ElementTree qochiradi, ParseError xatoni ushlaydi; import — faqat parametrli INSERT bilan.</div>
+    <div><b>XPath</b><code>//dalil[@ish='7']/nom</code> — XML uchun SELECT … WHERE.</div>
+    <div><b>Ish yopildi</b>Sxema → ma’lumot → so‘rov → hisobot: kursning butun yo‘li bitta loyihada.</div>
+  </div>
+  <div class="callout note"><p>🕵️ <b>Seriya yakuni.</b> 1-ishda tartibsiz fayllar orasidan haqiqatni qidirgan edingiz. Endi sizda butun bir tergov laboratoriyasi bor: modellash, normallashtirish, SQL, tranzaksiyalar, triggerlar, protseduralar, C++ va ODBC orqali dasturlardan murojaat, Oracle va XML. Ma’lumotlar har doim izsiz qolmaydi — ularni to‘g‘ri saqlash, himoyalash va so‘roq qilishni biladigan odam esa har qanday «ish»ni yopa oladi. Omad, detektiv!</p></div>
+</section>

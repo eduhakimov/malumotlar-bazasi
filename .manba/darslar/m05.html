@@ -1,0 +1,483 @@
+<!--meta
+{
+  "lead": "Yaxshi tergov reja bilan boshlanadi: kim, nima, qachon, qanday resurs bilan. Ma’lumotlar bazasi ham shunday — u <b>rejalashtiriladi</b>, bosqichma-bosqich <b>loyihalanadi</b> va ishga tushgach, uni <b>administrator</b> kecha-kunduz qo‘riqlaydi. Bu darsda bazaning butun «hayot yo‘li»ni — g‘oyadan to tungi avariyagacha — kuzatib chiqasiz.",
+  "goals": [
+    "ma’lumotlar bazasini rejalashtirishning maqsadi va tarkibiy qismlarini (missiya, maqsadlar, chegaralar, talablar) tushuntira olasiz",
+    "ma’lumotlar bazasi hayotiy siklining (DBLC) bosqichlarini to‘g‘ri tartibda sanab, har birining natijasini ayta olasiz",
+    "konseptual, mantiqiy va fizik loyihalashni farqlab, har biriga misol keltira olasiz",
+    "ma’lumotlarni eski tizimdan yangisiga ko‘chirish (konvertatsiya) uchun SQL so‘rov yoza olasiz",
+    "ma’lumotlar bazasi administratori (DBA) va ma’lumotlar administratori (DA) vazifalarini ajrata olasiz",
+    "zaxiralash strategiyalari, foydalanuvchi huquqlari va monitoring bo‘yicha asosli qaror qabul qila olasiz"
+  ],
+  "z": "Rejasiz tergov — boshi berk ko‘cha",
+  "pyto": "Yangi boshlovchining eng katta xatosi — birinchi kuniyoq <code>CREATE TABLE</code> yozishga tushish. Tajribali tergovchi avval savollar beradi. Bugun siz ham avval savol berishni, keyin jadval yaratishni o‘rganasiz."
+}
+-->
+<div class="hook"><b class="q">Ish №5: «Uch oyda qulagan baza»</b><p>Viloyatdagi bir tashkilot qog‘oz kartotekasini raqamlashtirishga qaror qildi. Dasturchi bir hafta ichida 30 ta jadval yaratdi va ishni «tugatdi». Uch oydan so‘ng: bitta fuqaro bazada uch xil yozuvda, hisobotlar 20 daqiqa ochiladi, stajyor xodim butun arxivni ko‘rib o‘tiradi, server diski yonib ketganda esa… zaxira nusxa umuman yo‘q edi. Bu ishdagi «aybdor» — kod emas. Aybdor — <b>rejalashtirish, loyihalash va administratorlash</b> bosqichlarining tashlab ketilgani. Bugun shu uch «guvoh»ni so‘roq qilamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Ishning asosiy atamalari. Avval o‘zingiz eslang, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Hayotiy sikl (DBLC)","d":"Database Life Cycle — ma’lumotlar bazasining rejalashtirishdan to ishdan chiqarilgunigacha bo‘lgan bosqichlari ketma-ketligi."},
+   {"t":"Missiya bayonoti","d":"Mission statement — baza nima uchun yaratilayotganini 1–3 gapda aytuvchi asosiy maqsad."},
+   {"t":"Tizim chegarasi (scope)","d":"Baza nimalarni qamrab oladi va nimalarni <b>qamramaydi</b>. Chegara aniq bo‘lmasa, loyiha cheksiz cho‘ziladi."},
+   {"t":"Funksional talab","d":"Tizim <b>nima qilishi</b> kerak: «tergovchi gumondorni familiya bo‘yicha qidira olsin»."},
+   {"t":"Nofunksional talab","d":"Tizim <b>qanday</b> ishlashi kerak: tezlik, xavfsizlik, ishonchlilik, kengayuvchanlik."},
+   {"t":"Konseptual model","d":"Ma’lumotlarning MBBT’ga bog‘liq bo‘lmagan umumiy tasviri — odatda ER-diagramma."},
+   {"t":"Mantiqiy model","d":"Konseptual modelning tanlangan ma’lumotlar modeliga (masalan, relyatsion) o‘tkazilgan shakli: jadvallar, kalitlar, normallashtirish."},
+   {"t":"Fizik model","d":"Aniq MBBT uchun amalga oshirish: ma’lumot turlari, indekslar, fayllar, xotira, xavfsizlik sozlamalari."},
+   {"t":"DBA","d":"Database Administrator — bazaning texnik holati, unumdorligi, xavfsizligi va zaxirasi uchun javobgar mutaxassis."},
+   {"t":"Zaxira nusxa (backup)","d":"Ma’lumotlarning tiklash uchun saqlab qo‘yilgan nusxasi. To‘liq, inkremental va differensial turlari bor."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Rejalashtirish" data-sub="5.1-mavzu">
+  <h2>Ma’lumotlar bazasini rejalashtirish</h2>
+  <p class="lead-p">Rejalashtirish — bazani <b>tashkilot maqsadlariga bog‘lash</b>. Uy qurishdan oldin loyiha chizilganidek, baza uchun ham avval «nima uchun», «kim uchun», «qancha resurs bilan» savollariga javob beriladi.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Ma’lumotlar bazasini rejalashtirish</strong> (database planning) — hayotiy siklning barcha bosqichlarini iloji boricha samarali amalga oshirish uchun boshqaruv faoliyati: maqsadlarni belgilash, chegaralarni aniqlash, resurs va muddatlarni baholash, standartlarni tanlash.</p></div>
+
+  <h3>Rejalashtirishning tarkibiy qismlari</h3>
+  <div class="grid c2">
+    <div class="feature"><div class="ic">🎯</div><h4>Missiya bayonoti</h4><p>Bazaning bosh maqsadi. Misol: <i>«Tuman tergov bo‘limining jinoyat ishlari, dalillar va gumondorlar haqidagi ma’lumotlarini yagona, xavfsiz va tezkor qidiriladigan elektron arxivda saqlash»</i>.</p></div>
+    <div class="feature"><div class="ic">📌</div><h4>Missiya maqsadlari</h4><p>Bosh maqsadni qo‘llab-quvvatlovchi aniq vazifalar: «ish ochish va yopishni qayd etish», «dalillar zanjirini kuzatish», «oylik hisobot chiqarish».</p></div>
+    <div class="feature"><div class="ic">🧱</div><h4>Chegaralar va foydalanuvchilar</h4><p>Kimlar ishlaydi (tergovchi, boshliq, arxivchi, prokuratura) va baza nimani qamramaydi (masalan, xodimlar maoshi — buxgalteriya tizimida).</p></div>
+    <div class="feature"><div class="ic">⚖</div><h4>Imkoniyat tahlili</h4><p>Texnik (uskunalar, internet), iqtisodiy (narx va foyda), tashkiliy (xodimlar tayyormi?) va huquqiy (shaxsga doir ma’lumotlar qonunchiligi) jihatdan amalga oshirish mumkinmi.</p></div>
+  </div>
+
+  <h3>Talablarni yig‘ish: tergovchi kabi so‘roq qiling</h3>
+  <p>Talablar — kelajakdagi foydalanuvchilarning «guvohliklari». Ularni yig‘ishning asosiy usullari:</p>
+  <div class="table-wrap"><div class="cap">5.1-jadval. Talablarni yig‘ish usullari</div>
+  <table><thead><tr><th>Usul</th><th>Qanday</th><th>Afzalligi</th><th>Kamchiligi</th></tr></thead><tbody>
+    <tr><td>Intervyu</td><td>Foydalanuvchilar bilan yuzma-yuz suhbat</td><td>Chuqur, aniqlashtiruvchi savollar berish mumkin</td><td>Vaqt ko‘p ketadi</td></tr>
+    <tr><td>So‘rovnoma</td><td>Google Forms, anketa</td><td>Ko‘p odamdan tez ma’lumot</td><td>Javoblar yuzaki bo‘lishi mumkin</td></tr>
+    <tr><td>Hujjatlar tahlili</td><td>Mavjud blankalar, jurnallar, hisobotlar</td><td>Haqiqiy ma’lumot tuzilmasi ko‘rinadi</td><td>Eskirgan hujjatlar chalg‘itadi</td></tr>
+    <tr><td>Kuzatish</td><td>Xodim ishini yonida turib kuzatish</td><td>«Aytilmagan» jarayonlar ochiladi</td><td>Kuzatilayotgan odam o‘zini boshqacha tutadi</td></tr>
+    <tr><td>Prototip</td><td>Soddalashtirilgan ekran/forma ko‘rsatiladi</td><td>Foydalanuvchi «jonli» narsaga munosabat bildiradi</td><td>Prototipni tayyor mahsulot deb o‘ylashadi</td></tr>
+  </tbody></table></div>
+
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Funksional talablar (nima?)</h4><ul class="clean"><li>✔ Yangi jinoyat ishini ochish va raqam berish</li><li>✔ Gumondorni JSHSHIR yoki familiya bo‘yicha qidirish</li><li>✔ Dalilni ishga biriktirish, kim qachon olganini qayd etish</li><li>✔ Oylik statistik hisobot chiqarish</li></ul></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">Nofunksional talablar (qanday?)</h4><ul class="clean"><li>⏱ Qidiruv natijasi 2 soniyadan oshmasin</li><li>🔒 Stajyor faqat o‘z ishlarini ko‘rsin</li><li>💾 Ma’lumot yo‘qolishi 15 daqiqadan oshmasin</li><li>📈 10 yil davomida o‘sishni ko‘tara olsin</li></ul></div>
+  </div>
+
+  <div class="w-match" data-title="Talab qaysi turga kiradi?"><script type="application/json">
+  [["Talaba HEMIS’da o‘z baholarini ko‘ra olishi kerak","Funksional talab"],["Payme to‘lovi 3 soniyadan kechikmasligi kerak","Nofunksional talab (unumdorlik)"],["Shifokor faqat o‘z bemorlari kartasini ko‘rishi kerak","Nofunksional talab (xavfsizlik)"],["Bazada xodimlarning maoshi hisoblanmaydi","Tizim chegarasi"],["Bazani nega yaratyapmiz — bir gapda","Missiya bayonoti"]]
+  </script></div>
+
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>Ma’lumotlar bazalari bilan bog‘liq loyihalarning muvaffaqiyatsizligi ko‘pincha texnologiyadan emas, <b>noaniq talablar</b> va <b>doimiy kengayib boruvchi chegaralar</b>dan (inglizcha «scope creep») kelib chiqadi. Shuning uchun rejalashtirish hujjati buyurtmachi bilan yozma kelishiladi.</p></div>
+</section>
+
+<section class="sec" data-toc="Loyihalash bosqichlari" data-sub="5.2-mavzu">
+  <h2>Ma’lumotlar bazasini loyihalash bosqichlari</h2>
+  <p class="lead-p">Baza «bir kunda» paydo bo‘lmaydi. U hayotiy sikl (DBLC) deb ataluvchi bosqichlardan o‘tadi. Klassik darsliklarda (masalan, T. Konnolli va K. Begg) bu sikl quyidagicha tasvirlanadi:</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 700 300" role="img" aria-label="Ma’lumotlar bazasi hayotiy sikli" class="m05-svg">
+      <style>
+        .m05-svg rect{fill:var(--surface-2);stroke:var(--line-2);stroke-width:1.4}
+        .m05-svg rect.ac{fill:rgba(242,193,78,.22);stroke:#F2C14E}
+        .m05-svg text{fill:var(--text);font:600 12.5px var(--f-body)}
+        .m05-svg .n{fill:#F2C14E;font:700 12px var(--f-mono)}
+        .m05-svg > path{fill:none;stroke:var(--muted);stroke-width:1.5;marker-end:url(#m05ar)}
+      </style>
+      <defs><marker id="m05ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8F826C" stroke="none"/></marker></defs>
+      <rect x="10" y="20" width="150" height="40" rx="10"/><text class="n" x="20" y="45">1</text><text x="36" y="45">Rejalashtirish</text>
+      <rect x="185" y="20" width="150" height="40" rx="10"/><text class="n" x="195" y="45">2</text><text x="211" y="45">Tizim ta’rifi</text>
+      <rect x="360" y="20" width="160" height="40" rx="10"/><text class="n" x="370" y="45">3</text><text x="386" y="45">Talablar tahlili</text>
+      <rect class="ac" x="545" y="10" width="145" height="140" rx="12"/><text class="n" x="555" y="34">4</text><text x="571" y="34">Loyihalash</text>
+      <text x="560" y="64">• konseptual</text><text x="560" y="92">• mantiqiy</text><text x="560" y="120">• fizik</text>
+      <rect x="545" y="175" width="145" height="40" rx="10"/><text class="n" x="555" y="200">5</text><text x="571" y="200">MBBT tanlash</text>
+      <rect x="360" y="175" width="160" height="40" rx="10"/><text class="n" x="370" y="200">6</text><text x="386" y="200">Ilova loyihasi</text>
+      <rect x="185" y="175" width="150" height="40" rx="10"/><text class="n" x="195" y="200">7</text><text x="211" y="200">Prototip</text>
+      <rect x="10" y="175" width="150" height="40" rx="10"/><text class="n" x="20" y="200">8</text><text x="36" y="200">Amalga oshirish</text>
+      <rect x="10" y="245" width="150" height="40" rx="10"/><text class="n" x="20" y="270">9</text><text x="36" y="270">Konvertatsiya</text>
+      <rect x="185" y="245" width="150" height="40" rx="10"/><text class="n" x="195" y="270">10</text><text x="218" y="270">Testlash</text>
+      <rect x="360" y="245" width="330" height="40" rx="10"/><text class="n" x="370" y="270">11</text><text x="393" y="270">Ekspluatatsiya va kuzatish (DBA)</text>
+      <path d="M160,40 L183,40"/><path d="M335,40 L358,40"/><path d="M520,40 L543,40"/><path d="M617,150 L617,173"/>
+      <path d="M545,195 L522,195"/><path d="M360,195 L337,195"/><path d="M185,195 L162,195"/><path d="M85,215 L85,243"/>
+      <path d="M160,265 L183,265"/><path d="M335,265 L358,265"/>
+      <path d="M525,245 C 525,230 470,230 450,217"/>
+    </svg>
+    <figcaption><b>5.1-rasm.</b> Ma’lumotlar bazasi hayotiy sikli. Ekspluatatsiya jarayonida yangi talablar paydo bo‘lsa, sikl qisman takrorlanadi (orqaga qaytuvchi strelka)</figcaption>
+  </figure>
+
+  <div class="table-wrap"><div class="cap">5.2-jadval. Bosqichlar va ularning natijalari</div>
+  <table><thead><tr><th>Bosqich</th><th>Asosiy savol</th><th>Natija (artefakt)</th></tr></thead><tbody>
+    <tr><td>1. Rejalashtirish</td><td>Nima uchun? Qancha resurs?</td><td>Missiya bayonoti, reja, smeta</td></tr>
+    <tr><td>2. Tizim ta’rifi</td><td>Chegaralar qayerda? Kimlar foydalanadi?</td><td>Foydalanuvchi ko‘rinishlari (user views) ro‘yxati</td></tr>
+    <tr><td>3. Talablar tahlili</td><td>Qanday ma’lumot va amallar kerak?</td><td>Talablar spetsifikatsiyasi</td></tr>
+    <tr><td>4. Loyihalash</td><td>Ma’lumot qanday tuziladi?</td><td>ER-diagramma → relyatsion sxema → fizik sxema</td></tr>
+    <tr><td>5. MBBT tanlash</td><td>Qaysi tizim mos?</td><td>Taqqoslash jadvali va tanlov</td></tr>
+    <tr><td>6. Ilova loyihasi</td><td>Foydalanuvchi qanday ishlaydi?</td><td>Formalar, hisobotlar, tranzaksiyalar tavsifi</td></tr>
+    <tr><td>7. Prototip</td><td>To‘g‘ri tushundikmi?</td><td>Ishlaydigan soddalashtirilgan model</td></tr>
+    <tr><td>8. Amalga oshirish</td><td>Qanday yaratamiz?</td><td>DDL skriptlar (<code>CREATE TABLE …</code>), ilova kodi</td></tr>
+    <tr><td>9. Konvertatsiya</td><td>Eski ma’lumotni qanday ko‘chiramiz?</td><td>Yuklangan va tozalangan ma’lumotlar</td></tr>
+    <tr><td>10. Testlash</td><td>Xatolar bormi?</td><td>Test natijalari, tuzatishlar</td></tr>
+    <tr><td>11. Ekspluatatsiya</td><td>Barqaror ishlayaptimi?</td><td>Monitoring, zaxira, yangilanishlar</td></tr>
+  </tbody></table></div>
+
+  <div class="w-order" data-title="Bosqichlarni to‘g‘ri tartibga keltiring" data-desc="Sudrang yoki ↑ ↓ tugmalaridan foydalaning."><script type="application/json">
+  ["Rejalashtirish va missiya bayonoti","Tizim chegaralari va foydalanuvchilarni aniqlash","Talablarni yig‘ish va tahlil qilish","Konseptual loyihalash (ER-diagramma)","Mantiqiy loyihalash (jadvallar, normallashtirish)","Fizik loyihalash (turlar, indekslar)","Amalga oshirish (CREATE TABLE)","Ma’lumotlarni ko‘chirish va testlash","Ekspluatatsiya va kuzatish"]
+  </script></div>
+
+  <h3>Loyihalashning uch darajasi — bitta ish misolida</h3>
+  <p>4-bosqich eng muhimi bo‘lgani uchun uni alohida ko‘ramiz. Bir xil «jinoyat ishi» ma’lumotlari uch darajada qanday ko‘rinishini solishtiring:</p>
+  <div class="tabs">
+    <div class="tab" data-label="1. Konseptual">
+      <p><b>Savol:</b> qanday mohiyatlar (entity) va ular orasida qanday aloqalar bor? MBBT, jadval, tur haqida hali gap yo‘q.</p>
+      <figure class="fig">
+        <svg viewBox="0 0 600 150" role="img" aria-label="Konseptual model" class="m05-svg">
+          <rect class="ac" x="20" y="50" width="140" height="46" rx="6"/><text x="90" y="78" text-anchor="middle">TERGOVCHI</text>
+          <rect class="ac" x="230" y="50" width="140" height="46" rx="6"/><text x="300" y="78" text-anchor="middle">JINOYAT_ISHI</text>
+          <rect class="ac" x="440" y="50" width="140" height="46" rx="6"/><text x="510" y="78" text-anchor="middle">DALIL</text>
+          <path d="M160,73 L228,73"/><path d="M370,73 L438,73"/>
+          <text x="194" y="64" text-anchor="middle">olib boradi</text><text x="194" y="112" text-anchor="middle">1 : N</text>
+          <text x="404" y="64" text-anchor="middle">o‘z ichiga</text><text x="404" y="112" text-anchor="middle">1 : N</text>
+        </svg>
+        <figcaption>Bitta tergovchi ko‘p ishni olib boradi; bitta ishda ko‘p dalil bo‘ladi</figcaption>
+      </figure>
+    </div>
+    <div class="tab" data-label="2. Mantiqiy">
+      <p><b>Savol:</b> mohiyatlar qanday relyatsiyalarga aylanadi? Kalitlar, tashqi kalitlar, normallashtirish (6-ma’ruza). Hali aniq MBBT tanlanmagan.</p>
+      <pre class="code"><span class="code-cap">relyatsion sxema</span>TERGOVCHI   (<u>tergovchi_id</u>, familiya, unvon, telefon)
+JINOYAT_ISHI(<u>ish_id</u>, raqam, ochilgan_sana, holat, <i>tergovchi_id</i> → TERGOVCHI)
+DALIL       (<u>dalil_id</u>, turi, tavsif, topilgan_joy, <i>ish_id</i> → JINOYAT_ISHI)</pre>
+    </div>
+    <div class="tab" data-label="3. Fizik">
+      <p><b>Savol:</b> tanlangan MBBT’da (masalan, MySQL yoki SQLite) qanday turlar, cheklovlar, indekslar ishlatiladi? Disk hajmi qancha bo‘ladi?</p>
+      <pre class="code"><span class="code-cap">SQLite / MySQL uchun DDL</span>CREATE TABLE jinoyat_ishi (
+  ish_id        INTEGER PRIMARY KEY,
+  raqam         VARCHAR(20) NOT NULL UNIQUE,
+  ochilgan_sana DATE NOT NULL,
+  holat         VARCHAR(10) CHECK (holat IN ('ochiq','yopiq','sudda')),
+  tergovchi_id  INTEGER REFERENCES tergovchi(tergovchi_id)
+);
+CREATE INDEX idx_ish_sana ON jinoyat_ishi(ochilgan_sana);</pre>
+    </div>
+  </div>
+
+  <div class="callout note"><span class="ct">Uch daraja va ANSI/SPARC arxitekturasi</span><p>Loyihalash darajalarini 1975-yilda taklif qilingan uch sathli ANSI/SPARC arxitekturasi bilan adashtirmang: u <b>tashqi</b> (foydalanuvchi ko‘rinishlari), <b>konseptual</b> (butun baza tuzilmasi) va <b>ichki</b> (fizik saqlash) sathlarini ajratadi. O‘xshashlik shundaki, ikkalasida ham «nima saqlanadi» va «qanday saqlanadi» bir-biridan ajratiladi — bu <b>ma’lumotlarning mustaqilligi</b> deyiladi.</p></div>
+
+  <h3>Fizik loyihalash: baza qancha joy egallaydi?</h3>
+  <p>Fizik loyihalashning muhim savoli — <b>hajmni rejalashtirish</b> (capacity planning). Server, disk va bulut xizmati narxi aynan shunga bog‘liq. Quyidagi kalkulyatorda jadvalingiz parametrlarini kiriting.</p>
+  <div class="card" id="m05-hajm">
+    <style>
+      #m05-hajm .m05-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+      #m05-hajm label{display:flex;flex-direction:column;gap:4px;font-size:.88rem;color:var(--text-2)}
+      #m05-hajm input{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:6px 8px;font:600 .95rem var(--f-mono)}
+      #m05-hajm .m05-r{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+      #m05-hajm .m05-r div{padding:10px;border-radius:12px;background:var(--surface-2);text-align:center}
+      #m05-hajm .m05-r b{display:block;font:700 1.2rem var(--f-mono);color:var(--accent)}
+      #m05-hajm .m05-x{margin-top:10px;font-size:.95rem}
+    </style>
+    <h4 style="margin-top:0">💾 Hajmni rejalashtirish kalkulyatori</h4>
+    <div class="m05-g">
+      <label>Hozirgi qatorlar soni<input type="number" class="m05-n" value="50000" min="0"></label>
+      <label>Yiliga qo‘shiladigan qatorlar<input type="number" class="m05-y" value="12000" min="0"></label>
+      <label>Bitta qator o‘rtacha hajmi (bayt)<input type="number" class="m05-b" value="400" min="1"></label>
+      <label>Indekslar qo‘shimchasi (%)<input type="number" class="m05-i" value="40" min="0"></label>
+      <label>Rejalashtirish muddati (yil)<input type="number" class="m05-t" value="10" min="1" max="50"></label>
+      <label>Zaxira nusxalar soni<input type="number" class="m05-z" value="3" min="0"></label>
+    </div>
+    <div class="m05-r"><div>Hozir<b class="m05-o1"></b></div><div>Muddat oxirida<b class="m05-o2"></b></div><div>Zaxiralar bilan<b class="m05-o3"></b></div></div>
+    <p class="m05-x"></p>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m05-hajm'); if(!w) return;
+    function v(c){var x=parseFloat(w.querySelector(c).value);return isFinite(x)&&x>=0?x:0;}
+    function f(b){var u=['B','KB','MB','GB','TB'],i=0;while(b>=1024&&i<4){b/=1024;i++;}return b.toFixed(b<10?2:1)+' '+u[i];}
+    function upd(){
+      var n=v('.m05-n'),y=v('.m05-y'),b=v('.m05-b'),ix=v('.m05-i')/100,t=v('.m05-t'),z=v('.m05-z');
+      var h=n*b*(1+ix),o=(n+y*t)*b*(1+ix),zz=o*(1+z);
+      w.querySelector('.m05-o1').textContent=f(h);w.querySelector('.m05-o2').textContent=f(o);w.querySelector('.m05-o3').textContent=f(zz);
+      var x=o<1024*1024*1024?'Bunday hajm uchun oddiy server yoki hatto SQLite fayli ham yetadi — muammo hajmda emas, to‘g‘ri tuzilmada.':o<500*1024*1024*1024?'O‘rta hajm: MySQL/PostgreSQL serveri, SSD disk va muntazam zaxiralash talab qilinadi.':'Katta hajm: bo‘limlash (partitioning), arxivlash siyosati va professional DBA kerak bo‘ladi.';
+      w.querySelector('.m05-x').textContent='Hisob: (hozirgi + yillik × muddat) × qator hajmi × (1 + indeks ulushi). '+x;
+    }
+    [].forEach.call(w.querySelectorAll('input'),function(i){i.addEventListener('input',upd);}); upd();
+  })();
+  </script>
+
+  <h3>Amalga oshirish va konvertatsiya: SQL’da sinab ko‘ramiz</h3>
+  <p>8-bosqichda mantiqiy sxema DDL buyruqlariga aylanadi. Quyidagi topshiriqda <code>tergovchi</code> jadvalini yarating: ustunlar aynan shu tartibda bo‘lsin — <code>tergovchi_id</code> (butun son, birlamchi kalit), <code>familiya</code> (bo‘sh bo‘lmasin), <code>unvon</code>, <code>telefon</code>. Tekshiruv yaratilgan jadval ustunlari nomini solishtiradi.</p>
+  <div class="w-sql" data-title="8-bosqich: CREATE TABLE" data-tekshir="SELECT name FROM pragma_table_info('tergovchi') ORDER BY cid" data-rows="7">
+  <script type="text/plain" class="baza">
+-- bo‘sh baza: hali hech qanday jadval yo‘q
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE tergovchi (
+  tergovchi_id INTEGER PRIMARY KEY,
+  -- qolgan ustunlarni yozing
+);
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE tergovchi (
+  tergovchi_id INTEGER PRIMARY KEY,
+  familiya TEXT NOT NULL,
+  unvon TEXT,
+  telefon TEXT
+);
+  </script></div>
+
+  <p>9-bosqich — <b>konvertatsiya</b>: eski tizimdagi «tartibsiz» ma’lumotlar yangi tuzilmaga ko‘chiriladi. Eski Excel fayldan olingan <code>eski_arxiv</code> jadvalida tergovchi familiyasi har bir ish qatorida takrorlanadi. Undan tergovchilarning <b>takrorlanmaydigan</b> ro‘yxatini yangi jadvalga ko‘chiring. Maslahat: <code>INSERT INTO … SELECT DISTINCT …</code>.</p>
+  <div class="w-sql" data-title="9-bosqich: eski arxivdan ko‘chirish" data-tekshir="SELECT familiya, unvon FROM tergovchi ORDER BY familiya" data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE eski_arxiv(ish_raqami TEXT, tergovchi TEXT, unvon TEXT, sana TEXT);
+INSERT INTO eski_arxiv VALUES ('A-101','Qodirov','kapitan','2024-02-11'),('A-102','Rahimova','mayor','2024-03-05'),('A-103','Qodirov','kapitan','2024-03-19'),('A-104','To‘xtayev','leytenant','2024-04-02'),('A-105','Rahimova','mayor','2024-05-14'),('A-106','Qodirov','kapitan','2024-06-01');
+CREATE TABLE tergovchi(tergovchi_id INTEGER PRIMARY KEY, familiya TEXT NOT NULL, unvon TEXT);
+  </script>
+  <script type="text/plain" class="kod">
+INSERT INTO tergovchi (familiya, unvon)
+SELECT
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO tergovchi (familiya, unvon)
+SELECT DISTINCT tergovchi, unvon FROM eski_arxiv;
+  </script></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 5.2-mavzu"><script type="application/json">
+  [{"s":"Konseptual model aniq MBBT (masalan, MySQL) uchun yoziladi.","a":false,"e":"Konseptual model MBBT’dan mustaqil; aniq MBBT faqat fizik loyihalashda hisobga olinadi."},
+   {"s":"Normallashtirish mantiqiy loyihalash bosqichida bajariladi.","a":true,"e":"Jadvallar va kalitlar aniqlangach, ular normal formalarga keltiriladi."},
+   {"s":"Indekslar qaysi ustunlarga yaratilishini hal qilish — fizik loyihalash vazifasi.","a":true,"e":"Indekslar saqlash va tezlik bilan bog‘liq — bu fizik daraja."},
+   {"s":"Testlash bosqichini prototip bo‘lsa, tashlab ketish mumkin.","a":false,"e":"Prototip — talablarni aniqlash uchun; testlash esa tayyor tizim xatolarini topish uchun. Ular bir-birini almashtirmaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="DBA vazifalari" data-sub="5.3-mavzu">
+  <h2>Ma’lumotlar bazasini administratori imkoniyatlari va vazifalari</h2>
+  <p class="lead-p">Baza ishga tushdi — ish tugadimi? Yo‘q, endi eng uzun bosqich boshlandi: ekspluatatsiya. Bu bosqichning «qo‘riqchisi» — <b>ma’lumotlar bazasi administratori</b> (DBA). Uni bankdagi seyf qo‘riqchisi, shifokor va arxivchining birikmasi deb tasavvur qiling.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Ma’lumotlar bazasi administratori (DBA)</strong> — MBBT va ma’lumotlar bazasining fizik amalga oshirilishi, ishlashi, unumdorligi, xavfsizligi, zaxiralanishi va tiklanishi uchun javobgar mutaxassis. <strong>Ma’lumotlar administratori (DA)</strong> esa ma’lumotlarning <b>mazmuni</b> uchun javob beradi: qanday ma’lumot yig‘iladi, standartlar, ma’lumotlar lug‘ati, tashkiliy siyosat.</p></div>
+
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">DA — «nima saqlanadi?»</h4><ul class="clean"><li>📘 Ma’lumotlar lug‘ati va standartlar</li><li>🧭 Konseptual va mantiqiy loyihalash</li><li>🤝 Bo‘limlar orasida kelishuv</li><li>⚖ Ma’lumotlar siyosati, maxfiylik qoidalari</li></ul></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">DBA — «qanday saqlanadi?»</h4><ul class="clean"><li>🛠 MBBT o‘rnatish, sozlash, yangilash</li><li>🏗 Fizik loyihalash, indekslar</li><li>🔐 Foydalanuvchilar va huquqlar</li><li>💾 Zaxiralash va tiklash, monitoring</li></ul></div>
+  </div>
+
+  <div class="table-wrap"><div class="cap">5.3-jadval. DBA ning asosiy vazifalari</div>
+  <table><thead><tr><th>Vazifa</th><th>Mazmuni</th><th>Vositalar va buyruqlar (misol)</th></tr></thead><tbody>
+    <tr><td>O‘rnatish va yangilash</td><td>MBBT versiyasini o‘rnatish, xavfsizlik yamoqlarini qo‘llash</td><td>MySQL Installer, <code>apt install postgresql</code></td></tr>
+    <tr><td>Sxema obyektlarini yaratish</td><td>Jadval, indeks, tasavvur, trigger, protseduralar</td><td><code>CREATE …</code>, <code>ALTER …</code></td></tr>
+    <tr><td>Foydalanuvchilar va huquqlar</td><td>Hisob yaratish, minimal zarur huquq berish</td><td><code>CREATE USER</code>, <code>GRANT</code>, <code>REVOKE</code></td></tr>
+    <tr><td>Zaxiralash va tiklash</td><td>Muntazam nusxa olish, tiklashni sinab ko‘rish</td><td><code>mysqldump</code>, <code>pg_dump</code>, RMAN (Oracle)</td></tr>
+    <tr><td>Monitoring va unumdorlik</td><td>Sekin so‘rovlarni topish, indekslarni sozlash</td><td><code>EXPLAIN</code>, slow query log</td></tr>
+    <tr><td>Yaxlitlik va xavfsizlik</td><td>Cheklovlar, audit, shifrlash, hujumlardan himoya</td><td><code>CHECK</code>, <code>FOREIGN KEY</code>, audit jurnallari</td></tr>
+    <tr><td>Hajmni rejalashtirish</td><td>Disk, xotira, o‘sish prognozi</td><td>Monitoring grafiklari</td></tr>
+    <tr><td>Hujjatlashtirish va maslahat</td><td>Dasturchilarga so‘rov yozishda yordam, qoidalar</td><td>Ichki wiki, kod ko‘rigi</td></tr>
+  </tbody></table></div>
+
+  <h3>Huquqlar: «kerakli minimum» tamoyili</h3>
+  <p>Har bir foydalanuvchiga ishini bajarish uchun <b>zarur bo‘lgan minimal</b> huquq beriladi (principle of least privilege). Stajyor tergovchi ma’lumotni o‘qiydi, lekin o‘chira olmaydi. Server MBBT’larida (MySQL, PostgreSQL, Oracle) bu <code>GRANT</code> va <code>REVOKE</code> bilan qilinadi:</p>
+  <pre class="code"><span class="code-cap">MySQL</span>CREATE USER 'stajyor'@'localhost' IDENTIFIED BY '••••••••';
+GRANT SELECT ON tergov.jinoyat_ishi TO 'stajyor'@'localhost';      <span class="tc">-- faqat o‘qish</span>
+GRANT SELECT, INSERT, UPDATE ON tergov.* TO 'tergovchi'@'%';       <span class="tc">-- o‘chirishsiz</span>
+REVOKE INSERT ON tergov.* FROM 'tergovchi'@'%';                    <span class="tc">-- huquqni qaytarib olish</span></pre>
+  <div class="callout warn"><span class="ct">SQLite’da farq</span><p>SQLite — ichiga o‘rnatiladigan (embedded) fayl-baza: unda <code>CREATE USER</code> va <code>GRANT</code> yo‘q. Kirish huquqi fayl tizimi (fayl ruxsatlari) va ilova darajasida boshqariladi. Shu sababli bu buyruqlarni brauzerdagi SQL maydonida sinab bo‘lmaydi — ular server MBBT’lariga xos.</p></div>
+
+  <h3>DBA ning «ko‘zi»: tizim katalogi</h3>
+  <p>Har bir MBBT o‘zi haqidagi ma’lumotni ham jadvallarda saqlaydi — bu <b>tizim katalogi</b> (ma’lumotlar lug‘atining texnik qismi). MySQL’da <code>information_schema</code>, Oracle’da <code>USER_TABLES</code>, SQLite’da <code>sqlite_master</code> (yangi nomi <code>sqlite_schema</code>). Ishga tushiring: baza o‘zi haqida «guvohlik beradi».</p>
+  <div class="w-sql" data-title="Tizim katalogini so‘roq qilish" data-rows="3">
+  <script type="text/plain" class="baza">
+CREATE TABLE tergovchi(tergovchi_id INTEGER PRIMARY KEY, familiya TEXT NOT NULL, unvon TEXT);
+CREATE TABLE jinoyat_ishi(ish_id INTEGER PRIMARY KEY, raqam TEXT UNIQUE, ochilgan_sana TEXT, holat TEXT, tergovchi_id INTEGER REFERENCES tergovchi(tergovchi_id));
+CREATE INDEX idx_ish_sana ON jinoyat_ishi(ochilgan_sana);
+CREATE VIEW ochiq_ishlar AS SELECT * FROM jinoyat_ishi WHERE holat = 'ochiq';
+  </script>
+  <script type="text/plain" class="kod">
+SELECT type, name, tbl_name FROM sqlite_master;
+  </script></div>
+  <div class="w-sql" data-title="DBA topshirig‘i: indekslarni sanab chiqing" data-desc="sqlite_master dan faqat indekslarning nomi (name) va qaysi jadvalga tegishliligini (tbl_name) chiqaring. Avtomatik yaratilgan indekslar ham hisobga olinadi." data-rows="3">
+  <script type="text/plain" class="baza">
+CREATE TABLE tergovchi(tergovchi_id INTEGER PRIMARY KEY, familiya TEXT NOT NULL, unvon TEXT);
+CREATE TABLE jinoyat_ishi(ish_id INTEGER PRIMARY KEY, raqam TEXT UNIQUE, ochilgan_sana TEXT, holat TEXT, tergovchi_id INTEGER REFERENCES tergovchi(tergovchi_id));
+CREATE INDEX idx_ish_sana ON jinoyat_ishi(ochilgan_sana);
+CREATE INDEX idx_ish_terg ON jinoyat_ishi(tergovchi_id);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT name, tbl_name FROM sqlite_master
+WHERE
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT name, tbl_name FROM sqlite_master WHERE type = 'index';
+  </script></div>
+
+  <h3>Zaxiralash: DBA ning muqaddas burchi</h3>
+  <div class="table-wrap"><div class="cap">5.4-jadval. Zaxiralash turlari</div>
+  <table><thead><tr><th>Turi</th><th>Nimani nusxalaydi</th><th>Tiklash uchun kerak</th></tr></thead><tbody>
+    <tr><td>To‘liq (full)</td><td>Butun bazani</td><td>Faqat oxirgi to‘liq nusxa</td></tr>
+    <tr><td>Differensial</td><td>Oxirgi <b>to‘liq</b> nusxadan beri o‘zgarganlarni</td><td>To‘liq + oxirgi differensial</td></tr>
+    <tr><td>Inkremental</td><td>Oxirgi <b>istalgan</b> nusxadan beri o‘zgarganlarni</td><td>To‘liq + barcha inkrementallar zanjiri</td></tr>
+    <tr><td>Tranzaksiya jurnali (log)</td><td>Har bir o‘zgarish yozuvini</td><td>Nusxa + jurnal → istalgan vaqt nuqtasiga tiklash</td></tr>
+  </tbody></table></div>
+  <div class="callout tip"><span class="ct">3-2-1 qoidasi va ikki muhim raqam</span><p>Kamida <b>3</b> nusxa, <b>2</b> xil tashuvchida, <b>1</b> tasi boshqa joyda (masalan, bulutda). Strategiyani ikki ko‘rsatkich belgilaydi: <b>RPO</b> (Recovery Point Objective) — qancha vaqtlik ma’lumot yo‘qolishiga rozimiz; <b>RTO</b> (Recovery Time Objective) — tizim qancha vaqtda tiklanishi kerak. Va eng muhimi: <b>tiklab ko‘rilmagan zaxira — zaxira emas</b>.</p></div>
+
+  <h3>Simulyator: DBA tungi navbatda</h3>
+  <p>Siz — tuman tergov bo‘limi bazasining navbatchi DBA’sisiz. Kecha davomida 6 ta hodisa yuz beradi. Har birida eng to‘g‘ri harakatni tanlang. Noto‘g‘ri qarorlar «ishonch» ko‘rsatkichini kamaytiradi.</p>
+  <div class="card" id="m05-dba">
+    <style>
+      #m05-dba .m05-top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font:600 .9rem var(--f-mono)}
+      #m05-dba .m05-bar{height:10px;border-radius:6px;background:var(--surface-2);overflow:hidden;margin:6px 0 12px}
+      #m05-dba .m05-bar i{display:block;height:100%;background:linear-gradient(90deg,#E2554F,#F2C14E,#34D399);transition:width .4s}
+      #m05-dba .m05-ev{padding:12px 14px;border-left:4px solid #E2554F;background:var(--surface-2);border-radius:10px;margin-bottom:10px}
+      #m05-dba .m05-ev b{font-family:var(--f-mono);color:#E2554F}
+      #m05-dba .m05-ch{display:flex;flex-direction:column;gap:6px}
+      #m05-dba .m05-ch button{text-align:left;white-space:normal;line-height:1.35}
+      #m05-dba .m05-fb{margin-top:10px;padding:10px 12px;border-radius:10px;display:none}
+      #m05-dba .m05-fb.ok{display:block;border:1px solid #34D399}
+      #m05-dba .m05-fb.no{display:block;border:1px solid #FB7185}
+    </style>
+    <h4 style="margin-top:0">🌙 Tungi navbat: 6 ta hodisa</h4>
+    <div class="m05-top"><span class="m05-n"></span><span class="m05-s"></span></div>
+    <div class="m05-bar"><i style="width:100%"></i></div>
+    <div class="m05-ev"></div>
+    <div class="m05-ch"></div>
+    <div class="m05-fb"></div>
+    <div class="row" style="margin-top:10px"><button type="button" class="btn sm primary m05-next" hidden>Keyingi hodisa →</button><button type="button" class="btn sm m05-re" hidden>↺ Navbatni qaytadan boshlash</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m05-dba'); if(!w) return;
+    var H=[
+      {t:'22:10',e:'Monitoring: disk 96% to‘ldi. Eng katta fayl — 3 oylik tranzaksiya jurnallari.',o:['Jurnallarni darhol o‘chirib tashlayman','Oxirgi to‘liq zaxira borligini tekshirib, eski jurnallarni arxivga ko‘chiraman va diskni kengaytirish uchun ariza yozaman','Hech narsa qilmayman, ertalab ko‘ramiz'],a:1,x:'Jurnallar — tiklashning kaliti. Ularni zaxira tekshirilmasdan o‘chirish ma’lumot yo‘qotishga olib keladi. Kutib turish ham xavfli: disk to‘lsa, baza yozishni to‘xtatadi.'},
+      {t:'23:05',e:'Tergovchilar «gumondor qidiruvi» 40 soniya ishlayotganidan shikoyat qilmoqda.',o:['Serverni qayta yuklayman','EXPLAIN bilan so‘rov rejasini ko‘rib, familiya ustuniga indeks yetishmasligini aniqlayman','Barcha jadvallarga hamma ustun bo‘yicha indeks yarataman'],a:1,x:'Avval tashxis (EXPLAIN), keyin davolash. Ortiqcha indekslar INSERT/UPDATE ni sekinlashtiradi va disk egallaydi; qayta yuklash esa sababni yo‘qotmaydi.'},
+      {t:'00:20',e:'Yangi stajyor xodim «hamma narsani ko‘rishim kerak» deb, administrator huquqini so‘ramoqda.',o:['Ishni tezlashtirish uchun to‘liq huquq beraman','Rahbariyat tasdig‘i bilan faqat o‘z ishlariga SELECT huquqini beraman','Umumiy admin parolini aytib qo‘yaman'],a:1,x:'Minimal huquq tamoyili. Umumiy parollar esa kim nima qilganini kuzatishni (audit) imkonsiz qiladi.'},
+      {t:'01:45',e:'Audit jurnalida tungi soatlarda noma’lum IP-manzildan minglab muvaffaqiyatsiz kirish urinishlari.',o:['E’tibor bermayman — baribir kira olmayapti','IP-manzilni bloklayman, hisobni vaqtincha qulflayman, xavfsizlik xizmatiga xabar beraman va hodisani hujjatlashtiraman','Bazani internetdan butunlay uzib, hech kimga aytmayman'],a:1,x:'Bu parolni tanlash (brute force) hujumi. Javob: bloklash, xabar berish va hujjatlashtirish. Yashirish — eng yomon qaror.'},
+      {t:'03:30',e:'Dasturchi xato UPDATE yozib, 1200 ta ishning holatini «yopiq» qilib qo‘ydi. Oxirgi to‘liq zaxira kecha 20:00 da olingan.',o:['To‘liq zaxirani tiklayman — kechagi 20:00 dan keyingi barcha ishlar yo‘qolsa ham mayli','Zaxira + tranzaksiya jurnali yordamida xato UPDATE dan bir daqiqa oldingi holatga (point-in-time) tiklayman, avval test serverda','Qo‘lda 1200 ta yozuvni xotiradan tuzataman'],a:1,x:'Jurnallar bilan istalgan vaqt nuqtasiga tiklash (PITR) xato va to‘g‘ri o‘zgarishlarni ajratishga imkon beradi. Avval test muhitda sinash — oltin qoida.'},
+      {t:'05:50',e:'MBBT ishlab chiqaruvchisi muhim xavfsizlik yamog‘ini (patch) chiqardi.',o:['Hoziroq ishlab turgan serverga o‘rnataman','Test serverda sinab, zaxira olib, kelishilgan texnik oynada (masalan, yakshanba kechasi) o‘rnatishni rejalashtiraman','Yangilanish shart emas, tizim ishlab turibdi'],a:1,x:'Yamoqlarni e’tiborsiz qoldirish xavfli, lekin tekshirmasdan ishlab turgan tizimga o‘rnatish ham xavfli. To‘g‘ri yo‘l — test, zaxira, reja.'}
+    ];
+    var i=0,ball=0,ish=100,javob=false;
+    function q(c){return w.querySelector(c);}
+    function show(){
+      javob=false;var h=H[i];q('.m05-n').textContent='Hodisa '+(i+1)+' / '+H.length;q('.m05-s').textContent='To‘g‘ri qarorlar: '+ball+' · Ishonch: '+ish+'%';
+      q('.m05-bar i').style.width=ish+'%';q('.m05-ev').innerHTML='<b>⏰ '+h.t+'</b> — '+h.e;q('.m05-fb').className='m05-fb';q('.m05-fb').textContent='';
+      q('.m05-ch').innerHTML='';var ord=[0,1,2];for(var s=2;s>0;s--){var r=Math.floor(Math.random()*(s+1)),tm=ord[s];ord[s]=ord[r];ord[r]=tm;}
+      ord.forEach(function(k){var b=document.createElement('button');b.type='button';b.className='btn sm';b.setAttribute('data-k',k);b.textContent=h.o[k];b.addEventListener('click',function(){pick(k,b);});q('.m05-ch').appendChild(b);});
+      q('.m05-next').hidden=true;q('.m05-re').hidden=true;
+    }
+    function pick(k,b){
+      if(javob) return; javob=true;var h=H[i],ok=k===h.a;if(ok) ball++; else ish=Math.max(0,ish-20);
+      [].forEach.call(q('.m05-ch').children,function(x){x.disabled=true;if(+x.getAttribute('data-k')===h.a) x.classList.add('primary');});
+      var fb=q('.m05-fb');fb.className='m05-fb '+(ok?'ok':'no');fb.textContent=(ok?'✅ To‘g‘ri. ':'❌ Xavfli qaror. ')+h.x;
+      q('.m05-s').textContent='To‘g‘ri qarorlar: '+ball+' · Ishonch: '+ish+'%';q('.m05-bar i').style.width=ish+'%';
+      if(i<H.length-1) q('.m05-next').hidden=false; else {q('.m05-re').hidden=false;
+        fb.textContent+=' — Navbat tugadi: '+ball+'/'+H.length+'. '+(ball===H.length?'Siz tajribali DBA kabi harakat qildingiz! 🏅':ball>=4?'Yaxshi natija, lekin xatolaringiz izohini qayta o‘qing.':'Ertalab rahbariyat bilan jiddiy suhbat kutmoqda… Izohlarni o‘qib, qaytadan urinib ko‘ring.');}
+    }
+    q('.m05-next').addEventListener('click',function(){i++;show();});
+    q('.m05-re').addEventListener('click',function(){i=0;ball=0;ish=100;show();});
+    show();
+  })();
+  </script>
+
+  <div class="w-quiz" data-title="DBA bo‘yicha tez test"><script type="application/json">
+  [{"q":"Ma’lumotlar lug‘ati va ma’lumotlar standartlari uchun kim asosan javobgar?","o":["Ma’lumotlar administratori (DA)","Ma’lumotlar bazasi administratori (DBA)","Oxirgi foydalanuvchi","Tarmoq administratori"],"a":0,"e":"DA ma’lumotlarning mazmuni va siyosati bilan, DBA texnik amalga oshirish bilan shug‘ullanadi."},
+   {"q":"Inkremental zaxiradan tiklash uchun nima kerak?","o":["Oxirgi to‘liq nusxa va undan keyingi barcha inkremental nusxalar","Faqat oxirgi inkremental nusxa","Faqat tranzaksiya jurnali","Hech narsa — u avtomatik tiklanadi"],"a":0,"e":"Inkremental nusxalar zanjir hosil qiladi; bitta bo‘g‘in yo‘qolsa, tiklash buziladi."},
+   {"q":"RPO = 15 daqiqa nimani anglatadi?","o":["Ko‘pi bilan 15 daqiqalik ma’lumot yo‘qolishiga ruxsat","Tizim 15 daqiqada tiklanishi kerak","Zaxira 15 daqiqa davom etadi","Har 15 daqiqada server qayta yuklanadi"],"a":0,"e":"RPO — yo‘qotish mumkin bo‘lgan ma’lumot «chuqurligi», RTO — tiklanish vaqti."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘ri yondashuv</th></tr></thead><tbody>
+    <tr><td>Talablarsiz darhol jadval yaratish</td><td>Keyinchalik tuzilmani qayta-qayta o‘zgartirish, takroriy ma’lumotlar</td><td>Avval rejalashtirish va talablar tahlili</td></tr>
+    <tr><td>Tizim chegarasini belgilamaslik</td><td>Loyiha cheksiz kengayadi, muddat buziladi</td><td>Chegarani yozma kelishish</td></tr>
+    <tr><td>Konseptual modelda MBBT turlarini yozish</td><td>Darajalar aralashadi, model tushunarsiz bo‘ladi</td><td>Turlar — faqat fizik darajada</td></tr>
+    <tr><td>Hammaga admin huquqi</td><td>Tasodifiy o‘chirish, ma’lumot sizishi</td><td>Minimal huquq tamoyili</td></tr>
+    <tr><td>Zaxirani hech qachon tiklab ko‘rmaslik</td><td>Avariya paytida zaxira buzuq chiqadi</td><td>Muntazam test-tiklash</td></tr>
+    <tr><td>Zaxirani shu serverning o‘zida saqlash</td><td>Disk/server bilan birga zaxira ham yo‘qoladi</td><td>3-2-1 qoidasi</td></tr>
+    <tr><td>Ishlab turgan tizimda tajriba qilish</td><td>Foydalanuvchilar uchun avariya</td><td>Test muhit, keyin ishlab chiqarish muhiti</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Rejalashtirish: missiya bayonoti, maqsadlar, chegaralar, imkoniyat tahlili.</li>
+    <li>Talablar: funksional (nima?) va nofunksional (qanday?); intervyu, so‘rovnoma, hujjatlar, kuzatish.</li>
+    <li>DBLC: reja → ta’rif → talablar → loyihalash → MBBT → ilova → prototip → amalga oshirish → konvertatsiya → test → ekspluatatsiya.</li>
+    <li>Loyihalash: konseptual (ER, MBBT’siz) → mantiqiy (jadvallar, kalitlar, NF) → fizik (turlar, indekslar, hajm).</li>
+    <li>DA — ma’lumot mazmuni va siyosati; DBA — texnik holat, huquqlar, zaxira, unumdorlik.</li>
+    <li>Zaxira: to‘liq, differensial, inkremental, jurnal; 3-2-1; RPO/RTO; tiklab ko‘rilmagan zaxira — zaxira emas.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">🎓</span><b>HEMIS</b>Universitetlar uchun yagona tizim: rejalashtirishda minglab foydalanuvchi turlari (talaba, dekanat, kafedra) hisobga olinadi.</div>
+    <div><span class="e">🏦</span><b>Bank</b>RPO deyarli nolga teng: bitta tranzaksiya ham yo‘qolmasligi kerak — shuning uchun replikatsiya va jurnallar.</div>
+    <div><span class="e">🛒</span><b>Onlayn do‘kon</b>«Black Friday» oldidan DBA hajm va yuklamani rejalashtiradi, indekslarni tekshiradi.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Missiya bayonoti bazaning bosh maqsadini qisqa ifodalaydi.","a":true,"e":"U butun loyihaning «kompasi»."},
+   {"s":"Mantiqiy loyihalashda ma’lumotlar hajmi va disk turi tanlanadi.","a":false,"e":"Bu fizik loyihalash vazifasi."},
+   {"s":"DBA foydalanuvchilarga huquq berish va qaytarib olish bilan shug‘ullanadi.","a":true,"e":"GRANT/REVOKE — DBA ning kundalik ishi."},
+   {"s":"Differensial zaxira oxirgi istalgan nusxadan beri o‘zgarganlarni saqlaydi.","a":false,"e":"Bu inkremental zaxiraning ta’rifi. Differensial — oxirgi <b>to‘liq</b> nusxadan beri."},
+   {"s":"SQLite’da GRANT buyrug‘i bilan foydalanuvchiga huquq beriladi.","a":false,"e":"SQLite fayl-baza: foydalanuvchi va GRANT tushunchasi yo‘q."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="5-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Ma’lumotlar bazasi hayotiy siklining birinchi bosqichi qaysi?","o":["Rejalashtirish","Fizik loyihalash","Testlash","MBBT tanlash"],"a":0,"e":"Hamma narsa maqsad va resurslarni aniqlashdan boshlanadi."},
+   {"q":"ER-diagramma qaysi loyihalash darajasining natijasi?","o":["Konseptual","Mantiqiy","Fizik","Ilova loyihasi"],"a":0,"e":"Konseptual model MBBT’dan mustaqil, odatda ER ko‘rinishida."},
+   {"q":"Qaysi biri nofunksional talab?","o":["Hisobot 3 soniyada ochilishi kerak","Talaba bahosini ko‘rishi kerak","Yangi buyurtma qo‘shilishi kerak","Mijoz ro‘yxatdan o‘tishi kerak"],"a":0,"e":"Tezlik — tizimning «qanday» ishlashi haqida."},
+   {"q":"Indeks yaratish qaysi bosqichga tegishli?","o":["Fizik loyihalash","Konseptual loyihalash","Rejalashtirish","Talablar tahlili"],"a":0,"e":"Indeks — saqlash va kirish usuli."},
+   {"q":"Eski tizimdan yangi bazaga ma’lumot ko‘chirish bosqichi qanday ataladi?","o":["Konvertatsiya va yuklash","Prototiplash","Normallashtirish","Rejalashtirish"],"a":0,"e":"INSERT … SELECT va maxsus ETL vositalari ishlatiladi."},
+   {"q":"«Minimal huquq» tamoyili nimani anglatadi?","o":["Har kimga faqat ishiga zarur huquq beriladi","Hamma bir xil huquqqa ega","Huquqlar faqat adminda","Huquqlar umuman berilmaydi"],"a":0,"e":"Principle of least privilege."},
+   {"q":"Qaysi buyruq foydalanuvchidan huquqni qaytarib oladi?","o":["REVOKE","GRANT","DROP","DELETE"],"a":0,"e":"GRANT — beradi, REVOKE — qaytarib oladi."},
+   {"q":"3-2-1 qoidasida «1» nimani bildiradi?","o":["Kamida bitta nusxa boshqa joyda saqlanadi","Bitta server yetarli","Kuniga bir marta zaxira","Bitta administrator"],"a":0,"e":"3 nusxa, 2 xil tashuvchi, 1 tasi tashqarida."},
+   {"q":"SQLite’da tizim katalogi qaysi jadvalda?","o":["sqlite_master","information_schema","USER_TABLES","pg_catalog"],"a":0,"e":"information_schema — MySQL/PostgreSQL, USER_TABLES — Oracle."},
+   {"q":"Sekin so‘rov sababini aniqlash uchun DBA birinchi navbatda nima qiladi?","o":["So‘rov rejasini (EXPLAIN) tahlil qiladi","Serverni qayta yuklaydi","Barcha indekslarni o‘chiradi","Jadvalni o‘chirib qayta yaratadi"],"a":0,"e":"Avval tashxis, keyin chora."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Ma’lumotlar bazasini rejalashtirish nima va u nimalardan iborat?</summary><p>Hayotiy sikl bosqichlarini samarali bajarish uchun boshqaruv faoliyati: missiya bayonoti va maqsadlar, tizim chegarasi, foydalanuvchilar, resurslar, imkoniyat tahlili.</p></details>
+    <details class="qa"><summary>Missiya bayonotiga misol keltiring.</summary><p>«Universitet talabalarining o‘zlashtirish ma’lumotlarini yagona, xavfsiz va har bir talaba uchun ochiq tarzda yuritish».</p></details>
+    <details class="qa"><summary>Funksional va nofunksional talablarning farqi nimada?</summary><p>Funksional — tizim nima qiladi; nofunksional — qanday sifat bilan (tezlik, xavfsizlik, ishonchlilik).</p></details>
+    <details class="qa"><summary>Talablarni yig‘ishning qanday usullarini bilasiz?</summary><p>Intervyu, so‘rovnoma, hujjatlar tahlili, kuzatish, prototip.</p></details>
+    <details class="qa"><summary>DBLC bosqichlarini sanab bering.</summary><p>Rejalashtirish, tizim ta’rifi, talablar tahlili, loyihalash, MBBT tanlash, ilova loyihasi, prototip, amalga oshirish, konvertatsiya, testlash, ekspluatatsiya.</p></details>
+    <details class="qa"><summary>Konseptual, mantiqiy va fizik loyihalashni solishtiring.</summary><p>Konseptual — mohiyat va aloqalar (ER), MBBT’siz; mantiqiy — jadvallar, kalitlar, normallashtirish; fizik — aniq MBBT turlari, indekslar, saqlash, xavfsizlik.</p></details>
+    <details class="qa"><summary>Konvertatsiya bosqichida qanday muammolar uchraydi?</summary><p>Takroriy yozuvlar, turli formatdagi sanalar, bo‘sh qiymatlar, imlo farqlari; ular tozalanib, yangi tuzilmaga INSERT … SELECT yoki ETL vositalari bilan ko‘chiriladi.</p></details>
+    <details class="qa"><summary>DA va DBA vazifalari qanday farqlanadi?</summary><p>DA — ma’lumotlar mazmuni, standartlar, lug‘at, siyosat; DBA — MBBT va bazaning texnik holati, huquqlar, zaxira, unumdorlik.</p></details>
+    <details class="qa"><summary>Zaxiralashning qanday turlari bor?</summary><p>To‘liq, differensial (oxirgi to‘liqdan beri), inkremental (oxirgi istalgan nusxadan beri) va tranzaksiya jurnallari.</p></details>
+    <details class="qa"><summary>RPO va RTO nima?</summary><p>RPO — yo‘qotilishi mumkin bo‘lgan ma’lumot hajmi (vaqt bilan), RTO — tizimning tiklanish vaqti chegarasi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Ma’lumot bazasi tizimining arxitekturasini qurish»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Variantingizdagi tashkilot uchun rejalashtirish hujjatini tuzing: missiya bayonoti, 5–7 ta missiya maqsadi, tizim chegarasi, foydalanuvchi guruhlari.</li>
+    <li>Kamida 8 ta funksional va 5 ta nofunksional talab yozing.</li>
+    <li>Tizim arxitekturasini chizing: foydalanuvchilar → ilova (veb/mobil) → MBBT serveri → zaxira saqlovchi; ANSI/SPARC uch sathini (tashqi, konseptual, ichki) o‘z misolingizda ko‘rsating.</li>
+    <li>Konseptual (ER), mantiqiy (relyatsion sxema) va fizik (CREATE TABLE) darajalarni 3–4 ta jadval uchun bajaring; hajm kalkulyatori bilan 5 yillik hajmni hisoblang.</li>
+    <li>DBA rejasini yozing: foydalanuvchi rollari va huquqlari (GRANT jadvali), zaxiralash jadvali (qachon, qanday turi, qayerga), RPO/RTO qiymatlari.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq (tashkilot)"><script type="application/json">
+  ["Tuman tergov bo‘limining elektron arxivi","Universitet elektron dekanati (talabalar, baholar, davomat)","Shahar poliklinikasi (bemorlar, qabullar, retseptlar)","Onlayn do‘kon (mahsulotlar, buyurtmalar, yetkazib berish)","Kutubxona (fond, kitobxonlar, ijaralar)","Taksi xizmati (haydovchilar, safarlar, to‘lovlar)","Mehmonxona (xonalar, bronlar, xizmatlar)","Avtomaktab (o‘quvchilar, instruktorlar, imtihonlar)","Sport klubi (a’zolar, trenerlar, abonementlar)","Logistika kompaniyasi (yuklar, omborlar, marshrutlar)","Kinoteatr tarmog‘i (filmlar, seanslar, chiptalar)","IT-kurslar markazi (kurslar, guruhlar, to‘lovlar)"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Rejalashtirish hujjati va talablar to‘liq va aniq</td><td>1</td></tr>
+    <tr><td>Arxitektura sxemasi va ANSI/SPARC sathlari to‘g‘ri ko‘rsatilgan</td><td>1</td></tr>
+    <tr><td>Uch darajadagi loyiha bir-biriga mos, DDL ishlaydi</td><td>2</td></tr>
+    <tr><td>DBA rejasi (huquqlar, zaxira, RPO/RTO) asoslangan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Rejalashtirish</b>Missiya, maqsadlar, chegara, resurslar — bazani tashkilot maqsadiga bog‘laydi.</div>
+    <div><b>Talablar</b>Funksional va nofunksional; foydalanuvchilarni «so‘roq qilish» usullari.</div>
+    <div><b>DBLC</b>11 bosqichli hayotiy sikl; ekspluatatsiyada sikl qisman takrorlanadi.</div>
+    <div><b>Uch daraja</b>Konseptual (ER) → mantiqiy (jadvallar) → fizik (turlar, indekslar, hajm).</div>
+    <div><b>Konvertatsiya</b>Eski ma’lumot tozalanib, INSERT … SELECT bilan ko‘chiriladi.</div>
+    <div><b>DA va DBA</b>Mazmun va siyosat — DA; texnik holat, huquq, zaxira — DBA.</div>
+    <div><b>Huquqlar</b>GRANT/REVOKE, minimal huquq tamoyili; SQLite’da GRANT yo‘q.</div>
+    <div><b>Zaxira</b>To‘liq/differensial/inkremental/jurnal, 3-2-1, RPO/RTO va muntazam test-tiklash.</div>
+  </div>
+</section>

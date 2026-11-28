@@ -1,0 +1,770 @@
+<!--meta
+{
+  "lead": "8-amaliyotda tasavvurni «oyna» sifatida qurdingiz. Bugun oynaga <b>panjara, qulf va eshik</b> o‘rnatamiz: kim qaysi ustun va qatorni ko‘rishini tasavvurlar bilan cheklaymiz, tasavvur ustiga tasavvur quramiz, INSTEAD OF trigger orqali tasavvurga <b>yozishni</b> o‘rganamiz, WITH CHECK OPTION’ni SQLite’da taqlid qilamiz va «materiallashgan tasavvur»ni yangilaymiz. Ish — ADU stipendiya ro‘yxatidagi shubhali o‘zgarish.",
+  "goals": [
+    "tasavvurlar yordamida ustun va qator darajasida ma’lumotni yashira (xavfsizlik qatlami qura) olasiz",
+    "ma’lumotni niqoblovchi (maskalovchi) va tasavvur ustiga qurilgan tasavvurlar yarata olasiz",
+    "qaysi tasavvurlar yangilanuvchan ekanini va SQLite’da ularga INSTEAD OF trigger orqali yozishni tushuntira olasiz",
+    "WITH CHECK OPTION ma’nosini bilib, uni SQLite’da RAISE(ABORT) bilan taqlid qila olasiz",
+    "materiallashgan tasavvurni jadval + yangilash (refresh) skripti bilan modellashtira olasiz",
+    "sqlite_master orqali bazadagi tasavvur va triggerlarni tekshira olasiz"
+  ],
+  "z": "Oynaga qulf o‘rnatamiz",
+  "pyto": "Stajyor, bugungi qoida: <b>foydalanuvchiga jadvalni emas, tasavvurni bering</b>. Katta MBBTlarda bu GRANT bilan mustahkamlanadi, SQLite’da esa ilova faqat tasavvurlarga murojaat qiladi. Oyna qancha tor bo‘lsa, sizib chiqish shuncha kam."
+}
+-->
+<div class="hook"><b class="q">📁 ISH № A09 — «Stipendiya ro‘yxatidagi begona GPA»</b><p>ADU dekanatidan shikoyat: bir talabaning GPA’si kechasi 3.9 dan 4.8 ga «o‘sib» qolgan va u stipendiya ro‘yxatiga tushgan. Tekshiruv ko‘rsatdiki, bazaga kirishi bor xodimlar <b>butun</b> <code>talabalar</code> jadvalini ko‘rgan va o‘zgartira olgan — pasport, telefon, GPA, hammasi bitta oynada. Detektivning hukmi qisqa: «Har bir rolga — o‘z oynasi. Yozish faqat nazoratdan o‘tgan eshik orqali. Har bir o‘zgarish — jurnalga». Bugun shu tizimni tasavvurlar bilan qurasiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Xavfsizlik tasavvuri","d":"Foydalanuvchiga jadval o‘rniga beriladigan, keraksiz ustun va qatorlari olib tashlangan tasavvur."},
+   {"t":"Niqoblash (data masking)","d":"Maxfiy qiymatning bir qismini yashirib ko‘rsatish: <code>+99890*****01</code>."},
+   {"t":"Yangilanuvchan tasavvur (updatable view)","d":"Orqali INSERT/UPDATE/DELETE qilish mumkin bo‘lgan tasavvur: odatda bitta jadval, GROUP BY, DISTINCT, agregatsiz."},
+   {"t":"INSTEAD OF trigger","d":"Tasavvurga yozish urinishini «ushlab», uning o‘rniga asosiy jadvalga kerakli amalni bajaruvchi trigger. SQLite’da faqat tasavvurlarda bo‘ladi."},
+   {"t":"WITH CHECK OPTION","d":"Tasavvur orqali kiritilgan/o‘zgartirilgan qator tasavvur shartini (WHERE) buzmasligini talab qiluvchi band. SQLite’da yo‘q."},
+   {"t":"Materiallashgan tasavvur (materialized view)","d":"Natijasi diskda saqlanadigan tasavvur. Tez o‘qiladi, lekin vaqti-vaqti bilan yangilanishi (REFRESH) kerak."},
+   {"t":"RAISE(ABORT, 'xabar')","d":"Trigger ichida amalni xato bilan to‘xtatuvchi SQLite funksiyasi."},
+   {"t":"GRANT / REVOKE","d":"Foydalanuvchiga obyekt (jadval, tasavvur) bo‘yicha huquq berish/qaytarib olish (DCL). SQLite’da yo‘q — fayl darajasida himoya."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p class="lead-p">Bugungi dalillar: ADU’ning soddalashtirilgan talabalar bazasi. Ma’lumotlar o‘quv maqsadida to‘qib chiqarilgan.</p>
+  <div class="table-wrap"><div class="cap">9.1-jadval. «ADU — dekanat» bazasi</div>
+  <table><thead><tr><th>Jadval</th><th>Ustunlar</th><th>Izoh</th></tr></thead><tbody>
+    <tr><td><code>talabalar</code></td><td>id, fio, guruh, <b>telefon</b>, <b>pasport</b>, gpa, tolov, stipendiya</td><td>10 ta talaba, guruhlar: KI-21, KI-22, MT-21; tolov: grant / kontrakt</td></tr>
+    <tr><td><code>kontrakt_tolov</code></td><td>id, talaba_id, summa, sana</td><td>kontrakt to‘lovlari (7 ta)</td></tr>
+  </tbody></table></div>
+  <div class="table-wrap"><div class="cap">9.2-jadval. 8-amaliyotdan eslatma</div>
+  <table><thead><tr><th>Buyruq</th><th>Vazifasi</th></tr></thead><tbody>
+    <tr><td><code>CREATE VIEW v AS SELECT …</code></td><td>tasavvur yaratish</td></tr>
+    <tr><td><code>CREATE VIEW v(a, b) AS …</code></td><td>ustunlarga nom berish</td></tr>
+    <tr><td><code>DROP VIEW IF EXISTS v</code></td><td>o‘chirish (ma’lumot joyida qoladi)</td></tr>
+    <tr><td><code>SELECT name, sql FROM sqlite_master WHERE type = 'view'</code></td><td>tasavvurlar ro‘yxati</td></tr>
+  </tbody></table></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Tasavvur asosida boshqa tasavvur yaratish mumkin.","a":true,"e":"FROM qismida tasavvur ham jadval kabi ishlatiladi."},
+   {"s":"SQLite’da tasavvurga to‘g‘ridan-to‘g‘ri UPDATE yozsa bo‘ladi.","a":false,"e":"«cannot modify … because it is a view» xatosi chiqadi. Faqat INSTEAD OF trigger orqali."},
+   {"s":"Materiallashgan tasavvur har doim asosiy jadval bilan bir xil ma’lumot ko‘rsatadi.","a":false,"e":"U natijaning «surati» — yangilanmaguncha eskirib qolishi mumkin."},
+   {"s":"GROUP BY bilan qurilgan tasavvur odatda yangilanuvchan emas.","a":true,"e":"Bitta guruh qatori bir nechta asosiy qatorga mos keladi — qaysi birini o‘zgartirishni MBBT bilmaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Tasavvur" data-sub="9.1-amaliy">
+  <h2>Tasavvur</h2>
+  <p class="lead-p">Bu safar tasavvurga <b>xavfsizlik vositasi</b> sifatida qaraymiz. Bank ilovasida operator mijozning karta raqamini to‘liq ko‘rmaydi — faqat oxirgi 4 raqamni. my.gov.uz’da xodim faqat o‘z hududidagi arizalarni ko‘radi. Bularning ortida ko‘pincha aynan tasavvurlar turadi.</p>
+
+  <h3>Ikki o‘lchovli himoya: ustunlar va qatorlar</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">↕ Vertikal (ustun) himoya</h4><p>SELECT ro‘yxatiga maxfiy ustunlar kiritilmaydi: <code>SELECT id, fio, guruh, gpa FROM talabalar</code> — pasport va telefon yo‘q.</p></div>
+    <div class="card"><h4 style="margin-top:0">↔ Gorizontal (qator) himoya</h4><p>WHERE bilan faqat ruxsat etilgan qatorlar o‘tadi: kurator faqat <code>WHERE guruh = 'KI-21'</code>.</p></div>
+  </div>
+  <p>Ikkalasini birlashtirib, har bir rol uchun alohida «oyna» yasaladi. Quyidagi simulyatorda rolni tanlang va u nimani ko‘rishini, qaysi tasavvur va qanday GRANT buyrug‘i kerakligini kuzating.</p>
+
+  <div class="card" id="a09-rol">
+    <style>
+      #a09-rol{border:1px dashed var(--line-2)}
+      #a09-rol .a09-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+      #a09-rol .a09-tabs button{background:var(--surface-2);border:1px solid var(--line);color:inherit;border-radius:999px;padding:5px 12px;font:.85rem var(--f-mono);cursor:pointer}
+      #a09-rol .a09-tabs button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+      #a09-rol table{width:100%;border-collapse:collapse;font:.78rem var(--f-mono)}
+      #a09-rol th,#a09-rol td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left}
+      #a09-rol td.a09-x{background:repeating-linear-gradient(45deg,rgba(251,113,133,.18) 0 6px,transparent 6px 12px);color:transparent}
+      #a09-rol tr.a09-no td{opacity:.18}
+      #a09-rol pre{white-space:pre-wrap;margin:8px 0}
+      #a09-rol .a09-info{font-size:.9rem;color:var(--text-2)}
+    </style>
+    <h4 style="margin-top:0">🛡 «Kim nimani ko‘radi?» — rollar simulyatori</h4>
+    <div class="a09-tabs"></div>
+    <p class="a09-info"></p>
+    <div class="table-wrap"><table class="a09-t"></table></div>
+    <pre class="code a09-sql"></pre>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a09-rol'); if(!w) return;
+    var cols=['id','fio','guruh','telefon','pasport','gpa','tolov','stipendiya'];
+    var D=[[1,'Aziza Rahimova','KI-21','+998901234501','AB1234501',4.8,'grant',1150000],[2,'Bekzod Nazarov','KI-21','+998901234502','AB1234502',3.9,'kontrakt',0],[3,'Charos Alimova','KI-21','+998901234503','AC2234503',4.5,'grant',1150000],[4,'Doston Yo‘ldoshev','KI-22','+998901234504','AD3234504',3.2,'kontrakt',0],[5,'Elnora Saidova','KI-22','+998901234505','AE4234505',4.9,'grant',1350000],[6,'Farhod Ismoilov','KI-22','+998901234506','AF5234506',4.1,'kontrakt',0],[7,'Gulnoza Tojiboyeva','MT-21','+998901234507','AG6234507',4.6,'grant',1150000],[8,'Hamid Qosimov','MT-21','+998901234508','AH7234508',2.9,'kontrakt',0],[9,'Iroda Mirzayeva','MT-21','+998901234509','AI8234509',4.0,'grant',1150000],[10,'Javohir Ortiqov','KI-21','+998901234510','AJ9234510',3.6,'kontrakt',0]];
+    var R=[
+      {n:'DBA (administrator)',c:cols,f:null,v:'— (jadvalning o‘zi)',s:'-- DBA barcha obyektlarning egasi\nGRANT ALL PRIVILEGES ON adu.* TO \'dba\'@\'localhost\';',i:'Hammasini ko‘radi va o‘zgartiradi. Shuning uchun DBA hisoblari kam va qattiq nazoratda bo‘ladi.'},
+      {n:'Kurator (KI-21)',c:['id','fio','telefon','gpa'],f:function(r){return r[2]==='KI-21';},v:'v_kurator_ki21',s:"CREATE VIEW v_kurator_ki21 AS\nSELECT id, fio, telefon, gpa FROM talabalar\nWHERE guruh = 'KI-21';\nGRANT SELECT ON adu.v_kurator_ki21 TO 'kurator_ki21'@'%';",i:'Faqat o‘z guruhini ko‘radi (qator himoyasi), pasportsiz (ustun himoyasi).'},
+      {n:'Stipendiya komissiyasi',c:['fio','guruh','gpa','stipendiya'],f:function(r){return r[6]==='grant';},v:'v_stipendiya',s:"CREATE VIEW v_stipendiya AS\nSELECT fio, guruh, gpa, stipendiya FROM talabalar\nWHERE tolov = 'grant';\nGRANT SELECT ON adu.v_stipendiya TO 'komissiya'@'%';",i:'Faqat grant asosidagi talabalar va stipendiya. Telefon, pasport — yo‘q. Yozish huquqi — yo‘q!'},
+      {n:'Buxgalteriya',c:['id','fio','tolov'],f:function(r){return r[6]==='kontrakt';},v:'v_kontrakt',s:"CREATE VIEW v_kontrakt AS\nSELECT id, fio, tolov FROM talabalar WHERE tolov = 'kontrakt';\nGRANT SELECT ON adu.v_kontrakt TO 'buxgalter'@'%';\nGRANT SELECT, INSERT ON adu.kontrakt_tolov TO 'buxgalter'@'%';",i:'Kontrakt talabalar va to‘lovlar. GPA buxgalterga kerak emas.'},
+      {n:'Universitet sayti (ommaviy)',c:['fio','guruh'],f:function(r){return r[5]>=4.5;},v:'v_faxriy',s:"CREATE VIEW v_faxriy AS\nSELECT fio, guruh FROM talabalar WHERE gpa >= 4.5;\nGRANT SELECT ON adu.v_faxriy TO 'web_sayt'@'%';",i:'«Faxriy taxta»: faqat ism va guruh. Hatto aniq GPA ham ko‘rsatilmaydi.'}
+    ];
+    var tabs=w.querySelector('.a09-tabs');
+    R.forEach(function(r,i){ var b=document.createElement('button'); b.type='button'; b.textContent=r.n; b.onclick=function(){show(i);}; tabs.appendChild(b); });
+    function show(k){
+      var r=R[k]; [].forEach.call(tabs.children,function(b,i){b.className=i===k?'on':'';});
+      var h='<tr>'+cols.map(function(c){return '<th'+(r.c.indexOf(c)<0?' style="opacity:.35"':'')+'>'+c+'</th>';}).join('')+'</tr>', n=0;
+      D.forEach(function(row){ var ok=!r.f||r.f(row); if(ok) n++; h+='<tr class="'+(ok?'':'a09-no')+'">'+row.map(function(v,j){var vis=r.c.indexOf(cols[j])>=0; return '<td class="'+(vis?'':'a09-x')+'">'+String(v).replace(/</g,'&lt;')+'</td>';}).join('')+'</tr>'; });
+      w.querySelector('.a09-t').innerHTML=h;
+      w.querySelector('.a09-info').innerHTML='<b>Tasavvur:</b> <code>'+r.v+'</code> · <b>ko‘rinadi:</b> '+r.c.length+' / 8 ustun, '+n+' / 10 qator. '+r.i;
+      w.querySelector('.a09-sql').textContent='-- MySQL uslubida (SQLite’da GRANT yo‘q)\n'+r.s;
+    }
+    show(1);
+  })();
+  </script>
+  <div class="callout note"><span class="ct">SQLite’dagi eng yaqin muqobili</span><p>SQLite — fayl asosidagi MBBT: unda foydalanuvchilar va <code>GRANT</code> yo‘q, himoya fayl huquqlari va ilova darajasida. Shuning uchun SQLite’da xavfsizlik tasavvurlarini yaratamiz, ilova esa <b>faqat ularga</b> murojaat qiladi. MySQL, PostgreSQL, Oracle’da esa jadvalga huquq bermay, faqat tasavvurga <code>GRANT SELECT</code> beriladi — shunda foydalanuvchi asosiy jadvalni umuman ko‘ra olmaydi.</p></div>
+
+  <h3>Niqoblash va tasavvur ustiga tasavvur</h3>
+  <p>Ba’zan ustunni butunlay yashirish emas, <b>qisman</b> ko‘rsatish kerak: kurator telefon qilishi uchun raqam kerak emas, lekin «bu shu talabaning raqamimi?» deb tekshirish uchun oxirgi raqamlar yetadi. SQLite’da <code>substr()</code> va <code>||</code> (satrlarni ulash) yordam beradi.</p>
+  <ol class="steps">
+    <li><div class="st-title">Asosiy xavfsizlik qatlami</div><p><code>v_talaba_ochiq</code> — pasport va telefonsiz barcha talabalar. Bu — «poydevor» tasavvur.</p></li>
+    <li><div class="st-title">Ustiga ixtisoslashgan qatlam</div><p><code>v_alochilar</code> — <code>v_talaba_ochiq</code>dan GPA ≥ 4.5 bo‘lganlar. U asosiy jadvalni bilmaydi ham — faqat poydevorga qaraydi.</p></li>
+    <li><div class="st-title">Foyda</div><p>Ertaga «GPA ham maxfiy» degan qaror chiqsa, faqat poydevor o‘zgaradi, yuqori qatlamlar avtomatik «toza» bo‘ladi.</p></li>
+    <li><div class="st-title">Xavf</div><p>Poydevorni o‘chirib yuborsangiz, yuqori tasavvurlar «no such table» xatosi beradi. Zanjirni sqlite_master orqali kuzating.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 1: niqob va qatlamlar" data-desc="Bajaring. Telefon niqobiga e’tibor bering. Keyin oxirgi SELECT’ni v_talaba_ochiq ga almashtiring." data-rows="12">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT, telefon TEXT, pasport TEXT, gpa REAL, tolov TEXT, stipendiya INTEGER);
+INSERT INTO talabalar VALUES
+ (1,'Aziza Rahimova','KI-21','+998901234501','AB1234501',4.8,'grant',1150000),
+ (2,'Bekzod Nazarov','KI-21','+998901234502','AB1234502',3.9,'kontrakt',0),
+ (3,'Charos Alimova','KI-21','+998901234503','AC2234503',4.5,'grant',1150000),
+ (4,'Doston Yo‘ldoshev','KI-22','+998901234504','AD3234504',3.2,'kontrakt',0),
+ (5,'Elnora Saidova','KI-22','+998901234505','AE4234505',4.9,'grant',1350000),
+ (6,'Farhod Ismoilov','KI-22','+998901234506','AF5234506',4.1,'kontrakt',0),
+ (7,'Gulnoza Tojiboyeva','MT-21','+998901234507','AG6234507',4.6,'grant',1150000),
+ (8,'Hamid Qosimov','MT-21','+998901234508','AH7234508',2.9,'kontrakt',0),
+ (9,'Iroda Mirzayeva','MT-21','+998901234509','AI8234509',4.0,'grant',1150000),
+ (10,'Javohir Ortiqov','KI-21','+998901234510','AJ9234510',3.6,'kontrakt',0);
+CREATE TABLE kontrakt_tolov (id INTEGER PRIMARY KEY, talaba_id INTEGER REFERENCES talabalar(id), summa INTEGER, sana TEXT);
+INSERT INTO kontrakt_tolov VALUES (1,2,6000000,'2026-09-10'),(2,4,3000000,'2026-09-15'),(3,4,3000000,'2026-11-01'),(4,6,6500000,'2026-09-20'),(5,8,2000000,'2026-10-05'),(6,10,6000000,'2026-09-12'),(7,2,1000000,'2026-11-10');
+  </script>
+  <script type="text/plain" class="kod">
+CREATE VIEW v_talaba_ochiq AS
+SELECT id, fio, guruh, gpa,
+       substr(telefon, 1, 6) || '*****' || substr(telefon, -2) AS telefon_niqob
+FROM talabalar;
+
+CREATE VIEW v_alochilar AS
+SELECT fio, guruh, gpa
+FROM v_talaba_ochiq
+WHERE gpa >= 4.5;
+
+SELECT * FROM v_alochilar ORDER BY gpa DESC;
+  </script></div>
+
+  <h3>Qaysi tasavvurga yozish mumkin?</h3>
+  <p>SQL standarti va MySQL/PostgreSQL/Oracle’da <b>oddiy</b> tasavvurlar orqali ma’lumotni o‘zgartirish mumkin — bunda o‘zgarish asosiy jadvalga «o‘tkaziladi». Lekin quyidagi hollarda tasavvur avtomatik yangilanuvchan bo‘lmaydi:</p>
+  <div class="table-wrap"><div class="cap">9.3-jadval. Yangilanuvchanlik qoidalari (MySQL/PostgreSQL uchun umumiy)</div>
+  <table><thead><tr><th>Tasavvurda bor</th><th>Yangilanuvchanmi?</th><th>Sababi</th></tr></thead><tbody>
+    <tr><td>Bitta jadval, oddiy ustunlar, WHERE</td><td>✅ ha</td><td>Har qator asosiy jadvaldagi aniq bitta qatorga mos</td></tr>
+    <tr><td>GROUP BY, agregat (COUNT, SUM, AVG)</td><td>❌ yo‘q</td><td>Bitta natija qatori — ko‘p asosiy qator</td></tr>
+    <tr><td>DISTINCT, UNION</td><td>❌ yo‘q</td><td>Qator qaysi manbadan kelgani noaniq</td></tr>
+    <tr><td>Hisoblangan ustun (<code>gpa * 20</code>, <code>substr()</code>)</td><td>⚠ bu ustunni emas</td><td>Teskari hisoblash mumkin emas</td></tr>
+    <tr><td>JOIN (bir nechta jadval)</td><td>⚠ cheklangan</td><td>MySQL: bitta jadval ustunlarini o‘zgartirish mumkin; PostgreSQL: trigger kerak</td></tr>
+  </tbody></table></div>
+  <pre class="code"><span class="code-cap">PostgreSQL / MySQL (statik): oddiy tasavvur orqali yozish</span><span class="tk">CREATE VIEW</span> v_kontakt <span class="tk">AS SELECT</span> id, fio, telefon <span class="tk">FROM</span> talabalar;
+<span class="tk">UPDATE</span> v_kontakt <span class="tk">SET</span> telefon = <span class="ts">'+998990000003'</span> <span class="tk">WHERE</span> id = <span class="tn">3</span>;   <span class="tc">-- talabalar jadvali o‘zgaradi</span></pre>
+  <div class="callout warn"><span class="ct">SQLite’da</span><p>SQLite’da <b>hech qanday</b> tasavvur avtomatik yangilanuvchan emas: <code>cannot modify v_kontakt because it is a view</code>. Yechim — <code>INSTEAD OF</code> trigger: «tasavvurga UPDATE kelsa, uning o‘rniga asosiy jadvalni o‘zim yangilayman». Bu yo‘l hatto qulayroq: eshikda qanday tekshiruv bo‘lishini o‘zingiz yozasiz.</p></div>
+
+  <h3>WITH CHECK OPTION: qochib ketuvchi qatorlar</h3>
+  <p>Tasavvur faqat KI-21 talabalarini ko‘rsatadi, deylik. Kurator u orqali talabaning guruhini <code>'MT-21'</code> ga o‘zgartirsa nima bo‘ladi? Qator asosiy jadvalda o‘zgaradi va… kuratorning oynasidan <b>g‘oyib bo‘ladi</b>. Bu «qochib ketuvchi qator» (migrating row) muammosi. Standart SQL yechimi:</p>
+  <pre class="code"><span class="code-cap">MySQL / PostgreSQL / Oracle (statik)</span><span class="tk">CREATE VIEW</span> v_ki21 <span class="tk">AS</span>
+<span class="tk">SELECT</span> id, fio, guruh, gpa <span class="tk">FROM</span> talabalar <span class="tk">WHERE</span> guruh = <span class="ts">'KI-21'</span>
+<span class="tk">WITH CHECK OPTION</span>;          <span class="tc">-- WHERE’ni buzadigan INSERT/UPDATE rad etiladi</span>
+
+<span class="tk">INSERT INTO</span> v_ki21 <span class="tk">VALUES</span> (<span class="tn">11</span>, <span class="ts">'Kamola'</span>, <span class="ts">'MT-21'</span>, <span class="tn">4.2</span>);
+<span class="tc">-- ERROR 1369: CHECK OPTION failed 'adu.v_ki21'   (MySQL)</span></pre>
+  <div class="callout note"><span class="ct">SQLite’dagi eng yaqin muqobili</span><p>SQLite <code>WITH CHECK OPTION</code>ni bilmaydi (<i>near "WITH": syntax error</i>). Taqlid: INSTEAD OF trigger ichida avval shartni tekshirish — <code>SELECT RAISE(ABORT, 'CHECK OPTION buzildi') WHERE NEW.guruh IS NOT 'KI-21';</code> — so‘ng asosiy jadvalga yozish. Buni keyingi bo‘limda bajarasiz.</p></div>
+
+  <h3>Sinov ishlari</h3>
+  <div class="w-trials" data-title="Qatlamlar va eshiklar"><script type="application/json">
+  [{"t":"Poydevor o‘chsa","task":"<pre class=\"code\">CREATE VIEW v1 AS SELECT id, fio, gpa FROM talabalar;\nCREATE VIEW v2 AS SELECT * FROM v1 WHERE gpa &gt;= 4.5;\nDROP VIEW v1;\nSELECT * FROM v2;</pre>","predict":{"q":"Nima bo‘ladi?","o":["v2 ishlayveradi","Xato: no such table: main.v1","DROP VIEW v1 rad etiladi","Bo‘sh natija"],"a":1},"result":"<b>Error</b>: no such table: main.v1","why":"SQLite bog‘liqlikni DROP paytida tekshirmaydi — xato v2 ga murojaat qilinganda chiqadi.","more":"PostgreSQL esa <code>DROP VIEW v1</code> ni rad etadi (bog‘liq obyekt bor) — <code>CASCADE</code> yozilmasa."},
+   {"t":"WITH CHECK OPTION SQLite’da","task":"<pre class=\"code\">CREATE VIEW v AS SELECT id, fio, guruh FROM talabalar\nWHERE guruh = 'KI-21' WITH CHECK OPTION;</pre>","predict":{"q":"SQLite natijasi?","o":["Tasavvur yaratiladi","near \"WITH\": syntax error","Ogohlantirish, band e’tiborsiz qoldiriladi","Trigger avtomatik yaratiladi"],"a":1},"result":"<b>Error</b>: near \"WITH\": syntax error","why":"Bu band SQLite grammatikasida yo‘q. Taqlid qilish uchun INSTEAD OF trigger + RAISE ishlatiladi."},
+   {"t":"Eshik faqat bitta ustunga","task":"<pre class=\"code\">CREATE VIEW v AS SELECT id, fio, telefon, gpa FROM talabalar;\nCREATE TRIGGER t INSTEAD OF UPDATE OF telefon ON v\nBEGIN\n  UPDATE talabalar SET telefon = NEW.telefon WHERE id = OLD.id;\nEND;\nUPDATE v SET gpa = 5 WHERE id = 1;</pre>","predict":{"q":"GPA ni o‘zgartirish urinishi nima bo‘ladi?","o":["GPA 5 ga o‘zgaradi","Xato: cannot modify v because it is a view","Telefon o‘zgaradi","Trigger ishlab, hech narsa o‘zgarmaydi"],"a":1},"result":"<b>Error</b>: cannot modify v because it is a view","why":"Trigger faqat <code>UPDATE OF telefon</code> uchun. gpa uchun «eshik» yo‘q — SQLite yozishni rad etadi. Bu — himoyaning o‘zi!","more":"Shu usulda tasavvur orqali faqat ruxsat etilgan ustunlarni o‘zgartirishga ruxsat berasiz."},
+   {"t":"Materiallashgan nusxa","task":"<pre class=\"code\">CREATE TABLE mv AS SELECT COUNT(*) AS soni FROM talabalar;\nINSERT INTO talabalar(id, fio, guruh, gpa) VALUES (11, 'Kamola', 'KI-21', 4.2);\nSELECT soni FROM mv;</pre>","predict":{"q":"Natija?","o":["10","11","0","Xato"],"a":0},"result":"<code>10</code>","why":"CREATE TABLE … AS SELECT natijani bir marta nusxalaydi. Bu oddiy tasavvur emas — yangilanmaguncha eskirib qoladi."}]
+  </script></div>
+  <div class="w-sql" data-title="Laboratoriya: sinovlarni shu yerda bajaring" data-desc="Sinovlardagi kodlarni shu yerga ko‘chirib bajaring va bashoratingizni tekshiring." data-rows="7">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT, telefon TEXT, pasport TEXT, gpa REAL, tolov TEXT, stipendiya INTEGER);
+INSERT INTO talabalar VALUES
+ (1,'Aziza Rahimova','KI-21','+998901234501','AB1234501',4.8,'grant',1150000),
+ (2,'Bekzod Nazarov','KI-21','+998901234502','AB1234502',3.9,'kontrakt',0),
+ (3,'Charos Alimova','KI-21','+998901234503','AC2234503',4.5,'grant',1150000),
+ (4,'Doston Yo‘ldoshev','KI-22','+998901234504','AD3234504',3.2,'kontrakt',0),
+ (5,'Elnora Saidova','KI-22','+998901234505','AE4234505',4.9,'grant',1350000),
+ (6,'Farhod Ismoilov','KI-22','+998901234506','AF5234506',4.1,'kontrakt',0),
+ (7,'Gulnoza Tojiboyeva','MT-21','+998901234507','AG6234507',4.6,'grant',1150000),
+ (8,'Hamid Qosimov','MT-21','+998901234508','AH7234508',2.9,'kontrakt',0),
+ (9,'Iroda Mirzayeva','MT-21','+998901234509','AI8234509',4.0,'grant',1150000),
+ (10,'Javohir Ortiqov','KI-21','+998901234510','AJ9234510',3.6,'kontrakt',0);
+CREATE TABLE kontrakt_tolov (id INTEGER PRIMARY KEY, talaba_id INTEGER REFERENCES talabalar(id), summa INTEGER, sana TEXT);
+INSERT INTO kontrakt_tolov VALUES (1,2,6000000,'2026-09-10'),(2,4,3000000,'2026-09-15'),(3,4,3000000,'2026-11-01'),(4,6,6500000,'2026-09-20'),(5,8,2000000,'2026-10-05'),(6,10,6000000,'2026-09-12'),(7,2,1000000,'2026-11-10');
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE mv AS SELECT COUNT(*) AS soni FROM talabalar;
+INSERT INTO talabalar(id, fio, guruh, gpa) VALUES (11, 'Kamola', 'KI-21', 4.2);
+SELECT soni, (SELECT COUNT(*) FROM talabalar) AS haqiqiy FROM mv;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="VIEW yaratish" data-sub="9.2-amaliy">
+  <h2>VIEW yaratish va undan foydalanish</h2>
+  <p class="lead-p">Endi «eshiklar»ni quramiz: tasavvur orqali yozishni INSTEAD OF trigger bilan ochamiz, CHECK OPTION’ni taqlid qilamiz va katta hisobotlar uchun materiallashgan tasavvur yasaymiz.</p>
+
+  <h3>Namunaviy topshiriq 1. INSTEAD OF UPDATE: nazoratli eshik</h3>
+  <p><b>Shart:</b> kurator <code>v_kontakt</code> (id, fio, telefon) tasavvuri orqali faqat <b>telefon</b>ni yangilay olsin.</p>
+  <ol class="steps">
+    <li><div class="st-title">Trigger turi va hodisasi</div><p><code>INSTEAD OF UPDATE OF telefon ON v_kontakt</code> — tasavvurdagi telefon o‘zgartirilganda «uning o‘rniga» ishlaydi.</p></li>
+    <li><div class="st-title">OLD va NEW</div><p><code>OLD.id</code> — qaysi qator, <code>NEW.telefon</code> — yangi qiymat. Trigger tanasida asosiy jadvalni yangilaymiz.</p></li>
+    <li><div class="st-title">Tekshiruv qo‘shamiz</div><p>Telefon <code>+998</code> bilan boshlanmasa — rad: <code>SELECT RAISE(ABORT, '…') WHERE NEW.telefon NOT LIKE '+998%';</code></p></li>
+    <li><div class="st-title">Sinash</div><p>Tasavvurga oddiy UPDATE yuboramiz va asosiy jadvalga qaraymiz.</p></li>
+  </ol>
+  <div class="w-sql" data-title="Namuna 2: v_kontakt + INSTEAD OF" data-desc="Bajaring. Keyin UPDATE dagi raqamni '998...' (pliussiz) ga o‘zgartirib, eshik qanday yopilishini ko‘ring." data-rows="14">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT, telefon TEXT, pasport TEXT, gpa REAL, tolov TEXT, stipendiya INTEGER);
+INSERT INTO talabalar VALUES
+ (1,'Aziza Rahimova','KI-21','+998901234501','AB1234501',4.8,'grant',1150000),
+ (2,'Bekzod Nazarov','KI-21','+998901234502','AB1234502',3.9,'kontrakt',0),
+ (3,'Charos Alimova','KI-21','+998901234503','AC2234503',4.5,'grant',1150000),
+ (4,'Doston Yo‘ldoshev','KI-22','+998901234504','AD3234504',3.2,'kontrakt',0),
+ (5,'Elnora Saidova','KI-22','+998901234505','AE4234505',4.9,'grant',1350000),
+ (6,'Farhod Ismoilov','KI-22','+998901234506','AF5234506',4.1,'kontrakt',0),
+ (7,'Gulnoza Tojiboyeva','MT-21','+998901234507','AG6234507',4.6,'grant',1150000),
+ (8,'Hamid Qosimov','MT-21','+998901234508','AH7234508',2.9,'kontrakt',0),
+ (9,'Iroda Mirzayeva','MT-21','+998901234509','AI8234509',4.0,'grant',1150000),
+ (10,'Javohir Ortiqov','KI-21','+998901234510','AJ9234510',3.6,'kontrakt',0);
+CREATE TABLE kontrakt_tolov (id INTEGER PRIMARY KEY, talaba_id INTEGER REFERENCES talabalar(id), summa INTEGER, sana TEXT);
+INSERT INTO kontrakt_tolov VALUES (1,2,6000000,'2026-09-10'),(2,4,3000000,'2026-09-15'),(3,4,3000000,'2026-11-01'),(4,6,6500000,'2026-09-20'),(5,8,2000000,'2026-10-05'),(6,10,6000000,'2026-09-12'),(7,2,1000000,'2026-11-10');
+  </script>
+  <script type="text/plain" class="kod">
+CREATE VIEW v_kontakt AS SELECT id, fio, telefon FROM talabalar;
+
+CREATE TRIGGER tg_kontakt_upd
+INSTEAD OF UPDATE OF telefon ON v_kontakt
+BEGIN
+  SELECT RAISE(ABORT, 'Telefon +998 bilan boshlanishi shart')
+  WHERE NEW.telefon NOT LIKE '+998%';
+  UPDATE talabalar SET telefon = NEW.telefon WHERE id = OLD.id;
+END;
+
+UPDATE v_kontakt SET telefon = '+998990000003' WHERE id = 3;
+SELECT id, fio, telefon FROM talabalar WHERE id = 3;
+  </script></div>
+
+  <h3>Namunaviy topshiriq 2. Materiallashgan tasavvur</h3>
+  <p>Rektorat har kuni ertalab guruhlar bo‘yicha o‘rtacha GPA hisobotini ochadi. 30 000 talabali bazada GROUP BY har safar qayta hisoblanmasin — natijani <b>bir marta</b> saqlab, kechasi yangilash kifoya. PostgreSQL va Oracle’da buning tayyor vositasi bor:</p>
+  <pre class="code"><span class="code-cap">PostgreSQL (statik)</span><span class="tk">CREATE MATERIALIZED VIEW</span> mv_guruh_gpa <span class="tk">AS</span>
+<span class="tk">SELECT</span> guruh, ROUND(AVG(gpa)::numeric, <span class="tn">2</span>) <span class="tk">AS</span> ortacha, COUNT(*) <span class="tk">AS</span> soni
+<span class="tk">FROM</span> talabalar <span class="tk">GROUP BY</span> guruh;
+
+<span class="tk">REFRESH MATERIALIZED VIEW</span> mv_guruh_gpa;      <span class="tc">-- natijani qayta hisoblash</span>
+<span class="tc">-- Oracle: CREATE MATERIALIZED VIEW … REFRESH COMPLETE ON DEMAND / FAST ON COMMIT</span></pre>
+  <div class="callout note"><span class="ct">SQLite’dagi eng yaqin muqobili</span><p>Oddiy jadval + yangilash skripti: <code>CREATE TABLE mv AS SELECT …;</code> — yaratish; <code>DELETE FROM mv; INSERT INTO mv SELECT …;</code> — REFRESH. Avtomatik yangilash kerak bo‘lsa — asosiy jadvalda triggerlar (10–11-amaliyot).</p></div>
+  <p>Quyidagi simulyatorda oddiy va materiallashgan tasavvurni yonma-yon solishtiring: talabalar qo‘shing yoki GPA o‘zgartiring, so‘ng «REFRESH» bosing. Har bir o‘qish uchun qancha qator «skanerlanishi» ham hisoblanadi.</p>
+
+  <div class="card" id="a09-mv">
+    <style>
+      #a09-mv{border:1px dashed var(--line-2)}
+      #a09-mv .a09-g{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+      @media (max-width:760px){#a09-mv .a09-g{grid-template-columns:1fr}}
+      #a09-mv table{width:100%;border-collapse:collapse;font:.82rem var(--f-mono)}
+      #a09-mv th,#a09-mv td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left}
+      #a09-mv td.a09-old{color:var(--bad);font-weight:700}
+      #a09-mv .a09-bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+      #a09-mv .a09-st{font:.85rem var(--f-mono);padding:8px 10px;border-radius:10px;background:var(--surface-2);margin-top:8px}
+      #a09-mv .a09-st.bad{border:1px solid var(--bad)} #a09-mv .a09-st.ok{border:1px solid var(--ok)}
+    </style>
+    <h4 style="margin-top:0">🧊 Oddiy VIEW va «materiallashgan» VIEW</h4>
+    <div class="a09-bar">
+      <button class="btn sm a09-add" type="button">➕ KI-22 ga talaba (GPA 5.0)</button>
+      <button class="btn sm a09-up" type="button">✏ MT-21 da bir GPA −0.5</button>
+      <button class="btn sm primary a09-ref" type="button">🔄 REFRESH mv_guruh_gpa</button>
+      <button class="btn sm a09-reset" type="button">↺ Boshidan</button>
+    </div>
+    <div class="a09-g">
+      <div><b>v_guruh_gpa</b> <small>(oddiy — har o‘qishda hisoblanadi)</small><table class="a09-v"></table></div>
+      <div><b>mv_guruh_gpa</b> <small>(saqlangan nusxa)</small><table class="a09-m"></table></div>
+    </div>
+    <div class="a09-st"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a09-mv'); if(!w) return;
+    var B0=[['KI-21',4.8],['KI-21',3.9],['KI-21',4.5],['KI-22',3.2],['KI-22',4.9],['KI-22',4.1],['MT-21',4.6],['MT-21',2.9],['MT-21',4.0],['KI-21',3.6]];
+    var B, M, ops;
+    function agg(){ var g={}; B.forEach(function(r){ (g[r[0]]=g[r[0]]||[]).push(r[1]); }); return Object.keys(g).sort().map(function(k){ var s=g[k].reduce(function(a,b){return a+b;},0); return [k,(Math.round(s/g[k].length*100)/100).toFixed(2),g[k].length]; }); }
+    function tbl(rows,cmp){ return '<tr><th>guruh</th><th>ortacha</th><th>soni</th></tr>'+rows.map(function(r){ var o=cmp&&cmp.filter(function(x){return x[0]===r[0];})[0]; return '<tr>'+r.map(function(v,j){ var old=o&&j>0&&String(o[j])!==String(v); return '<td class="'+(old?'a09-old':'')+'">'+v+'</td>'; }).join('')+'</tr>'; }).join(''); }
+    function draw(){
+      var v=agg(); w.querySelector('.a09-v').innerHTML=tbl(v); w.querySelector('.a09-m').innerHTML=tbl(M,v);
+      var stale=JSON.stringify(v)!==JSON.stringify(M), st=w.querySelector('.a09-st');
+      st.className='a09-st '+(stale?'bad':'ok');
+      st.textContent=(stale?'⚠ mv_guruh_gpa ESKIRGAN: qizil kataklar haqiqatdan farq qiladi. ':'✅ Ikkala natija bir xil. ')+'O‘qish narxi: oddiy VIEW — '+B.length+' qator skanerlanadi; MV — '+M.length+' qator. Yangilashlar soni: '+ops+'.';
+    }
+    function reset(){ B=B0.map(function(r){return r.slice();}); M=null; ops=0; M=agg(); draw(); }
+    w.querySelector('.a09-add').onclick=function(){ B.push(['KI-22',5.0]); draw(); };
+    w.querySelector('.a09-up').onclick=function(){ for(var i=0;i<B.length;i++){ if(B[i][0]==='MT-21'&&B[i][1]>=0.5){ B[i][1]=Math.round((B[i][1]-0.5)*10)/10; break; } } draw(); };
+    w.querySelector('.a09-ref').onclick=function(){ M=agg(); ops++; draw(); };
+    w.querySelector('.a09-reset').onclick=reset;
+    reset();
+  })();
+  </script>
+
+  <div class="w-sql" data-title="Namuna 3: MV yaratish va yangilash" data-desc="Bajaring: birinchi SELECT eskirgan, ikkinchisi yangilangan natijani ko‘rsatadi (natija oynasida oxirgi SELECT chiqadi — birinchisini ko‘rish uchun qolganini vaqtincha o‘chiring)." data-rows="14">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT, telefon TEXT, pasport TEXT, gpa REAL, tolov TEXT, stipendiya INTEGER);
+INSERT INTO talabalar VALUES
+ (1,'Aziza Rahimova','KI-21','+998901234501','AB1234501',4.8,'grant',1150000),
+ (2,'Bekzod Nazarov','KI-21','+998901234502','AB1234502',3.9,'kontrakt',0),
+ (3,'Charos Alimova','KI-21','+998901234503','AC2234503',4.5,'grant',1150000),
+ (4,'Doston Yo‘ldoshev','KI-22','+998901234504','AD3234504',3.2,'kontrakt',0),
+ (5,'Elnora Saidova','KI-22','+998901234505','AE4234505',4.9,'grant',1350000),
+ (6,'Farhod Ismoilov','KI-22','+998901234506','AF5234506',4.1,'kontrakt',0),
+ (7,'Gulnoza Tojiboyeva','MT-21','+998901234507','AG6234507',4.6,'grant',1150000),
+ (8,'Hamid Qosimov','MT-21','+998901234508','AH7234508',2.9,'kontrakt',0),
+ (9,'Iroda Mirzayeva','MT-21','+998901234509','AI8234509',4.0,'grant',1150000),
+ (10,'Javohir Ortiqov','KI-21','+998901234510','AJ9234510',3.6,'kontrakt',0);
+CREATE TABLE kontrakt_tolov (id INTEGER PRIMARY KEY, talaba_id INTEGER REFERENCES talabalar(id), summa INTEGER, sana TEXT);
+INSERT INTO kontrakt_tolov VALUES (1,2,6000000,'2026-09-10'),(2,4,3000000,'2026-09-15'),(3,4,3000000,'2026-11-01'),(4,6,6500000,'2026-09-20'),(5,8,2000000,'2026-10-05'),(6,10,6000000,'2026-09-12'),(7,2,1000000,'2026-11-10');
+  </script>
+  <script type="text/plain" class="kod">
+-- 1) «Materiallashgan tasavvur» yaratamiz
+CREATE TABLE mv_guruh_gpa AS
+SELECT guruh, ROUND(AVG(gpa), 2) AS ortacha, COUNT(*) AS soni
+FROM talabalar GROUP BY guruh;
+
+-- 2) Dalil o‘zgardi
+INSERT INTO talabalar (id, fio, guruh, gpa) VALUES (11, 'Kamola Usmonova', 'KI-22', 5.0);
+
+-- 3) REFRESH
+DELETE FROM mv_guruh_gpa;
+INSERT INTO mv_guruh_gpa
+SELECT guruh, ROUND(AVG(gpa), 2), COUNT(*) FROM talabalar GROUP BY guruh;
+
+SELECT * FROM mv_guruh_gpa;
+  </script></div>
+
+  <h3>Tizim katalogi: dalillar ro‘yxati</h3>
+  <p>Xavfsizlik auditida birinchi savol: «bazada qanday tasavvur va triggerlar bor, ular nima qiladi?». SQLite’da javob <code>sqlite_master</code> da (yangi versiyalarda <code>sqlite_schema</code> nomi bilan ham). MySQL’da — <code>information_schema.VIEWS</code> va <code>information_schema.TRIGGERS</code>.</p>
+  <pre class="code"><span class="code-cap">SQLite</span><span class="tk">SELECT</span> type, name, tbl_name <span class="tk">FROM</span> sqlite_master
+<span class="tk">WHERE</span> type <span class="tk">IN</span> (<span class="ts">'view'</span>, <span class="ts">'trigger'</span>) <span class="tk">ORDER BY</span> type, name;
+<span class="tk">SELECT</span> name <span class="tk">FROM</span> pragma_table_info(<span class="ts">'v_kontakt'</span>);   <span class="tc">-- tasavvur ustunlari</span></pre>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq. Tasavvur va trigger nomlari, ustunlar <b>aynan sharttagidek</b> bo‘lsin. Trigger topshiriqlarida kod oxiridagi <b>sinov qatorlarini o‘chirmang</b> — tekshiruv ular bajarilgandan keyingi holatni solishtiradi.</p>
+
+  <div class="w-sql" data-title="1. Ochiq ro‘yxat" data-desc="v_talaba_ochiq tasavvuri: id, fio, guruh, gpa. Telefon va pasport bo‘lmasin." data-rows="4" data-tekshir="SELECT * FROM v_talaba_ochiq ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT, telefon TEXT, pasport TEXT, gpa REAL, tolov TEXT, stipendiya INTEGER);
+INSERT INTO talabalar VALUES
+ (1,'Aziza Rahimova','KI-21','+998901234501','AB1234501',4.8,'grant',1150000),
+ (2,'Bekzod Nazarov','KI-21','+998901234502','AB1234502',3.9,'kontrakt',0),
+ (3,'Charos Alimova','KI-21','+998901234503','AC2234503',4.5,'grant',1150000),
+ (4,'Doston Yo‘ldoshev','KI-22','+998901234504','AD3234504',3.2,'kontrakt',0),
+ (5,'Elnora Saidova','KI-22','+998901234505','AE4234505',4.9,'grant',1350000),
+ (6,'Farhod Ismoilov','KI-22','+998901234506','AF5234506',4.1,'kontrakt',0),
+ (7,'Gulnoza Tojiboyeva','MT-21','+998901234507','AG6234507',4.6,'grant',1150000),
+ (8,'Hamid Qosimov','MT-21','+998901234508','AH7234508',2.9,'kontrakt',0),
+ (9,'Iroda Mirzayeva','MT-21','+998901234509','AI8234509',4.0,'grant',1150000),
+ (10,'Javohir Ortiqov','KI-21','+998901234510','AJ9234510',3.6,'kontrakt',0);
+CREATE TABLE kontrakt_tolov (id INTEGER PRIMARY KEY, talaba_id INTEGER REFERENCES talabalar(id), summa INTEGER, sana TEXT);
+INSERT INTO kontrakt_tolov VALUES (1,2,6000000,'2026-09-10'),(2,4,3000000,'2026-09-15'),(3,4,3000000,'2026-11-01'),(4,6,6500000,'2026-09-20'),(5,8,2000000,'2026-10-05'),(6,10,6000000,'2026-09-12'),(7,2,1000000,'2026-11-10');
+  </script>
+  <script type="text/plain" class="kod">
+-- CREATE VIEW v_talaba_ochiq AS ...
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE VIEW v_talaba_ochiq AS SELECT id, fio, guruh, gpa FROM talabalar;
+  </script></div>
+
+  <div class="w-sql" data-title="2. Kurator oynasi" data-desc="v_kurator_ki22 tasavvuri: faqat KI-22 guruhi; ustunlar fio, telefon, gpa." data-rows="4" data-tekshir="SELECT * FROM v_kurator_ki22 ORDER BY fio">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT, telefon TEXT, pasport TEXT, gpa REAL, tolov TEXT, stipendiya INTEGER);
+INSERT INTO talabalar VALUES
+ (1,'Aziza Rahimova','KI-21','+998901234501','AB1234501',4.8,'grant',1150000),
+ (2,'Bekzod Nazarov','KI-21','+998901234502','AB1234502',3.9,'kontrakt',0),
+ (3,'Charos Alimova','KI-21','+998901234503','AC2234503',4.5,'grant',1150000),
+ (4,'Doston Yo‘ldoshev','KI-22','+998901234504','AD3234504',3.2,'kontrakt',0),
+ (5,'Elnora Saidova','KI-22','+998901234505','AE4234505',4.9,'grant',1350000),
+ (6,'Farhod Ismoilov','KI-22','+998901234506','AF5234506',4.1,'kontrakt',0),
+ (7,'Gulnoza Tojiboyeva','MT-21','+998901234507','AG6234507',4.6,'grant',1150000),
+ (8,'Hamid Qosimov','MT-21','+998901234508','AH7234508',2.9,'kontrakt',0),
+ (9,'Iroda Mirzayeva','MT-21','+998901234509','AI8234509',4.0,'grant',1150000),
+ (10,'Javohir Ortiqov','KI-21','+998901234510','AJ9234510',3.6,'kontrakt',0);
+CREATE TABLE kontrakt_tolov (id INTEGER PRIMARY KEY, talaba_id INTEGER REFERENCES talabalar(id), summa INTEGER, sana TEXT);
+INSERT INTO kontrakt_tolov VALUES (1,2,6000000,'2026-09-10'),(2,4,3000000,'2026-09-15'),(3,4,3000000,'2026-11-01'),(4,6,6500000,'2026-09-20'),(5,8,2000000,'2026-10-05'),(6,10,6000000,'2026-09-12'),(7,2,1000000,'2026-11-10');
+  </script>
+  <script type="text/plain" class="kod">
+-- CREATE VIEW v_kurator_ki22 AS ...
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE VIEW v_kurator_ki22 AS
+SELECT fio, telefon, gpa FROM talabalar WHERE guruh = 'KI-22';
+  </script></div>
+
+  <div class="w-sql" data-title="3. Pasport niqobi" data-desc="v_pasport_niqob tasavvuri: fio va pasport_niqob. Niqob: pasportning birinchi 2 belgisi + '*****' + oxirgi 2 belgisi (masalan, AB*****01)." data-rows="5" data-tekshir="SELECT * FROM v_pasport_niqob ORDER BY fio">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT, telefon TEXT, pasport TEXT, gpa REAL, tolov TEXT, stipendiya INTEGER);
+INSERT INTO talabalar VALUES
+ (1,'Aziza Rahimova','KI-21','+998901234501','AB1234501',4.8,'grant',1150000),
+ (2,'Bekzod Nazarov','KI-21','+998901234502','AB1234502',3.9,'kontrakt',0),
+ (3,'Charos Alimova','KI-21','+998901234503','AC2234503',4.5,'grant',1150000),
+ (4,'Doston Yo‘ldoshev','KI-22','+998901234504','AD3234504',3.2,'kontrakt',0),
+ (5,'Elnora Saidova','KI-22','+998901234505','AE4234505',4.9,'grant',1350000),
+ (6,'Farhod Ismoilov','KI-22','+998901234506','AF5234506',4.1,'kontrakt',0),
+ (7,'Gulnoza Tojiboyeva','MT-21','+998901234507','AG6234507',4.6,'grant',1150000),
+ (8,'Hamid Qosimov','MT-21','+998901234508','AH7234508',2.9,'kontrakt',0),
+ (9,'Iroda Mirzayeva','MT-21','+998901234509','AI8234509',4.0,'grant',1150000),
+ (10,'Javohir Ortiqov','KI-21','+998901234510','AJ9234510',3.6,'kontrakt',0);
+CREATE TABLE kontrakt_tolov (id INTEGER PRIMARY KEY, talaba_id INTEGER REFERENCES talabalar(id), summa INTEGER, sana TEXT);
+INSERT INTO kontrakt_tolov VALUES (1,2,6000000,'2026-09-10'),(2,4,3000000,'2026-09-15'),(3,4,3000000,'2026-11-01'),(4,6,6500000,'2026-09-20'),(5,8,2000000,'2026-10-05'),(6,10,6000000,'2026-09-12'),(7,2,1000000,'2026-11-10');
+  </script>
+  <script type="text/plain" class="kod">
+-- substr(pasport, 1, 2) || '*****' || substr(pasport, -2)
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE VIEW v_pasport_niqob AS
+SELECT fio, substr(pasport, 1, 2) || '*****' || substr(pasport, -2) AS pasport_niqob
+FROM talabalar;
+  </script></div>
+
+  <div class="w-sql" data-title="4. Tasavvur ustiga tasavvur" data-desc="Bazada v_talaba_ochiq (id, fio, guruh, gpa) bor. Faqat shu tasavvurdan foydalanib v_qarzdorlar tasavvurini yarating: GPA 3.5 dan kichik talabalarning fio, guruh, gpa." data-rows="5" data-tekshir="SELECT fio, guruh, gpa FROM v_qarzdorlar ORDER BY fio">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT, telefon TEXT, pasport TEXT, gpa REAL, tolov TEXT, stipendiya INTEGER);
+INSERT INTO talabalar VALUES
+ (1,'Aziza Rahimova','KI-21','+998901234501','AB1234501',4.8,'grant',1150000),
+ (2,'Bekzod Nazarov','KI-21','+998901234502','AB1234502',3.9,'kontrakt',0),
+ (3,'Charos Alimova','KI-21','+998901234503','AC2234503',4.5,'grant',1150000),
+ (4,'Doston Yo‘ldoshev','KI-22','+998901234504','AD3234504',3.2,'kontrakt',0),
+ (5,'Elnora Saidova','KI-22','+998901234505','AE4234505',4.9,'grant',1350000),
+ (6,'Farhod Ismoilov','KI-22','+998901234506','AF5234506',4.1,'kontrakt',0),
+ (7,'Gulnoza Tojiboyeva','MT-21','+998901234507','AG6234507',4.6,'grant',1150000),
+ (8,'Hamid Qosimov','MT-21','+998901234508','AH7234508',2.9,'kontrakt',0),
+ (9,'Iroda Mirzayeva','MT-21','+998901234509','AI8234509',4.0,'grant',1150000),
+ (10,'Javohir Ortiqov','KI-21','+998901234510','AJ9234510',3.6,'kontrakt',0);
+CREATE TABLE kontrakt_tolov (id INTEGER PRIMARY KEY, talaba_id INTEGER REFERENCES talabalar(id), summa INTEGER, sana TEXT);
+INSERT INTO kontrakt_tolov VALUES (1,2,6000000,'2026-09-10'),(2,4,3000000,'2026-09-15'),(3,4,3000000,'2026-11-01'),(4,6,6500000,'2026-09-20'),(5,8,2000000,'2026-10-05'),(6,10,6000000,'2026-09-12'),(7,2,1000000,'2026-11-10');
+CREATE VIEW v_talaba_ochiq AS SELECT id, fio, guruh, gpa FROM talabalar;
+  </script>
+  <script type="text/plain" class="kod">
+-- FROM v_talaba_ochiq
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE VIEW v_qarzdorlar AS
+SELECT fio, guruh, gpa FROM v_talaba_ochiq WHERE gpa < 3.5;
+  </script></div>
+
+  <div class="w-sql" data-title="5. Telefon eshigi (INSTEAD OF)" data-desc="Bazada v_kontakt (id, fio, telefon) bor. tg_kontakt nomli INSTEAD OF UPDATE OF telefon trigger yozing: talabalar jadvalidagi telefonni yangilasin. Pastdagi sinov qatorini o‘chirmang." data-rows="10" data-tekshir="SELECT id, telefon FROM talabalar WHERE id IN (5, 6) ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT, telefon TEXT, pasport TEXT, gpa REAL, tolov TEXT, stipendiya INTEGER);
+INSERT INTO talabalar VALUES
+ (1,'Aziza Rahimova','KI-21','+998901234501','AB1234501',4.8,'grant',1150000),
+ (2,'Bekzod Nazarov','KI-21','+998901234502','AB1234502',3.9,'kontrakt',0),
+ (3,'Charos Alimova','KI-21','+998901234503','AC2234503',4.5,'grant',1150000),
+ (4,'Doston Yo‘ldoshev','KI-22','+998901234504','AD3234504',3.2,'kontrakt',0),
+ (5,'Elnora Saidova','KI-22','+998901234505','AE4234505',4.9,'grant',1350000),
+ (6,'Farhod Ismoilov','KI-22','+998901234506','AF5234506',4.1,'kontrakt',0),
+ (7,'Gulnoza Tojiboyeva','MT-21','+998901234507','AG6234507',4.6,'grant',1150000),
+ (8,'Hamid Qosimov','MT-21','+998901234508','AH7234508',2.9,'kontrakt',0),
+ (9,'Iroda Mirzayeva','MT-21','+998901234509','AI8234509',4.0,'grant',1150000),
+ (10,'Javohir Ortiqov','KI-21','+998901234510','AJ9234510',3.6,'kontrakt',0);
+CREATE TABLE kontrakt_tolov (id INTEGER PRIMARY KEY, talaba_id INTEGER REFERENCES talabalar(id), summa INTEGER, sana TEXT);
+INSERT INTO kontrakt_tolov VALUES (1,2,6000000,'2026-09-10'),(2,4,3000000,'2026-09-15'),(3,4,3000000,'2026-11-01'),(4,6,6500000,'2026-09-20'),(5,8,2000000,'2026-10-05'),(6,10,6000000,'2026-09-12'),(7,2,1000000,'2026-11-10');
+CREATE VIEW v_kontakt AS SELECT id, fio, telefon FROM talabalar;
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TRIGGER tg_kontakt
+INSTEAD OF UPDATE OF telefon ON v_kontakt
+BEGIN
+  -- shu yerga yozing
+END;
+
+-- sinov (o‘chirmang):
+UPDATE v_kontakt SET telefon = '+998977007005' WHERE id = 5;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TRIGGER tg_kontakt
+INSTEAD OF UPDATE OF telefon ON v_kontakt
+BEGIN
+  UPDATE talabalar SET telefon = NEW.telefon WHERE id = OLD.id;
+END;
+
+UPDATE v_kontakt SET telefon = '+998977007005' WHERE id = 5;
+  </script></div>
+
+  <div class="w-sql" data-title="6. CHECK OPTION taqlidi" data-desc="Bazada v_ki21 (id, fio, guruh, gpa — faqat KI-21) bor. tg_ki21_ins INSTEAD OF INSERT trigger yozing: NEW.guruh 'KI-21' bo‘lmasa RAISE(ABORT, ...) bilan rad etsin, aks holda talabalar jadvaliga (id, fio, guruh, gpa) qo‘shsin. Sinov qatorini o‘chirmang." data-rows="12" data-tekshir="SELECT (SELECT COUNT(*) FROM v_ki21), (SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'v_ki21' AND sql LIKE '%RAISE%')">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT, telefon TEXT, pasport TEXT, gpa REAL, tolov TEXT, stipendiya INTEGER);
+INSERT INTO talabalar VALUES
+ (1,'Aziza Rahimova','KI-21','+998901234501','AB1234501',4.8,'grant',1150000),
+ (2,'Bekzod Nazarov','KI-21','+998901234502','AB1234502',3.9,'kontrakt',0),
+ (3,'Charos Alimova','KI-21','+998901234503','AC2234503',4.5,'grant',1150000),
+ (4,'Doston Yo‘ldoshev','KI-22','+998901234504','AD3234504',3.2,'kontrakt',0),
+ (5,'Elnora Saidova','KI-22','+998901234505','AE4234505',4.9,'grant',1350000),
+ (6,'Farhod Ismoilov','KI-22','+998901234506','AF5234506',4.1,'kontrakt',0),
+ (7,'Gulnoza Tojiboyeva','MT-21','+998901234507','AG6234507',4.6,'grant',1150000),
+ (8,'Hamid Qosimov','MT-21','+998901234508','AH7234508',2.9,'kontrakt',0),
+ (9,'Iroda Mirzayeva','MT-21','+998901234509','AI8234509',4.0,'grant',1150000),
+ (10,'Javohir Ortiqov','KI-21','+998901234510','AJ9234510',3.6,'kontrakt',0);
+CREATE TABLE kontrakt_tolov (id INTEGER PRIMARY KEY, talaba_id INTEGER REFERENCES talabalar(id), summa INTEGER, sana TEXT);
+INSERT INTO kontrakt_tolov VALUES (1,2,6000000,'2026-09-10'),(2,4,3000000,'2026-09-15'),(3,4,3000000,'2026-11-01'),(4,6,6500000,'2026-09-20'),(5,8,2000000,'2026-10-05'),(6,10,6000000,'2026-09-12'),(7,2,1000000,'2026-11-10');
+CREATE VIEW v_ki21 AS SELECT id, fio, guruh, gpa FROM talabalar WHERE guruh = 'KI-21';
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TRIGGER tg_ki21_ins
+INSTEAD OF INSERT ON v_ki21
+BEGIN
+  -- 1) tekshiruv: SELECT RAISE(ABORT, '...') WHERE ...;
+  -- 2) asosiy jadvalga INSERT
+END;
+
+-- sinov (o‘chirmang):
+INSERT INTO v_ki21 VALUES (11, 'Kamola Usmonova', 'KI-21', 4.2);
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TRIGGER tg_ki21_ins
+INSTEAD OF INSERT ON v_ki21
+BEGIN
+  SELECT RAISE(ABORT, 'CHECK OPTION: guruh KI-21 bo‘lishi shart')
+  WHERE NEW.guruh IS NOT 'KI-21';
+  INSERT INTO talabalar (id, fio, guruh, gpa)
+  VALUES (NEW.id, NEW.fio, NEW.guruh, NEW.gpa);
+END;
+
+INSERT INTO v_ki21 VALUES (11, 'Kamola Usmonova', 'KI-21', 4.2);
+  </script></div>
+
+  <div class="w-sql" data-title="7. REFRESH qiling" data-desc="Bazada mv_tolov_jami (talaba_id, jami) — kontrakt to‘lovlari yig‘indisi nusxasi bor, lekin u eskirgan: keyin yangi to‘lovlar qo‘shilgan. Uni yangilang (DELETE + INSERT … SELECT … GROUP BY talaba_id)." data-rows="6" data-tekshir="SELECT talaba_id, jami FROM mv_tolov_jami ORDER BY talaba_id">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT, telefon TEXT, pasport TEXT, gpa REAL, tolov TEXT, stipendiya INTEGER);
+INSERT INTO talabalar VALUES
+ (1,'Aziza Rahimova','KI-21','+998901234501','AB1234501',4.8,'grant',1150000),
+ (2,'Bekzod Nazarov','KI-21','+998901234502','AB1234502',3.9,'kontrakt',0),
+ (3,'Charos Alimova','KI-21','+998901234503','AC2234503',4.5,'grant',1150000),
+ (4,'Doston Yo‘ldoshev','KI-22','+998901234504','AD3234504',3.2,'kontrakt',0),
+ (5,'Elnora Saidova','KI-22','+998901234505','AE4234505',4.9,'grant',1350000),
+ (6,'Farhod Ismoilov','KI-22','+998901234506','AF5234506',4.1,'kontrakt',0),
+ (7,'Gulnoza Tojiboyeva','MT-21','+998901234507','AG6234507',4.6,'grant',1150000),
+ (8,'Hamid Qosimov','MT-21','+998901234508','AH7234508',2.9,'kontrakt',0),
+ (9,'Iroda Mirzayeva','MT-21','+998901234509','AI8234509',4.0,'grant',1150000),
+ (10,'Javohir Ortiqov','KI-21','+998901234510','AJ9234510',3.6,'kontrakt',0);
+CREATE TABLE kontrakt_tolov (id INTEGER PRIMARY KEY, talaba_id INTEGER REFERENCES talabalar(id), summa INTEGER, sana TEXT);
+INSERT INTO kontrakt_tolov VALUES (1,2,6000000,'2026-09-10'),(2,4,3000000,'2026-09-15'),(3,4,3000000,'2026-11-01'),(4,6,6500000,'2026-09-20'),(5,8,2000000,'2026-10-05'),(6,10,6000000,'2026-09-12'),(7,2,1000000,'2026-11-10');
+CREATE TABLE mv_tolov_jami AS SELECT talaba_id, SUM(summa) AS jami FROM kontrakt_tolov GROUP BY talaba_id;
+INSERT INTO kontrakt_tolov VALUES (8, 8, 2500000, '2026-11-20'), (9, 6, 500000, '2026-11-21');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT * FROM mv_tolov_jami;   -- eskirgan!
+  </script>
+  <script type="text/plain" class="yechim">
+DELETE FROM mv_tolov_jami;
+INSERT INTO mv_tolov_jami
+SELECT talaba_id, SUM(summa) FROM kontrakt_tolov GROUP BY talaba_id;
+  </script></div>
+
+  <div class="w-sql" data-title="8. Audit: obyektlar ro‘yxati" data-desc="Bazada bir nechta tasavvur va trigger bor. sqlite_master dan barcha tasavvur va triggerlarning type, name, tbl_name ustunlarini name bo‘yicha alifbo tartibida chiqaring." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT, telefon TEXT, pasport TEXT, gpa REAL, tolov TEXT, stipendiya INTEGER);
+INSERT INTO talabalar VALUES
+ (1,'Aziza Rahimova','KI-21','+998901234501','AB1234501',4.8,'grant',1150000),
+ (2,'Bekzod Nazarov','KI-21','+998901234502','AB1234502',3.9,'kontrakt',0),
+ (3,'Charos Alimova','KI-21','+998901234503','AC2234503',4.5,'grant',1150000),
+ (4,'Doston Yo‘ldoshev','KI-22','+998901234504','AD3234504',3.2,'kontrakt',0),
+ (5,'Elnora Saidova','KI-22','+998901234505','AE4234505',4.9,'grant',1350000),
+ (6,'Farhod Ismoilov','KI-22','+998901234506','AF5234506',4.1,'kontrakt',0),
+ (7,'Gulnoza Tojiboyeva','MT-21','+998901234507','AG6234507',4.6,'grant',1150000),
+ (8,'Hamid Qosimov','MT-21','+998901234508','AH7234508',2.9,'kontrakt',0),
+ (9,'Iroda Mirzayeva','MT-21','+998901234509','AI8234509',4.0,'grant',1150000),
+ (10,'Javohir Ortiqov','KI-21','+998901234510','AJ9234510',3.6,'kontrakt',0);
+CREATE TABLE kontrakt_tolov (id INTEGER PRIMARY KEY, talaba_id INTEGER REFERENCES talabalar(id), summa INTEGER, sana TEXT);
+INSERT INTO kontrakt_tolov VALUES (1,2,6000000,'2026-09-10'),(2,4,3000000,'2026-09-15'),(3,4,3000000,'2026-11-01'),(4,6,6500000,'2026-09-20'),(5,8,2000000,'2026-10-05'),(6,10,6000000,'2026-09-12'),(7,2,1000000,'2026-11-10');
+CREATE VIEW v_talaba_ochiq AS SELECT id, fio, guruh, gpa FROM talabalar;
+CREATE VIEW v_alochilar AS SELECT fio, gpa FROM v_talaba_ochiq WHERE gpa >= 4.5;
+CREATE VIEW v_kontakt AS SELECT id, fio, telefon FROM talabalar;
+CREATE TRIGGER tg_kontakt INSTEAD OF UPDATE OF telefon ON v_kontakt BEGIN UPDATE talabalar SET telefon = NEW.telefon WHERE id = OLD.id; END;
+CREATE INDEX ix_guruh ON talabalar(guruh);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT * FROM sqlite_master;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT type, name, tbl_name FROM sqlite_master
+WHERE type IN ('view', 'trigger')
+ORDER BY name;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>UPDATE v_kontakt …</code> triggersiz</td><td>cannot modify v_kontakt because it is a view</td><td>INSTEAD OF UPDATE trigger</td></tr>
+    <tr><td><code>CREATE TRIGGER … BEFORE UPDATE ON v_kontakt</code></td><td>cannot create BEFORE trigger on view</td><td>Tasavvurda faqat <code>INSTEAD OF</code></td></tr>
+    <tr><td>Trigger tanasida <code>END</code> dan oldin <code>;</code> yo‘q</td><td>syntax error</td><td>Har bir ichki buyruq <code>;</code> bilan tugaydi, keyin <code>END;</code></td></tr>
+    <tr><td><code>WHERE NEW.guruh &lt;&gt; 'KI-21'</code> va guruh NULL</td><td>NULL &lt;&gt; 'KI-21' → NULL, rad etilmaydi — «teshik»!</td><td><code>NEW.guruh IS NOT 'KI-21'</code></td></tr>
+    <tr><td>Niqobsiz hisoblangan ustun orqali UPDATE</td><td>teskari hisoblab bo‘lmaydi</td><td>Faqat asl ustunlar uchun eshik oching</td></tr>
+    <tr><td>Materiallashgan jadvalni yangilamaslik</td><td>hisobot eski ma’lumot ko‘rsatadi</td><td>REFRESH jadvali (kechasi) yoki triggerlar</td></tr>
+    <tr><td>Poydevor tasavvurni o‘chirish</td><td>yuqori tasavvurlar «no such table»</td><td>Avval sqlite_master’da bog‘liqlarni toping</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: teshikli eshik" data-desc="v_gpa (id, fio, gpa) tasavvuri orqali GPA’ni faqat 0–5 oralig‘ida o‘zgartirishga ruxsat beruvchi tg_gpa trigger yozilgan, lekin 3 ta xato bor. Tuzating — sinov qatori 2-talabaning GPA’sini 4.1 qilishi kerak." data-rows="12" data-tekshir="SELECT id, gpa FROM talabalar WHERE id IN (1, 2) ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT, telefon TEXT, pasport TEXT, gpa REAL, tolov TEXT, stipendiya INTEGER);
+INSERT INTO talabalar VALUES
+ (1,'Aziza Rahimova','KI-21','+998901234501','AB1234501',4.8,'grant',1150000),
+ (2,'Bekzod Nazarov','KI-21','+998901234502','AB1234502',3.9,'kontrakt',0),
+ (3,'Charos Alimova','KI-21','+998901234503','AC2234503',4.5,'grant',1150000),
+ (4,'Doston Yo‘ldoshev','KI-22','+998901234504','AD3234504',3.2,'kontrakt',0),
+ (5,'Elnora Saidova','KI-22','+998901234505','AE4234505',4.9,'grant',1350000),
+ (6,'Farhod Ismoilov','KI-22','+998901234506','AF5234506',4.1,'kontrakt',0),
+ (7,'Gulnoza Tojiboyeva','MT-21','+998901234507','AG6234507',4.6,'grant',1150000),
+ (8,'Hamid Qosimov','MT-21','+998901234508','AH7234508',2.9,'kontrakt',0),
+ (9,'Iroda Mirzayeva','MT-21','+998901234509','AI8234509',4.0,'grant',1150000),
+ (10,'Javohir Ortiqov','KI-21','+998901234510','AJ9234510',3.6,'kontrakt',0);
+CREATE TABLE kontrakt_tolov (id INTEGER PRIMARY KEY, talaba_id INTEGER REFERENCES talabalar(id), summa INTEGER, sana TEXT);
+INSERT INTO kontrakt_tolov VALUES (1,2,6000000,'2026-09-10'),(2,4,3000000,'2026-09-15'),(3,4,3000000,'2026-11-01'),(4,6,6500000,'2026-09-20'),(5,8,2000000,'2026-10-05'),(6,10,6000000,'2026-09-12'),(7,2,1000000,'2026-11-10');
+CREATE VIEW v_gpa AS SELECT id, fio, gpa FROM talabalar;
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TRIGGER tg_gpa
+BEFORE UPDATE OF gpa ON v_gpa
+BEGIN
+  SELECT RAISE(ABORT, 'GPA 0..5 oralig‘ida bo‘lsin')
+  WHERE NEW.gpa < 0 OR NEW.gpa > 5;
+  UPDATE talabalar SET gpa = NEW.gpa WHERE id = NEW.fio
+END;
+
+UPDATE v_gpa SET gpa = 4.1 WHERE id = 2;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TRIGGER tg_gpa
+INSTEAD OF UPDATE OF gpa ON v_gpa
+BEGIN
+  SELECT RAISE(ABORT, 'GPA 0..5 oralig‘ida bo‘lsin')
+  WHERE NEW.gpa < 0 OR NEW.gpa > 5;
+  UPDATE talabalar SET gpa = NEW.gpa WHERE id = OLD.id;
+END;
+
+UPDATE v_gpa SET gpa = 4.1 WHERE id = 2;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: dekanat uchun himoyalangan eshik va jurnal</h3>
+    <p>Ishni yopamiz. Bazada <code>jurnal (id, talaba_id, eski, yangi)</code> jadvali bor. Quring: <span class="xp">+60 XP</span></p>
+    <ol class="num-list">
+      <li><code>v_dekanat</code> tasavvuri: <code>id, fio, guruh, gpa, tolov</code> (telefon va pasport — yo‘q).</li>
+      <li><code>tg_dekanat_gpa</code> — <code>INSTEAD OF UPDATE OF gpa ON v_dekanat</code>: GPA 0 dan kichik yoki 5 dan katta bo‘lsa <code>RAISE(ABORT, …)</code>; aks holda talabalar jadvalidagi GPA’ni yangilasin <b>va</b> jurnalga <code>(talaba_id, eski, yangi)</code> = <code>(OLD.id, OLD.gpa, NEW.gpa)</code> yozsin.</li>
+      <li>Sinov qatorlari (o‘chirmang): Bekzod (id = 2) va Hamid (id = 8) GPA’si yangilanadi.</li>
+    </ol>
+    <div class="w-sql" data-title="Boss: v_dekanat + jurnal" data-rows="16" data-tekshir="SELECT t.id, t.gpa, j.eski, j.yangi, (SELECT COUNT(*) FROM pragma_table_info('v_dekanat')) AS ustunlar FROM talabalar t JOIN jurnal j ON j.talaba_id = t.id ORDER BY t.id">
+    <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT, telefon TEXT, pasport TEXT, gpa REAL, tolov TEXT, stipendiya INTEGER);
+INSERT INTO talabalar VALUES
+ (1,'Aziza Rahimova','KI-21','+998901234501','AB1234501',4.8,'grant',1150000),
+ (2,'Bekzod Nazarov','KI-21','+998901234502','AB1234502',3.9,'kontrakt',0),
+ (3,'Charos Alimova','KI-21','+998901234503','AC2234503',4.5,'grant',1150000),
+ (4,'Doston Yo‘ldoshev','KI-22','+998901234504','AD3234504',3.2,'kontrakt',0),
+ (5,'Elnora Saidova','KI-22','+998901234505','AE4234505',4.9,'grant',1350000),
+ (6,'Farhod Ismoilov','KI-22','+998901234506','AF5234506',4.1,'kontrakt',0),
+ (7,'Gulnoza Tojiboyeva','MT-21','+998901234507','AG6234507',4.6,'grant',1150000),
+ (8,'Hamid Qosimov','MT-21','+998901234508','AH7234508',2.9,'kontrakt',0),
+ (9,'Iroda Mirzayeva','MT-21','+998901234509','AI8234509',4.0,'grant',1150000),
+ (10,'Javohir Ortiqov','KI-21','+998901234510','AJ9234510',3.6,'kontrakt',0);
+CREATE TABLE kontrakt_tolov (id INTEGER PRIMARY KEY, talaba_id INTEGER REFERENCES talabalar(id), summa INTEGER, sana TEXT);
+INSERT INTO kontrakt_tolov VALUES (1,2,6000000,'2026-09-10'),(2,4,3000000,'2026-09-15'),(3,4,3000000,'2026-11-01'),(4,6,6500000,'2026-09-20'),(5,8,2000000,'2026-10-05'),(6,10,6000000,'2026-09-12'),(7,2,1000000,'2026-11-10');
+CREATE TABLE jurnal (id INTEGER PRIMARY KEY, talaba_id INTEGER, eski REAL, yangi REAL);
+    </script>
+    <script type="text/plain" class="kod">
+-- 1) CREATE VIEW v_dekanat AS ...
+-- 2) CREATE TRIGGER tg_dekanat_gpa ...
+
+-- sinov (o‘chirmang):
+UPDATE v_dekanat SET gpa = 4.0 WHERE id = 2;
+UPDATE v_dekanat SET gpa = 3.1 WHERE id = 8;
+SELECT * FROM jurnal;
+    </script>
+    <script type="text/plain" class="yechim">
+CREATE VIEW v_dekanat AS
+SELECT id, fio, guruh, gpa, tolov FROM talabalar;
+
+CREATE TRIGGER tg_dekanat_gpa
+INSTEAD OF UPDATE OF gpa ON v_dekanat
+BEGIN
+  SELECT RAISE(ABORT, 'GPA 0 va 5 oralig‘ida bo‘lishi shart')
+  WHERE NEW.gpa < 0 OR NEW.gpa > 5;
+  UPDATE talabalar SET gpa = NEW.gpa WHERE id = OLD.id;
+  INSERT INTO jurnal (talaba_id, eski, yangi) VALUES (OLD.id, OLD.gpa, NEW.gpa);
+END;
+
+UPDATE v_dekanat SET gpa = 4.0 WHERE id = 2;
+UPDATE v_dekanat SET gpa = 3.1 WHERE id = 8;
+SELECT * FROM jurnal;
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Kurator faqat o‘z guruhini va pasportsiz ma’lumotni ko‘rishi kerak. Bu qanday himoya?","o":["Ham qator (WHERE), ham ustun (SELECT ro‘yxati) himoyasi","Faqat ustun himoyasi","Faqat qator himoyasi","Shifrlash"],"a":0,"e":"WHERE — gorizontal, SELECT ro‘yxati — vertikal cheklov."},
+   {"q":"SQLite’da tasavvur orqali ma’lumotni o‘zgartirish uchun nima kerak?","o":["INSTEAD OF trigger","WITH CHECK OPTION","GRANT UPDATE","Hech narsa — avtomatik ishlaydi"],"a":0,"e":"SQLite tasavvurlari faqat o‘qish uchun; INSTEAD OF trigger yozishni «ushlab» asosiy jadvalga yo‘naltiradi."},
+   {"q":"WITH CHECK OPTION nimani taqiqlaydi?","o":["Tasavvur shartiga (WHERE) mos kelmaydigan qatorni tasavvur orqali kiritish yoki o‘zgartirishni","Tasavvurdan o‘qishni","Tasavvurni o‘chirishni","Asosiy jadvalga to‘g‘ridan-to‘g‘ri yozishni"],"a":0,"e":"Qator tasavvur orqali yozilib, keyin undan «qochib ketmasligi» kerak."},
+   {"q":"Materiallashgan tasavvurning asosiy kamchiligi?","o":["Yangilanmaguncha eskirgan ma’lumot ko‘rsatadi","Har o‘qishda qayta hisoblanadi","Faqat bitta jadvalda ishlaydi","Ustunlarni yashira olmaydi"],"a":0,"e":"Tezlik evaziga dolzarblik qurbon qilinadi — REFRESH kerak."},
+   {"q":"Trigger shartida NULL’ni ham ushlash uchun qaysi yozuv to‘g‘ri?","o":["<code>NEW.guruh IS NOT 'KI-21'</code>","<code>NEW.guruh &lt;&gt; 'KI-21'</code>","<code>NEW.guruh != 'KI-21'</code>","<code>NOT NEW.guruh = 'KI-21'</code>"],"a":0,"e":"NULL bilan &lt;&gt;, != va = taqqoslash NULL beradi va shart bajarilmaydi. IS NOT esa NULL’ni ham to‘g‘ri baholaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Tasavvurlar ma’lumot xavfsizligini qanday ta’minlaydi?</summary><p>Foydalanuvchiga jadval emas, tasavvur beriladi: SELECT ro‘yxati maxfiy ustunlarni, WHERE esa begona qatorlarni yashiradi. Katta MBBTlarda bu GRANT bilan mustahkamlanadi.</p></details>
+    <details class="qa"><summary>Ma’lumotni niqoblash nima? SQLite’da misol keltiring.</summary><p>Qiymatning faqat bir qismini ko‘rsatish: <code>substr(telefon, 1, 6) || '*****' || substr(telefon, -2)</code>.</p></details>
+    <details class="qa"><summary>Tasavvur ustiga tasavvur qurishning afzalligi va xavfi nimada?</summary><p>Afzalligi — qatlamli himoya va qayta foydalanish; xavfi — poydevor o‘zgarsa yoki o‘chirilsa, yuqori tasavvurlar buziladi.</p></details>
+    <details class="qa"><summary>Qanday tasavvurlar yangilanuvchan bo‘ladi?</summary><p>Bitta jadvalga asoslangan, GROUP BY, agregat, DISTINCT, UNION bo‘lmagan, ustunlari oddiy (hisoblanmagan) tasavvurlar. SQLite’da esa faqat INSTEAD OF trigger orqali.</p></details>
+    <details class="qa"><summary>INSTEAD OF trigger qanday ishlaydi? OLD va NEW nimani bildiradi?</summary><p>Tasavvurga INSERT/UPDATE/DELETE kelganda u bajarilmaydi, o‘rniga trigger tanasi ishlaydi. OLD — eski qator qiymatlari, NEW — yangi qiymatlar.</p></details>
+    <details class="qa"><summary>WITH CHECK OPTION nima va SQLite’da qanday taqlid qilinadi?</summary><p>Tasavvur shartini buzuvchi yozuvni rad etuvchi band. SQLite’da: INSTEAD OF trigger ichida <code>SELECT RAISE(ABORT, '…') WHERE NOT (shart)</code>, so‘ng asosiy jadvalga yozish.</p></details>
+    <details class="qa"><summary>Oddiy va materiallashgan tasavvur farqini ayting.</summary><p>Oddiy — faqat so‘rov saqlanadi, har o‘qishda hisoblanadi, doim dolzarb. Materiallashgan — natija saqlanadi, tez o‘qiladi, lekin REFRESH talab qiladi.</p></details>
+    <details class="qa"><summary>Bazadagi tasavvur va triggerlar ro‘yxatini qanday olasiz?</summary><p>SQLite: <code>SELECT type, name, tbl_name FROM sqlite_master WHERE type IN ('view','trigger')</code>. MySQL: <code>information_schema.VIEWS</code>, <code>information_schema.TRIGGERS</code>.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Ma’lumotlar bazasini administratorlash va xavfsizligini ta’minlashni loyixalash»</b> (6 soat). Variantingizdagi tashkilot uchun <b>xavfsizlik loyihasini</b> tuzing: (1) bazadagi maxfiy ma’lumotlar ro‘yxati; (2) rollar matritsasi (rol × jadval/ustun × huquq: o‘qish/yozish); (3) SQLite’da har bir rol uchun tasavvur, kamida bitta niqoblovchi tasavvur va bitta INSTEAD OF trigger (tekshiruv + jurnal bilan); (4) MySQL uchun mos <code>CREATE USER</code> va <code>GRANT</code> buyruqlari (statik); (5) materiallashgan hisobot jadvali va uni yangilash skripti.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Bank filiali: mijozlar (pasport, karta), hisoblar; rollar: operator, kassir, auditor",
+   "Poliklinika: bemorlar (tashxis), qabullar; rollar: registrator, shifokor, statistik",
+   "Mobil operator: abonentlar (pasport), qo‘ng‘iroqlar; rollar: sotuvchi, texnik, huquq-tartibot so‘rovi",
+   "Universitet: talabalar (pasport, GPA), to‘lovlar; rollar: kurator, buxgalter, ommaviy sayt",
+   "Onlayn do‘kon: mijozlar (manzil, karta), buyurtmalar; rollar: kuryer, operator, marketolog",
+   "Soliq inspeksiyasi: soliq to‘lovchilar (STIR), deklaratsiyalar; rollar: inspektor, rahbar, ochiq statistika",
+   "Mehmonxona: mehmonlar (pasport), bronlar; rollar: resepshn, xona xizmati, egasi",
+   "Maktab: o‘quvchilar (ota-ona telefoni), baholar; rollar: o‘qituvchi, ota-ona, tuman bo‘limi",
+   "Kadrlar bo‘limi: xodimlar (maosh, pasport), ta’tillar; rollar: HR, bo‘lim boshlig‘i, xodimning o‘zi",
+   "Avtosalon: mijozlar, kreditlar; rollar: menejer, kredit bo‘limi, direktor",
+   "Fitnes-klub: a’zolar (salomatlik ma’lumoti), to‘lovlar; rollar: murabbiy, administrator, buxgalter",
+   "Notarius idorasi: fuqarolar (pasport), hujjatlar; rollar: yordamchi, notarius, nazoratchi"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Maxfiy ma’lumotlar va rollar matritsasi to‘liq, mantiqan asoslangan</td><td>1</td></tr>
+    <tr><td>Har bir rol uchun tasavvur ishlaydi; niqoblash to‘g‘ri</td><td>1</td></tr>
+    <tr><td>INSTEAD OF trigger: tekshiruv (RAISE) + jurnal, sinov bilan isbotlangan</td><td>1</td></tr>
+    <tr><td>MySQL CREATE USER / GRANT buyruqlari rollarga mos</td><td>1</td></tr>
+    <tr><td>Materiallashgan hisobot va REFRESH skripti, xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Jadval emas — tasavvur</b>Har bir rolga o‘z oynasi: ustunlar SELECT’da, qatorlar WHERE’da cheklanadi.</div>
+    <div><b>Niqoblash</b>substr() va || bilan qiymatning faqat bir qismini ko‘rsating.</div>
+    <div><b>Qatlamlar</b>Tasavvur ustiga tasavvur — poydevor o‘zgarsa, hammasi yangilanadi (yoki buziladi!).</div>
+    <div><b>Yangilanuvchanlik</b>Bitta jadval, agregatsiz tasavvur — MySQL/PostgreSQL’da yoziladi; SQLite’da hech biri.</div>
+    <div><b>INSTEAD OF</b>SQLite’da tasavvurga yozish eshigi: tekshiruv (RAISE) + asosiy jadvalga amal + jurnal.</div>
+    <div><b>CHECK OPTION</b>Standartda band, SQLite’da trigger ichida <code>IS NOT</code> sharti bilan taqlid.</div>
+    <div><b>Materiallashgan</b>Tez, lekin eskiradi: CREATE TABLE AS + DELETE/INSERT bilan REFRESH.</div>
+    <div><b>Audit</b>sqlite_master — bazadagi barcha tasavvur va triggerlarning ro‘yxati.</div>
+  </div>
+</section>

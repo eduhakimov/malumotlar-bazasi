@@ -1,0 +1,615 @@
+<!--meta
+{
+  "lead": "<b>14-ish: «Universal kalit».</b> Agentlik bir vaqtning o‘zida uch idoradan ma’lumot so‘raydi: biri Oracle’da, biri SQL Server’da, uchinchisi MySQL’da ishlaydi. Har biri uchun alohida dastur yozish — vaqtni o‘g‘irlash. Yechim — <b>ODBC</b>: istalgan arxiv eshigini ochadigan yagona kalit. Bu darsda ODBC arxitekturasini, uning asosiy funksiyalarini va C++ dasturidan SQL so‘rovlarni yuborishning to‘liq zanjirini qadamma-qadam tergov qilamiz.",
+  "goals": [
+    "ODBC ning maqsadini va to‘rt qatlamli arxitekturasini (ilova, drayverlar menejeri, drayver, manba) tushuntira olasiz",
+    "DSN turlarini farqlab, DSN va DSN’siz ulanish satrlarini yoza olasiz",
+    "ODBC deskriptorlari (ENV, DBC, STMT) ierarxiyasini va ularni ajratish/bo‘shatish tartibini bilasiz",
+    "asosiy ODBC funksiyalarini (SQLDriverConnect, SQLExecDirect, SQLPrepare, SQLBindCol, SQLFetch, SQLGetDiagRec…) vazifasi bo‘yicha qo‘llay olasiz",
+    "qaytish kodlari va SQLSTATE orqali xatoni aniqlay olasiz",
+    "C++ da ODBC orqali SELECT va parametrli INSERT bajaradigan to‘liq dastur tuza olasiz"
+  ],
+  "z": "Bitta kalit — barcha eshiklar",
+  "pyto": "ODBC’da har bir funksiya <b>qaytish kodi</b> beradi. Tergovchining oltin qoidasi: hech bir kodni tekshirmasdan qoldirmang — <code>SQL_SUCCEEDED(rc)</code> bo‘lmasa, darhol <code>SQLGetDiagRec</code> bilan «guvoh»ni so‘roq qiling."
+}
+-->
+<div class="hook"><b class="q">Nega bitta dastur Oracle, SQL Server va MySQL bilan bir xil kod orqali gaplasha oladi?</b><p>Telefoningizga istalgan zaryadlovchini Type-C orqali ulaysiz: qaysi zavod ishlab chiqargani muhim emas, chunki <b>ulagich standarti</b> bir xil. Ma’lumotlar bazalari dunyosida 1992-yilda xuddi shunday standart paydo bo‘lgan — ODBC. Dastur faqat standart funksiyalarni chaqiradi, «adapter» (drayver) esa ularni aniq MBBT tiliga o‘giradi. Bugun shu adapter ichini ochib ko‘ramiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"ODBC (Open Database Connectivity)","d":"Ma’lumotlar bazalariga murojaat uchun standart C funksiyalar interfeysi (API). Dastur bitta API’dan foydalanadi, aniq MBBT bilan esa drayver ishlaydi."},
+   {"t":"Drayverlar menejeri (Driver Manager)","d":"Ilova va drayverlar orasidagi vositachi: kerakli drayverni yuklaydi, chaqiriqlarni unga uzatadi, ba’zi tekshiruvlarni o‘zi bajaradi. Windows’da — odbc32.dll, Linux’da — unixODBC yoki iODBC."},
+   {"t":"ODBC drayveri","d":"Aniq MBBT uchun kutubxona (masalan, MySQL Connector/ODBC, ODBC Driver for SQL Server). ODBC chaqiriqlarini MBBT protokoliga o‘giradi."},
+   {"t":"DSN (Data Source Name)","d":"Ulanish sozlamalari (drayver, server, port, baza) saqlangan nomli yozuv. Dastur faqat nomni beradi: DSN=AgentlikDSN."},
+   {"t":"Deskriptor (handle)","d":"ODBC obyektiga ishora qiluvchi «yorliq»: SQLHENV (muhit), SQLHDBC (ulanish), SQLHSTMT (operator), SQLHDESC (tavsiflovchi)."},
+   {"t":"SQLRETURN","d":"Har bir ODBC funksiyasi qaytaradigan kod: SQL_SUCCESS (0), SQL_SUCCESS_WITH_INFO (1), SQL_NO_DATA (100), SQL_ERROR (−1), SQL_INVALID_HANDLE (−2)…"},
+   {"t":"SQLSTATE","d":"5 belgili standart xato kodi: 08001 — ulana olmadi, 28000 — avtorizatsiya xatosi, 42S02 — jadval yo‘q, 23000 — yaxlitlik buzildi."},
+   {"t":"SQL_NTS","d":"Null-Terminated String: satr uzunligi o‘rniga beriladi — «uzunlikni nol belgigacha o‘zing hisobla»."},
+   {"t":"Ustunni bog‘lash (SQLBindCol)","d":"Natija ustunini dastur buferiga ulash: har SQLFetch’da qiymat avtomatik buferga yoziladi."},
+   {"t":"Indikator (StrLen_or_Ind)","d":"Bog‘langan bufer yonidagi SQLLEN o‘zgaruvchi: qiymat uzunligi yoki SQL_NULL_DATA (−1) — «bu yerda NULL»."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="ODBC haqida" data-sub="14.1-mavzu">
+  <h2>ODBC haqida umumiy ma’lumot</h2>
+  <p class="lead-p">ODBC — «ochiq ma’lumotlar bazasi aloqasi». U 1992-yilda Microsoft tomonidan SQL Access Group ishlab chiqqan <b>CLI</b> (Call Level Interface — funksiyalarni chaqirish darajasidagi interfeys) spetsifikatsiyasi asosida chiqarilgan. Keyinchalik shu g‘oya ISO/IEC 9075-3 (<b>SQL/CLI</b>) standartiga aylangan. Java’dagi JDBC va Python’dagi DB-API ham ODBC g‘oyasidan ilhomlangan.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>ODBC</strong> — ilovalarning turli MBBTlarga <b>yagona funksiyalar to‘plami</b> (API) va SQL tili orqali murojaat qilishini ta’minlovchi standart interfeys. Ilova kodi MBBTga bog‘liq bo‘lmaydi: boshqa MBBTga o‘tish uchun odatda faqat drayver va ulanish satrini almashtirish yetarli.</p></div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 700 230" role="img" aria-label="ODBC arxitekturasi: ilova, drayverlar menejeri, drayverlar, ma’lumotlar manbalari">
+      <defs><marker id="m14ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#F2C14E"/></marker></defs>
+      <g font-family="Fira Code, monospace" font-size="13" fill="currentColor">
+        <rect x="10" y="85" width="130" height="60" rx="12" fill="rgba(242,193,78,.12)" stroke="#F2C14E" stroke-width="2"/><text x="75" y="111" text-anchor="middle" font-weight="700">C++ ilova</text><text x="75" y="129" text-anchor="middle" font-size="11">SQLExecDirect…</text>
+        <rect x="180" y="75" width="150" height="80" rx="12" fill="rgba(226,85,79,.12)" stroke="#E2554F" stroke-width="2"/><text x="255" y="104" text-anchor="middle" font-weight="700">Drayverlar</text><text x="255" y="121" text-anchor="middle" font-weight="700">menejeri</text><text x="255" y="140" text-anchor="middle" font-size="11">odbc32.dll</text>
+        <rect x="380" y="15" width="150" height="50" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/><text x="455" y="45" text-anchor="middle" font-size="12">MySQL drayveri</text>
+        <rect x="380" y="90" width="150" height="50" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/><text x="455" y="120" text-anchor="middle" font-size="12">SQL Server drayveri</text>
+        <rect x="380" y="165" width="150" height="50" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/><text x="455" y="195" text-anchor="middle" font-size="12">Oracle drayveri</text>
+        <rect x="570" y="15" width="120" height="50" rx="10" fill="rgba(52,211,153,.10)" stroke="#34D399"/><text x="630" y="45" text-anchor="middle">MySQL</text>
+        <rect x="570" y="90" width="120" height="50" rx="10" fill="rgba(52,211,153,.10)" stroke="#34D399"/><text x="630" y="120" text-anchor="middle">SQL Server</text>
+        <rect x="570" y="165" width="120" height="50" rx="10" fill="rgba(52,211,153,.10)" stroke="#34D399"/><text x="630" y="195" text-anchor="middle">Oracle</text>
+        <path d="M140 115 H175" stroke="#F2C14E" stroke-width="2" marker-end="url(#m14ar)"/>
+        <path d="M330 105 L375 42 M330 115 H375 M330 125 L375 188" stroke="#E2554F" stroke-width="1.6" marker-end="url(#m14ar)"/>
+        <path d="M530 40 H565 M530 115 H565 M530 190 H565" stroke="#60A5FA" stroke-width="1.6" marker-end="url(#m14ar)"/>
+        <text x="75" y="175" text-anchor="middle" font-size="11">bitta API</text><text x="455" y="228" text-anchor="middle" font-size="11">har MBBTga — o‘z drayveri</text>
+      </g>
+    </svg>
+    <figcaption><b>14.1-rasm.</b> ODBC arxitekturasi: ilova faqat menejer bilan gaplashadi, menejer ulanish satriga qarab kerakli drayverni yuklaydi</figcaption>
+  </figure>
+
+  <div class="table-wrap"><div class="cap">14.1-jadval. ODBC arxitekturasining to‘rt komponenti</div>
+  <table><thead><tr><th>Komponent</th><th>Vazifasi</th><th>Misollar</th></tr></thead><tbody>
+    <tr><td><b>Ilova</b></td><td>ODBC funksiyalarini chaqiradi, SQL so‘rov yuboradi, natijani oladi</td><td>Siz yozadigan C++ dastur, Excel, Power BI</td></tr>
+    <tr><td><b>Drayverlar menejeri</b></td><td>DSN’ni o‘qiydi, drayverni yuklaydi, deskriptorlarni tekshiradi, chaqiriqlarni uzatadi</td><td>Windows: odbc32.dll; Linux/macOS: unixODBC, iODBC</td></tr>
+    <tr><td><b>Drayver</b></td><td>ODBC chaqiriqlarini MBBT protokoliga o‘giradi, SQL dialekt farqlarini yumshatadi</td><td>MySQL Connector/ODBC, ODBC Driver 18 for SQL Server, psqlODBC</td></tr>
+    <tr><td><b>Ma’lumotlar manbai</b></td><td>MBBT va undagi baza</td><td>MySQL’dagi <code>agentlik</code> bazasi</td></tr>
+  </tbody></table></div>
+
+  <h3>DSN: ulanish sozlamalarining «pasporti»</h3>
+  <p>Server manzili, port, baza nomini har bir dasturga qayta yozmaslik uchun ular <b>DSN</b> ko‘rinishida tizimda saqlanadi. Windows’da DSN’lar <b>ODBC Data Source Administrator</b> (<code>odbcad32.exe</code>) dasturida yaratiladi.</p>
+  <div class="table-wrap"><div class="cap">14.2-jadval. DSN turlari</div>
+  <table><thead><tr><th>Turi</th><th>Qayerda saqlanadi</th><th>Kim ko‘radi</th><th>Qachon qulay</th></tr></thead><tbody>
+    <tr><td><b>User DSN</b></td><td>Joriy foydalanuvchi reyestrida</td><td>Faqat shu foydalanuvchi</td><td>Shaxsiy tajribalar</td></tr>
+    <tr><td><b>System DSN</b></td><td>Kompyuter reyestrida</td><td>Barcha foydalanuvchilar va xizmatlar</td><td>Server ilovalari, Windows xizmatlari</td></tr>
+    <tr><td><b>File DSN</b></td><td><code>.dsn</code> matn faylida</td><td>Faylga kirish huquqi borlar</td><td>Sozlamani boshqa kompyuterga ko‘chirish</td></tr>
+    <tr><td><b>DSN’siz</b></td><td>Ulanish satrining o‘zida</td><td>—</td><td>Dasturni o‘rnatishni soddalashtirish</td></tr>
+  </tbody></table></div>
+
+  <p>Quyida MySQL drayveri uchun DSN sozlash oynasining modeli. Maydonlarni to‘ldirib, <b>Test</b> tugmasini bosing — oyna xuddi haqiqiysidek nimalar yetishmasligini aytadi.</p>
+  <div class="card" id="m14-dsn">
+    <style>
+      #m14-dsn .m14-win{max-width:560px;margin:0 auto;border-radius:10px;overflow:hidden;border:1px solid var(--line-2);background:var(--surface);font-family:"Segoe UI",system-ui,sans-serif}
+      #m14-dsn .m14-tit{display:flex;justify-content:space-between;padding:8px 12px;background:linear-gradient(90deg,#1E3A8A,#2563EB);color:#fff;font-size:.88rem}
+      #m14-dsn .m14-body{padding:14px 16px}
+      #m14-dsn label{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center;margin:6px 0;font-size:.88rem}
+      #m14-dsn input,#m14-dsn select{padding:6px 8px;border:1px solid var(--line-2);border-radius:6px;background:var(--bg);color:var(--text);font-size:.88rem}
+      #m14-dsn .m14-res{margin-top:10px;padding:8px 10px;border-radius:8px;font:.85rem var(--f-mono);white-space:pre-wrap;display:none}
+      #m14-dsn .m14-res.ok{display:block;border:1px solid var(--ok);color:var(--ok)}
+      #m14-dsn .m14-res.no{display:block;border:1px solid var(--bad);color:var(--bad)}
+      #m14-dsn .m14-cs{margin-top:10px;font:.82rem var(--f-mono);color:var(--text-2);word-break:break-all}
+    </style>
+    <div class="m14-win">
+      <div class="m14-tit"><span>MySQL Connector/ODBC Data Source Configuration</span><span>✕</span></div>
+      <div class="m14-body">
+        <label>Data Source Name <input class="m14-dsnn" value="AgentlikDSN"></label>
+        <label>Description <input value="Detektiv agentligi arxivi"></label>
+        <label>TCP/IP Server <input class="m14-srv" value="localhost"></label>
+        <label>Port <input class="m14-port" value="3306" inputmode="numeric"></label>
+        <label>User <input class="m14-usr" value="detektiv"></label>
+        <label>Password <input class="m14-pwd" type="password" value=""></label>
+        <label>Database <select class="m14-db"><option value="">— tanlang —</option><option>agentlik</option><option>arxiv_2025</option></select></label>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn sm m14-test" type="button">Test</button><button class="btn sm primary m14-okb" type="button">OK</button></div>
+        <div class="m14-res"></div>
+        <div class="m14-cs"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m14-dsn'); if(!w) return;
+    function v(c){return w.querySelector(c).value.trim();}
+    function cs(){w.querySelector('.m14-cs').textContent='Mos DSN’siz satr: DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER='+v('.m14-srv')+';PORT='+v('.m14-port')+';DATABASE='+(v('.m14-db')||'?')+';UID='+v('.m14-usr')+';PWD='+(v('.m14-pwd')?'••••':'')+';';}
+    function test(){
+      var r=w.querySelector('.m14-res'),x=[];
+      if(!v('.m14-srv'))x.push('[HY000] Unknown MySQL server host \'\' (server ko‘rsatilmagan)');
+      if(!/^\d+$/.test(v('.m14-port')))x.push('Port raqam bo‘lishi kerak (MySQL uchun odatda 3306)');
+      else if(v('.m14-port')!=='3306')x.push('[HY000] Can\'t connect to MySQL server on \''+v('.m14-srv')+':'+v('.m14-port')+'\' (10061) — bu portda server tinglamayapti');
+      if(!v('.m14-usr'))x.push('Foydalanuvchi nomi bo‘sh');
+      if(v('.m14-usr')&&!v('.m14-pwd'))x.push('[28000] Access denied for user \''+v('.m14-usr')+'\'@\'localhost\' (using password: NO)');
+      if(!x.length&&!v('.m14-db'))x.push('Ulanish bor, lekin Database tanlanmagan — DSN baza nomisiz saqlanadi');
+      r.className='m14-res '+(x.length?'no':'ok');
+      r.textContent=x.length?('Connection Failed\n'+x.join('\n')):'Connection Successful ✔\nDSN «'+v('.m14-dsnn')+'» endi dasturda shunday ishlatiladi: SQLConnect(dbc, L"'+v('.m14-dsnn')+'", SQL_NTS, …)';
+      cs();
+    }
+    w.querySelector('.m14-test').addEventListener('click',test);
+    w.querySelector('.m14-okb').addEventListener('click',test);
+    w.querySelectorAll('input,select').forEach(function(i){i.addEventListener('input',cs);});
+    cs();
+  })();
+  </script>
+  <div class="callout warn"><span class="ct">Diqqat: 32 va 64 bit</span><p>64 bitli Windows’da ikkita administrator bor: <code>C:\Windows\System32\odbcad32.exe</code> — 64 bitli DSN’lar uchun, <code>C:\Windows\SysWOW64\odbcad32.exe</code> — 32 bitli uchun. 32 bitli dastur 64 bitli DSN’ni <b>ko‘rmaydi</b> va «IM002: Data source name not found» xatosini beradi. Dastur, drayver va DSN razryadi bir xil bo‘lishi shart.</p></div>
+
+  <p>Linux’da (unixODBC) sozlamalar ikki matn faylida turadi:</p>
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>/etc/odbcinst.ini va /etc/odbc.ini</span></div><pre># /etc/odbcinst.ini — o‘rnatilgan drayverlar
+[MySQL ODBC 8.0 Unicode Driver]
+Driver = /usr/lib/x86_64-linux-gnu/odbc/libmyodbc8w.so
+
+# /etc/odbc.ini — DSN’lar
+[AgentlikDSN]
+Driver   = MySQL ODBC 8.0 Unicode Driver
+Server   = 127.0.0.1
+Port     = 3306
+Database = agentlik
+
+$ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
++---------------------------------------+
+| Connected!                            |
++---------------------------------------+</pre></div>
+
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--ok)">✓ Afzalliklari</h4><ul class="clean"><li>Ilova MBBTga bog‘liq emas — ko‘chiriluvchanlik</li><li>Deyarli barcha MBBT uchun drayver bor</li><li>Excel, Access, BI tizimlari ham ODBC orqali ulanadi</li><li>Standart xato kodlari (SQLSTATE)</li></ul></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--bad)">✕ Kamchiliklari</h4><ul class="clean"><li>Qo‘shimcha qatlam — biroz sekinroq</li><li>Past darajali C API: ko‘p «qo‘l mehnati»</li><li>MBBTning o‘ziga xos imkoniyatlari to‘liq ochilmasligi mumkin</li><li>Drayver va DSN’ni har bir kompyuterga o‘rnatish kerak</li></ul></div>
+  </div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 14.1-mavzu"><script type="application/json">
+  [{"s":"Ilova to‘g‘ridan-to‘g‘ri drayver bilan emas, drayverlar menejeri bilan gaplashadi.","a":true,"e":"Ilova odbc32.dll (yoki unixODBC) funksiyalarini chaqiradi, menejer esa kerakli drayverni yuklab, chaqiriqni unga uzatadi."},
+   {"s":"System DSN faqat uni yaratgan foydalanuvchiga ko‘rinadi.","a":false,"e":"Bu User DSN’ning xususiyati. System DSN kompyuterning barcha foydalanuvchilari va xizmatlariga ko‘rinadi."},
+   {"s":"DSN’siz ulanishda barcha sozlamalar ulanish satrida beriladi.","a":true,"e":"Masalan: DRIVER={…};SERVER=…;DATABASE=…;UID=…;PWD=…;"},
+   {"s":"32 bitli dastur 64 bitli administratorda yaratilgan DSN’ni ko‘ra oladi.","a":false,"e":"Razryadlar mos kelishi shart, aks holda IM002 xatosi chiqadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Asosiy funksiyalar" data-sub="14.2-mavzu">
+  <h2>ODBC ning asosiy foydalanish funksiylari</h2>
+  <p class="lead-p">ODBC’da hamma narsa <b>deskriptorlar</b> (handle) orqali ishlaydi. Ular matryoshka kabi bir-birining ichida joylashadi: muhit ichida ulanish, ulanish ichida operator. Ajratish (alloc) yuqoridan pastga, bo‘shatish (free) — pastdan yuqoriga.</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 700 190" role="img" aria-label="ODBC deskriptorlari ierarxiyasi">
+      <g font-family="Fira Code, monospace" font-size="13" fill="currentColor">
+        <rect x="10" y="20" width="680" height="160" rx="16" fill="rgba(242,193,78,.06)" stroke="#F2C14E" stroke-width="2"/>
+        <text x="26" y="44" font-weight="700">SQLHENV — muhit (environment): ODBC versiyasi, global sozlamalar</text>
+        <rect x="30" y="58" width="390" height="110" rx="14" fill="rgba(226,85,79,.07)" stroke="#E2554F" stroke-width="2"/>
+        <text x="44" y="80" font-weight="700">SQLHDBC — ulanish (connection)</text><text x="44" y="97" font-size="11">autocommit, timeout, tranzaksiya</text>
+        <rect x="46" y="108" width="170" height="48" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/><text x="131" y="129" text-anchor="middle" font-weight="700">SQLHSTMT</text><text x="131" y="146" text-anchor="middle" font-size="11">SELECT … (operator)</text>
+        <rect x="232" y="108" width="170" height="48" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/><text x="317" y="129" text-anchor="middle" font-weight="700">SQLHSTMT</text><text x="317" y="146" text-anchor="middle" font-size="11">INSERT … (operator)</text>
+        <rect x="440" y="58" width="235" height="110" rx="14" fill="rgba(226,85,79,.07)" stroke="#E2554F" stroke-width="2" stroke-dasharray="6 4"/>
+        <text x="454" y="80" font-weight="700">SQLHDBC — 2-ulanish</text><text x="454" y="100" font-size="11">bir muhitda bir nechta</text><text x="454" y="116" font-size="11">ulanish bo‘lishi mumkin</text>
+        <text x="454" y="150" font-size="11">(masalan, MySQL + Oracle)</text>
+      </g>
+    </svg>
+    <figcaption><b>14.2-rasm.</b> Deskriptorlar ierarxiyasi: ENV ⊃ DBC ⊃ STMT. Har bir STMT bir vaqtda bitta ochiq natijaga (kursorga) ega</figcaption>
+  </figure>
+
+  <div class="table-wrap"><div class="cap">14.3-jadval. Asosiy ODBC funksiyalari vazifasi bo‘yicha</div>
+  <table><thead><tr><th>Guruh</th><th>Funksiya</th><th>Nima qiladi</th></tr></thead><tbody>
+    <tr><td rowspan="2">Ajratish va sozlash</td><td><code>SQLAllocHandle</code></td><td>ENV, DBC, STMT yoki DESC deskriptorini ajratadi</td></tr>
+    <tr><td><code>SQLSetEnvAttr</code>, <code>SQLSetConnectAttr</code>, <code>SQLSetStmtAttr</code></td><td>Atributlar: ODBC versiyasi (SQL_OV_ODBC3), autocommit, timeout…</td></tr>
+    <tr><td rowspan="3">Ulanish</td><td><code>SQLConnect</code></td><td>DSN, foydalanuvchi va parol bilan ulanish</td></tr>
+    <tr><td><code>SQLDriverConnect</code></td><td>To‘liq ulanish satri bilan (DSN’siz ham)</td></tr>
+    <tr><td><code>SQLDisconnect</code></td><td>Ulanishni yopish</td></tr>
+    <tr><td rowspan="4">So‘rov bajarish</td><td><code>SQLExecDirect</code></td><td>SQL matnini bir martada tayyorlab bajaradi</td></tr>
+    <tr><td><code>SQLPrepare</code> + <code>SQLExecute</code></td><td>Bir marta tayyorlab, ko‘p marta (har xil parametr bilan) bajarish</td></tr>
+    <tr><td><code>SQLBindParameter</code></td><td><code>?</code> belgisi o‘rniga dastur o‘zgaruvchisini bog‘laydi</td></tr>
+    <tr><td><code>SQLRowCount</code></td><td>INSERT/UPDATE/DELETE ta’sir qilgan qatorlar soni</td></tr>
+    <tr><td rowspan="4">Natija olish</td><td><code>SQLNumResultCols</code>, <code>SQLDescribeCol</code></td><td>Natijadagi ustunlar soni, nomi, turi</td></tr>
+    <tr><td><code>SQLBindCol</code></td><td>Ustunni buferga bog‘laydi (fetch’dan oldin)</td></tr>
+    <tr><td><code>SQLFetch</code></td><td>Keyingi qatorni bog‘langan buferlarga olib keladi; qator tugasa — SQL_NO_DATA</td></tr>
+    <tr><td><code>SQLGetData</code></td><td>Fetch’dan keyin bitta ustunni bog‘lamasdan o‘qish (katta matnlar uchun qulay)</td></tr>
+    <tr><td>Tranzaksiya</td><td><code>SQLEndTran</code></td><td>SQL_COMMIT yoki SQL_ROLLBACK (autocommit o‘chirilgan bo‘lsa)</td></tr>
+    <tr><td>Diagnostika</td><td><code>SQLGetDiagRec</code></td><td>SQLSTATE, MBBT xato kodi va xabar matnini oladi</td></tr>
+    <tr><td rowspan="2">Bo‘shatish</td><td><code>SQLCloseCursor</code>, <code>SQLFreeStmt</code></td><td>Kursorni yopish, bog‘lashlarni bekor qilish</td></tr>
+    <tr><td><code>SQLFreeHandle</code></td><td>Deskriptorni bo‘shatish (pastdan yuqoriga!)</td></tr>
+  </tbody></table></div>
+
+  <h3>Qaytish kodlari: har bir javobni tekshiring</h3>
+  <div class="table-wrap"><div class="cap">14.4-jadval. SQLRETURN qiymatlari</div>
+  <table><thead><tr><th>Kod</th><th>Qiymat</th><th>Ma’nosi va harakat</th></tr></thead><tbody>
+    <tr><td><code>SQL_SUCCESS</code></td><td>0</td><td>Muvaffaqiyat, davom eting</td></tr>
+    <tr><td><code>SQL_SUCCESS_WITH_INFO</code></td><td>1</td><td>Bajarildi, lekin ogohlantirish bor (masalan, 01004 — satr kesildi). Diagnostikani o‘qish foydali</td></tr>
+    <tr><td><code>SQL_NO_DATA</code></td><td>100</td><td>Ma’lumot yo‘q: fetch’da qatorlar tugadi yoki UPDATE hech qatorga tegmadi</td></tr>
+    <tr><td><code>SQL_ERROR</code></td><td>−1</td><td>Xato. <code>SQLGetDiagRec</code> bilan sababini oling</td></tr>
+    <tr><td><code>SQL_INVALID_HANDLE</code></td><td>−2</td><td>Deskriptor noto‘g‘ri (ajratilmagan yoki bo‘shatilgan) — dasturchi xatosi</td></tr>
+    <tr><td><code>SQL_NEED_DATA</code>, <code>SQL_STILL_EXECUTING</code></td><td>99, 2</td><td>Ma’lumot qismlab yuborilmoqda / asinxron bajarilmoqda</td></tr>
+  </tbody></table></div>
+  <pre class="code"><span class="code-cap">C++ · diagnostika yordamchisi</span><span class="tk">void</span> diag(SQLSMALLINT tur, SQLHANDLE h) {
+    SQLWCHAR state[<span class="tn">6</span>], msg[<span class="tn">512</span>];
+    SQLINTEGER native;  SQLSMALLINT len, i = <span class="tn">1</span>;
+    <span class="tk">while</span> (SQLGetDiagRecW(tur, h, i++, state, &amp;native, msg, <span class="tn">512</span>, &amp;len) == SQL_SUCCESS)
+        std::wcerr &lt;&lt; L<span class="ts">"["</span> &lt;&lt; state &lt;&lt; L<span class="ts">"] ("</span> &lt;&lt; native &lt;&lt; L<span class="ts">") "</span> &lt;&lt; msg &lt;&lt; L<span class="ts">"\n"</span>;
+}
+<span class="tk">bool</span> ok(SQLRETURN rc, SQLSMALLINT tur, SQLHANDLE h) {
+    <span class="tk">if</span> (SQL_SUCCEEDED(rc)) <span class="tk">return true</span>;          <span class="tc">// SUCCESS yoki SUCCESS_WITH_INFO</span>
+    diag(tur, h);                                  <span class="tc">// «guvohni so‘roq qilish»</span>
+    <span class="tk">return false</span>;
+}</pre>
+
+  <div class="table-wrap"><div class="cap">14.5-jadval. Ko‘p uchraydigan SQLSTATE kodlari (birinchi ikki belgi — sinf)</div>
+  <table><thead><tr><th>SQLSTATE</th><th>Ma’nosi</th><th>Odatiy sabab</th></tr></thead><tbody>
+    <tr><td><code>01004</code></td><td>Satr o‘ngdan kesildi (ogohlantirish)</td><td>Bufer qiymatdan kichik</td></tr>
+    <tr><td><code>08001</code></td><td>Ulanishni o‘rnatib bo‘lmadi</td><td>Server o‘chiq, port/manzil xato, tarmoq</td></tr>
+    <tr><td><code>08S01</code></td><td>Aloqa kanali uzildi</td><td>Ish jarayonida tarmoq yoki server uzildi</td></tr>
+    <tr><td><code>28000</code></td><td>Avtorizatsiya xatosi</td><td>Login yoki parol noto‘g‘ri</td></tr>
+    <tr><td><code>IM002</code></td><td>DSN topilmadi, standart drayver yo‘q</td><td>DSN nomi xato yoki razryad mos emas</td></tr>
+    <tr><td><code>42000</code></td><td>Sintaksis xatosi yoki ruxsat yo‘q</td><td>SQL da xato, GRANT berilmagan</td></tr>
+    <tr><td><code>42S02</code> / <code>42S22</code></td><td>Jadval / ustun topilmadi</td><td>Nomda xato</td></tr>
+    <tr><td><code>23000</code></td><td>Yaxlitlik cheklovi buzildi</td><td>Takroriy PRIMARY KEY, FOREIGN KEY, NOT NULL</td></tr>
+    <tr><td><code>HY000</code></td><td>Umumiy xato</td><td>Drayverning o‘ziga xos xatosi — matnni o‘qing</td></tr>
+  </tbody></table></div>
+
+  <h3>🔎 Tergov stoli: ODBC chaqiriqlari zanjiri</h3>
+  <p>Simulyator C++ dasturidagi ODBC chaqiriqlarini birma-bir bajaradi. Har qadamda qaysi qatlamlar ishga tushganini, qaysi deskriptorlar «tirik» ekanini, qaytish kodi va bog‘langan buferlarni kuzating. Keyin «Jinoyat sahnasi»dan xato turini tanlab, ODBC uni qanday xabar qilishini ko‘ring.</p>
+  <div class="card" id="m14-odbc">
+    <style>
+      #m14-odbc .m14-g{display:grid;grid-template-columns:1.15fr 1fr;gap:14px}
+      @media (max-width:800px){#m14-odbc .m14-g{grid-template-columns:1fr}}
+      #m14-odbc .m14-code{margin:0;max-height:360px;overflow:auto;padding:10px;border-radius:12px;background:#05080F;font:12px/1.5 var(--f-mono);color:#9AA6C8}
+      #m14-odbc .m14-code div{padding:1px 6px;border-radius:5px;white-space:pre-wrap}
+      #m14-odbc .m14-code .on{background:rgba(242,193,78,.22);color:#FFF4D6}
+      #m14-odbc .m14-code .dn{color:#CFFFE3}
+      #m14-odbc .m14-code .er{color:#FB7185}
+      #m14-odbc .m14-lay{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+      #m14-odbc .m14-lay div{padding:8px 4px;border-radius:10px;border:1px solid var(--line-2);text-align:center;font:600 .78rem var(--f-mono);transition:.25s}
+      #m14-odbc .m14-lay div.on{background:rgba(var(--accent-rgb),.22);border-color:var(--accent);transform:translateY(-2px)}
+      #m14-odbc .m14-h{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+      #m14-odbc .m14-h span{padding:4px 10px;border-radius:99px;border:1px dashed var(--line-2);font:.78rem var(--f-mono);color:var(--muted)}
+      #m14-odbc .m14-h span.t{border-style:solid;border-color:var(--ok);color:var(--ok)}
+      #m14-odbc .m14-h span.f{text-decoration:line-through}
+      #m14-odbc .m14-rc{font:700 1rem var(--f-mono);padding:6px 10px;border-radius:10px;display:inline-block;background:var(--surface-2)}
+      #m14-odbc .m14-rc.ok{color:var(--ok)}#m14-odbc .m14-rc.no{color:var(--bad)}#m14-odbc .m14-rc.nd{color:var(--warn)}
+      #m14-odbc .m14-iz{margin:8px 0;font-size:.92rem;min-height:3em}
+      #m14-odbc .m14-buf{font:.82rem var(--f-mono);padding:8px 10px;border-radius:10px;background:var(--surface-2);white-space:pre-wrap}
+      #m14-odbc select{padding:6px 8px;border-radius:9px;background:var(--bg);color:var(--text);border:1px solid var(--line-2)}
+    </style>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
+      <label style="font-size:.88rem">Jinoyat sahnasi: <select class="m14-f"><option value="">Hammasi joyida</option><option value="dsn">DSN nomi xato</option><option value="parol">Parol noto‘g‘ri</option><option value="jadval">Jadval nomi xato</option></select></label>
+      <button class="btn sm primary m14-nx" type="button">▶ Keyingi qadam</button>
+      <button class="btn sm m14-all" type="button">⏩ Oxirigacha</button>
+      <button class="btn sm m14-rs" type="button">⟲ Qayta</button>
+      <span class="m14-cnt" style="font:.8rem var(--f-mono);color:var(--muted)"></span>
+    </div>
+    <div class="m14-g">
+      <div class="m14-code"></div>
+      <div>
+        <div class="m14-lay"><div data-l="app">Ilova</div><div data-l="dm">Menejer</div><div data-l="drv">Drayver</div><div data-l="db">MySQL</div></div>
+        <div class="m14-h"><span data-h="ENV">ENV</span><span data-h="DBC">DBC</span><span data-h="CON">ulangan</span><span data-h="STMT">STMT</span></div>
+        <div>Qaytish kodi: <span class="m14-rc">—</span></div>
+        <div class="m14-iz"></div>
+        <div class="m14-buf">Bog‘langan buferlar: hali yo‘q</div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m14-odbc'); if(!w) return;
+    var Q=function(s){return w.querySelector(s);};
+    var QATOR=[[1,'Aziz Karimov'],[2,'Malika Tursunova'],[3,'Bobur Rahimov']];
+    var seq,i,h,buf;
+    function S(k,iz,yol,rc,op,b){return {k:k,iz:iz,yol:yol,rc:rc,op:op||'',b:b};}
+    function tozala(st,con){var a=[];
+      if(st)a.push(S('SQLFreeHandle(SQL_HANDLE_STMT, stmt);','Operator deskriptori bo‘shatildi (natija va bog‘lashlar ham).',['app','dm','drv'],'SQL_SUCCESS','-STMT'));
+      if(con)a.push(S('SQLDisconnect(dbc);','Server bilan aloqa yopildi. Endi DBC’ni bo‘shatish mumkin.',['app','dm','drv','db'],'SQL_SUCCESS','-CON'));
+      a.push(S('SQLFreeHandle(SQL_HANDLE_DBC, dbc);','Ulanish deskriptori bo‘shatildi.',['app','dm'],'SQL_SUCCESS','-DBC'));
+      a.push(S('SQLFreeHandle(SQL_HANDLE_ENV, env);','Muhit bo‘shatildi — tergov yopildi. Bo‘shatish tartibi ajratishga teskari: STMT → DBC → ENV.',['app','dm'],'SQL_SUCCESS','-ENV'));
+      return a;}
+    function qur(f){
+      var a=[S('SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &env);','Muhit deskriptori ajratildi. Hali hech qanday drayver yuklanmagan — faqat menejer ishladi.',['app','dm'],'SQL_SUCCESS','+ENV'),
+        S('SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, 0);','Menejerga «men ODBC 3.x qoidalari bo‘yicha ishlayman» deyildi. Bu qadamsiz DBC ajratib bo‘lmaydi (HY010).',['app','dm'],'SQL_SUCCESS'),
+        S('SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc);','Ulanish deskriptori ENV ichida ajratildi. Server bilan aloqa hali yo‘q.',['app','dm'],'SQL_SUCCESS','+DBC')];
+      var dsn=f==='dsn'?'AgentDSN':'AgentlikDSN';
+      if(f==='dsn'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','Menejer «'+dsn+'» nomli DSN’ni qidirdi va topa olmadi. So‘rov drayvergacha ham yetmadi!',['app','dm'],'SQL_ERROR'));
+        a.push(S('SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, state, &native, msg, …);','Guvoh so‘roq qilindi:\nSQLSTATE = IM002\n[Microsoft][ODBC Driver Manager] Data source name not found and no default driver specified',['app','dm'],'SQL_SUCCESS'));
+        return a.concat(tozala(false,false));}
+      if(f==='parol'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','Menejer drayverni yukladi, drayver serverga bordi — server parolni rad etdi.',['app','dm','drv','db'],'SQL_ERROR'));
+        a.push(S('SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, state, &native, msg, …);','Guvoh so‘roq qilindi:\nSQLSTATE = 28000, native = 1045\n[MySQL][ODBC 8.0(w) Driver]Access denied for user \'detektiv\'@\'localhost\' (using password: YES)',['app','dm','drv'],'SQL_SUCCESS'));
+        return a.concat(tozala(false,false));}
+      a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','Menejer DSN’dan drayver nomini o‘qib, MySQL drayverini yukladi. Drayver 3306-portdagi serverga ulandi.',['app','dm','drv','db'],'SQL_SUCCESS','+CON'));
+      a.push(S('SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt);','Operator deskriptori ajratildi — SQL yuborishga tayyor.',['app','dm','drv'],'SQL_SUCCESS','+STMT'));
+      var jad=f==='jadval'?'gumonlanuvchi':'gumonlanuvchilar';
+      if(f==='jadval'){a.push(S('SQLExecDirect(stmt, L"SELECT id, ism FROM '+jad+'", SQL_NTS);','So‘rov serverga yetib bordi, lekin bunday jadval yo‘q.',['app','dm','drv','db'],'SQL_ERROR'));
+        a.push(S('SQLGetDiagRec(SQL_HANDLE_STMT, stmt, 1, state, &native, msg, …);','Guvoh so‘roq qilindi:\nSQLSTATE = 42S02, native = 1146\n[MySQL][ODBC 8.0(w) Driver][mysqld-8.0]Table \'agentlik.gumonlanuvchi\' doesn\'t exist',['app','dm','drv'],'SQL_SUCCESS'));
+        return a.concat(tozala(true,true));}
+      a.push(S('SQLExecDirect(stmt, L"SELECT id, ism FROM '+jad+'", SQL_NTS);','So‘rov serverda bajarildi, natija (3 qator) kursorda kutib turibdi. Hali hech bir qator dasturga kelmadi!',['app','dm','drv','db'],'SQL_SUCCESS'));
+      a.push(S('SQLBindCol(stmt, 1, SQL_C_SLONG, &id, 0, &idInd);\nSQLBindCol(stmt, 2, SQL_C_WCHAR, ism, sizeof(ism), &ismInd);','Ustunlar dastur buferlariga bog‘landi. Serverga murojaat yo‘q — bu faqat drayverga «qayerga yozish»ni aytish.',['app','dm','drv'],'SQL_SUCCESS','',{bog:1}));
+      QATOR.forEach(function(r,n){a.push(S('SQLFetch(stmt);   // '+(n+1)+'-aylanish','Keyingi qator buferlarga yozildi. while (SQL_SUCCEEDED(SQLFetch(stmt))) sikli davom etadi.',['app','dm','drv'],'SQL_SUCCESS','',{id:r[0],ism:r[1]}));});
+      a.push(S('SQLFetch(stmt);   // 4-aylanish','Qatorlar tugadi: SQL_NO_DATA (100). Bu xato emas — siklni to‘xtatish signali.',['app','dm','drv'],'SQL_NO_DATA','',{tugadi:1}));
+      return a.concat(tozala(true,true));
+    }
+    function rcCls(r){return r==='SQL_SUCCESS'?'ok':r==='SQL_NO_DATA'?'nd':'no';}
+    function chiz(){
+      var c='';seq.forEach(function(s,n){c+='<div class="'+(n===i?'on':n<i?(s.rc==='SQL_ERROR'?'er':'dn'):'')+'">'+s.k.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</div>';});
+      Q('.m14-code').innerHTML=c;var on=Q('.m14-code .on');if(on)on.scrollIntoView({block:'nearest'});
+      var s=seq[i];
+      w.querySelectorAll('.m14-lay div').forEach(function(d){d.className=s&&s.yol.indexOf(d.getAttribute('data-l'))>=0?'on':'';});
+      w.querySelectorAll('.m14-h span').forEach(function(d){var k=d.getAttribute('data-h');d.className=h[k]===1?'t':h[k]===2?'f':'';});
+      Q('.m14-rc').textContent=s?s.rc+(s.rc==='SQL_SUCCESS'?' (0)':s.rc==='SQL_ERROR'?' (−1)':' (100)'):'—';Q('.m14-rc').className='m14-rc '+(s?rcCls(s.rc):'');
+      Q('.m14-iz').textContent=s?s.iz:'«Keyingi qadam»ni bosing: tergov ENV deskriptorini ajratishdan boshlanadi.';
+      Q('.m14-cnt').textContent=(i+1>seq.length?seq.length:Math.max(i+1,0))+' / '+seq.length;
+      Q('.m14-buf').textContent=buf;
+    }
+    function qadam(){if(i>=seq.length-1){Q('.m14-iz').textContent='Zanjir tugadi. «Qayta» bosing yoki boshqa sahnani tanlang.';return;}
+      i++;var s=seq[i];
+      if(s.op){var k=s.op.slice(1);h[k]=s.op[0]==='+'?1:2;}
+      if(s.b){if(s.b.bog)buf='id    = (bo‘sh)   idInd  = —\nism   = (bo‘sh)   ismInd = —';
+        else if(s.b.tugadi)buf+='\n— buferlar oxirgi qiymatda qoldi, yangi qator yo‘q —';
+        else buf='id    = '+s.b.id+'\nism   = "'+s.b.ism+'"\nidInd = 4 (bayt)   ismInd = '+(s.b.ism.length*2)+' (bayt, UTF-16)';}
+      chiz();}
+    function boshla(){seq=qur(Q('.m14-f').value);i=-1;h={};buf='Bog‘langan buferlar: hali yo‘q';chiz();}
+    Q('.m14-nx').addEventListener('click',qadam);
+    Q('.m14-all').addEventListener('click',function(){while(i<seq.length-1)qadam();});
+    Q('.m14-rs').addEventListener('click',boshla);
+    Q('.m14-f').addEventListener('change',boshla);
+    boshla();
+  })();
+  </script>
+
+  <div class="w-order" data-title="Zanjirni tiklang: SELECT bajarish tartibi" data-desc="C++ dasturidagi ODBC chaqiriqlarini to‘g‘ri tartibga keltiring."><script type="application/json">
+  ["SQLAllocHandle(SQL_HANDLE_ENV, …)","SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, …)","SQLAllocHandle(SQL_HANDLE_DBC, …)","SQLDriverConnect(dbc, …)","SQLAllocHandle(SQL_HANDLE_STMT, …)","SQLExecDirect(stmt, \"SELECT …\")","SQLBindCol(…) — har ustun uchun","while (SQLFetch(stmt) …)","SQLFreeHandle(SQL_HANDLE_STMT, …)","SQLDisconnect(dbc)","SQLFreeHandle(SQL_HANDLE_DBC, …) va ENV"]
+  </script></div>
+
+  <div class="w-match" data-title="Funksiya va uning vazifasi"><script type="application/json">
+  [["SQLPrepare","SQL matnini bir marta tayyorlash"],["SQLBindParameter","? o‘rniga o‘zgaruvchini bog‘lash"],["SQLFetch","Keyingi qatorni buferlarga olish"],["SQLRowCount","Ta’sir qilgan qatorlar soni"],["SQLGetDiagRec","SQLSTATE va xato matnini olish"],["SQLEndTran","COMMIT yoki ROLLBACK"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="C++ dan foydalanish" data-sub="14.3-mavzu">
+  <h2>Ma’lumotlar bazasida c++dan foydalanish</h2>
+  <p class="lead-p">Endi barcha dalillarni bitta «ish papkasi»ga yig‘amiz: C++ dasturi MySQL’dagi <code>agentlik</code> bazasiga DSN’siz ulanadi, gumonlanuvchilar ro‘yxatini chiqaradi (NULL qiymatlarni hisobga olib) va yangi shaxsni <b>parametrli</b> INSERT bilan qo‘shadi.</p>
+
+  <pre class="code"><span class="code-cap">agentlik.cpp · ODBC + C++ (to‘liq dastur)</span><span class="tk">#include</span> &lt;windows.h&gt;
+<span class="tk">#include</span> &lt;sql.h&gt;
+<span class="tk">#include</span> &lt;sqlext.h&gt;
+<span class="tk">#include</span> &lt;iostream&gt;
+<span class="tk">#include</span> &lt;io.h&gt;
+<span class="tk">#include</span> &lt;fcntl.h&gt;
+<span class="tc">// diag() va ok() — yuqoridagi yordamchi funksiyalar</span>
+
+<span class="tk">int</span> main() {
+    _setmode(_fileno(stdout), _O_U16TEXT);              <span class="tc">// konsolda o‘zbek harflari</span>
+    SQLHENV env = SQL_NULL_HENV;  SQLHDBC dbc = SQL_NULL_HDBC;  SQLHSTMT st = SQL_NULL_HSTMT;
+
+    SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &amp;env);
+    SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, <span class="tn">0</span>);
+    SQLAllocHandle(SQL_HANDLE_DBC, env, &amp;dbc);
+
+    SQLWCHAR satr[] = L<span class="ts">"DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=localhost;PORT=3306;"</span>
+                      L<span class="ts">"DATABASE=agentlik;UID=detektiv;PWD=Maxfiy_2026;"</span>;
+    SQLRETURN rc = SQLDriverConnectW(dbc, NULL, satr, SQL_NTS, NULL, <span class="tn">0</span>, NULL, SQL_DRIVER_NOPROMPT);
+    <span class="tk">if</span> (ok(rc, SQL_HANDLE_DBC, dbc)) {
+        SQLAllocHandle(SQL_HANDLE_STMT, dbc, &amp;st);
+
+        <span class="tc">// ---- 1) SELECT: ro‘yxatni o‘qish ----</span>
+        rc = SQLExecDirectW(st, (SQLWCHAR*)L<span class="ts">"SELECT id, ism, tuman FROM gumonlanuvchilar ORDER BY id"</span>, SQL_NTS);
+        <span class="tk">if</span> (ok(rc, SQL_HANDLE_STMT, st)) {
+            SQLINTEGER id;  SQLWCHAR ism[<span class="tn">51</span>], tuman[<span class="tn">31</span>];  SQLLEN idInd, ismInd, tumInd;
+            SQLBindCol(st, <span class="tn">1</span>, SQL_C_SLONG, &amp;id,   <span class="tn">0</span>,             &amp;idInd);
+            SQLBindCol(st, <span class="tn">2</span>, SQL_C_WCHAR, ism,   <span class="tk">sizeof</span>(ism),   &amp;ismInd);
+            SQLBindCol(st, <span class="tn">3</span>, SQL_C_WCHAR, tuman, <span class="tk">sizeof</span>(tuman), &amp;tumInd);
+            <span class="tk">while</span> (SQL_SUCCEEDED(rc = SQLFetch(st)))
+                std::wcout &lt;&lt; id &lt;&lt; L<span class="ts">" "</span> &lt;&lt; ism &lt;&lt; L<span class="ts">" - "</span>
+                           &lt;&lt; (tumInd == SQL_NULL_DATA ? L<span class="ts">"(noma’lum)"</span> : tuman) &lt;&lt; L<span class="ts">"\n"</span>;
+            SQLCloseCursor(st);                         <span class="tc">// kursorni yopish</span>
+            SQLFreeStmt(st, SQL_UNBIND);                <span class="tc">// ustun bog‘lashlarini bekor qilish</span>
+        }
+
+        <span class="tc">// ---- 2) parametrli INSERT ----</span>
+        SQLPrepareW(st, (SQLWCHAR*)L<span class="ts">"INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES (?, ?, ?)"</span>, SQL_NTS);
+        SQLWCHAR pIsm[<span class="tn">51</span>] = L<span class="ts">"Sardor Valiyev"</span>, pTum[<span class="tn">31</span>] = L<span class="ts">"Marhamat"</span>;
+        SQLINTEGER pYosh = <span class="tn">31</span>;  SQLLEN nts = SQL_NTS;
+        SQLBindParameter(st, <span class="tn">1</span>, SQL_PARAM_INPUT, SQL_C_WCHAR, SQL_WVARCHAR, <span class="tn">50</span>, <span class="tn">0</span>, pIsm, <span class="tk">sizeof</span>(pIsm), &amp;nts);
+        SQLBindParameter(st, <span class="tn">2</span>, SQL_PARAM_INPUT, SQL_C_WCHAR, SQL_WVARCHAR, <span class="tn">30</span>, <span class="tn">0</span>, pTum, <span class="tk">sizeof</span>(pTum), &amp;nts);
+        SQLBindParameter(st, <span class="tn">3</span>, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, <span class="tn">0</span>, <span class="tn">0</span>, &amp;pYosh, <span class="tn">0</span>, NULL);
+        <span class="tk">if</span> (ok(SQLExecute(st), SQL_HANDLE_STMT, st)) {
+            SQLLEN n = <span class="tn">0</span>;  SQLRowCount(st, &amp;n);
+            std::wcout &lt;&lt; L<span class="ts">"Qo‘shildi: "</span> &lt;&lt; n &lt;&lt; L<span class="ts">" ta qator\n"</span>;
+        }
+        SQLFreeHandle(SQL_HANDLE_STMT, st);
+        SQLDisconnect(dbc);
+    }
+    SQLFreeHandle(SQL_HANDLE_DBC, dbc);
+    SQLFreeHandle(SQL_HANDLE_ENV, env);
+    <span class="tk">return</span> <span class="tn">0</span>;
+}</pre>
+
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>kompilyatsiya va ishga tushirish</span></div><pre># Visual Studio (Developer Command Prompt):
+cl /EHsc /utf-8 agentlik.cpp odbc32.lib
+
+# MinGW-w64 (g++):
+g++ agentlik.cpp -o agentlik.exe -lodbc32
+
+# Linux (unixODBC; windows.h va _setmode qatorlarini olib tashlang):
+g++ agentlik.cpp -o agentlik -lodbc
+
+&gt; agentlik.exe
+1 Aziz Karimov - Asaka
+2 Malika Tursunova - Xonobod
+3 Bobur Rahimov - Andijon
+4 Dilnoza Ergasheva - (noma’lum)
+Qo‘shildi: 1 ta qator</pre></div>
+
+  <div class="table-wrap"><div class="cap">14.6-jadval. SQLBindCol yoki SQLGetData?</div>
+  <table><thead><tr><th>Mezon</th><th>SQLBindCol</th><th>SQLGetData</th></tr></thead><tbody>
+    <tr><td>Qachon chaqiriladi</td><td>Fetch’dan <b>oldin</b>, bir marta</td><td>Har fetch’dan <b>keyin</b>, har ustun uchun</td></tr>
+    <tr><td>Tezlik</td><td>Yuqori — drayver to‘g‘ridan-to‘g‘ri yozadi</td><td>Pastroq — ko‘p chaqiriq</td></tr>
+    <tr><td>Katta matn/BLOB</td><td>Bufer o‘lchami oldindan ma’lum bo‘lishi kerak</td><td>✓ qismlab o‘qish mumkin</td></tr>
+    <tr><td>NULL aniqlash</td><td>Indikator = SQL_NULL_DATA</td><td>Indikator = SQL_NULL_DATA</td></tr>
+  </tbody></table></div>
+
+  <h3>Dastur yuboradigan so‘rovlarni sinash</h3>
+  <p>C++ kodni yozishdan oldin SQL so‘rovni konsolda tekshirib olish — yaxshi tergovchi odati. Quyidagi so‘rov keyin <code>SQLExecDirect</code> ga beriladi.</p>
+  <div class="w-sql" data-title="Ish 14-A: har bir ishdagi dalillar soni" data-desc="Har bir ish uchun: ish nomi (nom) va dalillar soni (soni). Dalili yo‘q ishlar ham 0 bilan chiqsin. Ish id bo‘yicha tartiblang." data-tartib>
+  <script type="text/plain" class="baza">
+CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, tuman TEXT, holat TEXT);
+CREATE TABLE dalillar(id INTEGER PRIMARY KEY, ish_id INTEGER REFERENCES ishlar(id), turi TEXT, tavsif TEXT);
+INSERT INTO ishlar VALUES (1,'Bozordagi o‘g‘rilik','Asaka','ochiq'),(2,'Yo‘qolgan noutbuk','Andijon','yopilgan'),(3,'Soxta chek','Xonobod','ochiq'),(4,'Tungi qo‘ng‘iroq','Shahrixon','ochiq');
+INSERT INTO dalillar VALUES (1,1,'video','Kamera yozuvi 21:40'),(2,1,'barmoq izi','Kassa qutisida'),(3,1,'guvoh','Sotuvchi ko‘rsatmasi'),(4,2,'chek','Do‘kon cheki'),(5,3,'chek','Soxta QR-kod'),(6,3,'video','Kirish kamerasi');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT i.nom, COUNT(d.id) AS soni
+FROM ishlar i
+JOIN dalillar d ON d.ish_id = i.id
+GROUP BY i.id
+ORDER BY i.id;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT i.nom, COUNT(d.id) AS soni
+FROM ishlar i
+LEFT JOIN dalillar d ON d.ish_id = i.id
+GROUP BY i.id
+ORDER BY i.id;
+  </script></div>
+
+  <h3>Python egizagi: o‘sha dastur, boshqa til</h3>
+  <p>Python DB-API ham ODBC g‘oyasini takrorlaydi: <code>connect</code> ≈ ENV+DBC+SQLDriverConnect, <code>cursor</code> ≈ STMT, <code>execute</code> ≈ SQLExecDirect/SQLExecute, <code>fetchone</code> ≈ SQLFetch, <code>None</code> ≈ SQL_NULL_DATA, <code>rowcount</code> ≈ SQLRowCount. (Haqiqiy ODBC uchun Python’da <code>pyodbc</code> kutubxonasi bor, u brauzerda ishlamaydi — shuning uchun sqlite3 bilan mashq qilamiz.)</p>
+  <div class="w-py" data-title="Topshiriq: C++ dasturining Python egizagi" data-desc="Bitta qator kiritiladi: ism;tuman;yosh (tuman bo‘sh bo‘lishi mumkin — u holda NULL yozing). Yozuvni parametrli INSERT bilan qo‘shing, keyin barcha yozuvlarni id tartibida «id ism - tuman» ko‘rinishida chiqaring (NULL tuman o‘rniga (noma’lum)) va oxirida «Qo‘shildi: N ta qator»." data-stdin="Sardor Valiyev;Marhamat;31">
+  <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:")                     # ENV + DBC + SQLDriverConnect
+con.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER);
+INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34),('Malika Tursunova','Xonobod',29),
+ ('Bobur Rahimov','Andijon',41),('Dilnoza Ergasheva',NULL,25);
+""")
+ism, tuman, yosh = input().split(";")
+st = con.cursor()                                     # SQLAllocHandle(STMT)
+# 1) parametrli INSERT (SQLPrepare + SQLBindParameter + SQLExecute)
+# 2) SELECT va fetch sikli (SQLExecDirect + SQLFetch)
+# 3) Qo‘shildi: N ta qator (SQLRowCount)
+  </script>
+  <script type="application/json" class="testlar">[{"in":"Sardor Valiyev;Marhamat;31","out":"1 Aziz Karimov - Asaka\n2 Malika Tursunova - Xonobod\n3 Bobur Rahimov - Andijon\n4 Dilnoza Ergasheva - (noma’lum)\n5 Sardor Valiyev - Marhamat\nQo‘shildi: 1 ta qator","nom":"tuman bor"},{"in":"Nodira Aliyeva;;27","out":"1 Aziz Karimov - Asaka\n2 Malika Tursunova - Xonobod\n3 Bobur Rahimov - Andijon\n4 Dilnoza Ergasheva - (noma’lum)\n5 Nodira Aliyeva - (noma’lum)\nQo‘shildi: 1 ta qator","nom":"tuman bo‘sh → NULL"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER);
+INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34),('Malika Tursunova','Xonobod',29),
+ ('Bobur Rahimov','Andijon',41),('Dilnoza Ergasheva',NULL,25);
+""")
+ism, tuman, yosh = input().split(";")
+st = con.cursor()
+st.execute("INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES (?, ?, ?)", (ism, tuman or None, int(yosh)))
+n = st.rowcount
+con.commit()
+st.execute("SELECT id, ism, tuman FROM gumonlanuvchilar ORDER BY id")
+qator = st.fetchone()
+while qator is not None:
+    gid, gism, gtuman = qator
+    print(gid, gism, "-", gtuman if gtuman is not None else "(noma’lum)")
+    qator = st.fetchone()
+print(f"Qo‘shildi: {n} ta qator")
+  </script></div>
+
+  <h3>Sinov ishlari</h3>
+  <div class="w-trials" data-title="ODBC tergovchisining tuzoqlari"><script type="application/json">
+  [{"t":"Versiyasiz muhit","task":"<pre class=\"code\">SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &amp;env);\n// SQLSetEnvAttr unutildi!\nrc = SQLAllocHandle(SQL_HANDLE_DBC, env, &amp;dbc);</pre>","predict":{"q":"rc qanday bo‘ladi?","o":["SQL_SUCCESS","SQL_ERROR (HY010 — funksiyalar ketma-ketligi xatosi)","SQL_NO_DATA","Dastur qulab tushadi"],"a":1},"result":"<code>SQL_ERROR</code>, SQLSTATE <b>HY010</b>","why":"ODBC 3.x da DBC ajratishdan oldin muhitga SQL_ATTR_ODBC_VERSION o‘rnatilishi shart.","more":"Har dastur boshida: <code>SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, 0);</code>"},
+   {"t":"Fetch sikli shartida faqat SQL_SUCCESS","task":"<pre class=\"code\">while (SQLFetch(st) == SQL_SUCCESS) { … }\n// 3-qatordagi ism buferdan uzun</pre>","predict":{"q":"Nima bo‘ladi?","o":["Barcha qatorlar chiqadi","Sikl 3-qatorda to‘xtaydi, qolganlari chiqmaydi","Dastur qulab tushadi","Cheksiz sikl"],"a":1},"result":"3-qatorda <code>SQL_SUCCESS_WITH_INFO</code> (01004) qaytadi va sikl to‘xtaydi","why":"Kesilgan satr — ogohlantirish, xato emas. Shart faqat SQL_SUCCESS bo‘lsa, u «xato» deb qabul qilinadi.","more":"To‘g‘risi: <code>while (SQL_SUCCEEDED(rc = SQLFetch(st)))</code> va bufer o‘lchamini yetarli qiling."},
+   {"t":"NULL ustun va indikator","task":"<pre class=\"code\">SQLBindCol(st, 3, SQL_C_WCHAR, tuman, sizeof(tuman), NULL);\n// tuman ustunida NULL bor</pre>","predict":{"q":"NULL qatorga yetganda nima bo‘ladi?","o":["tuman bo‘sh satr bo‘ladi","SQL_ERROR, SQLSTATE 22002","\"NULL\" so‘zi yoziladi","Qator o‘tkazib yuboriladi"],"a":1},"result":"<code>SQL_ERROR</code>, <b>22002</b> — Indicator variable required but not supplied","why":"Drayver NULL ni bildirish uchun indikator o‘zgaruvchiga SQL_NULL_DATA yozishi kerak, lekin unga joy berilmagan.","more":"NULL bo‘lishi mumkin bo‘lgan har bir ustun uchun <code>SQLLEN</code> indikator bering."},
+   {"t":"Bo‘shatish tartibi","task":"<pre class=\"code\">SQLFreeHandle(SQL_HANDLE_ENV, env);   // birinchi!\nSQLFreeHandle(SQL_HANDLE_DBC, dbc);</pre>","predict":{"q":"Birinchi chaqiriq natijasi?","o":["SQL_SUCCESS — hammasi bo‘shaydi","SQL_ERROR (HY010): muhit ichida hali ulanish bor","SQL_NO_DATA","Kompilyatsiya xatosi"],"a":1},"result":"<code>SQL_ERROR</code>, <b>HY010</b>","why":"Ota deskriptorni bola deskriptorlar tirik turganda bo‘shatib bo‘lmaydi.","more":"Tartib: STMT → SQLDisconnect → DBC → ENV."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Belgi</th><th>SQLSTATE / sabab</th><th>Davolash</th></tr></thead><tbody>
+    <tr><td>«Data source name not found»</td><td>IM002 — DSN nomi xato yoki 32/64 bit mos emas</td><td>Nomni tekshiring, to‘g‘ri <code>odbcad32.exe</code> da DSN yarating</td></tr>
+    <tr><td>«Can't connect to MySQL server»</td><td>08001 / HY000 — server o‘chiq, port yopiq</td><td>Xizmatni yoqing, port va firewall’ni tekshiring</td></tr>
+    <tr><td>«Access denied for user»</td><td>28000 — login/parol</td><td>Foydalanuvchi va <code>GRANT</code> huquqlarini tekshiring</td></tr>
+    <tr><td>Linker: <code>undefined reference to SQLAllocHandle</code></td><td>Kutubxona ulanmagan</td><td><code>odbc32.lib</code> / <code>-lodbc32</code> / <code>-lodbc</code></td></tr>
+    <tr><td>O‘zbekcha harflar «???»</td><td>ANSI funksiyalar va <code>char</code> buferlar</td><td>Unicode drayver, <code>…W</code> funksiyalar, <code>SQLWCHAR</code>, <code>SQL_C_WCHAR</code></td></tr>
+    <tr><td>Fetch sikli erta to‘xtaydi</td><td>01004 — SUCCESS_WITH_INFO hisobga olinmagan</td><td><code>SQL_SUCCEEDED()</code> makrosi</td></tr>
+    <tr><td>Xotira «oqishi», ulanishlar tugaydi</td><td>Deskriptorlar bo‘shatilmagan</td><td>Har AllocHandle’ga juft FreeHandle; xato yo‘lida ham</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>ODBC = standart C API; qatlamlar: <b>ilova → drayverlar menejeri → drayver → MBBT</b>.</li>
+    <li>DSN: User, System, File yoki DSN’siz ulanish satri.</li>
+    <li>Deskriptorlar: <b>ENV ⊃ DBC ⊃ STMT</b>; ajratish yuqoridan, bo‘shatish pastdan.</li>
+    <li>SELECT: ExecDirect → BindCol → <code>while (SQL_SUCCEEDED(SQLFetch))</code>; tugashi — SQL_NO_DATA.</li>
+    <li>Parametrli: Prepare → BindParameter → Execute → RowCount.</li>
+    <li>Har rc ni tekshiring; xatoda <code>SQLGetDiagRec</code> → SQLSTATE.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">📊</span><b>Excel va Power BI</b>«Ma’lumot olish → ODBC dan» — aynan shu drayverlar orqali MySQL yoki PostgreSQL jadvallari Excel’ga tortiladi.</div>
+    <div><span class="e">🏭</span><b>Zavod tizimlari</b>Eski uskunalar dasturlari ma’lumotni ODBC orqali markaziy SQL Server’ga yozadi.</div>
+    <div><span class="e">🔁</span><b>Migratsiya</b>Bazani Access’dan MySQL’ga ko‘chirganda ODBC ilovasida ko‘pincha faqat ulanish satri o‘zgaradi.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"SQL_NO_DATA fetch siklida xato belgisidir va diagnostika o‘qilishi kerak.","a":false,"e":"Bu odatiy holat — qatorlar tugadi, sikl to‘xtaydi."},
+   {"s":"SQLExecDirect bajarilgach natija qatorlari darhol dastur buferlariga keladi.","a":false,"e":"Qatorlar faqat SQLFetch (yoki SQLGetData) chaqirilganda buferga yoziladi."},
+   {"s":"Bir ENV ichida bir nechta DBC (turli bazalarga ulanish) bo‘lishi mumkin.","a":true,"e":"Masalan, bitta dasturda MySQL va Oracle’ga parallel ulanish."},
+   {"s":"SQLBindParameter qiymatlarni SQL matniga ulab, yangi satr yasaydi.","a":false,"e":"Parametr qiymati SQL matnidan alohida uzatiladi — shuning uchun in’ektsiya xavfi yo‘q."},
+   {"s":"SQLSTATE 28000 login yoki parol xatosini bildiradi.","a":true,"e":"Invalid authorization specification."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="14-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"ODBC qaysi spetsifikatsiya asosida yaratilgan?","o":["SQL Access Group CLI (keyinchalik ISO SQL/CLI)","HTTP/1.1","COM/OLE DB","POSIX"],"a":0,"e":"Call Level Interface — funksiyalar chaqiruvi darajasidagi interfeys."},
+   {"q":"Ilova chaqiriqlarini kerakli drayverga yo‘naltiruvchi komponent?","o":["Drayverlar menejeri","Ma’lumotlar manbai","SQL parser","Indeks"],"a":0,"e":"Windows’da odbc32.dll."},
+   {"q":"Kompyuterning barcha foydalanuvchilari va xizmatlariga ko‘rinadigan DSN turi?","o":["System DSN","User DSN","File DSN","Temp DSN"],"a":0,"e":"Reyestrning kompyuter qismida saqlanadi."},
+   {"q":"Deskriptorlarni ajratishning to‘g‘ri tartibi?","o":["ENV → DBC → STMT","STMT → DBC → ENV","DBC → ENV → STMT","Tartib ahamiyatsiz"],"a":0,"e":"Har bir bola deskriptor ota ichida ajratiladi."},
+   {"q":"Fetch siklida qatorlar tugaganini bildiruvchi kod?","o":["SQL_NO_DATA (100)","SQL_ERROR (−1)","SQL_SUCCESS (0)","SQL_INVALID_HANDLE (−2)"],"a":0,"e":"Bu xato emas, oddiy tugash signali."},
+   {"q":"Bir xil INSERT ni turli qiymatlar bilan ko‘p marta bajarish uchun eng mos usul?","o":["SQLPrepare + SQLBindParameter + SQLExecute","Har safar yangi SQLExecDirect satri yasash","SQLFetch","SQLGetDiagRec"],"a":0,"e":"Bir marta tayyorlanadi, parametrlar almashadi — tez va xavfsiz."},
+   {"q":"Bog‘langan ustundagi NULL qiymat qanday aniqlanadi?","o":["Indikator o‘zgaruvchi SQL_NULL_DATA ga teng","Bufer \"NULL\" satrini oladi","SQLFetch SQL_ERROR qaytaradi","Bufer 0 bo‘ladi"],"a":0,"e":"Indikator = −1 (SQL_NULL_DATA)."},
+   {"q":"SQLSTATE 42S02 nimani bildiradi?","o":["Jadval yoki view topilmadi","Parol xato","Satr kesildi","Ulanish uzildi"],"a":0,"e":"Base table or view not found."},
+   {"q":"SQL_SUCCESS va SQL_SUCCESS_WITH_INFO ni birga «muvaffaqiyat» deb tekshiruvchi makros?","o":["SQL_SUCCEEDED(rc)","SQL_OK(rc)","FAILED(rc)","SQL_CHECK(rc)"],"a":0,"e":"sqltypes/sql.h dagi makros."},
+   {"q":"MinGW g++ da ODBC dasturini yig‘ishda qaysi kalit qo‘shiladi?","o":["-lodbc32","-lsqlite3","-lmysqlclient","-lado"],"a":0,"e":"Windows’dagi odbc32 kutubxonasi bilan bog‘lash (Linux’da -lodbc)."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>ODBC nima va u qanday muammoni hal qiladi?</summary><p>Turli MBBTlarga yagona C API orqali murojaat qilish standarti. Ilova kodini aniq MBBTdan mustaqil qiladi: o‘zgarish faqat drayver va ulanish satrida.</p></details>
+    <details class="qa"><summary>ODBC arxitekturasining komponentlarini sanang.</summary><p>Ilova, drayverlar menejeri (odbc32.dll / unixODBC), MBBTga xos drayver va ma’lumotlar manbai.</p></details>
+    <details class="qa"><summary>DSN nima? Uning turlarini ayting.</summary><p>Ulanish sozlamalari saqlangan nomli yozuv. User DSN, System DSN, File DSN; bundan tashqari DSN’siz ulanish satri.</p></details>
+    <details class="qa"><summary>ODBC deskriptorlari qaysilar va qanday tartibda ajratiladi/bo‘shatiladi?</summary><p>SQLHENV, SQLHDBC, SQLHSTMT (va SQLHDESC). Ajratish: ENV → DBC → STMT; bo‘shatish teskari: STMT → (SQLDisconnect) → DBC → ENV.</p></details>
+    <details class="qa"><summary>SQLConnect va SQLDriverConnect farqi nimada?</summary><p>SQLConnect — DSN nomi, login va parol bilan; SQLDriverConnect — to‘liq ulanish satri bilan (DSN’siz ham), kerak bo‘lsa dialog oynasini ko‘rsatishi mumkin.</p></details>
+    <details class="qa"><summary>SQLExecDirect va SQLPrepare/SQLExecute qachon ishlatiladi?</summary><p>ExecDirect — bir martalik so‘rov uchun. Prepare/Execute — bitta so‘rovni turli parametrlar bilan ko‘p marta bajarish uchun (parametrlar SQLBindParameter bilan).</p></details>
+    <details class="qa"><summary>SQLBindCol va SQLFetch qanday hamkorlik qiladi?</summary><p>BindCol ustunni buferga bir marta bog‘laydi; har SQLFetch keyingi qatorni shu buferlarga yozadi, qatorlar tugaganda SQL_NO_DATA qaytaradi.</p></details>
+    <details class="qa"><summary>Qaytish kodlarini va SQL_SUCCEEDED makrosini tushuntiring.</summary><p>SQL_SUCCESS (0), SQL_SUCCESS_WITH_INFO (1), SQL_NO_DATA (100), SQL_ERROR (−1), SQL_INVALID_HANDLE (−2). SQL_SUCCEEDED — 0 yoki 1 bo‘lsa rost.</p></details>
+    <details class="qa"><summary>SQLSTATE nima? 3 ta misol keltiring.</summary><p>5 belgili standart xato kodi: 08001 — ulanib bo‘lmadi, 28000 — avtorizatsiya, 23000 — yaxlitlik cheklovi buzildi. SQLGetDiagRec bilan olinadi.</p></details>
+    <details class="qa"><summary>C++ ODBC dasturini kompilyatsiya qilishda nimaga e’tibor berish kerak?</summary><p>sql.h, sqlext.h sarlavhalari; odbc32.lib (MSVC) yoki -lodbc32 (MinGW), Linux’da -lodbc; dastur, drayver va DSN razryadi bir xil; Unicode uchun W funksiyalar.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Ma’lumotlar bazasiga murojaatni tashkil etishda ODBC va C++dan foydalanish SQL so‘rovlardan foydalanish»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Kompyuteringizga MySQL Server (yoki MariaDB) va MySQL Connector/ODBC drayverini o‘rnating. Variantingizdagi jadvallarni yarating va 10 tadan yozuv kiriting.</li>
+    <li>ODBC Data Source Administrator’da System DSN yarating va «Test» natijasini ekran rasmiga oling.</li>
+    <li>C++ da ODBC dastur yozing: DSN orqali ulanish, variantdagi SELECT so‘rovini SQLBindCol + SQLFetch bilan chiqarish (NULL’larni hisobga olib), parametrli INSERT va SQLRowCount.</li>
+    <li>Barcha chaqiriqlarni <code>ok()</code>/<code>diag()</code> orqali tekshiring; ataylab 2 ta xato (noto‘g‘ri parol, noto‘g‘ri jadval nomi) qilib, chiqqan SQLSTATE’larni hisobotga yozing.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq (SELECT va INSERT vazifasi)"><script type="application/json">
+  ["Kutubxona: kitoblar va ijaralar. Hozir ijarada turgan kitoblar ro‘yxati; yangi ijara qo‘shish.","Poliklinika: shifokorlar va qabullar. Bugungi qabullar soni har shifokor bo‘yicha; yangi qabul yozish.","Avtosalon: avtomobillar va sotuvlar. Oy bo‘yicha sotuv summasi; yangi sotuv qo‘shish.","Universitet: talabalar va baholar. GPA bo‘yicha eng yaxshi 5 talaba; yangi baho kiritish.","Mehmonxona: xonalar va bronlar. Bo‘sh xonalar; yangi bron qo‘shish.","Kinoteatr: seanslar va chiptalar. Har seansda sotilgan chiptalar; chipta sotish.","Pochta: posilkalar va filiallar. Yetkazilmagan posilkalar; yangi posilka ro‘yxatga olish.","Fitnes klub: a’zolar va tashriflar. Oy davomida tashrif buyurmaganlar; tashrif qayd etish.","Internet do‘kon: mahsulotlar va buyurtmalar. Qoldig‘i 5 dan kam mahsulotlar; buyurtma qo‘shish.","Taksi xizmati: haydovchilar va safarlar. Haydovchi reytingi va safarlar soni; yangi safar.","Detektiv agentligi: ishlar va dalillar. Dalili yo‘q ochiq ishlar; yangi dalil qo‘shish.","Kutubxona-kafe: mijozlar va buyurtmalar. Eng faol 3 mijoz; yangi buyurtma."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>DSN sozlangan, ulanish ishlaydi (ekran rasmi)</td><td>1</td></tr>
+    <tr><td>SELECT natijasi SQLBindCol/SQLFetch bilan to‘g‘ri chiqariladi, NULL hisobga olingan</td><td>1</td></tr>
+    <tr><td>Parametrli INSERT va SQLRowCount ishlatilgan</td><td>1</td></tr>
+    <tr><td>Har rc tekshirilgan, 2 ta xato SQLSTATE bilan tahlil qilingan</td><td>1</td></tr>
+    <tr><td>Deskriptorlar to‘g‘ri tartibda bo‘shatilgan, kod izohli</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Standart</b>ODBC — MBBTdan mustaqil C API (SQL/CLI asosida, 1992).</div>
+    <div><b>Qatlamlar</b>Ilova → drayverlar menejeri → drayver → ma’lumotlar manbai.</div>
+    <div><b>DSN</b>User, System, File yoki DSN’siz ulanish satri; razryadlar mos bo‘lsin.</div>
+    <div><b>Deskriptorlar</b>ENV ⊃ DBC ⊃ STMT; bo‘shatish teskari tartibda.</div>
+    <div><b>O‘qish</b>ExecDirect → BindCol → SQLFetch sikli → SQL_NO_DATA.</div>
+    <div><b>Yozish</b>Prepare → BindParameter → Execute → RowCount.</div>
+    <div><b>Diagnostika</b>SQL_SUCCEEDED, SQLGetDiagRec, SQLSTATE (08001, 28000, 42S02, 23000…).</div>
+    <div><b>Amaliyot</b>Unicode (W funksiyalar), indikatorlar, odbc32/odbc kutubxonasi bilan yig‘ish.</div>
+  </div>
+</section>
