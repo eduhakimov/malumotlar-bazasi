@@ -1,0 +1,1865 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 19. Вставление, изменение и удаление данных в строки с помощью ADO и ODBC на C++. Использование Windows From Data Control на C++ Базы данных</title>
+<meta name="description" content="Дело No19: По следам курсора. В прошлый раз мы сами писали SQL-команды. Сегодня другой стиль: ADO Recordset курсор, который ходит по таблице, и Windows Forms окно для редактирования данных с помощью таблицы (DataGridView) и кнопок навигатора. SQL все равно существует он просто скрыт в библиотеке">
+<meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
+<link rel="canonical" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/2_Amaliy_mashgulotlar/19_C_da_ADO_va_ODBC_dan_foydalanib_qatorlarga_malumot_kiritish_o.html">
+<meta name="theme-color" content="#17130F">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Source+Serif+4:wght@400;600;700&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('mb26:theme')||'dark')}catch(e){}</script>
+<script src="../../sayt.js" data-ks-ulangan></script>
+<style>
+/* ===== Kompyuter grafikasi — interaktiv dars dizayn tizimi ===== */
+:root{
+  --accent:#8B7CFF; --accent-2:#5EE6D0; --accent-rgb:139,124,255;
+  --bg:#0B0D14; --bg-2:#11141F; --surface:rgba(255,255,255,.045); --surface-2:rgba(255,255,255,.075);
+  --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.18);
+  --text:#ECEEF6; --text-2:#B4B9CC; --muted:#7D8399;
+  --ok:#3DDC97; --bad:#FF6B7A; --warn:#FFC145; --info:#52B6FF;
+  --radius:18px; --radius-sm:12px;
+  --shadow:0 10px 40px rgba(0,0,0,.35);
+  --f-display:"Bahnschrift","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --f-body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:"Cascadia Code","Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#F5F6FA; --bg-2:#FFFFFF; --surface:rgba(255,255,255,.75); --surface-2:rgba(20,24,40,.045);
+  --line:rgba(20,24,40,.10); --line-2:rgba(20,24,40,.18);
+  --text:#151826; --text-2:#41465A; --muted:#6B7085;
+  --shadow:0 10px 30px rgba(30,35,60,.10);
+  color-scheme:light;
+}
+/* dastur ranglari */
+body[data-prog="ps"]{--accent:#31A8FF;--accent-2:#7FD0FF;--accent-rgb:49,168,255}
+body[data-prog="ai"]{--accent:#FF9A00;--accent-2:#FFC766;--accent-rgb:255,154,0}
+body[data-prog="cdr"]{--accent:#3DD68C;--accent-2:#A6F0C6;--accent-rgb:61,214,140}
+body[data-prog="id"]{--accent:#FF3D7F;--accent-2:#FF9EBF;--accent-rgb:255,61,127}
+body[data-prog="gd"]{--accent:#8B7CFF;--accent-2:#5EE6D0;--accent-rgb:139,124,255}
+:root[data-theme="light"] body[data-prog="ps"]{--accent:#0A84D6}
+:root[data-theme="light"] body[data-prog="ai"]{--accent:#D97B00}
+:root[data-theme="light"] body[data-prog="cdr"]{--accent:#16A866}
+:root[data-theme="light"] body[data-prog="id"]{--accent:#E01F63}
+:root[data-theme="light"] body[data-prog="gd"]{--accent:#6A58F0}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--text);font:16.5px/1.7 var(--f-body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+   radial-gradient(900px 600px at 85% -10%,rgba(var(--accent-rgb),.22),transparent 60%),
+   radial-gradient(700px 500px at -10% 30%,rgba(var(--accent-rgb),.10),transparent 60%),
+   radial-gradient(600px 600px at 60% 110%,rgba(94,230,208,.07),transparent 60%);}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.035;
+  background-image:linear-gradient(var(--text) 1px,transparent 1px),linear-gradient(90deg,var(--text) 1px,transparent 1px);background-size:48px 48px;
+  mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%)}
+a{color:var(--accent)}
+img,svg{max-width:100%}
+::selection{background:rgba(var(--accent-rgb),.35)}
+h1,h2,h3,h4{font-family:var(--f-display);line-height:1.2;letter-spacing:-.01em;margin:0}
+h2{font-size:clamp(1.55rem,2.6vw,2.1rem);font-weight:700}
+h3{font-size:1.25rem;font-weight:650;margin:1.8em 0 .6em}
+h4{font-size:1.05rem;font-weight:650;margin:1.4em 0 .4em}
+p{margin:.7em 0}
+strong{color:var(--text);font-weight:650}
+kbd{font:600 .82em var(--f-mono);padding:.15em .5em;border-radius:7px;border:1px solid var(--line-2);border-bottom-width:3px;background:var(--surface-2);color:var(--text);white-space:nowrap}
+code{font:.88em var(--f-mono);background:var(--surface-2);padding:.1em .4em;border-radius:6px;overflow-wrap:anywhere}
+.menu{font:600 .86em var(--f-mono);color:var(--accent);background:rgba(var(--accent-rgb),.10);padding:.1em .5em;border-radius:6px;white-space:normal;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+hr{border:0;border-top:1px solid var(--line);margin:2.5em 0}
+
+/* ===== Top bar ===== */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:10px clamp(14px,3vw,28px);
+  background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font:700 .95rem var(--f-display);white-space:nowrap}
+.brand .logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;font-weight:800;font-size:.8rem}
+.topbar .crumb{color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.topbar .actions{display:flex;gap:8px;margin-left:auto}
+.topbar .brand{min-width:0;flex:0 1 auto;overflow:hidden}.topbar .brand>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.topbar .brand .logo{flex:none}.topbar .actions{flex:none}
+.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:.2s}
+.icon-btn:hover{border-color:rgba(var(--accent-rgb),.6);background:rgba(var(--accent-rgb),.12)}
+.icon-btn svg{width:18px;height:18px}
+.read-progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .1s}
+@media (max-width:640px){.topbar .crumb{display:none}}
+
+/* ===== Layout ===== */
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(20px,3vw,44px);max-width:1320px;margin:0 auto;padding:0 clamp(14px,3vw,28px) 80px}
+@media (max-width:1020px){.layout{grid-template-columns:1fr}}
+.toc{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto;padding:18px 6px 18px 0;scrollbar-width:thin}
+.toc .toc-title{font:700 .72rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px 12px}
+.toc a{display:flex;gap:10px;align-items:flex-start;padding:7px 12px;border-radius:10px;color:var(--text-2);text-decoration:none;font-size:.9rem;line-height:1.4;border-left:2px solid transparent;transition:.15s}
+.toc a:hover{background:var(--surface);color:var(--text)}
+.toc a.active{color:var(--text);background:rgba(var(--accent-rgb),.10);border-left-color:var(--accent)}
+.toc a .dot{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-size:.6rem;color:transparent;transition:.2s}
+.toc a.seen .dot{background:var(--accent);border-color:var(--accent);color:#0B0D14}
+.toc .toc-progress{margin:16px 12px 0;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:.82rem;color:var(--text-2)}
+.toc .bar{height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.toc .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .4s}
+@media (max-width:1020px){.toc{position:fixed;inset:0 auto 0 0;width:min(320px,86vw);top:0;max-height:none;z-index:60;background:var(--bg-2);padding:20px 10px;transform:translateX(-102%);transition:transform .3s;box-shadow:var(--shadow)}
+  .toc.open{transform:none}}
+.toc-toggle{display:none}
+@media (max-width:1020px){.toc-toggle{display:grid}}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55;opacity:0;pointer-events:none;transition:.3s}
+.scrim.show{opacity:1;pointer-events:auto}
+main{min-width:0}
+
+/* ===== Hero ===== */
+.hero{position:relative;margin:28px 0 10px;padding:clamp(26px,4vw,48px);border-radius:28px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(140deg,rgba(var(--accent-rgb),.20),rgba(var(--accent-rgb),.03) 55%),var(--surface)}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;border-radius:50%;
+  background:conic-gradient(from 200deg,var(--accent),var(--accent-2),transparent 70%);filter:blur(60px);opacity:.35;pointer-events:none}
+.hero .kicker{display:inline-flex;align-items:center;gap:8px;font:700 .76rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+  padding:6px 12px;border-radius:99px;background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3)}
+.hero h1{font-size:clamp(1.9rem,4.4vw,3.2rem);font-weight:750;margin:18px 0 12px;max-width:22ch;position:relative;z-index:1}
+.hero .lead{font-size:1.1rem;color:var(--text-2);max-width:62ch;position:relative;z-index:1}
+.hero .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;position:relative;z-index:1}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:.85rem;color:var(--text-2)}
+.chip b{color:var(--text);font-weight:650}
+.hero .num{position:absolute;right:clamp(16px,4vw,44px);bottom:-30px;font:800 clamp(7rem,16vw,12rem)/1 var(--f-display);color:transparent;-webkit-text-stroke:1.5px rgba(var(--accent-rgb),.35);pointer-events:none;user-select:none}
+
+/* ===== Sections ===== */
+.sec{margin-top:clamp(44px,6vw,72px);scroll-margin-top:80px}
+.sec-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.sec-head .sec-no{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:750 1rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 24px rgba(var(--accent-rgb),.35)}
+.sec-head .sec-sub{display:block;font:600 .75rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(18px,2.6vw,28px);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card + .card{margin-top:16px}
+.grid{display:grid;gap:16px}
+.grid.c2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid.c3{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.grid.c4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.feature{padding:20px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);transition:.25s;position:relative;overflow:hidden}
+.feature:hover{transform:translateY(-3px);border-color:rgba(var(--accent-rgb),.45)}
+.feature .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 1.1rem var(--f-display);margin-bottom:12px}
+.feature h4{margin:0 0 6px}
+.feature p{margin:0;color:var(--text-2);font-size:.94rem}
+.lead-p{font-size:1.08rem;color:var(--text-2)}
+ul.clean,ol.clean{padding-left:1.2em}
+ul.clean li,ol.clean li{margin:.35em 0}
+ol.num-list{counter-reset:n;list-style:none;padding:0;margin:1em 0;display:grid;gap:10px}
+ol.num-list>li{counter-increment:n;position:relative;padding:14px 16px 14px 58px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+ol.num-list>li::before{content:counter(n);position:absolute;left:14px;top:13px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.15);color:var(--accent);font:700 .9rem var(--f-display)}
+
+/* goals / plan */
+.plan{display:grid;gap:8px;counter-reset:p;margin:0;padding:0;list-style:none}
+.plan li{counter-increment:p;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.plan li::before{content:counter(p,decimal-leading-zero);font:700 .85rem var(--f-mono);color:var(--accent)}
+
+/* ===== Callouts ===== */
+.callout{position:relative;margin:22px 0;padding:18px 20px 18px 64px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.callout::before{position:absolute;left:18px;top:17px;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 1rem var(--f-display)}
+.callout .ct{display:block;font:700 .74rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px}
+.callout p:first-of-type{margin-top:0}.callout p:last-child{margin-bottom:0}
+.callout.def{border-color:rgba(var(--accent-rgb),.4);background:linear-gradient(120deg,rgba(var(--accent-rgb),.12),var(--surface))}
+.callout.def::before{content:"✎";background:rgba(var(--accent-rgb),.2);color:var(--accent)}.callout.def .ct{color:var(--accent)}
+.callout.tip{border-color:rgba(61,220,151,.35)}.callout.tip::before{content:"✓";background:rgba(61,220,151,.16);color:var(--ok)}.callout.tip .ct{color:var(--ok)}
+.callout.warn{border-color:rgba(255,193,69,.4)}.callout.warn::before{content:"!";background:rgba(255,193,69,.16);color:var(--warn)}.callout.warn .ct{color:var(--warn)}
+.callout.info{border-color:rgba(82,182,255,.35)}.callout.info::before{content:"?";background:rgba(82,182,255,.16);color:var(--info)}.callout.info .ct{color:var(--info)}
+.callout.note::before{content:"i";background:var(--surface-2);color:var(--text-2)}.callout.note .ct{color:var(--text-2)}
+.callout.bad{border-color:rgba(255,107,122,.4)}.callout.bad::before{content:"✕";background:rgba(255,107,122,.16);color:var(--bad)}.callout.bad .ct{color:var(--bad)}
+
+/* ===== Tables ===== */
+.table-wrap{overflow-x:auto;margin:20px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.table-wrap .cap{padding:14px 18px 0;font:650 .9rem var(--f-display);color:var(--text-2)}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font:650 .78rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(var(--accent-rgb),.06)}
+td:first-child{font-weight:600;color:var(--text)}
+
+/* ===== Figures ===== */
+figure.fig{margin:26px 0;padding:clamp(14px,2vw,22px);border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
+figure.fig svg{display:block;width:100%;height:auto}
+figure.fig figcaption{margin-top:12px;font-size:.88rem;color:var(--muted);text-align:center}
+figure.fig figcaption b{color:var(--accent)}
+.svg-text{fill:var(--text);font-family:var(--f-body)}
+.svg-muted{fill:var(--muted);font-family:var(--f-body)}
+.svg-accent{fill:var(--accent)}
+.svg-stroke{stroke:var(--line-2)}
+.svg-surface{fill:var(--surface-2)}
+
+/* ===== Tabs ===== */
+.tabs{margin:22px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.tabs .tab-list{display:flex;gap:4px;padding:6px;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--surface-2);scrollbar-width:none}
+.tabs .tab-btn{flex:none;padding:9px 16px;border-radius:11px;border:0;background:transparent;color:var(--text-2);font:600 .9rem var(--f-body);cursor:pointer;transition:.2s}
+.tabs .tab-btn:hover{color:var(--text)}
+.tabs .tab-btn[aria-selected="true"]{background:var(--bg-2);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.2),inset 0 -2px 0 var(--accent)}
+.tabs .tab{padding:clamp(16px,2.4vw,24px);display:none;animation:fade .3s}
+.tabs .tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ===== Accordion / QA ===== */
+details.acc,details.qa{margin:10px 0;border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .2s}
+details.acc[open],details.qa[open]{border-color:rgba(var(--accent-rgb),.45)}
+details.acc summary,details.qa summary{cursor:pointer;list-style:none;padding:14px 50px 14px 18px;font-weight:600;position:relative}
+details summary::-webkit-details-marker{display:none}
+details.acc summary::after,details.qa summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);color:var(--accent);font-weight:700;transition:.25s}
+details[open] summary::after{transform:translateY(-50%) rotate(45deg)}
+details.acc .acc-body,details.qa .acc-body{padding:0 18px 16px;color:var(--text-2)}
+details.qa summary{padding-left:56px}
+details.qa summary::before{content:attr(data-n);position:absolute;left:16px;top:13px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 .8rem var(--f-display)}
+details.qa .acc-body::before{content:"Javob namunasi";display:block;font:700 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ok);margin-bottom:4px}
+
+/* ===== Buttons ===== */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:600 .92rem var(--f-body);cursor:pointer;transition:.2s;text-decoration:none}
+.btn:hover{border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;border:0;box-shadow:0 6px 22px rgba(var(--accent-rgb),.35)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:7px 12px;font-size:.84rem;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ===== Widget shell ===== */
+.widget{margin:26px 0;border-radius:22px;border:1px solid rgba(var(--accent-rgb),.3);background:linear-gradient(160deg,rgba(var(--accent-rgb),.09),var(--surface) 50%);padding:clamp(18px,2.6vw,28px);position:relative}
+.widget .w-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.widget .w-badge{font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;color:var(--accent);padding:5px 10px;border-radius:99px;background:rgba(var(--accent-rgb),.13)}
+.widget .w-title{font:700 1.12rem var(--f-display)}
+.widget .w-score{margin-left:auto;font:600 .88rem var(--f-body);color:var(--text-2)}
+.widget .w-desc{color:var(--text-2);margin:-6px 0 16px;font-size:.95rem}
+.fb{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:.93rem;display:none}
+.fb.show{display:block;animation:fade .3s}
+.fb.ok{background:rgba(61,220,151,.12);border:1px solid rgba(61,220,151,.35)}
+.fb.no{background:rgba(255,107,122,.10);border:1px solid rgba(255,107,122,.35)}
+
+/* quiz */
+.q-item{display:none}.q-item.on{display:block;animation:fade .3s}
+.q-num{font:600 .8rem var(--f-display);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.q-text{font:650 1.12rem/1.45 var(--f-display);margin:6px 0 16px}
+.q-opts{display:grid;gap:10px}
+.q-opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.97rem;cursor:pointer;transition:.18s;line-height:1.45}
+.q-opt:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6);transform:translateX(3px)}
+.q-opt .k{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);font:700 .8rem var(--f-display);color:var(--text-2)}
+.q-opt.right{border-color:var(--ok);background:rgba(61,220,151,.12)}.q-opt.right .k{background:var(--ok);color:#0B0D14}
+.q-opt.wrong{border-color:var(--bad);background:rgba(255,107,122,.10)}.q-opt.wrong .k{background:var(--bad);color:#0B0D14}
+.q-opt:disabled{cursor:default}
+.q-nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px;flex-wrap:wrap}
+.q-dots{display:flex;gap:5px;flex-wrap:wrap}
+.q-dots i{width:9px;height:9px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line-2)}
+.q-dots i.cur{background:var(--accent);border-color:var(--accent)}.q-dots i.ok{background:var(--ok);border-color:var(--ok)}.q-dots i.no{background:var(--bad);border-color:var(--bad)}
+.q-result{text-align:center;padding:16px 0;display:none}
+.q-result.on{display:block;animation:fade .4s}
+.q-ring{--p:0;width:130px;height:130px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--surface-2) 0)}
+.q-ring span{width:104px;height:104px;border-radius:50%;background:var(--bg-2);display:grid;place-items:center;font:750 1.8rem var(--f-display)}
+
+/* flip cards */
+.flip-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.flip{perspective:1000px;height:170px;cursor:pointer;outline:none}
+.flip .fi{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.flip.on .fi{transform:rotateY(180deg)}
+.flip .ff,.flip .fbk{position:absolute;inset:0;border-radius:16px;padding:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line)}
+.flip .ff{background:linear-gradient(145deg,rgba(var(--accent-rgb),.18),var(--surface));text-align:center;align-items:center}
+.flip .ff b{font:700 1.12rem var(--f-display)}
+.flip .ff small{margin-top:8px;color:var(--muted);font-size:.75rem}
+.flip .fbk{transform:rotateY(180deg);background:var(--bg-2);font-size:.9rem;color:var(--text-2);line-height:1.5;overflow:auto}
+.flip:focus-visible .fi{outline:2px solid var(--accent);border-radius:16px}
+
+/* match */
+.match-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:560px){.match-cols{grid-template-columns:1fr}}
+.match-cols .mc{display:grid;gap:9px;align-content:start}
+.m-item{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.93rem;text-align:left;cursor:pointer;transition:.18s;line-height:1.4}
+.m-item:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6)}
+.m-item.sel{border-color:var(--accent);background:rgba(var(--accent-rgb),.16);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.18)}
+.m-item.done{border-color:var(--ok);background:rgba(61,220,151,.1);opacity:.75;cursor:default}
+.m-item.shake{animation:shake .4s;border-color:var(--bad)}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* true/false */
+.tf-item{display:flex;gap:14px;align-items:center;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);margin:9px 0;flex-wrap:wrap}
+.tf-item .tf-s{flex:1;min-width:220px}
+.tf-item .tf-b{display:flex;gap:6px}
+.tf-item.ok{border-color:var(--ok)}.tf-item.no{border-color:var(--bad)}
+.tf-item .tf-e{flex-basis:100%;font-size:.88rem;color:var(--text-2);display:none}
+.tf-item.ok .tf-e,.tf-item.no .tf-e{display:block}
+
+/* order */
+.ord-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ord-list li{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:grab;user-select:none;transition:border-color .2s,background .2s}
+.ord-list li.drag{opacity:.4}
+.ord-list li.ok{border-color:var(--ok);background:rgba(61,220,151,.08)}
+.ord-list li.no{border-color:var(--bad)}
+.ord-list .grip{color:var(--muted);font-size:1.1rem;letter-spacing:-2px}
+.ord-list .t{flex:1;font-size:.94rem}
+.ord-list .mv{display:flex;gap:4px}
+.ord-list .mv button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer}
+
+/* kbd trainer */
+.kt-q{font:650 1.2rem var(--f-display);margin:4px 0 14px}
+.kt-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kt-opts button{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;font:600 .95rem var(--f-mono);transition:.18s}
+.kt-opts button:hover:not(:disabled){border-color:var(--accent)}
+.kt-opts button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.kt-opts button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.kt-stats{display:flex;gap:16px;font-size:.88rem;color:var(--text-2);margin-top:14px;flex-wrap:wrap}
+.kt-stats b{color:var(--text)}
+
+/* hotspot map */
+.hs-wrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg-2)}
+.hs-wrap svg{display:block;width:100%;height:auto}
+.hs-dot{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--accent);color:#0B0D14;font:800 .75rem var(--f-display);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6);animation:pulse 2.2s infinite;padding:0}
+.hs-dot.on{background:#fff;animation:none;box-shadow:0 0 0 6px rgba(var(--accent-rgb),.35)}
+.hs-dot.seen{background:var(--ok)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6)}70%{box-shadow:0 0 0 14px rgba(var(--accent-rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),0)}}
+.hs-info{margin-top:14px;padding:16px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line);min-height:76px}
+.hs-info b{font:700 1.05rem var(--f-display);color:var(--accent)}
+.hs-info p{margin:4px 0 0;color:var(--text-2);font-size:.94rem}
+
+/* steps (practical) */
+.steps{list-style:none;margin:20px 0;padding:0;counter-reset:s;position:relative}
+.steps>li{counter-increment:s;position:relative;padding:0 0 22px 62px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line-2);font:750 1rem var(--f-display);color:var(--text-2);transition:.25s;z-index:1}
+.steps>li::after{content:"";position:absolute;left:20px;top:46px;bottom:4px;width:2px;background:var(--line)}
+.steps>li:last-child::after{display:none}
+.steps>li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.steps>li.done::after{background:var(--ok)}
+.steps .st-card{padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);transition:.25s}
+.steps>li.done .st-card{border-color:rgba(61,220,151,.4)}
+.steps .st-title{font:700 1.05rem var(--f-display);margin:0 0 6px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.steps .st-check{flex:none;font:600 .78rem var(--f-body);padding:6px 10px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);cursor:pointer;white-space:nowrap}
+.steps>li.done .st-check{background:rgba(61,220,151,.15);color:var(--ok);border-color:rgba(61,220,151,.4)}
+.steps .st-card p{margin:.4em 0;color:var(--text-2)}
+
+/* checklist */
+.checklist{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.checklist li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.2s}
+.checklist li .box{flex:none;width:22px;height:22px;margin-top:2px;border-radius:7px;border:2px solid var(--line-2);display:grid;place-items:center;font-size:.75rem;color:transparent;transition:.2s}
+.checklist li.on{border-color:rgba(61,220,151,.4)}
+.checklist li.on .box{background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.checklist li .pts{margin-left:auto;font:600 .8rem var(--f-mono);color:var(--muted);white-space:nowrap}
+.cl-sum{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:.92rem;color:var(--text-2)}
+.cl-sum .bar{flex:1;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.cl-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* variant picker */
+.vp-in{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vp-in input{width:120px;padding:11px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:600 1rem var(--f-body)}
+.vp-out{margin-top:14px;padding:18px;border-radius:16px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.2),var(--surface));border:1px solid rgba(var(--accent-rgb),.4);display:none}
+.vp-out.on{display:block;animation:fade .35s}
+.vp-out .vn{font:700 .78rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.vp-out .vt{font:700 1.35rem var(--f-display);margin-top:4px}
+.vp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:14px}
+.vp-grid div{padding:9px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:.86rem;color:var(--text-2)}
+.vp-grid div.hl{border-color:var(--accent);color:var(--text);background:rgba(var(--accent-rgb),.12)}
+.vp-grid div b{color:var(--accent);margin-right:6px}
+
+/* timer */
+.timer{display:inline-flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timer .tv{font:700 1.4rem var(--f-mono);min-width:5ch}
+
+/* notes */
+.notes-box textarea{width:100%;min-height:150px;padding:14px 16px;border-radius:14px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;resize:vertical}
+.notes-box .saved{font-size:.8rem;color:var(--muted);margin-top:6px}
+
+/* summary / key takeaways */
+.takeaways{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.takeaways div{padding:16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);font-size:.94rem;color:var(--text-2)}
+.takeaways div b{display:block;color:var(--text);font-family:var(--f-display);margin-bottom:4px}
+
+/* do / dont */
+.dodont{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:20px 0}
+.dodont>div{padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.dodont .do{border-top:3px solid var(--ok)}.dodont .dont{border-top:3px solid var(--bad)}
+.dodont h4{margin:0 0 8px}.dodont .do h4{color:var(--ok)}.dodont .dont h4{color:var(--bad)}
+.dodont ul{margin:0;padding-left:1.1em;color:var(--text-2);font-size:.94rem}
+
+/* timeline */
+.timeline{position:relative;margin:22px 0;padding-left:28px}
+.timeline::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--accent),var(--accent-2))}
+.timeline .tl{position:relative;margin-bottom:18px;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timeline .tl::before{content:"";position:absolute;left:-26px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--accent)}
+.timeline .tl .yr{font:700 .82rem var(--f-mono);color:var(--accent)}
+.timeline .tl h4{margin:2px 0 4px}
+.timeline .tl p{margin:0;color:var(--text-2);font-size:.93rem}
+
+/* demo playground */
+.demo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.demo{grid-template-columns:1fr}}
+.demo .stage{border-radius:16px;border:1px solid var(--line);background:var(--bg-2);min-height:240px;display:grid;place-items:center;overflow:hidden;position:relative}
+.demo .controls{display:grid;gap:14px}
+.ctrl label{display:flex;justify-content:space-between;font-size:.86rem;color:var(--text-2);margin-bottom:5px}
+.ctrl label output{font:600 .84rem var(--f-mono);color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select,.inp{padding:9px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.92rem}
+input[type=color]{width:44px;height:36px;border:1px solid var(--line-2);border-radius:10px;background:none;padding:2px;cursor:pointer}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);flex-wrap:wrap;gap:2px}
+.seg button{padding:7px 12px;border-radius:9px;border:0;background:transparent;color:var(--text-2);font:600 .85rem var(--f-body);cursor:pointer}
+.seg button.on{background:var(--bg-2);color:var(--text);box-shadow:0 1px 6px rgba(0,0,0,.2)}
+
+/* result panel */
+.final{margin-top:60px;padding:clamp(22px,3vw,34px);border-radius:26px;border:1px solid rgba(var(--accent-rgb),.4);background:linear-gradient(140deg,rgba(var(--accent-rgb),.18),var(--surface) 60%)}
+.final h2{margin-bottom:6px}
+.final .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.final .stat{padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.final .stat b{display:block;font:750 1.7rem var(--f-display)}
+.final .stat span{font-size:.84rem;color:var(--muted)}
+.pager{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:26px}
+.pager a{display:block;min-width:0;overflow-wrap:anywhere;padding:18px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text);transition:.2s}
+.pager a:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager a small{display:block;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.pager a b{font-family:var(--f-display);font-weight:650}
+.pager a.next{text-align:right}
+.pager .ph{visibility:hidden}
+@media (max-width:480px){.pager{grid-template-columns:minmax(0,1fr)}.pager .ph{display:none}.pager a.next{text-align:left}}
+.checklist li{flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}.checklist li>*{min-width:0}.checklist li .pts{min-width:0}.checklist li code{white-space:normal}.checklist li>.ct{flex:1 1 0;min-width:0}
+.pager a b{overflow-wrap:anywhere}
+footer.foot{text-align:center;color:var(--muted);font-size:.82rem;padding:30px 0 10px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;padding:12px 18px;border-radius:14px;background:var(--bg-2);border:1px solid var(--line-2);box-shadow:var(--shadow);z-index:100;transition:.35s;font-size:.92rem}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.to-top{position:fixed;right:18px;bottom:18px;z-index:40;opacity:0;pointer-events:none;transition:.3s}
+.to-top.show{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media print{.topbar,.toc,.to-top,.widget .btn,.pager{display:none!important}.layout{display:block}body{background:#fff;color:#000}}
+@media (max-width:600px){.menu,kbd{white-space:normal}}
+.demo .controls,.demo .stage{min-width:0}code{overflow-wrap:anywhere}
+
+/* ===== Sinov ishlari (Predict–Observe–Explain) ===== */
+.trials{display:grid;gap:16px}
+.tr-card{border-radius:20px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .25s}
+.tr-card.done{border-color:rgba(61,220,151,.45)}
+.tr-head{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;background:var(--surface-2)}
+.tr-no{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:750 .95rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.tr-card.done .tr-no{background:var(--ok)}
+.tr-ttl{flex:1;min-width:0;font:700 1.03rem/1.35 var(--f-display)}
+.tr-ttl small{display:block;font:600 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.tr-tog{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--surface);color:var(--accent);font-weight:700;transition:transform .25s}
+.tr-card.open .tr-tog{transform:rotate(45deg)}
+.tr-body{display:none;padding:6px 18px 18px}
+.tr-card.open .tr-body{display:block;animation:fade .3s}
+.tr-part{margin-top:14px}
+.tr-lab{display:inline-flex;align-items:center;gap:6px;font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:6px}
+.tr-lab.t1{color:var(--accent)}.tr-lab.t2{color:var(--info)}.tr-lab.t3{color:var(--warn)}.tr-lab.t4{color:var(--ok)}.tr-lab.t5{color:var(--text-2)}
+.tr-part p{margin:.35em 0;color:var(--text-2)}
+.tr-part ol,.tr-part ul{margin:.3em 0;padding-left:1.25em;color:var(--text-2)}
+.tr-part li{margin:.25em 0}
+.tr-pred{display:grid;gap:8px}
+.tr-pred button{text-align:left;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;cursor:pointer;line-height:1.4}
+.tr-pred button:hover:not(:disabled){border-color:var(--accent)}
+.tr-pred button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.tr-pred button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.tr-reveal{display:none;margin-top:14px;padding:16px 18px;border-radius:16px;background:linear-gradient(140deg,rgba(61,220,151,.10),var(--surface));border:1px solid rgba(61,220,151,.3)}
+.tr-card.shown .tr-reveal{display:block;animation:fade .35s}
+.tr-reveal .tr-part:first-child{margin-top:0}
+.tr-note textarea{width:100%;min-height:74px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;resize:vertical}
+.tr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tr-sum{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:.92rem;color:var(--text-2);flex-wrap:wrap}
+.tr-sum .bar{flex:1;min-width:120px;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.tr-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* telefon (375px) uchun himoya — vidjet ichidagi flex/grid bolalari toshmasin */
+.sec-head>div{min-width:0}.sec .card div,.sec .card label{min-width:0}.sec .card select,.sec .card input,.sec .card textarea{min-width:0;max-width:100%}.hook{overflow-wrap:anywhere}
+/* 390px: uzun variant/identifikatorlar katakni kengaytirmasin (tarjima-4 QA) */
+.ord-list{grid-template-columns:minmax(0,1fr)}
+.ord-list li>*{min-width:0}.ord-list li .t{min-width:0;overflow-wrap:anywhere}
+.q-opts{grid-template-columns:minmax(0,1fr)}
+.q-opt{min-width:0;overflow-wrap:anywhere}
+
+:root{--code-bg:#0B1020;--code-line:#1B2440}
+/* --- statik kod bloklari --- */
+pre.code,pre.pe-static{margin:14px 0;padding:14px 16px;border-radius:14px;background:var(--code-bg);border:1px solid var(--code-line);color:#E6EAFF;font:14px/1.6 var(--f-mono);overflow:auto;white-space:pre;tab-size:4}
+pre.code .cap,.code-cap{display:block;font:600 11px/1 var(--f-mono);color:#7A84A8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.tc{color:#6B7699;font-style:italic}.ts{color:#FDE68A}.tk{color:#C4B5FD;font-weight:600}.tb{color:#5EEAD4}.tn{color:#FDBA74}
+/* terminal ko'rinishidagi natija */
+.term{margin:12px 0;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:#05080F}
+.term .tbar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:#0E1426;font:600 12px var(--f-mono);color:#7A84A8}
+.term .tbar i{width:10px;height:10px;border-radius:50%;background:#FF5F57}.term .tbar i:nth-child(2){background:#FEBC2E}.term .tbar i:nth-child(3){background:#28C840}
+.term .tbar span{margin-left:8px}
+.term pre{margin:0;padding:12px 16px;color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap}
+
+/* --- Python vidjeti --- */
+.pyw .pe-wrap{display:flex;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:var(--code-bg);font:14px/1.55 var(--f-mono)}
+.pe-gut{flex:0 0 auto;padding:.65em .55em;text-align:right;color:#4B5577;background:#080D1C;user-select:none;overflow:hidden;min-width:2.6em}
+.pe-gut span{display:block;line-height:1.55}
+.pe-box{position:relative;flex:1;min-width:0}
+.pe-hl,.pe-ta{position:absolute;inset:0;margin:0;padding:.65em .9em;font:inherit;line-height:1.55;white-space:pre;overflow:auto;tab-size:4;border:0;letter-spacing:0;word-spacing:0}
+.pe-hl{color:#E6EAFF;pointer-events:none}
+.pe-ta{background:transparent;color:transparent;caret-color:var(--accent);resize:none;outline:none;-webkit-text-fill-color:transparent}
+.pe-ta::selection{background:rgba(var(--accent-rgb),.25);-webkit-text-fill-color:#fff}
+.pe-wrap:focus-within{border-color:rgba(var(--accent-rgb),.55);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12)}
+.pe-stdin{margin-top:10px}
+.pe-stdin label{display:block;font-size:.85rem;color:var(--text-2);margin-bottom:4px}
+.pe-stdin label small{color:var(--muted)}
+.pe-stdin textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:14px/1.5 var(--f-mono);padding:8px 10px;resize:vertical}
+.pe-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 10px}
+.pe-bar .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent));color:var(--bg);border-color:transparent;font-weight:700}
+.py-holat{font-size:.85rem;color:var(--muted);font-family:var(--f-mono)}
+.pe-out{margin:0;min-height:2.6em;max-height:340px;overflow:auto;padding:10px 14px;border-radius:12px;background:#05080F;border:1px solid var(--code-line);color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap;word-break:break-word}
+.pe-out .pe-err{color:#FF8FA3}.pe-out .pe-in{color:#FACC15}.pe-ph{color:#4B5577;font-style:italic}
+.pe-hint{margin-top:10px;padding:10px 14px;border-radius:12px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35);font-size:.94rem}
+.pe-hint .pe-q{color:var(--warn);font-weight:600}
+.pe-gui{margin-top:12px}
+.pe-turtle{display:block;margin:12px auto 0;max-width:100%;border-radius:12px;border:1px solid var(--line-2);background:#fff}
+.pe-tests{margin-top:10px}
+.pe-tsum{padding:10px 14px;border-radius:12px;font-weight:600;margin-bottom:8px}
+.pe-tsum.ok{background:rgba(var(--accent-rgb),.10);border:1px solid rgba(var(--accent-rgb),.45);color:var(--ok)}
+.pe-tsum.no{background:rgba(255,92,122,.08);border:1px solid rgba(255,92,122,.4);color:var(--bad)}
+details.pe-t{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--surface)}
+details.pe-t summary{cursor:pointer;padding:8px 12px;font-weight:600}
+details.pe-t.ok summary{color:var(--ok)}details.pe-t.no summary{color:var(--bad)}
+details.pe-t div{padding:0 12px 10px;display:grid;gap:4px}
+details.pe-t code{display:block;white-space:pre-wrap;padding:6px 10px;color:var(--text)}
+/* qadamma-qadam */
+.pe-iz{margin-top:14px;border:1px solid var(--line-2);border-radius:14px;padding:12px;background:var(--surface)}
+.iz-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.iz-n{font:600 .85rem var(--f-mono);color:var(--accent)}
+.iz-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.iz-grid{grid-template-columns:1fr}}
+.iz-kod{max-height:320px;overflow:auto;border-radius:10px;background:var(--code-bg);padding:8px 0;font:13.5px/1.6 var(--f-mono);color:#E6EAFF}
+.iz-l{display:flex;gap:10px;padding:0 10px;border-left:3px solid transparent;white-space:pre}
+.iz-l code{background:none;padding:0;color:inherit;font:inherit}
+.iz-l.on{background:rgba(var(--accent-rgb),.14);border-left-color:var(--accent)}
+.iz-l.on .iz-no:before{content:"➜ ";color:var(--accent)}
+.iz-no{color:#4B5577;min-width:2.4em;text-align:right;user-select:none}
+.iz-stek{font-size:.85rem;color:var(--text-2);margin-bottom:6px}
+.iz-var{width:100%;border-collapse:collapse;font:13px var(--f-mono)}
+.iz-var th,.iz-var td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+.iz-var th{background:var(--surface-2);font-family:var(--f-body);font-size:.8rem}
+.iz-var tr.yangi td{background:rgba(250,204,21,.14);transition:background .3s}
+.iz-var tr.glob td{background:var(--surface-2);color:var(--muted);font-size:.75rem}
+.iz-lab{margin:8px 0 4px;font-size:.8rem;color:var(--muted)}
+.iz-out{margin:0;padding:8px 10px;border-radius:8px;background:#05080F;color:#CFFFE3;font:13px/1.5 var(--f-mono);min-height:2em;max-height:140px;overflow:auto;white-space:pre-wrap}
+.iz-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.iz-nav input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
+/* tkinter oynasi */
+.tk-oyna{display:inline-block;max-width:100%;border-radius:10px;overflow:hidden;border:1px solid #9aa3b5;box-shadow:0 10px 30px rgba(0,0,0,.35);background:#f0f0f0;color:#111;font:14px "Segoe UI",system-ui,sans-serif;margin:0 12px 12px 0;vertical-align:top}
+.tk-sarl{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:6px 10px;background:#fff;border-bottom:1px solid #d5d8de;font-size:12.5px}
+.tk-b{display:flex;gap:12px}.tk-b i{display:block;width:10px;height:10px;border-radius:2px;border:1.5px solid #666}.tk-b i:last-child{border-color:#c33}
+.tk-ich{padding:10px;min-width:220px;min-height:60px;box-sizing:border-box;position:relative}
+.tk-ich.tk-grid,.tk-frame.tk-grid{display:grid;align-items:center;justify-items:start}
+.tkw{box-sizing:border-box;font:inherit;color:inherit}
+.tk-label{padding:2px 4px}
+.tk-btn{padding:5px 14px;border:1px solid #adadad;border-radius:3px;background:#e1e1e1;color:#111;cursor:pointer}
+.tk-btn:hover{background:#e5f1fb;border-color:#0078d7}.tk-btn:active{background:#cce4f7}
+.tk-entry,.tk-text,.tk-list,.tk-check input{font:inherit}
+.tk-entry{padding:4px 6px;border:1px solid #7a7a7a;background:#fff;color:#111;border-radius:2px}
+.tk-text{border:1px solid #7a7a7a;background:#fff;color:#111;padding:4px;min-width:30ch}
+.tk-list{border:1px solid #7a7a7a;background:#fff;color:#111;min-width:16ch}
+.tk-frame{display:block;padding:2px}
+.tk-lframe{border:1px solid #c6c6c6;border-radius:4px;padding:14px 8px 8px;position:relative;margin-top:8px}
+.tk-lframe:before{content:attr(data-t);position:absolute;top:-9px;left:8px;background:#f0f0f0;padding:0 4px;font-size:12px}
+.tk-check{display:inline-flex;align-items:center;gap:2px;cursor:pointer}
+.tk-canvas{border:1px solid #bbb;background:#fff}
+/* Z-avlod elementlari */
+.hook{position:relative;margin:4px 0 22px;padding:18px 20px 18px 64px;border-radius:18px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.10),rgba(167,139,250,.12));border:1px solid rgba(var(--accent-rgb),.28)}
+.hook:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;position:absolute;left:18px;top:16px;font-size:28px}
+.hook b.q{display:block;font-family:var(--f-display);font-size:1.08rem;margin-bottom:4px}
+.hook p{margin:.2em 0 0}
+.minut{margin:22px 0;padding:18px 20px;border-radius:18px;border:1px dashed rgba(var(--accent-rgb),.5);background:rgba(var(--accent-rgb),.05)}
+.minut h4{margin:0 0 8px;font-family:var(--f-mono);color:var(--accent);font-size:.95rem;letter-spacing:.04em}
+.minut ol{margin:0;padding-left:1.3em}.minut li{margin:4px 0}
+.hayot{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
+.hayot>div{padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.hayot>div b{display:block;margin-bottom:4px}
+.hayot>div .e{font-size:1.6rem;line-height:1;display:block;margin-bottom:6px}
+.pyto{display:flex;gap:12px;align-items:flex-start;margin:16px 0;padding:12px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
+.pyto:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;font-size:26px;line-height:1}
+.pyto p{margin:0}
+.xp{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(250,204,21,.12);border:1px solid rgba(250,204,21,.4);color:var(--warn);font:700 .8rem var(--f-mono)}
+.boss{margin:26px 0;padding:20px 22px;border-radius:20px;background:linear-gradient(135deg,rgba(255,92,122,.12),rgba(167,139,250,.14));border:1px solid rgba(255,92,122,.35)}
+.boss h3{margin-top:0}
+.boss h3:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;margin-right:.35em;}
+.xarita{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.xarita a,.xarita div{display:block;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text)}
+.xarita small{display:block;color:var(--muted);font-family:var(--f-mono);font-size:.75rem}
+@media (max-width:600px){.pe-out{font-size:13px}.pyw .pe-wrap{font-size:13px}.hook{padding-left:54px}}
+
+/* --- SQL va veb vidjetlari --- */
+.sql-out{margin-top:4px}.sql-nat{margin:0}.sql-nat table{font:13.5px var(--f-mono)}.sql-nat td,.sql-nat th{padding:6px 10px}
+.sql-n{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}.nul{color:var(--muted)}
+.sql-jad{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.9rem}
+.web-tab{display:flex;gap:6px;margin-bottom:8px}
+.web-natija{display:block;width:100%;border:1px solid var(--line-2);border-radius:12px;background:#fff}
+.web-t{padding:6px 12px;border-radius:10px;margin:4px 0;font-size:.92rem}.web-t.ok{color:var(--ok);background:rgba(var(--accent-rgb),.06)}.web-t.no{color:var(--bad);background:rgba(255,92,122,.06)}
+/* 390px: uzun so'z/identifikatorlar chiqib ketmasin (tarjima-4 QA) */
+.minut li{overflow-wrap:anywhere}
+
+/* --- Moslashuvchanlik himoyasi (telefon 360px dan katta monitorgacha) --- */
+img,video,canvas,iframe{max-width:100%}
+img,video{height:auto}
+.sec{min-width:0;overflow-wrap:break-word}
+.sec .widget,.sec .card,.sec figure,.sec .tabs,.sec .grid>*{min-width:0;max-width:100%}
+.sec .widget,.sec figure{overflow-x:auto}
+.sec button,.sec .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.sec code,.sec kbd,.sec .menu{overflow-wrap:anywhere}
+.sec table{max-width:100%}
+.sec svg{max-width:100%}
+@media (max-width:820px){.sec [style*="width:"]{max-width:100%}.sec pre{max-width:100%}}
+@media (max-width:480px){.steps .st-check{flex:0 1 auto;white-space:normal;text-align:center}.steps>li{flex-wrap:wrap}.sec select{max-width:100%;min-width:0}}
+
+/* «Noir detektiv — jinoyat ishi papkasi» mavzusi */
+:root{--accent:#F2C14E;--accent-2:#E2554F;--accent-rgb:242,193,78;--bg:#17130F;--bg-2:#201A14;--text:#F3EAD8;--text-2:#C9BBA0;--muted:#8F826C;--code-bg:#0B1020;--code-line:#1B2440;--surface:rgba(255,255,255,.05);--surface-2:rgba(255,255,255,.085);--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.22);
+  --ok:#34D399;--bad:#FB7185;--warn:#FBBF24;--info:#60A5FA;
+  --f-display:"Special Elite","Segoe UI",system-ui,sans-serif;--f-body:"Source Serif 4","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;--f-mono:"Fira Code",Consolas,Menlo,monospace}
+[data-theme="light"]{--accent:#9A3412;--accent-2:#1E3A8A;--accent-rgb:154,52,18;--bg:#F5ECDA;--bg-2:#EDE1C8;--text:#2A2016;--text-2:#5A4B38;--muted:#8A7A62;--code-bg:#0F172A;--code-line:#1B2440;--surface:#FFFFFF;--surface-2:rgba(0,0,0,.035);--line:rgba(20,30,60,.12);--line-2:rgba(20,30,60,.22);
+  --ok:#059669;--bad:#DC2626;--warn:#B45309;--info:#2563EB}
+body{background-image:radial-gradient(1100px 500px at 50% -20%,rgba(242,193,78,.10),transparent 60%);background-attachment:fixed}
+.brand .logo{background:linear-gradient(135deg,var(--accent),var(--accent-2))!important;color:var(--bg)!important;font-weight:800}
+.hero h1{font-size:clamp(1.6rem,3.4vw,2.6rem)!important;line-height:1.15}
+.hero h1.uzun{font-size:clamp(1.35rem,2.6vw,2.05rem)!important}
+code{color:var(--accent)}
+.pyto:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 11h16M6 11l1.5-6h9L18 11M8 16.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0zM21 16.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0zM8 16h8%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 11h16M6 11l1.5-6h9L18 11M8 16.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0zM21 16.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0zM8 16h8%22/%3E%3C/svg%3E") center/contain no-repeat}
+.pe-bar .btn.primary{color:#fff}
+[data-theme="dark"] .pe-bar .btn.primary{color:var(--bg)}
+
+
+/* QA: mobil toshishdan himoya (375px) */
+.sec-head>div{min-width:0}.sec h2,.sec h3{overflow-wrap:anywhere}
+.sec select,.sec input,.sec textarea{max-width:100%}
+.checklist li>*{min-width:0;overflow-wrap:anywhere}
+.sec li,.sec p{overflow-wrap:anywhere}
+.sec .card div,.sec .card label{min-width:0}.sec .card select,.sec .card input,.sec .card textarea{min-width:0;max-width:100%}
+.sec .card table{display:block;overflow-x:auto;max-width:100%}.sec div>b{overflow-wrap:anywhere}
+.m06-bar,.m07-row{flex-wrap:wrap}
+.hook,.hook .q{overflow-wrap:anywhere}.sec .card [class$="-fn"]{overflow-wrap:anywhere}
+
+</style>
+<link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/19_C_da_ADO_va_ODBC_dan_foydalanib_qatorlarga_malumot_kiritish_o.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/2_Amaliy_mashgulotlar/19_C_da_ADO_va_ODBC_dan_foydalanib_qatorlarga_malumot_kiritish_o.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/2_Amaliy_mashgulotlar/19_C_da_ADO_va_ODBC_dan_foydalanib_qatorlarga_malumot_kiritish_o.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/2_Amaliy_mashgulotlar/19_C_da_ADO_va_ODBC_dan_foydalanib_qatorlarga_malumot_kiritish_o.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/19_C_da_ADO_va_ODBC_dan_foydalanib_qatorlarga_malumot_kiritish_o.html">
+</head>
+<body data-prog="mb">
+<script type="application/json" id="lesson-meta">{"id": "A19", "kind": "amaliy", "num": 19, "prog": "mb", "title": "Вставка, изменение и удаление данных в строки с помощью ADO и ODBC на C++. Использование Windows From Data Control на C++", "lead": "Дело No19: По следам курсора. В прошлый раз мы сами писали SQL-команды. <b>Рекордсет ADO</b> курсором, идущим по столу и <b>Формы Windows</b> окно для редактирования данных с помощью таблицы (DataGridView) и кнопок навигатора. SQL все еще существует он просто спрятан в библиотеке. Наша задача его разоблачить.", "duration": "2 академических часа (80 минут)", "goals": ["Вы можете записать последовательность добавления, изменения и удаления строк в программе C++ с помощью объектов ADO (Connection, Recordset, Fields)", "Вы можете объяснить тип курсора (CursorType) и типа блокировки (LockType), состояния BOF/EOF и причину ошибки 3021", "Вы можете выполнять параметрическую DML с помощью функций ODBC (SQLPrepare, SQLBindParameter, SQLExecute, SQLRowCount, SQLEndTran)", "Вы можете подключить DataGridView, BindingSource, BindingNavigator и DataAdapter к базе данных в Windows Forms на языке C++/CLI", "Объясните, как состояния DataRow (Added, Modified, Deleted) превращаются в INSERT/UPDATE/DELETE и оптимистический конфликт", "Вы можете моделировать логику наборов записей в брате Python sqlite3"], "plan": ["Вставка, изменение и удаление данных в строки с помощью ADO и ODBC", "Использование Windows From Data Control в C++"], "file": "19_C_da_ADO_va_ODBC_dan_foydalanib_qatorlarga_malumot_kiritish_o.html"}</script>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Содержание"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  <a class="brand" href="../index.html"><span class="logo">🗝</span><span>База данных</span></a>
+  <span class="crumb">/ Практическое занятие / 19 практическое занятие</span>
+  <div class="actions">
+    <a class="icon-btn" href="../index.html" aria-label="Главная" title="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Сменить цветовую тему" title="Тёмный / светлый режим"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </div>
+  <div class="read-progress"></div>
+</header>
+<div class="scrim"></div>
+<div class="layout">
+<aside class="toc" aria-label="Содержание">
+  <div class="toc-title">Содержание</div>
+  <nav id="tocList"></nav>
+  <div class="toc-progress">Усвоение: <span id="tocPct"></span><div class="bar"><i id="tocBar"></i></div></div>
+</aside>
+<main>
+<header class="hero">
+  <span class="kicker">Обучение в браузере SQL</span>
+  <h1 class="uzun">Вставка, изменение и удаление данных в строки с помощью ADO и ODBC на C++. Использование Windows From Data Control на C++</h1>
+  <p class="lead">Дело No19: По следам курсора. В прошлый раз мы сами писали SQL-команды. <b>Рекордсет ADO</b> курсором, идущим по столу и <b>Формы Windows</b> окно для редактирования данных с помощью таблицы (DataGridView) и кнопок навигатора. SQL все еще существует он просто спрятан в библиотеке. Наша задача его разоблачить.</p>
+  <div class="meta">
+    <span class="chip">: двухкнига: <b>19 практическое занятие</b></span>
+    <span class="chip">⏱ <b>2 академических часа (80 минут)</b></span>
+    <span class="chip">🔎 <b>SQL</b> · SQLite в браузере</span>
+    <span class="chip">Курсор также подозрительный</span>
+  </div>
+  <div class="num">19</div>
+</header>
+<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Вы можете записать последовательность добавления, изменения и удаления строк в программе C++ с помощью объектов ADO (Connection, Recordset, Fields)</li><li>Вы можете объяснить тип курсора (CursorType) и типа блокировки (LockType), состояния BOF/EOF и причину ошибки 3021</li><li>Вы можете выполнять параметрическую DML с помощью функций ODBC (SQLPrepare, SQLBindParameter, SQLExecute, SQLRowCount, SQLEndTran)</li><li>Вы можете подключить DataGridView, BindingSource, BindingNavigator и DataAdapter к базе данных в Windows Forms на языке C++/CLI</li><li>Объясните, как состояния DataRow (Added, Modified, Deleted) превращаются в INSERT/UPDATE/DELETE и оптимистический конфликт</li><li>Вы можете моделировать логику наборов записей в брате Python sqlite3</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Вставка, изменение и удаление данных в строки с помощью ADO и ODBC</li><li>Использование Windows From Data Control в C++</li></ol></div></div><div class="pyto"><p>Совет следователя: Recordset или DataGridView говорят вам "Я не буду писать SQL". <code>Update()</code> Сегодняшние симуляторы показывают именно этот скрытый SQL.</p></div></section>
+<div class="hook"><b class="q">Почему была нажата кнопка " Сохранить", но база данных не изменилась?</b><p>Следующий редактировал адрес подозреваемого в DataGridView, нажав и указав 0 строк сохранённых. На следующий день выяснилось, что он сохранил его без выхода из ячейки: изменение не было сделано <b>в ячейке</b> В другой раз вышло "Concurrency violation" - коллега изменил ту же строку минуту назад.</p></div>
+
+<section class="sec" data-toc="Ключевые понятия" data-sub="Глоссарий">
+  <h2>Ключевые понятия</h2>
+  <div class="w-flip" data-title="8 терминов Словарь следователя"><script type="application/json">
+  [
+   {"t":"Объекты данных ActiveX","d":"Microsoft’ning COM asosidagi ma’lumotlarga murojaat kutubxonasi (msado15.dll). Asosiy obyektlar: Connection, Command, Recordset, Field. C++ da <code>#import</code> orqali ulanadi."},
+   {"t":"Recordset","d":"So‘rov natijasi + unda yuruvchi kursor. Joriy qator ustida AddNew, Update, Delete bajariladi; MoveFirst/MoveNext bilan siljiladi."},
+   {"t":"BOF / EOF","d":"Курсор перед первым слоем (BOF) или последним (EOF). Читать или изменять поле в этом случае Ошибка 3021"},
+   {"t":"CursorType","d":"Тип курсора: adOpenForwardOnly (0, только вперед), adOpenKeyset (1, набор ключей заполнен), adOpenDynamic (2), adOpenStatic (3, экземпляр)."},
+   {"t":"LockType","d":"Закрытие: adLockReadOnly (1, только для чтения), adLockPessimistic (2 , блокируется при начале редактирования), adLockOptimistic (3, только во время обновления), adLockBatchOptimistic (с пакетами 4)."},
+   {"t":"Схема обработки ODBC","d":"В ODBC все происходит через руководство: среда (SQL_HANDLE_ENV) → соединение (SQL_HANDle_DBC) → запрос (SQL_HANDLe_STMT)."},
+   {"t":"BindingSource / BindingNavigator","d":"В Windows Forms ▶ - это интерфейс между источником данных (DataTable) и элементами управления , а также панель навигации ."},
+   {"t":"DataRow.RowState","d":"Qatorning holati: Unchanged, Added, Modified, Deleted. <code>DataAdapter::Update</code> aynan shu holatga qarab INSERT, UPDATE yoki DELETE yuboradi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Теоретическая справка" data-sub="Повторение">
+  <h2>Теоретическая справка</h2>
+  <p>В лекциях 13 и 14 вы узнали об ADO и ODBC. Теперь представьте их как слои: чем более высокий уровень используется приложением, тем больше SQL становится невидимым но не исчезает.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 760 210" role="img" aria-label="Стены обращения к данным" style="width:100%;height:auto">
+      <g font-family="Fira Code, monospace" font-size="12.5">
+        <rect x="10" y="10" width="740" height="34" rx="8" fill="#2a2119" stroke="#F2C14E"/><text x="380" y="32" text-anchor="middle" fill="#F3EAD8">Windows Forms: DataGridView · TextBox · BindingNavigator (по умолчанию)</text>
+        <rect x="10" y="52" width="740" height="34" rx="8" fill="#2a2119" stroke="#F2C14E"/><text x="380" y="74" text-anchor="middle" fill="#F3EAD8">BindingSource → DataTable (RowState) → OdbcDataAdapter + CommandBuilder (по умолчанию не используется)</text>
+        <rect x="10" y="94" width="360" height="34" rx="8" fill="#2a2119" stroke="#C9BBA0"/><text x="190" y="116" text-anchor="middle" fill="#F3EAD8">ADO: _ RecordsetPtr (C++ COM)</text>
+        <rect x="390" y="94" width="360" height="34" rx="8" fill="#2a2119" stroke="#C9BBA0"/><text x="570" y="116" text-anchor="middle" fill="#F3EAD8">API ODBC: SQLPrepare / SQLExecute</text>
+        <rect x="10" y="136" width="740" height="30" rx="8" fill="#3a1f1d" stroke="#E2554F"/><text x="380" y="156" text-anchor="middle" fill="#F3EAD8">Вставка текста SQL: INSERT ... · UPDATE ... WHERE ... · DELETE ...</text>
+        <rect x="10" y="174" width="740" height="30" rx="8" fill="#1d2a22" stroke="#34D399"/><text x="380" y="194" text-anchor="middle" fill="#F3EAD8">Драйвер ODBC → MBBT (MySQL / SQL Server / SQLite / Oracle)</text>
+      </g>
+    </svg>
+    <figcaption>Рисунок 19.1: Слои: каждая кнопка qulay вверху, в конечном итоге, превращается в SQL на красной строке ниже.</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">Таблица 19.1 . Одно действие в трех слоях</div>
+  <table><thead><tr><th>Операция</th><th>Рекордсет ADO (C++)</th><th>API ODBC (C++)</th><th>Windows Forms (C++/ CLI) - Загрузка файлов</th><th>Скрыть SQL</th></tr></thead><tbody>
+    <tr><td>Добавление</td><td><code>rs-&gt;AddNew(); …; rs-&gt;Update();</code></td><td><code>Использовать SQLExecute</code> (INSERT ... VALUES (?,?)) Вставьте значение</td><td>кнопка → новая строка (Added) → <code>адаптер-&gt;Update()</code></td><td><code>INSERT INTO ... (по умолчанию)</code></td></tr>
+    <tr><td>Изменение</td><td>maydonga qiymat → <code>rs-&gt;Update();</code></td><td><code>Использовать SQLExecute</code> (UPDATE ... где id = ?)</td><td>Изменение ячейки (Modified) → <code>Update()</code></td><td><code>Обновить ...</code></td></tr>
+    <tr><td>Удаление</td><td><code>rs-&gt;Delete(adAffectCurrent);</code></td><td><code>Использовать SQLExecute</code> (DELETE ... WHERE id = ?)</td><td>кнопка (Deleted) → <code>Update()</code></td><td><code>DELETE FROM … WHERE …</code></td></tr>
+    <tr><td>Сколько строк?</td><td><code>Выполнить &amp;n, ...)</code> RecordsAffected (зависит)</td><td><code>SQLRowCount{st}, &amp;n)</code></td><td><code>int n = adapter-&gt;Update(t);</code></td><td>—</td></tr>
+  </tbody></table></div>
+  <div class="w-tf" data-title="Разминка: 4 утверждения"><script type="application/json">
+  [{"s":"Когда ADO Recordset открыт , курсор обычно находится на первой строке (если она существует).","a":true,"e":"Bo‘sh bo‘lmagan recordset birinchi yozuvda ochiladi; bo‘sh bo‘lsa BOF va EOF ikkalasi ham true."},
+   {"s":"<code>adLockReadOnly</code> в Recordset , открытом с <code>Добавить новое</code> Это работает.","a":false,"e":"Запрещено изменение замка только для чтения. AddNew/Update сообщает об ошибке (обычно 3251: Рекордсет не поддерживает обновление)."},
+   {"s":"SQLExecute возвращает SQL_NO_DATA для UPDATE , который не является строкой, соответствующей условию поиска в ODBC.","a":true,"e":"ODBC 3.x da qidiruvli UPDATE/DELETE hech bir qatorga tegmasa, SQL_NO_DATA (100) qaytadi — xato emas, lekin tekshirish kerak."},
+   {"s":"В DataGridView изменение значения автоматически отправляет UPDATE в базу данных.","a":false,"e":"O‘zgarish avval DataTable’da (xotirada) qoladi, RowState = Modified bo‘ladi. Bazaga faqat <code>adapter-&gt;Update()</code> chaqirilganda boradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="ADO и ODBC: CRUD" data-sub="Тема 19.1">
+  <h2>Вставка, изменение и удаление данных в строки с помощью ADO и ODBC</h2>
+  <p class="lead-p">Рабочие материалы: <b>подозреваемые</b> jadvali (<code>id, fio, адрес, состояние</code>), имя источника ODBC (DSN) <code>полиции</code>. Вы создали DSN в окне ODBC Data Sources (64-битный) , как и в упражнении 14.</p>
+
+  <h3>Типовое задание 1 (ADO). Три действия с рекордом</h3>
+  <p><b>Условие:</b> дополнить новым подозреваемым Ботиром Собировым (Асака); изменить положение Джасура Каримова на разъясненный; исключить запись Анвар Тошев .</p>
+  <ol class="steps">
+    <li><div class="st-title">COM и библиотека</div><p>Библиотека ADO COM: в начале программы <code>Коинтиализировать</code>, в конце <code>Инициализировать</code>. <code>#import</code> директивой msado15.dll , классами C++ умных указателей (<code>_ ConnectionPtr</code>, <code>_ RecordsetPtr</code>) вносится . <code>rename("EOF","EndOfFile")</code> В С <code>EOF</code> чтобы избежать столкновения с макросом.</p></li>
+    <li><div class="st-title">Подключение (ADO → ODBC)</div><p><code>Provider=MSDASQL;DSN=politsiya;</code> ADO работает через ODBC-драйвер. Другой вариант непосредственно с провайдером баз данных OLE (например, для SQL Server).</p></li>
+    <li><div class="st-title">Открыть набор записей для записи</div><p><code>adOpenKeyset</code> + <code>adLockOptimistic</code> наиболее часто используемая пара: курсор свободен, замок только <code>Обновить</code> Невозможно редактировать с помощью ForwardOnly + ReadOnly (стандартный!).</p></li>
+    <li><div class="st-title">AddNew → поля → Update</div><p><code>Добавить новое</code> открывает новый пустой буфер (EditMode = adEditAdd), заполняет поля, <code>Обновить</code> а он отправляет INSERT.</p></li>
+    <li><div class="st-title">Поиск → Изменение → Обновление</div><p><code>Find (("fio = 'Джасур Каримов'")</code> перемещает курсор в соответствующую строку. EOF, если не найдено. Если вы назначаете значение для этого поля, EditMode будет использовать adEditInProgress <code>Обновить</code> Отправляет UPDATE</p></li>
+    <li><div class="st-title">Delete</div><p><code>Удалить ((adAffectCurrent)</code> удаляет текущую строку (DELETE ... WHERE key = ...). Затем перемещает текущую строку в следующую , где она была отменена <code>ДвижениеNext</code> Иди со мной.</p></li>
+  </ol>
+  <pre class="code"><span class="code-cap">C++ · ado_crud.cpp (Visual Studio, Windows)</span><span class="tk">#import</span> <span class="ts">"C:\\Program Files\\Common Files\\System\\ado\\msado15.dll"</span> \
+        no_namespace rename(<span class="ts">"EOF"</span>, <span class="ts">"EndOfFile"</span>)
+<span class="tk">#include</span> <span class="ts">&lt;iostream&gt;</span>
+
+<span class="tb">int</span> main() {
+    CoInitialize(<span class="tk">nullptr</span>);
+    <span class="tk">try</span> {
+        _ConnectionPtr con(__uuidof(Connection));
+        con-&gt;Open(L<span class="ts">"Provider=MSDASQL;DSN=politsiya;"</span>, L<span class="ts">""</span>, L<span class="ts">""</span>, adConnectUnspecified);
+
+        _RecordsetPtr rs(__uuidof(Recordset));
+        rs-&gt;Open(L<span class="ts">"SELECT id, fio, manzil, holat FROM gumonlanuvchilar"</span>,
+                 _variant_t((IDispatch*)con, <span class="tk">true</span>),
+                 adOpenKeyset, adLockOptimistic, adCmdText);
+
+        <span class="tc">// 1) INSERT: AddNew → maydonlar → Update</span>
+        rs-&gt;AddNew();
+        rs-&gt;Fields-&gt;GetItem(L<span class="ts">"fio"</span>)-&gt;Value    = _variant_t(L<span class="ts">"Botir Sobirov"</span>);
+        rs-&gt;Fields-&gt;GetItem(L<span class="ts">"manzil"</span>)-&gt;Value = _variant_t(L<span class="ts">"Asaka"</span>);
+        rs-&gt;Fields-&gt;GetItem(L<span class="ts">"holat"</span>)-&gt;Value  = _variant_t(L<span class="ts">"qidiruvda"</span>);
+        rs-&gt;Update();
+
+        <span class="tc">// 2) UPDATE: Find → qiymat → Update</span>
+        rs-&gt;MoveFirst();
+        rs-&gt;Find(L<span class="ts">"fio = 'Jasur Karimov'"</span>, <span class="tn">0</span>, adSearchForward);
+        <span class="tk">if</span> (!rs-&gt;EndOfFile) {
+            rs-&gt;Fields-&gt;GetItem(L<span class="ts">"holat"</span>)-&gt;Value = _variant_t(L<span class="ts">"ushlandi"</span>);
+            rs-&gt;Update();
+        }
+
+        <span class="tc">// 3) DELETE: Find → Delete</span>
+        rs-&gt;MoveFirst();
+        rs-&gt;Find(L<span class="ts">"fio = 'Anvar Toshev'"</span>, <span class="tn">0</span>, adSearchForward);
+        <span class="tk">if</span> (!rs-&gt;EndOfFile) rs-&gt;Delete(adAffectCurrent);
+
+        <span class="tc">// nazorat: hammasini chiqaramiz</span>
+        <span class="tk">for</span> (rs-&gt;MoveFirst(); !rs-&gt;EndOfFile; rs-&gt;MoveNext())
+            std::wcout &lt;&lt; (<span class="tb">wchar_t</span>*)(_bstr_t)rs-&gt;Fields-&gt;GetItem(L<span class="ts">"fio"</span>)-&gt;Value &lt;&lt; L<span class="ts">"\n"</span>;
+        rs-&gt;Close();
+        con-&gt;Close();
+    } <span class="tk">catch</span> (_com_error&amp; e) {
+        std::wcerr &lt;&lt; L<span class="ts">"ADO xatosi: "</span> &lt;&lt; (<span class="tb">const wchar_t</span>*)e.Description() &lt;&lt; L<span class="ts">"\n"</span>;
+    }
+    CoUninitialize();
+}</pre>
+  <div class="callout tip"><p><b>Записка следователя:</b> в контрольном цикле стертая строка (на курсоре клавиши) останется знаком стертый , и ее чтение может дать ошибку. Поэтому практически после изменений необходимо перезагрузить рекордер <code>Requery()</code> Иногда это происходит в течение нескольких дней.</p></div>
+
+  <h3>Лаборатория 1: Симулятор курсора Recordset</h3>
+  <p>Управляйте курсором: перемещайте, добавляете, редактируете, удаляете. В правом углу вы видите запрос на каждое действие в C++ и отправка его в базу данных ADO <b>скрытый SQL</b> Выполните задание ниже симулятор проверит его сам. <b>3021</b>-вы увидите ошибку.</p>
+  <div class="card" id="a19-rs">
+    <style>
+      #a19-rs .a19-g{display:grid;grid-template-columns:1.15fr 1fr;gap:14px}
+      @media (max-width:760px){#a19-rs .a19-g{grid-template-columns:1fr}}
+      #a19-rs table{width:100%;border-collapse:collapse;font:500 .84rem var(--f-mono)}
+      #a19-rs th,#a19-rs td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left}
+      #a19-rs tr.cur td{background:rgba(var(--accent-rgb),.16)}
+      #a19-rs tr.del td{text-decoration:line-through;opacity:.5}
+      #a19-rs tr.mark td{color:var(--muted);font-style:italic}
+      #a19-rs .a19-bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+      #a19-rs .a19-bar .btn{font-family:var(--f-mono)}
+      #a19-rs .a19-st{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0;font:600 .8rem var(--f-mono)}
+      #a19-rs .a19-st span{padding:3px 9px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line)}
+      #a19-rs .a19-st span.on{border-color:var(--bad);color:var(--bad)}
+      #a19-rs input{padding:6px 9px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:500 .85rem var(--f-mono);width:100%}
+      #a19-rs .a19-f{display:grid;grid-template-columns:70px 1fr auto;gap:6px;align-items:center;margin:4px 0;font:500 .85rem var(--f-mono)}
+      #a19-rs .a19-log{height:230px;overflow:auto;padding:9px 11px;border-radius:10px;background:var(--code-bg);color:#E5E7EB;font:500 .78rem/1.55 var(--f-mono);white-space:pre-wrap}
+      #a19-rs .a19-log .s{color:#F2C14E} #a19-rs .a19-log .e{color:#FB7185} #a19-rs .a19-log .c{color:#93C5FD}
+      #a19-rs .a19-miss{list-style:none;padding:0;margin:8px 0 0;font-size:.9rem}
+      #a19-rs .a19-miss li:before{content:"☐ "} #a19-rs .a19-miss li.ok{color:var(--ok)} #a19-rs .a19-miss li.ok:before{content:"☑ "}
+    </style>
+    <h4 style="margin-top:0">_ RecordsetPtr rs · adOpenKeyset · adLockOptimistic</h4>
+    <div class="a19-g">
+      <div>
+        <div class="table-wrap" style="margin:0"><table><thead><tr><th></th><th>id</th><th>fio</th><th>manzil</th><th>holat</th></tr></thead><tbody id="a19-tb"></tbody></table></div>
+        <div class="a19-st" id="a19-st"></div>
+        <div class="a19-bar">
+          <button class="btn sm" type="button" data-a="MoveFirst">Первый</button><button class="btn sm" type="button" data-a="MovePrevious">Прев</button>
+          <button class="btn sm" type="button" data-a="MoveNext">Следующий ▶</button><button class="btn sm" type="button" data-a="MoveLast">Последний ▶</button>
+        </div>
+        <div class="a19-f"><span>фио</span><input id="a19-fio" placeholder="qiymat"><button class="btn sm" type="button" data-a="set" data-f="fio">= значение</button></div>
+        <div class="a19-f"><span>адрес</span><input id="a19-manzil" placeholder="qiymat"><button class="btn sm" type="button" data-a="set" data-f="manzil">= значение</button></div>
+        <div class="a19-f"><span>состояние</span><input id="a19-holat" placeholder="qiymat"><button class="btn sm" type="button" data-a="set" data-f="holat">= значение</button></div>
+        <div class="a19-bar">
+          <button class="btn sm" type="button" data-a="AddNew">Добавить новое</button><button class="btn sm primary" type="button" data-a="Update">Обновить</button>
+          <button class="btn sm" type="button" data-a="CancelUpdate">Отменить</button><button class="btn sm" type="button" data-a="Delete">Delete</button>
+          <button class="btn sm" type="button" data-a="Requery">Requery (запрос)</button><button class="btn sm" type="button" data-a="reset">Сначала</button>
+        </div>
+      </div>
+      <div>
+        <b>Вызовы C++ → скрытый SQL</b>
+        <div class="a19-log" id="a19-log"></div>
+        <b style="display:block;margin-top:10px">Задание</b>
+        <ul class="a19-miss" id="a19-miss"><li>Ботир Собиров (адрес: Асака) добавлен</li><li>Состояние Жасура Каримова Рассмотрено</li><li>Анвар Тошев удален</li><li>По крайней мере один раз вы видели ошибку 3021 😉</li></ul>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var W=document.getElementById('a19-rs'); if(!W) return;
+    function $(s){return W.querySelector(s);}
+    var BOSH=[[1,'Jasur Karimov','Andijon','qidiruvda'],[2,'Anvar Toshev','Asaka','qidiruvda'],[3,'Malika Qodirova','Xonobod','guvoh'],[4,'Sardor Aliyev','Shahrixon','qidiruvda']];
+    var db, keys, pos, mode, buf, nid, saw3021;
+    var F=['fio','manzil','holat'];
+    function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+    function q(v){return "'"+String(v).replace(/'/g,"''")+"'";}
+    function log(h){ var L=$('#a19-log'); L.innerHTML+=h+'\n'; L.scrollTop=L.scrollHeight; }
+    function row(id){ for(var i=0;i<db.length;i++) if(db[i][0]===id) return db[i]; return null; }
+    function reset(){ db=BOSH.map(function(r){return r.slice();}); keys=db.map(function(r){return r[0];}); pos=0; mode=0; buf={}; nid=5; saw3021=false; $('#a19-log').innerHTML=''; log('<span class="c">rs-&gt;Open("SELECT id, fio, manzil, holat FROM gumonlanuvchilar", …)</span>'); draw(); }
+    function bof(){return pos<0;} function eof(){return pos>=keys.length;}
+    function curDel(){ return !bof()&&!eof()&&!row(keys[pos]); }
+    function err3021(){ saw3021=true; log('<span class="e">_com_error 0x800A0BCD (3021): Either BOF or EOF is True, или текущий запись была удалена.</span>'); }
+    function draw(){
+      var h='';
+      keys.forEach(function(k,i){ var r=row(k), c=(i===pos?'cur ':'');
+        if(!r) h+='<tr class="'+c+'del"><td>'+(i===pos?'▶':'')+'</td><td>'+k+'</td><td colspan="3">(o‘chirilgan)</td></tr>';
+        else { var v=r.slice(); if(i===pos&&mode===1){ F.forEach(function(f,j){ if(f in buf) v[j+1]=buf[f]; }); }
+          h+='<tr class="'+c+'"><td>'+(i===pos?'▶':'')+'</td><td>'+r[0]+'</td><td>'+esc(v[1])+'</td><td>'+esc(v[2])+'</td><td>'+esc(v[3])+'</td></tr>'; }
+      });
+      if(mode===2) h+='<tr class="cur mark"><td>▶</td><td>(yangi)</td><td>'+esc(buf.fio)+'</td><td>'+esc(buf.manzil)+'</td><td>'+esc(buf.holat)+'</td></tr>';
+      $('#a19-tb').innerHTML=h;
+      var EM=['adEditNone (0)','adEditInProgress (1)','adEditAdd (2)'];
+      $('#a19-st').innerHTML='<span class="'+(bof()&&mode!==2?'on':'')+'">BOF = '+(bof()&&mode!==2)+'</span><span class="'+(eof()&&mode!==2?'on':'')+'">EndOfFile = '+(eof()&&mode!==2)+'</span><span>EditMode = '+EM[mode]+'</span><span>RecordCount = '+keys.filter(function(k){return row(k);}).length+'</span>';
+      var M=$('#a19-miss').children, ok=[db.some(function(r){return r[1]==='Botir Sobirov'&&r[2]==='Asaka';}), db.some(function(r){return r[1]==='Jasur Karimov'&&r[3]==='ushlandi';}), !db.some(function(r){return r[1]==='Anvar Toshev';}), saw3021];
+      for(var i=0;i<4;i++) M[i].className=ok[i]?'ok':'';
+    }
+    function update(auto){
+      if(mode===0){ log('<span class="c">rs-&gt;Update()</span>  — o‘zgarish yo‘q, SQL yuborilmadi'); return; }
+      if(mode===2){
+        if(!buf.fio){ log('<span class="e">[ODBC] NOT NULL constraint: фио не может быть пустым</span>'); return; }
+        var r=[nid++,buf.fio||'',buf.manzil==null?null:buf.manzil,buf.holat||'qidiruvda']; db.push(r); keys.push(r[0]); pos=keys.length-1;
+        log('<span class="c">rs-&gt;Update()'+(auto?'  (avtomatik!)':'')+'</span>\n<span class="s">  INSERT INTO gumonlanuvchilar (fio, manzil, holat) VALUES ('+q(r[1])+', '+(r[2]==null?'NULL':q(r[2]))+', '+q(r[3])+')</span>');
+      } else {
+        var r2=row(keys[pos]), sets=[]; F.forEach(function(f,j){ if(f in buf){ sets.push(f+' = '+q(buf[f])); r2[j+1]=buf[f]; } });
+        log('<span class="c">rs-&gt;Update()'+(auto?'  (kursor siljiganda ADO o‘zi chaqirdi!)':'')+'</span>\n<span class="s">  UPDATE gumonlanuvchilar SET '+sets.join(', ')+' WHERE id = '+r2[0]+'</span>');
+      }
+      mode=0; buf={};
+    }
+    function move(a){
+      if(mode!==0) update(true);
+      if(a==='MoveFirst') pos=keys.length?0:0;
+      else if(a==='MoveLast') pos=keys.length-1;
+      else if(a==='MoveNext'){ if(eof()){ log('<span class="c">rs-&gt;MoveNext()</span>'); err3021(); return; } pos++; }
+      else if(a==='MovePrevious'){ if(bof()){ log('<span class="c">rs-&gt;MovePrevious()</span>'); err3021(); return; } pos--; }
+      log('<span class="c">rs-&gt;'+a+'()</span>'+(eof()?'  → EndOfFile = true':bof()?'  → BOF = true':''));
+    }
+    W.addEventListener('click',function(e){
+      var b=e.target.closest('button[data-a]'); if(!b) return; var a=b.getAttribute('data-a');
+      if(a==='reset'){ reset(); return; }
+      if(/^Move/.test(a)) move(a);
+      else if(a==='set'){
+        var f=b.getAttribute('data-f'), v=$('#a19-'+f).value;
+        if(mode!==2 && (bof()||eof()||curDel())){ log('<span class="c">rs-&gt;Fields-&gt;GetItem(L"'+f+'")-&gt;Value = …</span>'); err3021(); }
+        else { if(mode===0) mode=1; buf[f]=v; log('<span class="c">rs-&gt;Fields-&gt;GetItem(L"'+f+'")-&gt;Value = L"'+esc(v)+'"</span>  (faqat buferda)'); }
+      }
+      else if(a==='AddNew'){ if(mode!==0) update(true); mode=2; buf={}; log('<span class="c">rs-&gt;AddNew()</span>  — bo‘sh bufer, EditMode = adEditAdd'); }
+      else if(a==='Update'){ if(mode===0&&(bof()||eof())){ log('<span class="c">rs-&gt;Update()</span>'); err3021(); } else update(false); }
+      else if(a==='CancelUpdate'){ mode=0; buf={}; if(eof()&&keys.length) pos=keys.length-1; log('<span class="c">rs-&gt;CancelUpdate()</span>  — bufer bekor qilindi, SQL yo‘q'); }
+      else if(a==='Delete'){
+        log('<span class="c">rs-&gt;Delete(adAffectCurrent)</span>');
+        if(mode===2){ mode=0; buf={}; log('  новая (не сохраненная) строка отменена'); }
+        else if(bof()||eof()||curDel()) err3021();
+        else { var id=keys[pos]; db=db.filter(function(r){return r[0]!==id;}); mode=0; buf={}; log('<span class="s">  DELETE FROM gumonlanuvchilar WHERE id = '+id+'</span>'); }
+      }
+      else if(a==='Requery'){ if(mode!==0) update(true); keys=db.map(function(r){return r[0];}); pos=0; log('<span class="c">rs-&gt;Requery()</span>\n<span class="s">  SELECT id, fio, manzil, holat FROM gumonlanuvchilar</span>  (o‘chirilganlar ro‘yxatdan ketdi)'); }
+      draw();
+    });
+    reset();
+  })();
+  </script>
+  <div class="callout note"><p>Обратите внимание на надпись в симуляторе ((Когда курсор переместился, ADO сам вызвал!): Из записи, редактируемой в ADO <code>Обновить</code> перейти на другую запись без вызова, ADO не будет принимать изменения <b>автоматически сохраняет</b>. Для отмены <code>Отменить</code>Это зачастую приводит к мысли: "Я не сохранил!"</p></div>
+
+  <h3>Типовое задание 2 (ODBC). Параметры UPDATE и транзакции</h3>
+  <p><b>Условие:</b> Положение подозреваемого No 2 разъяснить; количество измененных строк проверить; вернуть не менее 1 изменения.</p>
+  <ol class="steps">
+    <li><div class="st-title">Цепь столбцов</div><p><code>SQLAllocHandle (по умолчанию)</code>: ENV → (установка версии ODBC 3) → DBC → <code>SQLDriverConnect</code> → СВМД.</p></li>
+    <li><div class="st-title">Удалить автоматический комитет</div><p>В стандартном режиме ODBC подтверждает каждую команду сразу. <code>SQL_ATTR_AUTOCOMMIT = SQL_AUTO COMMIT_OFF (недоступная ссылка)</code> мы сами управляем транзакцией.</p></li>
+    <li><div class="st-title">Подготовить + прикрепитьParameter</div><p><code>Параметр SQLBindParameter</code> га типа С (<code>SQL_C_WCHAR</code>, <code>SQL_C_SLONG</code>) и типа SQL (<code>SQL_WVARCHAR</code>, <code>SQL_INTEGER</code>Индекс от 1.</p></li>
+    <li><div class="st-title">Выполнить + Развосчет + EndTran</div><p><code>Использовать SQLExecute</code> → <code>SQLRowCount (по умолчанию)</code> → <code>SQLEndTran ((..., SQL_COMMIT) - сокращение из строки</code> либо <code>SQL_ROLLBACK</code>.</p></li>
+  </ol>
+  <pre class="code"><span class="code-cap">C++ · odbc_update.cpp</span><span class="tk">#include</span> <span class="ts">&lt;windows.h&gt;</span>
+<span class="tk">#include</span> <span class="ts">&lt;sql.h&gt;</span>
+<span class="tk">#include</span> <span class="ts">&lt;sqlext.h&gt;</span>
+<span class="tk">#include</span> <span class="ts">&lt;iostream&gt;</span>
+<span class="tc">// bog‘lash: odbc32.lib</span>
+<span class="tb">int</span> main() {
+    SQLHENV env; SQLHDBC dbc; SQLHSTMT st;
+    SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &amp;env);
+    SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, <span class="tn">0</span>);
+    SQLAllocHandle(SQL_HANDLE_DBC, env, &amp;dbc);
+    SQLDriverConnectW(dbc, NULL, (SQLWCHAR*)L<span class="ts">"DSN=politsiya;"</span>, SQL_NTS,
+                      NULL, <span class="tn">0</span>, NULL, SQL_DRIVER_NOPROMPT);
+    SQLSetConnectAttr(dbc, SQL_ATTR_AUTOCOMMIT, (SQLPOINTER)SQL_AUTOCOMMIT_OFF, <span class="tn">0</span>);
+    SQLAllocHandle(SQL_HANDLE_STMT, dbc, &amp;st);
+
+    SQLPrepareW(st, (SQLWCHAR*)L<span class="ts">"UPDATE gumonlanuvchilar SET holat = ? WHERE id = ?"</span>, SQL_NTS);
+    SQLWCHAR holat[] = L<span class="ts">"ushlandi"</span>;  SQLLEN holatLen = SQL_NTS;
+    SQLINTEGER id = <span class="tn">2</span>;              SQLLEN idLen = <span class="tn">0</span>;
+    SQLBindParameter(st, <span class="tn">1</span>, SQL_PARAM_INPUT, SQL_C_WCHAR, SQL_WVARCHAR, <span class="tn">30</span>, <span class="tn">0</span>, holat, <span class="tn">0</span>, &amp;holatLen);
+    SQLBindParameter(st, <span class="tn">2</span>, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER,  <span class="tn">0</span>, <span class="tn">0</span>, &amp;id,   <span class="tn">0</span>, &amp;idLen);
+
+    SQLRETURN rc = SQLExecute(st);           <span class="tc">// SQL_SUCCESS, SQL_NO_DATA yoki SQL_ERROR</span>
+    SQLLEN n = <span class="tn">0</span>;
+    <span class="tk">if</span> (SQL_SUCCEEDED(rc)) SQLRowCount(st, &amp;n);
+    <span class="tk">if</span> (n == <span class="tn">1</span>) { SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT);   std::cout &lt;&lt; <span class="ts">"Saqlandi\n"</span>; }
+    <span class="tk">else</span>        { SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_ROLLBACK); std::cout &lt;&lt; <span class="ts">"Bekor qilindi: "</span> &lt;&lt; n &lt;&lt; <span class="ts">" ta qator\n"</span>; }
+
+    SQLFreeHandle(SQL_HANDLE_STMT, st);
+    SQLDisconnect(dbc);
+    SQLFreeHandle(SQL_HANDLE_DBC, dbc);
+    SQLFreeHandle(SQL_HANDLE_ENV, env);
+}</pre>
+  <div class="w-py" id="py-1" data-title="Пример 2: ОДБС логический брат Python" data-stdin="2" data-desc="Введите 2, затем 9. isolation_level=None + BEGIN Похож на AUTOCOMMIT_OFF в ODBC; rowcount SQLRowCount.">
+  <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:", isolation_level=None)
+con.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, manzil TEXT, holat TEXT DEFAULT 'qidiruvda');
+INSERT INTO gumonlanuvchilar(fio, manzil) VALUES ('Jasur Karimov','Andijon'), ('Anvar Toshev','Asaka'), ('Sardor Aliyev','Shahrixon');
+""")
+gid = int(input())
+con.execute("BEGIN")                                    # SQL_AUTOCOMMIT_OFF
+cur = con.execute("UPDATE gumonlanuvchilar SET holat = ? WHERE id = ?", ("ushlandi", gid))
+n = cur.rowcount                                        # SQLRowCount
+if n == 1:
+    con.execute("COMMIT"); print("Saqlandi")            # SQLEndTran(SQL_COMMIT)
+else:
+    con.execute("ROLLBACK"); print("Bekor qilindi:", n, "ta qator")
+print(con.execute("SELECT id, fio, holat FROM gumonlanuvchilar").fetchall())
+  </script></div>
+
+  <h3>Эксперименты: сначала прогноз, затем проверка</h3>
+  <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
+  [{"t":"MoveNext после EOF","task":"<pre class=\"code\">while (!rs-&gt;EndOfFile) rs-&gt;MoveNext();\nrs-&gt;MoveNext();</pre>","predict":{"q":"Что делает последний ряд?","o":["Ничто не останется в положении курсора","Ошибка 3021 (_ com_error)","Возвращение к первоначальной записи","Создание пустой записи"],"a":1},"result":"<code>_com_error</code> 3021: Either BOF or EOF is True...","why":"EOF holatida joriy yozuv yo‘q; undan keyinga o‘tish mumkin emas.","more":"Ошибка <code>try/catch (_com_error)&amp;)</code> или закончить цикл с EOF."},
+   {"t":"Standart Recordset","task":"<pre class=\"code\">rs-&gt;Open(L\"SELECT * FROM gumonlanuvchilar\", _variant_t((IDispatch*)con, true),\n         adOpenForwardOnly, adLockReadOnly, adCmdText);\nrs-&gt;AddNew();</pre>","predict":{"q":"Nima bo‘ladi?","o":["Добавить новую строку","Ошибка: запись не поддерживает обновление","Добавить только в памяти","Добавить копия последней записи в строку"],"a":1},"result":"<code>_com_error</code> (3251): Current Recordset не поддерживает обновление...","why":"Запрещено изменять замок ReadOnly . Это настройка ADO по умолчанию!","more":"Не менее , чем для редактирования <code>adOpenKeyset, adLockOptimistic (по умолчанию)</code>."},
+   {"t":"ODBC: ни к кому не прикасается UPDATE","task":"<pre class=\"code\">// id = 999 yo‘q\nrc = SQLExecute(st);   // UPDATE … WHERE id = ?</pre>","predict":{"q":"Что такое rc?","o":["SQL_SUCCESS (0)","SQL_NO_DATA (100)","SQL_ERROR (-1)","SQL_INVALID_HANDLE (-2) - это"],"a":1},"result":"<code>SQL_NO_DATA</code>","why":"ODBC 3.x: qidiruvli UPDATE/DELETE hech bir qatorga ta’sir qilmasa, SQL_NO_DATA qaytaradi. <code>SQL_SUCCEEDED</code> makrosi uni muvaffaqiyat deb hisoblamaydi.","more":"Поэтому результат <code>rc (по умолчанию)</code> и ~ ~ ~ статьями <code>SQLRowCount (по умолчанию)</code> Вместе проанализируйте эти вопросы."},
+   {"t":"Сохранить без выхода из ячейки","task":"<pre class=\"code\">// Foydalanuvchi DataGridView katagini tahrirladi, Enter bosmadi\nint n = adapter-&gt;Update(jadval);</pre>","predict":{"q":"На что может равняться n?","o":["0 редактирование еще не в DataTable","1","Xato chiqadi","-1"],"a":0},"result":"<code>0</code> ta qator","why":"Tahrir katak/qator darajasida «ochiq» turibdi; DataRow hali Modified emas.","more":"Saqlashdan oldin <code>dataGridView1-&gt;EndEdit(); bindingSource-&gt;EndEdit();</code> chaqiring."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Данные форм Windows" data-sub="Тема 19.2">
+  <h2>Использование Windows From Data Control в C++</h2>
+  <p class="lead-p">Консольная программа не удобна для следователя. Ей нужно окно: таблица, поля, кнопки "Предыдущая/Следующая" и "Сохранить". Windows Forms готова сделать это <b>элементы управления данными</b> (data controls) есть; в C++ они <b>C++/CLI</b> (в старых приложениях VB6/MFC эту функцию выполнял элемент ADO Data Control ActiveX.)</p>
+  <div class="table-wrap"><div class="cap">Таблица 19.2 . Элементы данных Windows Forms</div>
+  <table><thead><tr><th>Element</th><th>Назначение</th><th>Основное свойство / метод</th></tr></thead><tbody>
+    <tr><td><b>Показать в окне</b></td><td>Показывать и редактировать таблицу в виде ячеек</td><td><code>Содержание данных</code>, <code>EndEdit()</code></td></tr>
+    <tr><td><b>ПривязкаSource</b></td><td>Посредник между источником (DataTable) и элементами: текущая строка, сортировка, фильтр</td><td><code>Содержание данных</code>, <code>Позиция</code>, <code>Фильтр</code>, <code>EndEdit()</code></td></tr>
+    <tr><td><b>ПривязкаNavigator</b></td><td>3 / 10 ▶ ▶ Панель</td><td><code>ПривязкаSource</code></td></tr>
+    <tr><td><b>Текстовый ящик, ComboBox</b> (+ Привязки данных)</td><td>Показывать/ редактировать одно поле текущей строки</td><td><code>Ссылка DataBindings-&gt;Add (("Text", bs, "fio")</code></td></tr>
+    <tr><td><b>АдбcDataAdapter (на английском)</b></td><td>Заполнение таблицы данных и возвращение изменений в базу данных с помощью SELECT</td><td><code>Fill()</code>, <code>Update()</code></td></tr>
+    <tr><td><b>OdbcCommandBuilder (по умолчанию)</b></td><td>Автоматически создавать команды INSERT/UPDATE/DELETE на основе SELECT (необходимо иметь первичный ключ в SELECT)</td><td>подключается к адаптеру</td></tr>
+  </tbody></table></div>
+
+  <h3>Типовое задание 3 . Окно Подозреваемые</h3>
+  <ol class="steps">
+    <li><div class="st-title">Проект</div><p>Desktop development with C++ и в Visual Studio Installer <b>Поддержка C++/CLI</b> определять компоненты . Проект: <b>Порочный проект CLR (.NET Framework)</b> → Добавить → Новый элемент → Пользовательский интерфейс <b>Форма Windows</b>.</p></li>
+    <li><div class="st-title">Расположение элементов</div><p>Перетащите в форму из окна инструментов DataGridView, BindingNavigator, две TextBox и кнопку Сохранить.</p></li>
+    <li><div class="st-title">Загрузка данных Form1_Load</div><p>Подключение → адаптер (SELECT) → CommandBuilder → <code>Птица</code> → BindingSource → Ссылка на элементы</p></li>
+    <li><div class="st-title">Кнопка сохранения</div><p><code>EndEdit (конец)</code> (закрыть открытый редактор) → <code>адаптер-&gt;Update ((таблица)</code> → количество сохраненных строк. Ошибка <code>попробовать / захватить</code> - Поймать его.</p></li>
+  </ol>
+  <pre class="code"><span class="code-cap">C++/CLI · MyForm.h (asosiy qismlar)</span><span class="tk">using namespace</span> System;
+<span class="tk">using namespace</span> System::Data;
+<span class="tk">using namespace</span> System::Data::Odbc;
+<span class="tk">using namespace</span> System::Windows::Forms;
+
+<span class="tc">// Forma sinfining a’zolari</span>
+OdbcDataAdapter^ adapter;
+DataTable^       jadval;
+BindingSource^   bs;
+
+<span class="tb">void</span> MyForm_Load(Object^ sender, EventArgs^ e) {
+    OdbcConnection^ con = <span class="tk">gcnew</span> OdbcConnection(<span class="ts">"DSN=politsiya"</span>);
+    adapter = <span class="tk">gcnew</span> OdbcDataAdapter(<span class="ts">"SELECT id, fio, manzil, holat FROM gumonlanuvchilar"</span>, con);
+    <span class="tk">gcnew</span> OdbcCommandBuilder(adapter);          <span class="tc">// INSERT/UPDATE/DELETE avtomatik</span>
+    jadval = <span class="tk">gcnew</span> DataTable();
+    adapter-&gt;Fill(jadval);                     <span class="tc">// ulanishni o‘zi ochib-yopadi</span>
+
+    bs = <span class="tk">gcnew</span> BindingSource();
+    bs-&gt;DataSource = jadval;
+    dataGridView1-&gt;DataSource = bs;
+    bindingNavigator1-&gt;BindingSource = bs;
+    textBoxFio-&gt;DataBindings-&gt;Add(<span class="ts">"Text"</span>, bs, <span class="ts">"fio"</span>);
+    textBoxHolat-&gt;DataBindings-&gt;Add(<span class="ts">"Text"</span>, bs, <span class="ts">"holat"</span>);
+}
+
+<span class="tb">void</span> btnSaqlash_Click(Object^ sender, EventArgs^ e) {
+    <span class="tk">try</span> {
+        dataGridView1-&gt;EndEdit();
+        bs-&gt;EndEdit();
+        <span class="tb">int</span> n = adapter-&gt;Update(jadval);       <span class="tc">// RowState → SQL</span>
+        MessageBox::Show(n + <span class="ts">" ta qator saqlandi"</span>);
+    } <span class="tk">catch</span> (DBConcurrencyException^ ex) {
+        MessageBox::Show(<span class="ts">"Konflikt: qatorni boshqa foydalanuvchi o‘zgartirgan.\n"</span> + ex-&gt;Message);
+    } <span class="tk">catch</span> (OdbcException^ ex) {
+        MessageBox::Show(<span class="ts">"Baza xatosi: "</span> + ex-&gt;Message);
+    }
+}</pre>
+  <div class="callout info"><p><b>Как работает оптимистический замок?</b> В UPDATE и DELETE , созданных CommandBuilder , указывается только WHERE <code>id - это</code> не является <b>первоначальные (нагруженные) значения всех граф</b> также имеется: <code>UPDATE ... SET ... WHERE id = ? AND fio = ? AND ... (показать , где и как)</code>Если кто-то изменил строку в промежутке времени, то WHERE не будет иметь значения, 0 строк будут изменены и адаптер <code>DBConcurrencyException (по умолчанию)</code> (Concurrency violation: the UpdateCommand affected 0 of the expected 1 records) сбрасывает запись, которая была удалена.</p></div>
+
+  <h3>Лаборатория 2: Симулятор окна Windows Forms</h3>
+  <p>Это макет в браузере реальной формы . Редактируйте ячейки напрямую , используя кнопки / и просматривая текст каждой строки <b>Рядовой статус</b> следите за цветом. При нажатии Сохранить выводится список SQL, который адаптер отправляет. Поставьте знак Коллега изменил и также попробуйте конфликт.</p>
+  <div class="card" id="a19-wf">
+    <style>
+      #a19-wf .a19-win{border:1px solid var(--line-2);border-radius:10px;overflow:hidden;background:var(--surface)}
+      #a19-wf .a19-tt{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:linear-gradient(90deg,#2b3a55,#1e293b);color:#E5E7EB;font:600 .85rem var(--f-body)}
+      #a19-wf .a19-tt i{font-style:normal;opacity:.8;letter-spacing:6px}
+      #a19-wf .a19-nav{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--surface-2);font:500 .85rem var(--f-mono)}
+      #a19-wf .a19-nav button{min-width:32px;padding:4px 8px;border-radius:6px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);cursor:pointer;font:600 .85rem var(--f-mono)}
+      #a19-wf .a19-nav button:hover{border-color:var(--accent)}
+      #a19-wf .a19-nav .sp{flex:1}
+      #a19-wf table{width:100%;border-collapse:collapse;font:500 .84rem var(--f-mono)}
+      #a19-wf th,#a19-wf td{padding:5px 8px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:left}
+      #a19-wf th:first-child,#a19-wf td:first-child{width:22px;text-align:center;color:var(--accent)}
+      #a19-wf td[contenteditable]{outline:none;cursor:text} #a19-wf td[contenteditable]:focus{box-shadow:inset 0 0 0 2px var(--accent)}
+      #a19-wf tr.Added td{background:rgba(52,211,153,.14)} #a19-wf tr.Modified td{background:rgba(251,191,36,.14)}
+      #a19-wf tr.sel td:first-child{background:rgba(var(--accent-rgb),.25)}
+      #a19-wf .st{font-size:.72rem;padding:1px 6px;border-radius:99px;border:1px solid var(--line-2)}
+      #a19-wf .a19-det{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px 10px;align-items:center;padding:10px;font:500 .85rem var(--f-mono)}
+      #a19-wf .a19-det input{padding:5px 8px;border-radius:6px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:500 .85rem var(--f-mono)}
+      #a19-wf .a19-out{margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--code-bg);color:#E5E7EB;font:500 .78rem/1.55 var(--f-mono);white-space:pre-wrap;min-height:3em}
+      #a19-wf .a19-out .s{color:#F2C14E} #a19-wf .a19-out .e{color:#FB7185} #a19-wf .a19-out .o{color:#34D399}
+      #a19-wf .a19-delq{font-size:.82rem;color:var(--bad);padding:0 10px 8px}
+    </style>
+    <div class="a19-win">
+      <div class="a19-tt"><span>MyForm Подозреваемые (DSN=полиция)</span><i>_ ▢ ✕</i></div>
+      <div class="a19-nav">
+        <button type="button" data-n="first" title="MoveFirstItem (первый объект)">|◀</button><button type="button" data-n="prev" title="ПереместитьPreviousItem">◀</button>
+        <span id="a19-pos">1 / 4</span>
+        <button type="button" data-n="next" title="ПереместитьNextItem">▶</button><button type="button" data-n="last" title="MoveLastItem (последнее)">▶|</button>
+        <button type="button" data-n="add" title="Добавить новый элемент">➕</button><button type="button" data-n="del" title="Удалить элемент">✖</button>
+        <span class="sp"></span>
+        <label style="font-size:.8rem"><input type="checkbox" id="a19-konf"> коллега изменил строку 1</label>
+        <button type="button" data-n="save" title="adapter->Update">Сохранить</button><button type="button" data-n="reset" title="Птица">Заполнение</button>
+      </div>
+      <div class="table-wrap" style="margin:0;border:0;border-radius:0"><table><thead><tr><th></th><th>id</th><th>fio</th><th>manzil</th><th>holat</th><th>Рядовой статус</th></tr></thead><tbody id="a19-gr"></tbody></table></div>
+      <div class="a19-delq" id="a19-delq"></div>
+      <div class="a19-det"><span>фио:</span><input id="a19-tf"><span>состояние:</span><input id="a19-th"></div>
+    </div>
+    <div class="a19-out" id="a19-out">При нажатии Сохранить адаптер-&gt;Здесь выводится SQL для отправки Update (с таблицей)</div>
+  </div>
+  <script>
+  (function(){
+    var W=document.getElementById('a19-wf'); if(!W) return;
+    function $(s){return W.querySelector(s);}
+    var BOSH=[[1,'Jasur Karimov','Andijon','qidiruvda'],[2,'Anvar Toshev','Asaka','qidiruvda'],[3,'Malika Qodirova','Xonobod','guvoh'],[4,'Sardor Aliyev','Shahrixon','qidiruvda']];
+    var C=['fio','manzil','holat'], rows, dels, pos, nid;
+    function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+    function q(v){return v==null||v===''?'NULL':"'"+String(v).replace(/'/g,"''")+"'";}
+    function fill(){ rows=BOSH.map(function(r){ return {id:r[0],cur:r.slice(1),orig:r.slice(1),st:'Unchanged'}; }); dels=[]; pos=0; nid=5; draw(); }
+    function vis(){ return rows; }
+    function draw(){
+      var h=''; rows.forEach(function(r,i){
+        h+='<tr class="'+r.st+(i===pos?' sel':'')+'" data-i="'+i+'"><td>'+(i===pos?'▶':'')+'</td><td>'+(r.id==null?'<i style="opacity:.6">(yangi)</i>':r.id)+'</td>'+
+          r.cur.map(function(v,j){ return '<td contenteditable="true" data-j="'+j+'">'+esc(v)+'</td>'; }).join('')+'<td><span class="st">'+r.st+'</span></td></tr>';
+      });
+      $('#a19-gr').innerHTML=h||'<tr><td colspan="6" style="color:var(--muted)">(bo‘sh)</td></tr>';
+      $('#a19-pos').textContent=(rows.length?pos+1:0)+' / '+rows.length;
+      $('#a19-delq').textContent=dels.length?'Удалить (Удаленный, все еще в базе): '+dels.map(function(d){return '#'+d.id+' '+d.orig[0];}).join(', '):'';
+      var r=rows[pos]; $('#a19-tf').value=r?r.cur[0]:''; $('#a19-th').value=r?r.cur[2]:'';
+    }
+    function setVal(i,j,v){ var r=rows[i]; if(!r||r.cur[j]===v) return; r.cur[j]=v; if(r.st==='Unchanged') r.st='Modified'; }
+    $('#a19-gr').addEventListener('focusin',function(e){ var tr=e.target.closest('tr[data-i]'); if(tr){ var i=+tr.getAttribute('data-i'); if(i!==pos){ pos=i; var r=rows[pos]; $('#a19-tf').value=r.cur[0]; $('#a19-th').value=r.cur[2]; $('#a19-pos').textContent=(pos+1)+' / '+rows.length; W.querySelectorAll('#a19-gr tr').forEach(function(t,k){ t.classList.toggle('sel',k===pos); t.firstChild.textContent=k===pos?'▶':''; }); } } });
+    $('#a19-gr').addEventListener('focusout',function(e){ var td=e.target.closest('td[data-j]'); if(!td) return; var i=+td.parentNode.getAttribute('data-i'); setVal(i,+td.getAttribute('data-j'),td.textContent.trim()); draw(); });
+    $('#a19-gr').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); e.target.blur(); } });
+    function det(id,j){ $(id).addEventListener('change',function(){ setVal(pos,j,this.value); draw(); }); }
+    det('#a19-tf',0); det('#a19-th',2);
+    W.querySelector('.a19-nav').addEventListener('click',function(e){
+      var b=e.target.closest('button[data-n]'); if(!b) return; var n=b.getAttribute('data-n');
+      if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      if(n==='first') pos=0; else if(n==='prev') pos=Math.max(0,pos-1); else if(n==='next') pos=Math.min(rows.length-1,pos+1); else if(n==='last') pos=rows.length-1;
+      else if(n==='add'){ rows.push({id:null,cur:['','','qidiruvda'],orig:null,st:'Added'}); pos=rows.length-1; }
+      else if(n==='del'){ var r=rows[pos]; if(!r) return; rows.splice(pos,1); if(r.st!=='Added'){ r.st='Deleted'; dels.push(r); } pos=Math.max(0,Math.min(pos,rows.length-1)); }
+      else if(n==='reset'){ fill(); $('#a19-out').innerHTML='adapter-&gt;Fill(jadval) — barcha o‘zgarishlar tashlandi, ma’lumot bazadan qayta yuklandi.'; return; }
+      else if(n==='save'){ save(); }
+      draw();
+    });
+    function where(r){ return 'WHERE ((id = '+r.id+') AND (fio = '+q(r.orig[0])+') AND (manzil = '+q(r.orig[1])+') AND (holat = '+q(r.orig[2])+'))'; }
+    function save(){
+      var konf=$('#a19-konf').checked, out=['<span class="o">bs-&gt;EndEdit(); int n = adapter-&gt;Update(jadval);</span>'], n=0, xato=null;
+      var navbat=rows.concat(dels);
+      for(var k=0;k<navbat.length;k++){ var r=navbat[k];
+        if(r.st==='Unchanged') continue;
+        if(r.st==='Added'){ if(!r.cur[0]){ xato='OdbcException: NOT NULL constraint failed: gumonlanuvchilar.fio (yangi qatorda fio bo‘sh)'; break; }
+          r.id=nid++; out.push('<span class="s">INSERT INTO подозреваемые (фио, адрес, состояние) VALUES ('+r.cur.map(q).join(', ')+')</span>   → 1 qator'); n++; }
+        else if(r.st==='Modified'){ out.push('<span class="s">UPDATE gumonlanuvchilar SET fio = '+q(r.cur[0])+', manzil = '+q(r.cur[1])+', holat = '+q(r.cur[2])+'\n   '+where(r)+'</span>');
+          if(konf && r.id===1){ out.push('   → 0 qator!'); xato='DBConcurrencyException: Concurrency violation: the UpdateCommand affected 0 of the expected 1 records (Недостатки совместимости: затронуто 0 из ожидаемых 1 записи).'; break; }
+          out[out.length-1]+='   → 1 qator'; n++; }
+        else if(r.st==='Deleted'){ out.push('<span class="s">DELETE FROM подозреваемые '+where(r)+'</span>');
+          if(konf && r.id===1){ out.push('   → 0 qator!'); xato='DBConcurrencyException: Concurrency violation: the DeleteCommand affected 0 of the expected 1 records (Недостатки совместимости):'; break; }
+          out[out.length-1]+='   → 1 qator'; n++; }
+        r.done=true;
+      }
+      if(xato){ out.push('<span class="e">✖ '+esc(xato)+'</span>\n<span class="e">  Oldingi muvaffaqiyatli qatorlar saqlandi, qolganlari kutmoqda (ContinueUpdateOnError = false).</span>'); }
+      else out.push('<span class="o">MessageBox: «'+n+' сохранённые строки</span>'+(n===0?'  Нет изменений (или забыто EndEdit)':''));
+      rows.concat(dels).forEach(function(r){ if(r.done){ r.orig=r.cur.slice(); r.st='Unchanged'; delete r.done; } });
+      dels=dels.filter(function(d){ return d.st==='Deleted'; });
+      $('#a19-out').innerHTML=out.join('\n');
+    }
+    fill();
+  })();
+  </script>
+
+  <h3>Тестирование: настройка элементов</h3>
+  <div class="w-match" data-title="Windows Forms: кто что делает?"><script type="application/json">
+  [["DataGridView","Показать и редактировать таблицу в ячейках"],["BindingSource","Знает текущий ряд, посредник между источником и элементами"],["BindingNavigator","|◀ ◀ ▶ ▶| ➕ ✖ tugmalari paneli"],["OdbcDataAdapter","Загрузка с заполнением, возвращение в базу данных с обновлением"],["OdbcCommandBuilder","Создает INSERT/UPDATE/DELETE на основе SELECT"],["DataRow.RowState","Определяет , какая команда SQL нужна"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Самостоятельные задания" data-sub="Практика">
+  <h2>Самостоятельные задания</h2>
+  <p class="lead-p">8 заданий, легкие → сложные. Все проверяются автоматически: сортировка и настройка, скрытый SQL (w-sql) за ADO/Forms, Python близнецы логики Recordset и DataAdapter (w-py).</p>
+
+  <div class="w-order" data-title="1 . ADO: восстановить правильный порядок"><script type="application/json">
+  ["CoInitialize(nullptr) — COM’ni ishga tushirish","_ConnectionPtr yaratish va con->Open(\"Provider=MSDASQL;DSN=politsiya;\")","_RecordsetPtr yaratish va rs->Open(SELECT…, con, adOpenKeyset, adLockOptimistic)","rs->AddNew() — yangi bufer","Fields->GetItem(\"fio\")->Value = … — maydonlarni to‘ldirish","rs->Update() — INSERT bazaga ketadi","rs->Close(); con->Close();","CoUninitialize()"]
+  </script></div>
+
+  <div class="w-match" data-title="2 . Константы и методы АДО"><script type="application/json">
+  [["adOpenKeyset","Соединяется при открытии набора ключей, курсор свободен"],["adOpenForwardOnly","Самый быстрый (стандартный) курсор только вперед"],["adLockOptimistic","Закрыть только при вызове обновления"],["adLockReadOnly","Запрещено изменение (стандартный замок)"],["rs->Delete(adAffectCurrent)","Удалить текущую запись"],["rs->CancelUpdate()","Отменить изменения буфера"],["rs->EndOfFile","Показать , что курсор находится после последней записи"]]
+  </script></div>
+
+  <div class="w-sql" data-title="3 . Восстановить SQL из журналов рекордов" data-desc="Tergovchi dasturining jurnali: (1) rs-&gt;AddNew(); fio = «Botir Sobirov», manzil = «Asaka»; rs-&gt;Update(); (2) Find(«fio = 'Jasur Karimov'»); holat = «ushlandi»; rs-&gt;Update(); (3) Find(«fio = 'Anvar Toshev'»); rs-&gt;Delete(adAffectCurrent). ADO yuborgan uchta SQL buyruqni yozing (holat ustuni yangi qatorda DEFAULT qiymat oladi)." data-tekshir="SELECT fio, manzil, holat FROM gumonlanuvchilar ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, manzil TEXT, holat TEXT DEFAULT 'qidiruvda');
+INSERT INTO gumonlanuvchilar(fio, manzil, holat) VALUES ('Jasur Karimov','Andijon','qidiruvda'),('Anvar Toshev','Asaka','qidiruvda'),('Malika Qodirova','Xonobod','guvoh'),('Sardor Aliyev','Shahrixon','qidiruvda');
+  </script>
+  <script type="text/plain" class="kod">
+-- (1) AddNew + Update
+
+-- (2) Find + Update
+
+-- (3) Find + Delete
+
+SELECT * FROM gumonlanuvchilar;
+  </script>
+  <script type="text/plain" class="yechim">
+INSERT INTO gumonlanuvchilar(fio, manzil) VALUES ('Botir Sobirov', 'Asaka');
+UPDATE gumonlanuvchilar SET holat = 'ushlandi' WHERE fio = 'Jasur Karimov';
+DELETE FROM gumonlanuvchilar WHERE fio = 'Anvar Toshev';
+SELECT * FROM gumonlanuvchilar;
+  </script></div>
+
+  <div class="w-sql" data-title="4.Оптимистический UPDATE: кто победит?" data-desc="Два следователя открыли форму в 10:00 (тогда состояние строки 2 было в поиске). В 10:05 первый сохранил, а в 10:07 второй. В стиле CommandBuilder (WHERE id и исходное положение) запишите оба UPDATE последовательно: 1) состояние = понято (исходное: в поиске); 2) состояние = извлечено (исходное в поисках). Второй должен повлиять на нулевую строку то есть окончательное состояние понятно." data-tekshir="SELECT id, holat FROM gumonlanuvchilar ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, manzil TEXT, holat TEXT DEFAULT 'qidiruvda');
+INSERT INTO gumonlanuvchilar(fio, manzil, holat) VALUES ('Jasur Karimov','Andijon','qidiruvda'),('Anvar Toshev','Asaka','qidiruvda'),('Malika Qodirova','Xonobod','guvoh');
+  </script>
+  <script type="text/plain" class="kod">
+-- 10:05 — birinchi tergovchi
+UPDATE gumonlanuvchilar SET holat = 'ushlandi' WHERE id = 2;
+-- 10:07 — ikkinchi tergovchi (u ham 'qidiruvda' ni ko‘rgan edi)
+UPDATE gumonlanuvchilar SET holat = 'ozod qilindi' WHERE id = 2;
+SELECT * FROM gumonlanuvchilar;
+  </script>
+  <script type="text/plain" class="yechim">
+UPDATE gumonlanuvchilar SET holat = 'ushlandi' WHERE id = 2 AND holat = 'qidiruvda';
+UPDATE gumonlanuvchilar SET holat = 'ozod qilindi' WHERE id = 2 AND holat = 'qidiruvda';
+SELECT * FROM gumonlanuvchilar;
+  </script></div>
+
+  <div class="w-sql" data-title="5 . Фильтр + Сортировка = SELECT" data-desc="В форме:&gt;Фильтр = состояние = 'в поиске' И адрес LIKE 'A%'; bs-&gt;Сортировать = fio DESC. Используйте SELECT в базе данных, чтобы сделать то же самое, что делает BindingSource в памяти: столбцы id, fio, адрес." data-tartib>
+  <script type="text/plain" class="baza">
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, manzil TEXT, holat TEXT DEFAULT 'qidiruvda');
+INSERT INTO gumonlanuvchilar(fio, manzil, holat) VALUES ('Jasur Karimov','Andijon','qidiruvda'),('Anvar Toshev','Asaka','qidiruvda'),('Malika Qodirova','Xonobod','guvoh'),('Sardor Aliyev','Shahrixon','qidiruvda'),('Bekzod Ergashev','Asaka','ushlandi'),('Rustam Nazarov','Andijon','qidiruvda');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT id, fio, manzil
+FROM gumonlanuvchilar;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT id, fio, manzil
+FROM gumonlanuvchilar
+WHERE holat = 'qidiruvda' AND manzil LIKE 'A%'
+ORDER BY fio DESC;
+  </script></div>
+
+  <div class="w-py" id="py-2" data-title="6. Цикл курсора: обновление с помощью MoveNext" data-desc="Близнец цикла Recordset: прокручивайте строки таблицы по порядку id с курсором. Измените каждый ряд, адрес которого равен указанному району и состояние которого находится в поиске на проверяется и выведите #id fio: поиск → проверяется. В конце Изменено: k ta. Если нет никого, то только изменено: 0 ta." data-stdin="Asaka">
+  <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, manzil TEXT, holat TEXT);
+INSERT INTO gumonlanuvchilar(fio, manzil, holat) VALUES ('Jasur Karimov','Andijon','qidiruvda'),
+ ('Anvar Toshev','Asaka','qidiruvda'), ('Malika Qodirova','Asaka','guvoh'),
+ ('Sardor Aliyev','Shahrixon','qidiruvda'), ('Bekzod Ergashev','Asaka','qidiruvda');
+""")
+tuman = input()
+rs = con.execute("SELECT id, fio, manzil, holat FROM gumonlanuvchilar ORDER BY id").fetchall()   # «recordset»
+k = 0
+for gid, fio, manzil, holat in rs:          # MoveFirst … MoveNext … EndOfFile
+    pass  # shartni tekshiring va UPDATE … WHERE id = ? yuboring
+print(f"O‘zgardi: {k} ta")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"Asaka","out":"#2 Anvar Toshev: qidiruvda → tekshirilmoqda\n#5 Bekzod Ergashev: qidiruvda → tekshirilmoqda\nO‘zgardi: 2 ta","nom":"Asaka (guvoh o‘zgarmaydi)"},{"in":"Andijon","out":"#1 Jasur Karimov: qidiruvda → tekshirilmoqda\nO‘zgardi: 1 ta"},{"in":"Marhamat","out":"O‘zgardi: 0 ta"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, manzil TEXT, holat TEXT);
+INSERT INTO gumonlanuvchilar(fio, manzil, holat) VALUES ('Jasur Karimov','Andijon','qidiruvda'),
+ ('Anvar Toshev','Asaka','qidiruvda'), ('Malika Qodirova','Asaka','guvoh'),
+ ('Sardor Aliyev','Shahrixon','qidiruvda'), ('Bekzod Ergashev','Asaka','qidiruvda');
+""")
+tuman = input()
+rs = con.execute("SELECT id, fio, manzil, holat FROM gumonlanuvchilar ORDER BY id").fetchall()
+k = 0
+for gid, fio, manzil, holat in rs:
+    if manzil == tuman and holat == "qidiruvda":
+        con.execute("UPDATE gumonlanuvchilar SET holat = ? WHERE id = ?", ("tekshirilmoqda", gid))
+        print(f"#{gid} {fio}: {holat} → tekshirilmoqda")
+        k += 1
+con.commit()
+print(f"O‘zgardi: {k} ta")
+  </script></div>
+
+  <div class="w-py" data-title="7. Mini CommandBuilder: определение RowState" data-desc="В первом ряду n, затем n строк ASL id jpgfiosholat (загружены из базы данных). Затем m, затем m строк JORY (состояние в форме): id=0 новый ряд. Определите состояние каждого ряда: сначала удаленные - id (в возрастании id), затем измененные ~ id: столбцы (измененные столбцы с когтой, фио,по порядку состояния; id в порядке возрастания), затем новые + fio (в исходящем порядке)." data-stdin="3\n1|Jasur Karimov|qidiruvda\n2|Anvar Toshev|qidiruvda\n3|Malika Qodirova|guvoh\n3\n1|Jasur Karimov|ushlandi\n3|Malika Qodirova|guvoh\n0|Botir Sobirov|qidiruvda">
+  <script type="text/plain" class="kod">
+n = int(input())
+asl = {}
+for _ in range(n):
+    i, fio, holat = input().split("|")
+    asl[int(i)] = (fio, holat)
+m = int(input())
+joriy = []
+for _ in range(m):
+    i, fio, holat = input().split("|")
+    joriy.append((int(i), fio, holat))
+# Deleted, Modified, Added ni aniqlang
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n1|Jasur Karimov|qidiruvda\n2|Anvar Toshev|qidiruvda\n3|Malika Qodirova|guvoh\n3\n1|Jasur Karimov|ushlandi\n3|Malika Qodirova|guvoh\n0|Botir Sobirov|qidiruvda","out":"- 2\n~ 1: holat\n+ Botir Sobirov\nJami: 1 o‘chirildi, 1 o‘zgardi, 1 qo‘shildi"},{"in":"2\n1|A|x\n2|B|y\n2\n2|BB|yy\n1|A|x","out":"~ 2: fio,holat\nJami: 0 o‘chirildi, 1 o‘zgardi, 0 qo‘shildi","nom":"ikki ustun, tartib boshqacha"},{"in":"2\n5|A|x\n3|B|y\n2\n0|C|z\n0|D|w","out":"- 3\n- 5\n+ C\n+ D\nJami: 2 o‘chirildi, 0 o‘zgardi, 2 qo‘shildi"},{"in":"1\n1|A|x\n1\n1|A|x","out":"Jami: 0 o‘chirildi, 0 o‘zgardi, 0 qo‘shildi","nom":"hech narsa o‘zgarmagan"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+asl = {}
+for _ in range(n):
+    i, fio, holat = input().split("|")
+    asl[int(i)] = (fio, holat)
+m = int(input())
+joriy = []
+for _ in range(m):
+    i, fio, holat = input().split("|")
+    joriy.append((int(i), fio, holat))
+bor = {i: (f, h) for i, f, h in joriy if i != 0}
+ochir = sorted(i for i in asl if i not in bor)
+ozgar = []
+for i in sorted(bor):
+    ustun = [nom for nom, a, b in zip(("fio", "holat"), asl[i], bor[i]) if a != b]
+    if ustun:
+        ozgar.append((i, ustun))
+yangi = [f for i, f, h in joriy if i == 0]
+for i in ochir:
+    print(f"- {i}")
+for i, ustun in ozgar:
+    print(f"~ {i}: " + ",".join(ustun))
+for f in yangi:
+    print(f"+ {f}")
+print(f"Jami: {len(ochir)} o‘chirildi, {len(ozgar)} o‘zgardi, {len(yangi)} qo‘shildi")
+  </script></div>
+
+  <div class="w-py" id="py-4" data-title="8 . Детектор конфликта (оптимистический замок)" data-desc="В базе есть 3 подозреваемых. в первом ряду k, затем k сохранение запроса id Зарегистрированный_состояние и новый. выполните каждый из них с UPDATE ... WHERE id = ? AND condition = ?: если удастся OK #id: новая , если строка 0 Conflict #id: теперь в базе настоящее_состояние (если id вообще не существует Conflict#id: строка удалена)." data-stdin="3\n2|qidiruvda|ushlandi\n2|qidiruvda|ozod qilindi\n9|qidiruvda|ushlandi">
+  <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT, holat TEXT);
+INSERT INTO gumonlanuvchilar VALUES (1,'Jasur Karimov','qidiruvda'), (2,'Anvar Toshev','qidiruvda'), (3,'Malika Qodirova','guvoh');
+""")
+k = int(input())
+for _ in range(k):
+    gid, kutilgan, yangi = input().split("|")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n2|qidiruvda|ushlandi\n2|qidiruvda|ozod qilindi\n9|qidiruvda|ushlandi","out":"OK #2: ushlandi\nKonflikt #2: bazada endi «ushlandi»\nKonflikt #9: qator o‘chirilgan"},{"in":"2\n3|guvoh|gumonlanuvchi\n3|gumonlanuvchi|ushlandi","out":"OK #3: gumonlanuvchi\nOK #3: ushlandi","nom":"ketma-ket to‘g‘ri saqlash"},{"in":"1\n1|ushlandi|ozod qilindi","out":"Konflikt #1: bazada endi «qidiruvda»"}]</script>
+  <script type="text/plain" class="yechim">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, fio TEXT, holat TEXT);
+INSERT INTO gumonlanuvchilar VALUES (1,'Jasur Karimov','qidiruvda'), (2,'Anvar Toshev','qidiruvda'), (3,'Malika Qodirova','guvoh');
+""")
+k = int(input())
+for _ in range(k):
+    gid, kutilgan, yangi = input().split("|")
+    gid = int(gid)
+    cur = con.execute("UPDATE gumonlanuvchilar SET holat = ? WHERE id = ? AND holat = ?", (yangi, gid, kutilgan))
+    if cur.rowcount == 1:
+        print(f"OK #{gid}: {yangi}")
+    else:
+        r = con.execute("SELECT holat FROM gumonlanuvchilar WHERE id = ?", (gid,)).fetchone()
+        if r is None:
+            print(f"Konflikt #{gid}: qator o‘chirilgan")
+        else:
+            print(f"Konflikt #{gid}: bazada endi «{r[0]}»")
+con.commit()
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Частые ошибки" data-sub="Предупреждение">
+  <h2>Частые ошибки</h2>
+  <div class="table-wrap"><table><thead><tr><th>Ошибка</th><th>Последствие</th><th>Правильный ответ</th></tr></thead><tbody>
+    <tr><td><code>#import</code> в ~ ~ ~ декабре <code>rename("EOF","EndOfFile")</code> ни одного</td><td>Столкновение с макросом EOF компиляционные ошибки</td><td><code>rename{"EOF", "EndOfFile")</code></td></tr>
+    <tr><td><code>Коинтиализировать</code> не вызван</td><td>Ошибка создания объекта Connection (COM не запускается)</td><td>CoInitialize в начале программы, CoUninitialize в конце</td></tr>
+    <tr><td>Рекордсет открыт по стандартным параметрам</td><td>ForwardOnly + ReadOnly: AddNew/Update ошибка</td><td><code>adOpenKeyset, adLockOptimistic</code></td></tr>
+    <tr><td>Читать поле без проверки EOF</td><td>Ошибка 3021</td><td><code>if (!рс-&gt;EndOfFile)</code> / <code>while (!рс-&gt;EndOfFile)</code></td></tr>
+    <tr><td>Переключиться на другую запись после редактирования</td><td>Автоматически сохранять изменения в ADO</td><td>намеренно <code>Обновить</code> либо <code>Отменить</code></td></tr>
+    <tr><td>В ODBC <code>SQL_SUCCEEDED</code> Оценка результатов UPDATE</td><td>SQL_NO_DATA (строка 0) будет воспринято как неудача или наоборот</td><td><code>rc (по умолчанию)</code> + <code>SQLRowCount (по умолчанию)</code> проверить совместно</td></tr>
+    <tr><td>В SELECT адаптера нет первичного ключа</td><td>CommandBuilder не может создать UPDATE/DELETE (InvalidOperationException)</td><td>В SELECT <code>id - это</code> добавить</td></tr>
+    <tr><td>Перед сохранением <code>EndEdit (конец)</code> ни одного</td><td>0 сохраненных строк</td><td><code>dataGridView1-&gt;EndEdit(); bs-&gt;EndEdit();</code></td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Проект">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: близнец Python Recordset</h3>
+    <p>Следственный отдел переписывает старую программу ADO. <b>курсора keyset</b>интерпретатор команд, моделирующий набор ключей. Когда открывается рекордер, список ячеек (набор ключей) складывается и курсор находится в первой записи. В первом ряду n, затем n команд: <span class="xp">+ 70 ОК</span></p>
+    <div class="table-wrap"><table><thead><tr><th>Команда</th><th>Значение</th><th>Выход</th></tr></thead><tbody>
+      <tr><td><code>FIRST</code> / <code>LAST</code></td><td>перейти к первому / последнему ключу</td><td>—</td></tr>
+      <tr><td><code>NEXT</code> / <code>PREV</code></td><td>один вперед / назад; последней EOF, первой BOF</td><td>NEXT в состоянии EOF (или PREV в BOF) <code>Ошибка 3021</code></td></tr>
+      <tr><td><code>SHOW</code></td><td>Читать текущую запись из базы данных</td><td><code>#id fio [holat]</code>; <code>BOF</code>; <code>EOF</code>если отключено <code>#id &lt;удаленный&gt;</code></td></tr>
+      <tr><td><code>SET column=value (колонка = значение)</code></td><td>запись в буфер (фио или состояние)</td><td>BOF/EOF/включен <code>Ошибка 3021</code></td></tr>
+      <tr><td><code>UPDATE</code></td><td>сохранить буфер с UPDATE</td><td><code>Сохраненный # id</code>; пустой буфер <code>Никаких изменений</code>; BOF/EOF/отключен <code>Ошибка 3021</code></td></tr>
+      <tr><td><code>Устройство ADDNEW</code></td><td>INSERT, ключ добавляется в конец списка, курсор переходит к нему</td><td><code>+ # id</code></td></tr>
+      <tr><td><code>DELETE</code></td><td>Удалить текущую запись (ключ останется в списке)</td><td><code>- # id</code>; BOF/EOF/отключен <code>Ошибка 3021</code></td></tr>
+    </tbody></table></div>
+    <p><b>Правило ADO:</b> Если FIRST/LAST/NEXT/PREV/ADDNEW выполняется, когда в буфере есть не сохраненное изменение, то сначала автоматически сохраняется <code>Сохраненный # id (автоматически)</code> Все SQL с параметрами .</p>
+    <div class="w-py" id="py-5" data-title="Курсора клавиш" data-stdin="9\nSHOW\nSET holat=ushlandi\nNEXT\nSHOW\nDELETE\nSHOW\nLAST\nNEXT\nNEXT" data-rows="18">
+    <script type="text/plain" class="kod">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE gumon(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, holat TEXT);
+INSERT INTO gumon VALUES (1,'Jasur Karimov','qidiruvda'), (2,'Anvar Toshev','qidiruvda'), (3,'Malika Qodirova','guvoh');
+""")
+kalitlar = [r[0] for r in con.execute("SELECT id FROM gumon ORDER BY id")]
+pos = 0          # -1 = BOF, len(kalitlar) = EOF
+bufer = {}
+n = int(input())
+for _ in range(n):
+    buyruq = input()
+    # talqinchini yozing
+    </script>
+    <script type="application/json" class="testlar">[{"in":"9\nSHOW\nSET holat=ushlandi\nNEXT\nSHOW\nDELETE\nSHOW\nLAST\nNEXT\nNEXT","out":"#1 Jasur Karimov [qidiruvda]\nSaqlandi #1 (avtomatik)\n#2 Anvar Toshev [qidiruvda]\n- #2\n#2 <o‘chirilgan>\nXato 3021","nom":"avtomatik saqlash, o‘chirilgan yozuv, EOF"},{"in":"6\nPREV\nSHOW\nPREV\nSET fio=X\nNEXT\nSHOW","out":"BOF\nXato 3021\nXato 3021\n#1 Jasur Karimov [qidiruvda]","nom":"BOF chegarasi"},{"in":"7\nADDNEW Botir Sobirov|qidiruvda\nSHOW\nSET holat=ushlandi\nUPDATE\nUPDATE\nFIRST\nSHOW","out":"+ #4\n#4 Botir Sobirov [qidiruvda]\nSaqlandi #4\nO‘zgarish yo‘q\n#1 Jasur Karimov [qidiruvda]","nom":"AddNew va Update"},{"in":"8\nLAST\nSET fio=Malika Qodirova-Aliyeva\nADDNEW O'tkir Qodirov|guvoh\nPREV\nSHOW\nLAST\nNEXT\nSHOW","out":"Saqlandi #3 (avtomatik)\n+ #4\n#3 Malika Qodirova-Aliyeva [guvoh]\nEOF","nom":"ADDNEW oldidan avtomatik saqlash"},{"in":"4\nDELETE\nDELETE\nUPDATE\nSHOW","out":"- #1\nXato 3021\nXato 3021\n#1 <o‘chirilgan>"}]</script>
+    <script type="text/plain" class="yechim">
+import sqlite3
+con = sqlite3.connect(":memory:")
+con.executescript("""
+CREATE TABLE gumon(id INTEGER PRIMARY KEY, fio TEXT NOT NULL, holat TEXT);
+INSERT INTO gumon VALUES (1,'Jasur Karimov','qidiruvda'), (2,'Anvar Toshev','qidiruvda'), (3,'Malika Qodirova','guvoh');
+""")
+kalitlar = [r[0] for r in con.execute("SELECT id FROM gumon ORDER BY id")]
+pos = 0
+bufer = {}
+
+def joriy():
+    if pos < 0 or pos >= len(kalitlar):
+        return None
+    return con.execute("SELECT id, fio, holat FROM gumon WHERE id = ?", (kalitlar[pos],)).fetchone()
+
+def saqla(avto):
+    global bufer
+    if not bufer:
+        return False
+    i = kalitlar[pos]
+    for ustun in ("fio", "holat"):
+        if ustun in bufer:
+            con.execute(f"UPDATE gumon SET {ustun} = ? WHERE id = ?", (bufer[ustun], i))
+    bufer = {}
+    print(f"Saqlandi #{i}" + (" (avtomatik)" if avto else ""))
+    return True
+
+n = int(input())
+for _ in range(n):
+    buyruq = input()
+    soz, _, arg = buyruq.partition(" ")
+    if soz in ("FIRST", "LAST", "NEXT", "PREV", "ADDNEW"):
+        saqla(True)
+    if soz == "FIRST":
+        pos = 0
+    elif soz == "LAST":
+        pos = len(kalitlar) - 1
+    elif soz == "NEXT":
+        if pos >= len(kalitlar):
+            print("Xato 3021")
+        else:
+            pos += 1
+    elif soz == "PREV":
+        if pos < 0:
+            print("Xato 3021")
+        else:
+            pos -= 1
+    elif soz == "SHOW":
+        if pos < 0:
+            print("BOF")
+        elif pos >= len(kalitlar):
+            print("EOF")
+        else:
+            r = joriy()
+            print(f"#{kalitlar[pos]} <o‘chirilgan>" if r is None else f"#{r[0]} {r[1]} [{r[2]}]")
+    elif soz == "SET":
+        if joriy() is None:
+            print("Xato 3021")
+        else:
+            ustun, _, qiymat = arg.partition("=")
+            bufer[ustun] = qiymat
+    elif soz == "UPDATE":
+        if joriy() is None:
+            print("Xato 3021")
+        elif not saqla(False):
+            print("O‘zgarish yo‘q")
+    elif soz == "ADDNEW":
+        fio, holat = arg.split("|")
+        cur = con.execute("INSERT INTO gumon(fio, holat) VALUES (?, ?)", (fio, holat))
+        kalitlar.append(cur.lastrowid)
+        pos = len(kalitlar) - 1
+        print(f"+ #{cur.lastrowid}")
+    elif soz == "DELETE":
+        if joriy() is None:
+            print("Xato 3021")
+        else:
+            con.execute("DELETE FROM gumon WHERE id = ?", (kalitlar[pos],))
+            bufer = {}
+            print(f"- #{kalitlar[pos]}")
+con.commit()
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Закрепление" data-sub="Упражнения">
+  <h2>Закрепление</h2>
+  <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
+  [{"q":"Какова правильная последовательность добавления новой строки в ADO Recordset?","o":["<code>Добавить новое</code> → величина квадратов → <code>Обновить</code>","<code>Update</code> → <code>AddNew</code>","<code>Insert</code> → <code>Commit</code>","<code>MoveLast (последнее)</code> → значение квадратов"],"a":0,"e":"AddNew открывает буфер, а Update отправляет INSERT. Последний вариант изменяет существующую строку."},
+   {"q":"Как открыть Recordset, чтобы можно было его редактировать?","o":["<code>adOpenKeyset, adLockOptimistic</code>","<code>adOpenForwardOnly, adLockReadOnly</code>","исключительно <code>adCmdText</code> bilan","<code>adOpenStatic, adLockReadOnly</code>"],"a":0,"e":"ReadOnly qulf bilan o‘zgartirish taqiqlangan; ForwardOnly+ReadOnly — standart."},
+   {"q":"<code>OdbcDataAdapter::Update</code> qaysi qatorlar uchun DELETE yuboradi?","o":["RowState = Deleted bo‘lganlar uchun","Для всех строк , которые не отображаются в форме","RowState = Modified bo‘lganlar uchun","Никогда не записывать DELETE вручную"],"a":0,"e":"Адаптер смотрит на RowState каждой строки: Added → INSERT, Modified → UPDATE, Deleted → DELETE."},
+   {"q":"<code>DBConcurrencyException (по умолчанию)</code> что это значит?","o":["UPDATE/DELETE повлияло на 0 строк вместо ожидаемого 1 строка была изменена или удалена другим пользователем","Ulanish uzildi","Ошибка синтаксиса SQL","В DataGridView есть свободная ячейка"],"a":0,"e":"Оптимистический замок: исходные значения в WHERE не совпадают с данными из базы данных."},
+   {"q":"Как управлять транзакциями вручную на ODBC?","o":["<code>SQL_ATTR_AUTOCOMMIT</code> (порядок введения <code>SQL_AUTOCOMMIT_OFF</code> и в конце <code>Склендтран</code>","<code>Использовать SQLExecute</code> дважды вызвать","<code>SQLRowCount</code> chaqirish","<code>SQLFreeHandle</code> chaqirish"],"a":0,"e":"Avtokommit o‘chirilgach, SQLEndTran(SQL_COMMIT yoki SQL_ROLLBACK) tranzaksiyani yakunlaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Контрольные вопросы" data-sub="Вопросы и ответы">
+  <h2>Контрольные вопросы</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Перечислите основные объекты АТО и объясните их задачу.</summary><p>Connection Подключение к MBBT; Command Исполнение команды (с параметрами); Recordset Результат запроса и курсор; Field/Fields Поля текущей записи; Parameter Параметр Command.</p></details>
+    <details class="qa"><summary>Как подключается ADO в C++ и почему <code>rename("EOF","EndOfFile")</code> Нужно ли?</summary><p><code>#import "…\msado15.dll" no_namespace rename("EOF","EndOfFile")</code> компилятор создает интеллектуальные классы указателей из библиотеки типов. Свойство EOF Recordset используется в стандартной библиотеке C <code>EOF</code> будет переименована, чтобы избежать конфликта с макросом.</p></details>
+    <details class="qa"><summary>Определите типы CursorType и LockType. Какой из них выберите для редактирования?</summary><p>CursorType: ForwardOnly, Keyset, Dynamic, Static. LockType: ReadOnly, Pessimistic, Optimistic, BatchOptimistic. Обычно для редактирования используется клавиатура + оптимизм.</p></details>
+    <details class="qa"><summary>Что такое BOF и EOF?</summary><p>BOF курсор перед первой записью, EOF после последней. В этом случае или если текущая запись была удалена, обращение в поле Update, Delete or move out of boundary возвращает ошибку 3021.</p></details>
+    <details class="qa"><summary>Количество шагов по выполнению параметрированного UPDATE через ODBC.</summary><p>SQLAllocHandle (ENV, DBC) → SQLDriverConnect → (AUTOCOMMIT_OFF) → SQLAllocHandle (STMT) → SQLPrepare → SQLBindParameter (для каждого ?) → SQLExecute → SQLRowCount → SQLEndTran → SQLFreeHandle / SQLDisconnect</p></details>
+    <details class="qa"><summary>Как подключить DataGridView к базе данных в Windows Forms?</summary><p>Заполняется DataTable с помощью OdbcDataAdapter (SELECT) (<code>Птица</code>), DataSource BindingSource эта таблица, а DataGridView и BindingNavigator будут подключены к BindingSource. изменения <code>адаптер-&gt;Update ((таблица)</code> Введите/УДИНИТЕ/УДАЛИТЕ, чтобы создать OdbcCommandBuilder.</p></details>
+    <details class="qa"><summary>Какие значения получает DataRow. RowState и к какому SQL они относятся?</summary><p>Unchanged ничего; Added INSERT; Modified UPDATE; Deleted DELETE; (Detached строка , не включенная в таблицу).</p></details>
+    <details class="qa"><summary>Чем оптимистический замок отличается от пессимистического?</summary><p>Пессимист блокирует строку с начала редактирования, остальные ждут. Оптимист не блокирует; проверяет, не изменилась ли строка во время хранения (на первоначальных значениях в WHERE).</p></details>
+    <details class="qa"><summary>Назовите две причины, по которым вы сохраняете 0 строк при нажатии кнопки "Сохранить".</summary><p>1) Редактирование пока в ячейке (без вызова EndEdit), без изменений в DataTable . 2) Никаких изменений нет (все строки Unchanged).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Самостоятельная работа" data-sub="Задание">
+  <h2>Самостоятельная работа</h2>
+  <p>Тема самостоятельного образования в программе предмета: <b>Добавление, изменение и удаление новых данных с помощью C++ и SQL</b> (6 часов). По вашему выбору: (1) Создать ODBC DSN; (2) Добавить/изменить/удалить в консольном приложении с помощью ADO Recordset или ODBC API; (3) Окно Windows Forms C++/CLI: DataGridView + BindingNavigator + не менее 2 связанных TextBox + Сохранить (EndEdit, Update, сообщение о конфликте). Добавьте в отчёт скриншоты окна и SQL-коды базы данных для каждого действия (например, из журналов MBBT или команд CommandBuilder).</p>
+  <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
+  ["Поиск автомобилей: автомобили (номер, марка, цвет, состояние). Форма преобразования статуса в в поиске → найдено.",
+   "Бюро утраченных документов: документы и владельцы . Передача найденного документа владельцу (состояние + дата).",
+   "Студенческая последовательность: студенты и пропущенные занятия.",
+   "Библиотечный фонд: книги и экземпляры. Удалить экземпляр (DELETE) и изменить инвентарный номер.",
+   "Спортивный клуб: спортсмены и соревнования. Введите результат и удалите дисквалифицированный результат.",
+   "Аптека: список лекарств, редактирование остатков, добавление нового препарата, удаление из продажи.",
+   "Арендные дома: квартиры и арендаторы. Смена арендодателя, обновление месячной платы.",
+   "Avtoservis: buyurtmalar. Buyurtma holati (qabul → ta’mir → tayyor) bo‘yicha BindingSource->Filter bilan saralangan forma.",
+   "Mehmonxona: xonalar va bronlar. Bron qo‘shish, sanani o‘zgartirish, bekor qilish; konfliktni ko‘rsatish.",
+   "Кафедра университета: преподаватели и предметы . Прикрепление предмета к преподавателю (INSERT), изменение часов (UPDATE).",
+   "Телефонная книга: контакты. Поле поиска (фильтр) + добавление/изменение/удаление.",
+   "Ombor: mahsulotlar. Kirim/chiqim bilan qoldiqni o‘zgartirish; qoldiq manfiy bo‘lsa saqlashni rad etish."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
+  <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
+    <tr><td>DSN и база данных настроены правильно, сохраняются ошибки подключения</td><td>1</td></tr>
+    <tr><td>Консольная программа ADO или ODBC: добавление, изменение, удаление (с настройками/проверкой)</td><td>1.5</td></tr>
+    <tr><td>Окно Windows Forms: DataGridView, BindingNavigator, связанные поля, сохранение и сообщение о конфликте</td><td>1.5</td></tr>
+    <tr><td>Отчет: скриншоты, каждое выполнение SQL, вывод</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Итоги" data-sub="Завершение">
+  <h2>Итоги</h2>
+  <div class="takeaways">
+    <div><b>Скрыть SQL, но есть</b>И обновление рекордной набор, и обновление адаптера отправляют INSERT/UPDATE/DELETE.</div>
+    <div><b>Порядок курсора</b>Ключи для редактирования + Optimistic; AddNew → поля → Update.</div>
+    <div><b>БОФ/ЭОФ</b>Прикосновение к площади на границе 3021. <code>while (!рс-&gt;EndOfFile)</code> и ходите с ним.</div>
+    <div><b>Автоматически сохранять</b>При выходе из записи с редактированием ADO автоматически вызывается Update; отмена - CancelUpdate.</div>
+    <div><b>ODBC</b>Цепь таблиц, BindParameter, SQL_NO_DATA и SQLRowCount, SQLEndTran.</div>
+    <div><b>Формы Windows</b>DataGridView ← BindingSource ← DataTable ← DataAdapter; перед сохранением EndEdit.</div>
+    <div><b>Оптимистический замок</b>Оригинальные значения в WHERE ловушка, которая удерживает конфликт.</div>
+  </div>
+</section>
+<section class="final" id="natija">
+  <h2>Ваши результаты за урок</h2>
+  <p style="color:var(--text-2);margin:0">Результаты сохраняются в этом браузере. Прочитайте все разделы, выполните упражнения и задания.</p>
+  <div class="stats" id="finalStats"></div>
+  <div id="finalList" class="row"></div>
+  <h3>Мои заметки</h3>
+  <div class="notes-box"></div>
+  <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ Сбросить результаты</button></div>
+</section>
+<nav class="pager"><a class="prev" href="18_C_va_SQL_orqali_yangi_malumotlar_qoshish_ozgartirish_va_ochir.html"><small>← Предыдущий урок</small><b>Упражнение 18: Добавление, изменение и удаление новых данных с помощью C++ и SQL</b></a><a class="next" href="20_ORACLEni_ornatish.html"><small>Следующий урок →</small><b>Урок 20. Инсталляция ORACLE</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · База данных на основе программы науки (МАБ1306) · Андижанский государственный университет · <a href="../index.html">Страница курса</a> · <a href="https://eduhakimov.github.io/?lang=ru" rel="author">Дом: Главная страница eduhakimov.github.io</a></footer>
+</main>
+</div>
+<button class="icon-btn to-top" type="button" aria-label="Наверх">↑</button>
+<script>
+/* ===== Dasturlash asoslari — interaktiv dars dvigateli ===== */
+(function(){
+"use strict";
+var META = {};
+try{ META = JSON.parse(document.getElementById('lesson-meta').textContent); }catch(e){}
+var LID = 'mb26:' + (META.id || location.pathname);
+var store = {
+  get:function(k,d){ try{ var v = localStorage.getItem(LID+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set:function(k,v){ try{ localStorage.setItem(LID+':'+k, JSON.stringify(v)); }catch(e){} }
+};
+window.KG = {store:store, meta:META, toast:toast, shuffle:shuffle, prefix:'mb26:', setScore:function(a,b,c,d){setScore(a,b,c,d);}, refresh:function(){renderFinal();}};
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function el(tag,cls,html){var e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e;}
+function shuffle(a){a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a;}
+function readJSON(w){ var s=w.querySelector('script[type="application/json"]'); if(!s) return null; try{return JSON.parse(s.textContent);}catch(e){ console.error('JSON xato', w, e); return null;} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var tt;
+function toast(msg){ var t=$('.toast'); if(!t){t=el('div','toast');document.body.appendChild(t);} t.innerHTML=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){t.classList.remove('show');},2200); }
+
+/* ---- theme ---- */
+var root=document.documentElement;
+function applyTheme(t){ root.setAttribute('data-theme',t); try{localStorage.setItem('mb26:theme',t);}catch(e){} }
+var savedTheme='dark'; try{savedTheme=localStorage.getItem('mb26:theme')||'dark';}catch(e){}
+applyTheme(savedTheme);
+var tb=$('#themeBtn'); if(tb) tb.addEventListener('click',function(){applyTheme(root.getAttribute('data-theme')==='light'?'dark':'light');});
+
+/* ---- scores registry ---- */
+var SCORES = {}; // id -> {got,total,label}
+function setScore(id,got,total,label){ SCORES[id]={got:got,total:total,label:label}; store.set('score:'+id,SCORES[id]); renderFinal(); }
+
+/* ---- sections & toc ---- */
+var secs=$$('main .sec');
+var tocList=$('#tocList');
+secs.forEach(function(s,i){
+  if(!s.id) s.id='s'+(i+1);
+  var h=s.querySelector('h2');
+  if(h && !s.querySelector('.sec-head')){
+    var head=el('div','sec-head');
+    var no=el('div','sec-no', s.getAttribute('data-no') || String(i+1));
+    var wrap=el('div');
+    if(s.dataset.sub){ wrap.appendChild(el('span','sec-sub',esc(s.dataset.sub))); }
+    h.parentNode.insertBefore(head,h); wrap.appendChild(h); head.appendChild(no); head.appendChild(wrap);
+  }
+  if(tocList){
+    var a=el('a',null,'<span class="dot">✓</span><span>'+esc(s.dataset.toc || (h?h.textContent:'Раздел'))+'</span>');
+    a.href='#'+s.id; a.dataset.for=s.id; tocList.appendChild(a);
+  }
+});
+var seen=store.get('seen',{}); store.set('secTotal',secs.length);
+function markSeen(id){ if(!seen[id]){ seen[id]=1; store.set('seen',seen); } var a=$('.toc a[data-for="'+id+'"]'); if(a) a.classList.add('seen'); updateTocProg(); }
+function updateTocProg(){ var n=secs.filter(function(s){return seen[s.id];}).length; var p=secs.length?Math.round(n/secs.length*100):0; var b=$('#tocBar'); if(b) b.style.width=p+'%'; var t=$('#tocPct'); if(t) t.textContent=n+' / '+secs.length+' разд.'; renderFinal(); }
+Object.keys(seen).forEach(function(id){var a=$('.toc a[data-for="'+id+'"]'); if(a)a.classList.add('seen');});
+if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ $$('.toc a').forEach(function(a){a.classList.toggle('active',a.dataset.for===e.target.id);}); } }); },{rootMargin:'-30% 0px -60% 0px'});
+  secs.forEach(function(s){io.observe(s);});
+  var io2=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ var s=e.target; s._t=setTimeout(function(){markSeen(s.id);},2500);} else { clearTimeout(e.target._t);} }); },{threshold:.35});
+  secs.forEach(function(s){io2.observe(s);});
+}
+updateTocProg();
+var toc=$('.toc'), scrim=$('.scrim');
+var tg=$('#tocBtn'); if(tg) tg.addEventListener('click',function(){toc.classList.add('open');scrim.classList.add('show');});
+if(scrim) scrim.addEventListener('click',function(){toc.classList.remove('open');scrim.classList.remove('show');});
+$$('.toc a').forEach(function(a){a.addEventListener('click',function(){toc.classList.remove('open');scrim&&scrim.classList.remove('show');});});
+
+/* read progress + to top */
+var rp=$('.read-progress'), top=$('.to-top');
+window.addEventListener('scroll',function(){ var h=document.documentElement; var p=h.scrollTop/(h.scrollHeight-h.clientHeight)*100; if(rp) rp.style.width=p+'%'; if(top) top.classList.toggle('show',h.scrollTop>900); },{passive:true});
+if(top) top.addEventListener('click',function(){window.scrollTo({top:0});});
+
+/* ---- tabs ---- */
+$$('.tabs').forEach(function(t){
+  var tabs=$$(':scope > .tab',t); var list=el('div','tab-list'); list.setAttribute('role','tablist');
+  tabs.forEach(function(tab,i){ var b=el('button','tab-btn',esc(tab.dataset.label||('Вкладка '+(i+1)))); b.type='button'; b.setAttribute('role','tab');
+    b.addEventListener('click',function(){ tabs.forEach(function(x,j){x.classList.toggle('on',j===i); list.children[j].setAttribute('aria-selected',j===i);}); });
+    list.appendChild(b); });
+  t.insertBefore(list,t.firstChild); if(tabs.length){tabs[0].classList.add('on'); list.children[0].setAttribute('aria-selected','true');}
+});
+/* ---- qa numbering ---- */
+$$('.qa-list').forEach(function(l){ $$('details.qa',l).forEach(function(d,i){ var s=d.querySelector('summary'); if(s) s.setAttribute('data-n',i+1); }); });
+$$('details.qa, details.acc').forEach(function(d){ var s=d.querySelector('summary'); if(!s) return; if(!d.querySelector('.acc-body')){ var b=el('div','acc-body'); while(s.nextSibling) b.appendChild(s.nextSibling); d.appendChild(b);} });
+
+/* ---- widget shell helper ---- */
+var wcount=0;
+function shell(w,badge,defTitle){
+  wcount++; var id=w.id||('w'+wcount); w.id=id; w.classList.add('widget');
+  var head=el('div','w-head','<span class="w-badge">'+esc(badge)+'</span><span class="w-title">'+esc(w.dataset.title||defTitle)+'</span><span class="w-score"></span>');
+  w.insertBefore(head,w.firstChild);
+  if(w.dataset.desc){ head.insertAdjacentElement('afterend',el('p','w-desc',w.dataset.desc)); }
+  return id;
+}
+
+/* ---- QUIZ ---- */
+$$('.w-quiz').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Тест','Проверьте свои знания');
+  var body=el('div'); w.appendChild(body);
+  var L='ABCDEFG'; var answers=[]; var cur=0;
+  var items=data.map(function(q,qi){
+    var it=el('div','q-item'); it.innerHTML='<div class="q-num">Вопрос '+(qi+1)+' / '+data.length+'</div><div class="q-text">'+q.q+'</div>';
+    var opts=el('div','q-opts'); var order=shuffle(q.o.map(function(o,i){return i;}));
+    order.forEach(function(oi,k){ var b=el('button','q-opt','<span class="k">'+L[k]+'</span><span>'+q.o[oi]+'</span>'); b.type='button'; b.dataset.i=oi;
+      b.addEventListener('click',function(){ if(answers[qi]!=null) return; answers[qi]=oi;
+        $$('.q-opt',opts).forEach(function(x){x.disabled=true; if(+x.dataset.i===q.a) x.classList.add('right');});
+        if(oi!==q.a) b.classList.add('wrong');
+        var fb=it.querySelector('.fb'); fb.className='fb show '+(oi===q.a?'ok':'no'); fb.innerHTML=(oi===q.a?'<b>Верно!</b> ':'<b>Неверно.</b> ')+(q.e||'');
+        dots(); nextBtn.disabled=false; upd(); });
+      opts.appendChild(b); });
+    it.appendChild(opts); it.appendChild(el('div','fb')); body.appendChild(it); return it; });
+  var nav=el('div','q-nav'); var dotsEl=el('div','q-dots'); var prevBtn=el('button','btn sm','← Назад'); var nextBtn=el('button','btn sm primary','Далее →');
+  prevBtn.type=nextBtn.type='button';
+  nav.appendChild(prevBtn); nav.appendChild(dotsEl); nav.appendChild(nextBtn); w.appendChild(nav);
+  var res=el('div','q-result'); w.appendChild(res);
+  function dots(){ dotsEl.innerHTML=''; data.forEach(function(q,i){ var d=el('i'); if(answers[i]!=null) d.className=answers[i]===q.a?'ok':'no'; if(i===cur) d.classList.add('cur'); dotsEl.appendChild(d); }); }
+  function show(i){ cur=i; items.forEach(function(x,j){x.classList.toggle('on',j===i);}); prevBtn.disabled=i===0; nextBtn.disabled=answers[i]==null; nextBtn.textContent=i===data.length-1?'Результат':'Далее →'; dots(); }
+  function upd(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var done=answers.filter(function(a){return a!=null;}).length; $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'Тест'); }
+  function finish(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var p=Math.round(got/data.length*100);
+    items.forEach(function(x){x.classList.remove('on');}); nav.style.display='none';
+    var msg=p>=86?'Отлично! Вы хорошо усвоили тему.':p>=71?'Хороший результат. Просмотрите вопросы, в которых вы ошиблись.':p>=56?'Удовлетворительно. Прочитайте тему ещё раз.':'Перечитайте тему и пройдите тест ещё раз.';
+    res.innerHTML='<div class="q-ring" style="--p:'+p+'"><span>'+p+'%</span></div><h3 style="margin:0">'+got+' правильных ответов (из '+data.length+')</h3><p style="color:var(--text-2)">'+msg+'</p><button class="btn" type="button">↻ Пройти заново</button>';
+    res.classList.add('on'); res.querySelector('button').addEventListener('click',reset); }
+  function reset(){ answers=[]; res.classList.remove('on'); nav.style.display=''; items.forEach(function(it){ $$('.q-opt',it).forEach(function(b){b.disabled=false;b.classList.remove('right','wrong');}); var fb=it.querySelector('.fb'); fb.className='fb'; var o=it.querySelector('.q-opts'); shuffle($$('.q-opt',o)).forEach(function(b,k){ b.querySelector('.k').textContent=L[k]; o.appendChild(b);}); }); $('.w-score',w).textContent=''; show(0); }
+  prevBtn.addEventListener('click',function(){ if(cur>0) show(cur-1); });
+  nextBtn.addEventListener('click',function(){ if(cur<data.length-1) show(cur+1); else finish(); });
+  var prev=store.get('score:'+id,null); if(prev){ SCORES[id]=prev; $('.w-score',w).textContent='Предыдущий результат: '+prev.got+' / '+prev.total; }
+  show(0);
+});
+
+/* ---- TRUE / FALSE ---- */
+$$('.w-tf').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Верно / Неверно','Верно ли утверждение?');
+  var got=0, done=0;
+  data.forEach(function(d){ var it=el('div','tf-item','<div class="tf-s">'+d.s+'</div><div class="tf-b"><button class="btn sm" type="button" data-v="1">Верно</button><button class="btn sm" type="button" data-v="0">Неверно</button></div><div class="tf-e"></div>');
+    $$('button',it).forEach(function(b){ b.addEventListener('click',function(){ if(it.dataset.done) return; it.dataset.done=1; done++; var ok=(b.dataset.v==='1')===!!d.a; if(ok)got++; it.classList.add(ok?'ok':'no'); b.classList.add('primary');
+      $$('button',it).forEach(function(x){x.disabled=true;}); it.querySelector('.tf-e').innerHTML=(ok?'✓ ':'✕ ')+'<b>'+(d.a?'Верно':'Неверно')+'.</b> '+(d.e||'');
+      $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'Верно/Неверно'); }); });
+    w.appendChild(it); });
+  var r=el('button','btn sm','↻ Ещё раз'); r.type='button'; r.style.marginTop='8px'; r.addEventListener('click',function(){ got=0;done=0; $$('.tf-item',w).forEach(function(it){ delete it.dataset.done; it.classList.remove('ok','no'); $$('button',it).forEach(function(x){x.disabled=false;x.classList.remove('primary');}); }); $('.w-score',w).textContent=''; }); w.appendChild(r);
+});
+
+/* ---- MATCH ---- */
+$$('.w-match').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Сопоставление','Найдите пару');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','Нажмите элемент в левом столбце, затем подходящий к нему элемент в правом.'));
+  var cols=el('div','match-cols'); var L=el('div','mc'), R=el('div','mc'); cols.appendChild(L); cols.appendChild(R); w.appendChild(cols);
+  var fb=el('div','fb'); w.appendChild(fb);
+  var sel=null, matched=0, errors=0;
+  function build(){ L.innerHTML='';R.innerHTML=''; sel=null; matched=0; errors=0; fb.className='fb'; $('.w-score',w).textContent='';
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][0]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; $$('.m-item',L).forEach(function(x){x.classList.remove('sel');}); b.classList.add('sel'); sel=b; }); L.appendChild(b); });
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][1]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; if(!sel){ toast('Сначала выберите в левом столбце'); return; }
+      if(sel.dataset.i===b.dataset.i){ sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel.disabled=b.disabled=true; sel=null; matched++;
+        $('.w-score',w).textContent=matched+' / '+data.length;
+        if(matched===data.length){ var g=Math.max(0,data.length-errors); fb.className='fb show ok'; fb.innerHTML='<b>Отлично!</b> Всё сопоставлено. Ошибок: '+errors+'. <button class="btn sm" type="button">↻ Qayta</button>'; fb.querySelector('button').addEventListener('click',build); setScore(id,g,data.length,w.dataset.title||'Сопоставление'); }
+      } else { errors++; b.classList.add('shake'); setTimeout(function(){b.classList.remove('shake');},420); } }); R.appendChild(b); });
+  }
+  build();
+});
+
+/* ---- ORDER ---- */
+$$('.w-order').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Последовательность','Расставьте в правильном порядке');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','Перетащите элементы или используйте кнопки ↑ ↓, чтобы расставить их в правильном порядке, затем нажмите «Проверить».'));
+  var ul=el('ul','ord-list'); w.appendChild(ul);
+  var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','Проверить'), rs=el('button','btn sm','↻ Перемешать'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
+  var fb=el('div','fb'); w.appendChild(fb); var dragEl=null;
+  function build(){ ul.innerHTML=''; fb.className='fb'; var idx=shuffle(data.map(function(d,i){return i;})); if(data.length>2 && idx.every(function(v,i){return v===i;})) idx.reverse();
+    idx.forEach(function(i){ var li=el('li',null,'<span class="grip">⋮⋮</span><span class="t">'+data[i]+'</span><span class="mv"><button type="button" aria-label="Yuqoriga">↑</button><button type="button" aria-label="Pastga">↓</button></span>'); li.dataset.i=i; li.draggable=true;
+      var bs=$$('.mv button',li); bs[0].addEventListener('click',function(){ if(li.previousElementSibling) ul.insertBefore(li,li.previousElementSibling); clr(); }); bs[1].addEventListener('click',function(){ if(li.nextElementSibling) ul.insertBefore(li.nextElementSibling,li); clr(); });
+      li.addEventListener('dragstart',function(){dragEl=li;li.classList.add('drag');}); li.addEventListener('dragend',function(){li.classList.remove('drag');dragEl=null;clr();});
+      li.addEventListener('dragover',function(e){ e.preventDefault(); if(!dragEl||dragEl===li) return; var r=li.getBoundingClientRect(); ul.insertBefore(dragEl, (e.clientY-r.top)>r.height/2?li.nextSibling:li); });
+      ul.appendChild(li); }); }
+  function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
+  chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
+    fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>Правильный порядок!</b> Отлично.':'<b>'+got+' / '+data.length+'</b> эл. стоят на своём месте. Переставьте отмеченные красным.';
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'Последовательность'); });
+  rs.addEventListener('click',build); build();
+});
+
+/* ---- FLIP CARDS ---- */
+$$('.w-flip').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
+  var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
+  data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
+  var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
+  a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
+  row.appendChild(a);row.appendChild(b);row.appendChild(s); w.appendChild(row);
+});
+
+/* ---- KEYBOARD TRAINER ---- */
+$$('.w-kbd').forEach(function(w){
+  var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
+  var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
+  var stats=el('div','kt-stats'); w.appendChild(stats);
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  w.appendChild(tbl);
+  function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
+    var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
+    box.innerHTML='<div class="q-num">Какая клавиша?</div><div class="kt-q">'+d.d+'</div>'; var o=el('div','kt-opts'); box.appendChild(o);
+    opts.forEach(function(k){ var b=el('button',null,esc(k)); b.type='button'; b.addEventListener('click',function(){ total++; var ok=k===d.k; if(ok){right++;streak++;best=Math.max(best,streak);} else streak=0;
+      $$('button',o).forEach(function(x){x.disabled=true; if(x.textContent===d.k) x.classList.add('right');}); if(!ok) b.classList.add('wrong');
+      upd(); setTimeout(next, ok?650:1500); }); o.appendChild(b); }); }
+  function upd(){ stats.innerHTML='<span>Верно: <b>'+right+'</b> / '+total+'</span><span>Подряд: <b>'+streak+'</b></span><span>Рекорд: <b>'+best+'</b></span>'; $('.w-score',w).textContent=total?Math.round(right/total*100)+'%':''; if(total>=data.length) setScore(id,Math.min(right,data.length),data.length,w.dataset.title||'Горячие клавиши'); }
+  upd(); next();
+});
+
+/* ---- HOTSPOT MAP ---- */
+$$('.w-hotspot').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Карта интерфейса','Нажимайте на точки, чтобы изучить');
+  var svg=w.querySelector('svg'); var wrap=el('div','hs-wrap'); if(svg){ svg.parentNode.insertBefore(wrap,svg); wrap.appendChild(svg); } else w.appendChild(wrap);
+  var info=el('div','hs-info','<b>Выберите точку</b><p>Нажимайте на пронумерованные точки на изображении — здесь появится назначение каждого элемента.</p>'); w.appendChild(info);
+  var cnt=0;
+  data.forEach(function(d,i){ var b=el('button','hs-dot',String(i+1)); b.type='button'; b.style.left=d.x+'%'; b.style.top=d.y+'%'; b.title=d.t.replace(/<[^>]+>/g,'');
+    b.addEventListener('click',function(){ $$('.hs-dot',wrap).forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); if(!b.dataset.s){b.dataset.s=1;cnt++;} b.classList.add('seen'); info.innerHTML='<b>'+(i+1)+'. '+d.t+'</b><p>'+d.d+'</p>'; $('.w-score',w).textContent=cnt+' / '+data.length+' изучено'; });
+    wrap.appendChild(b); });
+});
+
+/* ---- VARIANT PICKER ---- */
+$$('.w-variant').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Индивидуальное задание','Найдите свой вариант');
+  var inp=el('div','vp-in','<label for="'+w.id+'n">Ваш номер в журнале:</label><input id="'+w.id+'n" type="number" min="1" max="99" placeholder="например, 7"><button class="btn primary sm" type="button">Показать</button>');
+  var out=el('div','vp-out'); var grid=el('div','vp-grid'); w.appendChild(inp); w.appendChild(out); w.appendChild(grid);
+  data.forEach(function(v,i){ grid.appendChild(el('div',null,'<b>'+(i+1)+'</b>'+v)); });
+  function go(){ var n=parseInt(inp.querySelector('input').value,10); if(!n||n<1){toast('Введите число');return;} var k=(n-1)%data.length; out.innerHTML='<div class="vn">Ваш вариант — '+(k+1)+'</div><div class="vt">'+data[k]+'</div>'+(n>data.length?'<p style="margin:.4em 0 0;color:var(--text-2);font-size:.88rem">'+n+' — при повторении списка этот номер соответствует варианту '+(k+1)+'.</p>':''); out.classList.add('on'); $$('div',grid).forEach(function(d,i){d.classList.toggle('hl',i===k);}); store.set('variant',n); }
+  inp.querySelector('button').addEventListener('click',go); inp.querySelector('input').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+  var sv=store.get('variant',null); if(sv){ inp.querySelector('input').value=sv; go(); }
+});
+
+/* ---- STEPS ---- */
+$$('ol.steps').forEach(function(ol,oi){
+  var key='steps'+oi; var st=store.get(key,{});
+  $$(':scope > li',ol).forEach(function(li,i){ var title=li.querySelector('.st-title'); if(!title) return; var b=el('button','st-check','Выполнено'); b.type='button'; title.appendChild(b);
+    function set(v){ li.classList.toggle('done',v); b.textContent=v?'✓ Выполнено':'Выполнено'; }
+    set(!!st[i]); b.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); set(st[i]); renderFinal(); }); });
+});
+
+/* ---- CHECKLIST ---- */
+$$('ul.checklist').forEach(function(ul,ci){
+  var key='cl'+ci; var st=store.get(key,{}); var items=$$(':scope > li',ul); var hasPts=items.some(function(li){return li.dataset.pts;});
+  var sum=el('div','cl-sum','<span class="v"></span><div class="bar"><i></i></div>'); ul.insertAdjacentElement('afterend',sum);
+  function upd(){ var tot=0,got=0,n=0; items.forEach(function(li,i){ var p=+(li.dataset.pts||1); tot+=p; if(st[i]){got+=p;n++;} }); sum.querySelector('.v').textContent=hasPts?(got+' / '+tot+' балл.'):(n+' / '+items.length+' выполнено'); sum.querySelector('i').style.width=(tot?got/tot*100:0)+'%'; renderFinal(); }
+  items.forEach(function(li,i){ /* li matnini bitta flex bandga o‘raymiz: ichidagi <code>/<b> alohida flex bo‘lib qolmasin (telefonda toshib ketadi) */
+    var ct=document.createElement('span'); ct.className='ct'; while(li.firstChild) ct.appendChild(li.firstChild); li.appendChild(ct);
+    li.insertAdjacentHTML('afterbegin','<span class="box">✓</span>'); if(li.dataset.pts) li.insertAdjacentHTML('beforeend','<span class="pts">'+li.dataset.pts+' б.</span>'); li.classList.toggle('on',!!st[i]);
+    li.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); li.classList.toggle('on',st[i]); upd(); }); });
+  upd();
+});
+
+/* ---- JADVALLAR: .table-wrap siz jadvalni o‘rash (telefonda gorizontal aylantiriladi, sahifa toshmaydi) ---- */
+$$('table').forEach(function(t){ if(t.closest('.table-wrap,.widget,.pyw,pre')) return; var w=el('div','table-wrap',''); t.parentNode.insertBefore(w,t); w.appendChild(t); });
+
+/* ---- TIMER ---- */
+$$('.timer').forEach(function(t){
+  var mins=+(t.dataset.min||10); var left=mins*60, iv=null;
+  t.innerHTML='<span>⏱</span><span class="tv"></span><button class="btn sm" type="button">Начать</button><button class="btn sm" type="button">↻</button>'+(t.dataset.label?'<span style="color:var(--text-2);font-size:.88rem">'+esc(t.dataset.label)+'</span>':'');
+  var tv=t.querySelector('.tv'), bs=$$('button',t);
+  function r(){ var m=Math.floor(left/60), s=left%60; tv.textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s; tv.style.color=left<60?'var(--bad)':''; }
+  bs[0].addEventListener('click',function(){ if(iv){clearInterval(iv);iv=null;bs[0].textContent='Продолжить';return;} bs[0].textContent='Пауза'; iv=setInterval(function(){ left--; r(); if(left<=0){clearInterval(iv);iv=null;bs[0].textContent='Начать';toast('⏰ Время вышло!');left=0;} },1000); });
+  bs[1].addEventListener('click',function(){ clearInterval(iv); iv=null; left=mins*60; bs[0].textContent='Начать'; r(); }); r();
+});
+
+/* ---- NOTES ---- */
+$$('.notes-box').forEach(function(n,i){
+  var key='notes'+i; n.innerHTML='<textarea placeholder="Shu darsdan o\'zingiz uchun eslatmalar, savollar va g\'oyalarni yozing — ular shu brauzerda saqlanib qoladi."></textarea><div class="saved"></div>';
+  var ta=n.querySelector('textarea'), sv=n.querySelector('.saved'); ta.value=store.get(key,''); var to;
+  ta.addEventListener('input',function(){ clearTimeout(to); sv.textContent='Сохранение…'; to=setTimeout(function(){ store.set(key,ta.value); sv.textContent='✓ Сохранено'; },500); });
+});
+
+/* ---- FINAL PANEL ---- */
+function renderFinal(){
+  var f=$('#finalStats'); if(!f) return;
+  var ids=Object.keys(SCORES); var got=0,tot=0; ids.forEach(function(k){got+=SCORES[k].got; tot+=SCORES[k].total;});
+  var n=secs.filter(function(s){return seen[s.id];}).length;
+  var stepsDone=0, stepsTot=0; $$('ol.steps > li').forEach(function(li){ if(li.querySelector('.st-check')){stepsTot++; if(li.classList.contains('done'))stepsDone++;} });
+  var widgets=$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd').length+$$('.w-py').filter(function(w){return w.querySelector('script.testlar');}).length+$$('.w-sql').filter(function(w){return w.querySelector('script.yechim');}).length+$$('.w-web').filter(function(w){return w.querySelector('script.talablar');}).length;
+  var html='<div class="stat"><b>'+n+' / '+secs.length+'</b><span>прочитанные разделы</span></div>'+
+    '<div class="stat"><b>'+ids.length+' / '+widgets+'</b><span>выполненные упражнения</span></div>'+
+    '<div class="stat"><b>'+(tot?Math.round(got/tot*100):0)+'%</b><span>общий результат по упражнениям</span></div>';
+  if(stepsTot) html+='<div class="stat"><b>'+stepsDone+' / '+stepsTot+'</b><span>выполненные практические шаги</span></div>';
+  f.innerHTML=html;
+  var list=$('#finalList'); if(list){ list.innerHTML=ids.map(function(k){var s=SCORES[k]; return '<span class="chip">'+esc(s.label)+': <b>'+s.got+'/'+s.total+'</b></span>';}).join(' '); }
+}
+$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd,.w-py,.w-sql,.w-web').forEach(function(w){ if(!w.id) return; var p=store.get('score:'+w.id,null); if(p) SCORES[w.id]=p; });
+renderFinal();
+var rb=$('#resetBtn'); if(rb) rb.addEventListener('click',function(){ if(!confirm('Удалить все результаты и отметки этого урока?')) return; try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf(LID+':')===0) localStorage.removeItem(k); }); }catch(e){} location.reload(); });
+var pb=$('#printBtn'); if(pb) pb.addEventListener('click',function(){window.print();});
+})();
+
+/* ---- SINOV ISHLARI (w-trials) — Bashorat → Kuzatish → Izoh ---- */
+(function(){
+var LIDp = (function(){ try{ return document.getElementById('lesson-meta') ? JSON.parse(document.getElementById('lesson-meta').textContent).id : location.pathname; }catch(e){ return location.pathname; } })();
+var PFX = (window.KG && window.KG.prefix) || '';
+function sget(k,d){ try{ var v=localStorage.getItem(PFX+LIDp+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} }
+function sset(k,v){ try{ localStorage.setItem(PFX+LIDp+':'+k,JSON.stringify(v)); }catch(e){} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var blocks=document.querySelectorAll('.w-trials');
+Array.prototype.forEach.call(blocks,function(w,wi){
+  var sc=w.querySelector('script[type="application/json"]'); if(!sc) return; var data;
+  try{ data=JSON.parse(sc.textContent); }catch(e){ console.error('w-trials JSON xato',e); return; }
+  var key='trials'+wi, st=sget(key,{});
+  w.classList.add('widget');
+  var head=document.createElement('div'); head.className='w-head';
+  head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
+  w.insertBefore(head,w.firstChild);
+  var desc=document.createElement('p'); desc.className='w-desc';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  head.insertAdjacentElement('afterend',desc);
+  var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
+  var list=document.createElement('div'); list.className='trials'; w.appendChild(list);
+  function upd(){ var d=0,p=0,pr=0; data.forEach(function(x,i){ var s=st[i]||{}; if(s.done)d++; if(x.predict){p++; if(s.pick!=null && s.pick===x.predict.a) pr++;} });
+    sum.querySelector('.v').innerHTML='Выполнено: <b>'+d+' / '+data.length+'</b>'+(p?' · Верных прогнозов: <b>'+pr+' / '+p+'</b>':'');
+    sum.querySelector('i').style.width=(d/data.length*100)+'%'; head.querySelector('.w-score').textContent=d+' / '+data.length;
+    if(window.KG && window.KG.setScore && p){ var answered=data.filter(function(x,i){return x.predict && (st[i]||{}).pick!=null;}).length; if(answered===p) window.KG.setScore(w.id||('trials'+wi),pr,p,'Прогнозы к опытам'); }
+    if(window.KG && window.KG.refresh) window.KG.refresh(); }
+  sum.querySelector('button').onclick=function(){ var all=list.querySelectorAll('.tr-card'); var anyClosed=Array.prototype.some.call(all,function(c){return !c.classList.contains('open');}); Array.prototype.forEach.call(all,function(c){c.classList.toggle('open',anyClosed);}); this.textContent=anyClosed?'Свернуть все':'Развернуть все'; };
+  data.forEach(function(x,i){
+    var s=st[i]||(st[i]={});
+    var c=document.createElement('div'); c.className='tr-card'+(s.done?' done':'')+(s.shown?' shown':'');
+    var h='<div class="tr-head"><span class="tr-no">'+(i+1)+'</span><div class="tr-ttl"><small>Опыт '+(i+1)+' / '+data.length+(x.time?' · ⏱ '+esc(x.time):'')+'</small>'+x.t+'</div><span class="tr-tog">+</span></div><div class="tr-body">';
+    h+='<div class="tr-part"><div class="tr-lab t1">▶ Задание — выполните</div>'+x.task+'</div>';
+    if(x.observe) h+='<div class="tr-part"><div class="tr-lab t2">◉ Наблюдайте</div><p>'+x.observe+'</p></div>';
+    if(x.predict){ h+='<div class="tr-part"><div class="tr-lab t3">? Сначала сделайте прогноз</div><p>'+x.predict.q+'</p><div class="tr-pred">'+x.predict.o.map(function(o,k){return '<button type="button" data-k="'+k+'">'+o+'</button>';}).join('')+'</div></div>'; }
+    h+='<div class="tr-reveal"><div class="tr-part"><div class="tr-lab t4">✓ Результат</div><p>'+(x.result||'')+'</p></div><div class="tr-part"><div class="tr-lab t4">💡 Почему так? — пояснение</div>'+(/^\s*</.test(x.why||'')?x.why:'<p>'+(x.why||'')+'</p>')+'</div>'+(x.more?'<div class="tr-part"><div class="tr-lab t5">↻ Попробуйте ещё раз</div><p>'+x.more+'</p></div>':'')+'</div>';
+    h+='<div class="tr-part tr-note"><div class="tr-lab t5">:ik-qalam: Мои наблюдения и вывод</div><textarea placeholder="Nimani koʻrdingiz? Bashoratingiz toʻgʻri chiqdimi? Nima uchun?"></textarea></div>';
+    h+='<div class="tr-actions"><button class="btn sm tr-show" type="button">💡 Показать результат и пояснение</button><button class="btn sm primary tr-done" type="button">'+(s.done?'✓ Выполнено':'Выполнено')+'</button></div></div>';
+    c.innerHTML=h; list.appendChild(c);
+    c.querySelector('.tr-head').onclick=function(){ c.classList.toggle('open'); };
+    var ta=c.querySelector('textarea'); ta.value=s.note||''; var to; ta.oninput=function(){ clearTimeout(to); to=setTimeout(function(){ s.note=ta.value; sset(key,st); },400); };
+    function reveal(){ c.classList.add('shown'); s.shown=1; sset(key,st); }
+    c.querySelector('.tr-show').onclick=function(){ if(x.predict && s.pick==null && !confirm('Если сначала сделать прогноз, учиться эффективнее. Всё равно открыть пояснение?')) return; reveal(); };
+    c.querySelector('.tr-done').onclick=function(){ s.done=!s.done; c.classList.toggle('done',!!s.done); this.textContent=s.done?'✓ Выполнено':'Выполнено'; sset(key,st); upd(); };
+    if(x.predict){ var bs=c.querySelectorAll('.tr-pred button');
+      function mark(){ Array.prototype.forEach.call(bs,function(b){ b.disabled=true; var k=+b.dataset.k; if(k===x.predict.a) b.classList.add('right'); else if(k===s.pick) b.classList.add('wrong'); }); }
+      Array.prototype.forEach.call(bs,function(b){ b.onclick=function(){ if(s.pick!=null) return; s.pick=+b.dataset.k; sset(key,st); mark(); reveal(); upd(); }; });
+      if(s.pick!=null) mark(); }
+  });
+  if(list.firstChild) list.firstChild.classList.add('open');
+  upd();
+});
+})();
+
+</script>
+<script src="../py.js?v=080afe63"></script>
+</body>
+</html>

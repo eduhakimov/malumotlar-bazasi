@@ -1,0 +1,1859 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Занятие 7. Написание языка SQL и операторов SQL. Описывание баз данных Базы данных</title>
+<meta name="description" content="В старом журнале Декана в Excel кто-то записал 150 баллов для студента, два студента имеют одинаковые номера паспортов, а одна группа вообще не существует. Если нет &quot;хранителя&quot; таблицы, любой ложный аргумент может попасть в базу данных.">
+<meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
+<link rel="canonical" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/1_Maruza_darslari/07_SQL_tili_va_SQL_operatorlarini_yozish_Malumotlar_tavsiflash.html">
+<meta name="theme-color" content="#17130F">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Source+Serif+4:wght@400;600;700&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('mb26:theme')||'dark')}catch(e){}</script>
+<script src="../../sayt.js" data-ks-ulangan></script>
+<style>
+/* ===== Kompyuter grafikasi — interaktiv dars dizayn tizimi ===== */
+:root{
+  --accent:#8B7CFF; --accent-2:#5EE6D0; --accent-rgb:139,124,255;
+  --bg:#0B0D14; --bg-2:#11141F; --surface:rgba(255,255,255,.045); --surface-2:rgba(255,255,255,.075);
+  --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.18);
+  --text:#ECEEF6; --text-2:#B4B9CC; --muted:#7D8399;
+  --ok:#3DDC97; --bad:#FF6B7A; --warn:#FFC145; --info:#52B6FF;
+  --radius:18px; --radius-sm:12px;
+  --shadow:0 10px 40px rgba(0,0,0,.35);
+  --f-display:"Bahnschrift","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --f-body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:"Cascadia Code","Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#F5F6FA; --bg-2:#FFFFFF; --surface:rgba(255,255,255,.75); --surface-2:rgba(20,24,40,.045);
+  --line:rgba(20,24,40,.10); --line-2:rgba(20,24,40,.18);
+  --text:#151826; --text-2:#41465A; --muted:#6B7085;
+  --shadow:0 10px 30px rgba(30,35,60,.10);
+  color-scheme:light;
+}
+/* dastur ranglari */
+body[data-prog="ps"]{--accent:#31A8FF;--accent-2:#7FD0FF;--accent-rgb:49,168,255}
+body[data-prog="ai"]{--accent:#FF9A00;--accent-2:#FFC766;--accent-rgb:255,154,0}
+body[data-prog="cdr"]{--accent:#3DD68C;--accent-2:#A6F0C6;--accent-rgb:61,214,140}
+body[data-prog="id"]{--accent:#FF3D7F;--accent-2:#FF9EBF;--accent-rgb:255,61,127}
+body[data-prog="gd"]{--accent:#8B7CFF;--accent-2:#5EE6D0;--accent-rgb:139,124,255}
+:root[data-theme="light"] body[data-prog="ps"]{--accent:#0A84D6}
+:root[data-theme="light"] body[data-prog="ai"]{--accent:#D97B00}
+:root[data-theme="light"] body[data-prog="cdr"]{--accent:#16A866}
+:root[data-theme="light"] body[data-prog="id"]{--accent:#E01F63}
+:root[data-theme="light"] body[data-prog="gd"]{--accent:#6A58F0}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--text);font:16.5px/1.7 var(--f-body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+   radial-gradient(900px 600px at 85% -10%,rgba(var(--accent-rgb),.22),transparent 60%),
+   radial-gradient(700px 500px at -10% 30%,rgba(var(--accent-rgb),.10),transparent 60%),
+   radial-gradient(600px 600px at 60% 110%,rgba(94,230,208,.07),transparent 60%);}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.035;
+  background-image:linear-gradient(var(--text) 1px,transparent 1px),linear-gradient(90deg,var(--text) 1px,transparent 1px);background-size:48px 48px;
+  mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%)}
+a{color:var(--accent)}
+img,svg{max-width:100%}
+::selection{background:rgba(var(--accent-rgb),.35)}
+h1,h2,h3,h4{font-family:var(--f-display);line-height:1.2;letter-spacing:-.01em;margin:0}
+h2{font-size:clamp(1.55rem,2.6vw,2.1rem);font-weight:700}
+h3{font-size:1.25rem;font-weight:650;margin:1.8em 0 .6em}
+h4{font-size:1.05rem;font-weight:650;margin:1.4em 0 .4em}
+p{margin:.7em 0}
+strong{color:var(--text);font-weight:650}
+kbd{font:600 .82em var(--f-mono);padding:.15em .5em;border-radius:7px;border:1px solid var(--line-2);border-bottom-width:3px;background:var(--surface-2);color:var(--text);white-space:nowrap}
+code{font:.88em var(--f-mono);background:var(--surface-2);padding:.1em .4em;border-radius:6px;overflow-wrap:anywhere}
+.menu{font:600 .86em var(--f-mono);color:var(--accent);background:rgba(var(--accent-rgb),.10);padding:.1em .5em;border-radius:6px;white-space:normal;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+hr{border:0;border-top:1px solid var(--line);margin:2.5em 0}
+
+/* ===== Top bar ===== */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:10px clamp(14px,3vw,28px);
+  background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font:700 .95rem var(--f-display);white-space:nowrap}
+.brand .logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;font-weight:800;font-size:.8rem}
+.topbar .crumb{color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.topbar .actions{display:flex;gap:8px;margin-left:auto}
+.topbar .brand{min-width:0;flex:0 1 auto;overflow:hidden}.topbar .brand>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.topbar .brand .logo{flex:none}.topbar .actions{flex:none}
+.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:.2s}
+.icon-btn:hover{border-color:rgba(var(--accent-rgb),.6);background:rgba(var(--accent-rgb),.12)}
+.icon-btn svg{width:18px;height:18px}
+.read-progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .1s}
+@media (max-width:640px){.topbar .crumb{display:none}}
+
+/* ===== Layout ===== */
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(20px,3vw,44px);max-width:1320px;margin:0 auto;padding:0 clamp(14px,3vw,28px) 80px}
+@media (max-width:1020px){.layout{grid-template-columns:1fr}}
+.toc{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto;padding:18px 6px 18px 0;scrollbar-width:thin}
+.toc .toc-title{font:700 .72rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px 12px}
+.toc a{display:flex;gap:10px;align-items:flex-start;padding:7px 12px;border-radius:10px;color:var(--text-2);text-decoration:none;font-size:.9rem;line-height:1.4;border-left:2px solid transparent;transition:.15s}
+.toc a:hover{background:var(--surface);color:var(--text)}
+.toc a.active{color:var(--text);background:rgba(var(--accent-rgb),.10);border-left-color:var(--accent)}
+.toc a .dot{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-size:.6rem;color:transparent;transition:.2s}
+.toc a.seen .dot{background:var(--accent);border-color:var(--accent);color:#0B0D14}
+.toc .toc-progress{margin:16px 12px 0;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:.82rem;color:var(--text-2)}
+.toc .bar{height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.toc .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .4s}
+@media (max-width:1020px){.toc{position:fixed;inset:0 auto 0 0;width:min(320px,86vw);top:0;max-height:none;z-index:60;background:var(--bg-2);padding:20px 10px;transform:translateX(-102%);transition:transform .3s;box-shadow:var(--shadow)}
+  .toc.open{transform:none}}
+.toc-toggle{display:none}
+@media (max-width:1020px){.toc-toggle{display:grid}}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55;opacity:0;pointer-events:none;transition:.3s}
+.scrim.show{opacity:1;pointer-events:auto}
+main{min-width:0}
+
+/* ===== Hero ===== */
+.hero{position:relative;margin:28px 0 10px;padding:clamp(26px,4vw,48px);border-radius:28px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(140deg,rgba(var(--accent-rgb),.20),rgba(var(--accent-rgb),.03) 55%),var(--surface)}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;border-radius:50%;
+  background:conic-gradient(from 200deg,var(--accent),var(--accent-2),transparent 70%);filter:blur(60px);opacity:.35;pointer-events:none}
+.hero .kicker{display:inline-flex;align-items:center;gap:8px;font:700 .76rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+  padding:6px 12px;border-radius:99px;background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3)}
+.hero h1{font-size:clamp(1.9rem,4.4vw,3.2rem);font-weight:750;margin:18px 0 12px;max-width:22ch;position:relative;z-index:1}
+.hero .lead{font-size:1.1rem;color:var(--text-2);max-width:62ch;position:relative;z-index:1}
+.hero .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;position:relative;z-index:1}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:.85rem;color:var(--text-2)}
+.chip b{color:var(--text);font-weight:650}
+.hero .num{position:absolute;right:clamp(16px,4vw,44px);bottom:-30px;font:800 clamp(7rem,16vw,12rem)/1 var(--f-display);color:transparent;-webkit-text-stroke:1.5px rgba(var(--accent-rgb),.35);pointer-events:none;user-select:none}
+
+/* ===== Sections ===== */
+.sec{margin-top:clamp(44px,6vw,72px);scroll-margin-top:80px}
+.sec-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.sec-head .sec-no{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:750 1rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 24px rgba(var(--accent-rgb),.35)}
+.sec-head .sec-sub{display:block;font:600 .75rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(18px,2.6vw,28px);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card + .card{margin-top:16px}
+.grid{display:grid;gap:16px}
+.grid.c2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid.c3{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.grid.c4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.feature{padding:20px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);transition:.25s;position:relative;overflow:hidden}
+.feature:hover{transform:translateY(-3px);border-color:rgba(var(--accent-rgb),.45)}
+.feature .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 1.1rem var(--f-display);margin-bottom:12px}
+.feature h4{margin:0 0 6px}
+.feature p{margin:0;color:var(--text-2);font-size:.94rem}
+.lead-p{font-size:1.08rem;color:var(--text-2)}
+ul.clean,ol.clean{padding-left:1.2em}
+ul.clean li,ol.clean li{margin:.35em 0}
+ol.num-list{counter-reset:n;list-style:none;padding:0;margin:1em 0;display:grid;gap:10px}
+ol.num-list>li{counter-increment:n;position:relative;padding:14px 16px 14px 58px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+ol.num-list>li::before{content:counter(n);position:absolute;left:14px;top:13px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.15);color:var(--accent);font:700 .9rem var(--f-display)}
+
+/* goals / plan */
+.plan{display:grid;gap:8px;counter-reset:p;margin:0;padding:0;list-style:none}
+.plan li{counter-increment:p;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.plan li::before{content:counter(p,decimal-leading-zero);font:700 .85rem var(--f-mono);color:var(--accent)}
+
+/* ===== Callouts ===== */
+.callout{position:relative;margin:22px 0;padding:18px 20px 18px 64px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.callout::before{position:absolute;left:18px;top:17px;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 1rem var(--f-display)}
+.callout .ct{display:block;font:700 .74rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px}
+.callout p:first-of-type{margin-top:0}.callout p:last-child{margin-bottom:0}
+.callout.def{border-color:rgba(var(--accent-rgb),.4);background:linear-gradient(120deg,rgba(var(--accent-rgb),.12),var(--surface))}
+.callout.def::before{content:"✎";background:rgba(var(--accent-rgb),.2);color:var(--accent)}.callout.def .ct{color:var(--accent)}
+.callout.tip{border-color:rgba(61,220,151,.35)}.callout.tip::before{content:"✓";background:rgba(61,220,151,.16);color:var(--ok)}.callout.tip .ct{color:var(--ok)}
+.callout.warn{border-color:rgba(255,193,69,.4)}.callout.warn::before{content:"!";background:rgba(255,193,69,.16);color:var(--warn)}.callout.warn .ct{color:var(--warn)}
+.callout.info{border-color:rgba(82,182,255,.35)}.callout.info::before{content:"?";background:rgba(82,182,255,.16);color:var(--info)}.callout.info .ct{color:var(--info)}
+.callout.note::before{content:"i";background:var(--surface-2);color:var(--text-2)}.callout.note .ct{color:var(--text-2)}
+.callout.bad{border-color:rgba(255,107,122,.4)}.callout.bad::before{content:"✕";background:rgba(255,107,122,.16);color:var(--bad)}.callout.bad .ct{color:var(--bad)}
+
+/* ===== Tables ===== */
+.table-wrap{overflow-x:auto;margin:20px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.table-wrap .cap{padding:14px 18px 0;font:650 .9rem var(--f-display);color:var(--text-2)}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font:650 .78rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(var(--accent-rgb),.06)}
+td:first-child{font-weight:600;color:var(--text)}
+
+/* ===== Figures ===== */
+figure.fig{margin:26px 0;padding:clamp(14px,2vw,22px);border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
+figure.fig svg{display:block;width:100%;height:auto}
+figure.fig figcaption{margin-top:12px;font-size:.88rem;color:var(--muted);text-align:center}
+figure.fig figcaption b{color:var(--accent)}
+.svg-text{fill:var(--text);font-family:var(--f-body)}
+.svg-muted{fill:var(--muted);font-family:var(--f-body)}
+.svg-accent{fill:var(--accent)}
+.svg-stroke{stroke:var(--line-2)}
+.svg-surface{fill:var(--surface-2)}
+
+/* ===== Tabs ===== */
+.tabs{margin:22px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.tabs .tab-list{display:flex;gap:4px;padding:6px;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--surface-2);scrollbar-width:none}
+.tabs .tab-btn{flex:none;padding:9px 16px;border-radius:11px;border:0;background:transparent;color:var(--text-2);font:600 .9rem var(--f-body);cursor:pointer;transition:.2s}
+.tabs .tab-btn:hover{color:var(--text)}
+.tabs .tab-btn[aria-selected="true"]{background:var(--bg-2);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.2),inset 0 -2px 0 var(--accent)}
+.tabs .tab{padding:clamp(16px,2.4vw,24px);display:none;animation:fade .3s}
+.tabs .tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ===== Accordion / QA ===== */
+details.acc,details.qa{margin:10px 0;border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .2s}
+details.acc[open],details.qa[open]{border-color:rgba(var(--accent-rgb),.45)}
+details.acc summary,details.qa summary{cursor:pointer;list-style:none;padding:14px 50px 14px 18px;font-weight:600;position:relative}
+details summary::-webkit-details-marker{display:none}
+details.acc summary::after,details.qa summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);color:var(--accent);font-weight:700;transition:.25s}
+details[open] summary::after{transform:translateY(-50%) rotate(45deg)}
+details.acc .acc-body,details.qa .acc-body{padding:0 18px 16px;color:var(--text-2)}
+details.qa summary{padding-left:56px}
+details.qa summary::before{content:attr(data-n);position:absolute;left:16px;top:13px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 .8rem var(--f-display)}
+details.qa .acc-body::before{content:"Javob namunasi";display:block;font:700 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ok);margin-bottom:4px}
+
+/* ===== Buttons ===== */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:600 .92rem var(--f-body);cursor:pointer;transition:.2s;text-decoration:none}
+.btn:hover{border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;border:0;box-shadow:0 6px 22px rgba(var(--accent-rgb),.35)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:7px 12px;font-size:.84rem;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ===== Widget shell ===== */
+.widget{margin:26px 0;border-radius:22px;border:1px solid rgba(var(--accent-rgb),.3);background:linear-gradient(160deg,rgba(var(--accent-rgb),.09),var(--surface) 50%);padding:clamp(18px,2.6vw,28px);position:relative}
+.widget .w-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.widget .w-badge{font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;color:var(--accent);padding:5px 10px;border-radius:99px;background:rgba(var(--accent-rgb),.13)}
+.widget .w-title{font:700 1.12rem var(--f-display)}
+.widget .w-score{margin-left:auto;font:600 .88rem var(--f-body);color:var(--text-2)}
+.widget .w-desc{color:var(--text-2);margin:-6px 0 16px;font-size:.95rem}
+.fb{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:.93rem;display:none}
+.fb.show{display:block;animation:fade .3s}
+.fb.ok{background:rgba(61,220,151,.12);border:1px solid rgba(61,220,151,.35)}
+.fb.no{background:rgba(255,107,122,.10);border:1px solid rgba(255,107,122,.35)}
+
+/* quiz */
+.q-item{display:none}.q-item.on{display:block;animation:fade .3s}
+.q-num{font:600 .8rem var(--f-display);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.q-text{font:650 1.12rem/1.45 var(--f-display);margin:6px 0 16px}
+.q-opts{display:grid;gap:10px}
+.q-opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.97rem;cursor:pointer;transition:.18s;line-height:1.45}
+.q-opt:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6);transform:translateX(3px)}
+.q-opt .k{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);font:700 .8rem var(--f-display);color:var(--text-2)}
+.q-opt.right{border-color:var(--ok);background:rgba(61,220,151,.12)}.q-opt.right .k{background:var(--ok);color:#0B0D14}
+.q-opt.wrong{border-color:var(--bad);background:rgba(255,107,122,.10)}.q-opt.wrong .k{background:var(--bad);color:#0B0D14}
+.q-opt:disabled{cursor:default}
+.q-nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px;flex-wrap:wrap}
+.q-dots{display:flex;gap:5px;flex-wrap:wrap}
+.q-dots i{width:9px;height:9px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line-2)}
+.q-dots i.cur{background:var(--accent);border-color:var(--accent)}.q-dots i.ok{background:var(--ok);border-color:var(--ok)}.q-dots i.no{background:var(--bad);border-color:var(--bad)}
+.q-result{text-align:center;padding:16px 0;display:none}
+.q-result.on{display:block;animation:fade .4s}
+.q-ring{--p:0;width:130px;height:130px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--surface-2) 0)}
+.q-ring span{width:104px;height:104px;border-radius:50%;background:var(--bg-2);display:grid;place-items:center;font:750 1.8rem var(--f-display)}
+
+/* flip cards */
+.flip-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.flip{perspective:1000px;height:170px;cursor:pointer;outline:none}
+.flip .fi{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.flip.on .fi{transform:rotateY(180deg)}
+.flip .ff,.flip .fbk{position:absolute;inset:0;border-radius:16px;padding:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line)}
+.flip .ff{background:linear-gradient(145deg,rgba(var(--accent-rgb),.18),var(--surface));text-align:center;align-items:center}
+.flip .ff b{font:700 1.12rem var(--f-display)}
+.flip .ff small{margin-top:8px;color:var(--muted);font-size:.75rem}
+.flip .fbk{transform:rotateY(180deg);background:var(--bg-2);font-size:.9rem;color:var(--text-2);line-height:1.5;overflow:auto}
+.flip:focus-visible .fi{outline:2px solid var(--accent);border-radius:16px}
+
+/* match */
+.match-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:560px){.match-cols{grid-template-columns:1fr}}
+.match-cols .mc{display:grid;gap:9px;align-content:start}
+.m-item{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.93rem;text-align:left;cursor:pointer;transition:.18s;line-height:1.4}
+.m-item:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6)}
+.m-item.sel{border-color:var(--accent);background:rgba(var(--accent-rgb),.16);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.18)}
+.m-item.done{border-color:var(--ok);background:rgba(61,220,151,.1);opacity:.75;cursor:default}
+.m-item.shake{animation:shake .4s;border-color:var(--bad)}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* true/false */
+.tf-item{display:flex;gap:14px;align-items:center;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);margin:9px 0;flex-wrap:wrap}
+.tf-item .tf-s{flex:1;min-width:220px}
+.tf-item .tf-b{display:flex;gap:6px}
+.tf-item.ok{border-color:var(--ok)}.tf-item.no{border-color:var(--bad)}
+.tf-item .tf-e{flex-basis:100%;font-size:.88rem;color:var(--text-2);display:none}
+.tf-item.ok .tf-e,.tf-item.no .tf-e{display:block}
+
+/* order */
+.ord-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ord-list li{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:grab;user-select:none;transition:border-color .2s,background .2s}
+.ord-list li.drag{opacity:.4}
+.ord-list li.ok{border-color:var(--ok);background:rgba(61,220,151,.08)}
+.ord-list li.no{border-color:var(--bad)}
+.ord-list .grip{color:var(--muted);font-size:1.1rem;letter-spacing:-2px}
+.ord-list .t{flex:1;font-size:.94rem}
+.ord-list .mv{display:flex;gap:4px}
+.ord-list .mv button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer}
+
+/* kbd trainer */
+.kt-q{font:650 1.2rem var(--f-display);margin:4px 0 14px}
+.kt-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kt-opts button{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;font:600 .95rem var(--f-mono);transition:.18s}
+.kt-opts button:hover:not(:disabled){border-color:var(--accent)}
+.kt-opts button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.kt-opts button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.kt-stats{display:flex;gap:16px;font-size:.88rem;color:var(--text-2);margin-top:14px;flex-wrap:wrap}
+.kt-stats b{color:var(--text)}
+
+/* hotspot map */
+.hs-wrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg-2)}
+.hs-wrap svg{display:block;width:100%;height:auto}
+.hs-dot{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--accent);color:#0B0D14;font:800 .75rem var(--f-display);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6);animation:pulse 2.2s infinite;padding:0}
+.hs-dot.on{background:#fff;animation:none;box-shadow:0 0 0 6px rgba(var(--accent-rgb),.35)}
+.hs-dot.seen{background:var(--ok)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6)}70%{box-shadow:0 0 0 14px rgba(var(--accent-rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),0)}}
+.hs-info{margin-top:14px;padding:16px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line);min-height:76px}
+.hs-info b{font:700 1.05rem var(--f-display);color:var(--accent)}
+.hs-info p{margin:4px 0 0;color:var(--text-2);font-size:.94rem}
+
+/* steps (practical) */
+.steps{list-style:none;margin:20px 0;padding:0;counter-reset:s;position:relative}
+.steps>li{counter-increment:s;position:relative;padding:0 0 22px 62px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line-2);font:750 1rem var(--f-display);color:var(--text-2);transition:.25s;z-index:1}
+.steps>li::after{content:"";position:absolute;left:20px;top:46px;bottom:4px;width:2px;background:var(--line)}
+.steps>li:last-child::after{display:none}
+.steps>li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.steps>li.done::after{background:var(--ok)}
+.steps .st-card{padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);transition:.25s}
+.steps>li.done .st-card{border-color:rgba(61,220,151,.4)}
+.steps .st-title{font:700 1.05rem var(--f-display);margin:0 0 6px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.steps .st-check{flex:none;font:600 .78rem var(--f-body);padding:6px 10px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);cursor:pointer;white-space:nowrap}
+.steps>li.done .st-check{background:rgba(61,220,151,.15);color:var(--ok);border-color:rgba(61,220,151,.4)}
+.steps .st-card p{margin:.4em 0;color:var(--text-2)}
+
+/* checklist */
+.checklist{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.checklist li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.2s}
+.checklist li .box{flex:none;width:22px;height:22px;margin-top:2px;border-radius:7px;border:2px solid var(--line-2);display:grid;place-items:center;font-size:.75rem;color:transparent;transition:.2s}
+.checklist li.on{border-color:rgba(61,220,151,.4)}
+.checklist li.on .box{background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.checklist li .pts{margin-left:auto;font:600 .8rem var(--f-mono);color:var(--muted);white-space:nowrap}
+.cl-sum{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:.92rem;color:var(--text-2)}
+.cl-sum .bar{flex:1;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.cl-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* variant picker */
+.vp-in{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vp-in input{width:120px;padding:11px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:600 1rem var(--f-body)}
+.vp-out{margin-top:14px;padding:18px;border-radius:16px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.2),var(--surface));border:1px solid rgba(var(--accent-rgb),.4);display:none}
+.vp-out.on{display:block;animation:fade .35s}
+.vp-out .vn{font:700 .78rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.vp-out .vt{font:700 1.35rem var(--f-display);margin-top:4px}
+.vp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:14px}
+.vp-grid div{padding:9px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:.86rem;color:var(--text-2)}
+.vp-grid div.hl{border-color:var(--accent);color:var(--text);background:rgba(var(--accent-rgb),.12)}
+.vp-grid div b{color:var(--accent);margin-right:6px}
+
+/* timer */
+.timer{display:inline-flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timer .tv{font:700 1.4rem var(--f-mono);min-width:5ch}
+
+/* notes */
+.notes-box textarea{width:100%;min-height:150px;padding:14px 16px;border-radius:14px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;resize:vertical}
+.notes-box .saved{font-size:.8rem;color:var(--muted);margin-top:6px}
+
+/* summary / key takeaways */
+.takeaways{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.takeaways div{padding:16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);font-size:.94rem;color:var(--text-2)}
+.takeaways div b{display:block;color:var(--text);font-family:var(--f-display);margin-bottom:4px}
+
+/* do / dont */
+.dodont{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:20px 0}
+.dodont>div{padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.dodont .do{border-top:3px solid var(--ok)}.dodont .dont{border-top:3px solid var(--bad)}
+.dodont h4{margin:0 0 8px}.dodont .do h4{color:var(--ok)}.dodont .dont h4{color:var(--bad)}
+.dodont ul{margin:0;padding-left:1.1em;color:var(--text-2);font-size:.94rem}
+
+/* timeline */
+.timeline{position:relative;margin:22px 0;padding-left:28px}
+.timeline::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--accent),var(--accent-2))}
+.timeline .tl{position:relative;margin-bottom:18px;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timeline .tl::before{content:"";position:absolute;left:-26px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--accent)}
+.timeline .tl .yr{font:700 .82rem var(--f-mono);color:var(--accent)}
+.timeline .tl h4{margin:2px 0 4px}
+.timeline .tl p{margin:0;color:var(--text-2);font-size:.93rem}
+
+/* demo playground */
+.demo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.demo{grid-template-columns:1fr}}
+.demo .stage{border-radius:16px;border:1px solid var(--line);background:var(--bg-2);min-height:240px;display:grid;place-items:center;overflow:hidden;position:relative}
+.demo .controls{display:grid;gap:14px}
+.ctrl label{display:flex;justify-content:space-between;font-size:.86rem;color:var(--text-2);margin-bottom:5px}
+.ctrl label output{font:600 .84rem var(--f-mono);color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select,.inp{padding:9px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.92rem}
+input[type=color]{width:44px;height:36px;border:1px solid var(--line-2);border-radius:10px;background:none;padding:2px;cursor:pointer}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);flex-wrap:wrap;gap:2px}
+.seg button{padding:7px 12px;border-radius:9px;border:0;background:transparent;color:var(--text-2);font:600 .85rem var(--f-body);cursor:pointer}
+.seg button.on{background:var(--bg-2);color:var(--text);box-shadow:0 1px 6px rgba(0,0,0,.2)}
+
+/* result panel */
+.final{margin-top:60px;padding:clamp(22px,3vw,34px);border-radius:26px;border:1px solid rgba(var(--accent-rgb),.4);background:linear-gradient(140deg,rgba(var(--accent-rgb),.18),var(--surface) 60%)}
+.final h2{margin-bottom:6px}
+.final .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.final .stat{padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.final .stat b{display:block;font:750 1.7rem var(--f-display)}
+.final .stat span{font-size:.84rem;color:var(--muted)}
+.pager{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:26px}
+.pager a{display:block;min-width:0;overflow-wrap:anywhere;padding:18px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text);transition:.2s}
+.pager a:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager a small{display:block;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.pager a b{font-family:var(--f-display);font-weight:650}
+.pager a.next{text-align:right}
+.pager .ph{visibility:hidden}
+@media (max-width:480px){.pager{grid-template-columns:minmax(0,1fr)}.pager .ph{display:none}.pager a.next{text-align:left}}
+.checklist li{flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}.checklist li>*{min-width:0}.checklist li .pts{min-width:0}.checklist li code{white-space:normal}.checklist li>.ct{flex:1 1 0;min-width:0}
+.pager a b{overflow-wrap:anywhere}
+footer.foot{text-align:center;color:var(--muted);font-size:.82rem;padding:30px 0 10px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;padding:12px 18px;border-radius:14px;background:var(--bg-2);border:1px solid var(--line-2);box-shadow:var(--shadow);z-index:100;transition:.35s;font-size:.92rem}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.to-top{position:fixed;right:18px;bottom:18px;z-index:40;opacity:0;pointer-events:none;transition:.3s}
+.to-top.show{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media print{.topbar,.toc,.to-top,.widget .btn,.pager{display:none!important}.layout{display:block}body{background:#fff;color:#000}}
+@media (max-width:600px){.menu,kbd{white-space:normal}}
+.demo .controls,.demo .stage{min-width:0}code{overflow-wrap:anywhere}
+
+/* ===== Sinov ishlari (Predict–Observe–Explain) ===== */
+.trials{display:grid;gap:16px}
+.tr-card{border-radius:20px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .25s}
+.tr-card.done{border-color:rgba(61,220,151,.45)}
+.tr-head{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;background:var(--surface-2)}
+.tr-no{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:750 .95rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.tr-card.done .tr-no{background:var(--ok)}
+.tr-ttl{flex:1;min-width:0;font:700 1.03rem/1.35 var(--f-display)}
+.tr-ttl small{display:block;font:600 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.tr-tog{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--surface);color:var(--accent);font-weight:700;transition:transform .25s}
+.tr-card.open .tr-tog{transform:rotate(45deg)}
+.tr-body{display:none;padding:6px 18px 18px}
+.tr-card.open .tr-body{display:block;animation:fade .3s}
+.tr-part{margin-top:14px}
+.tr-lab{display:inline-flex;align-items:center;gap:6px;font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:6px}
+.tr-lab.t1{color:var(--accent)}.tr-lab.t2{color:var(--info)}.tr-lab.t3{color:var(--warn)}.tr-lab.t4{color:var(--ok)}.tr-lab.t5{color:var(--text-2)}
+.tr-part p{margin:.35em 0;color:var(--text-2)}
+.tr-part ol,.tr-part ul{margin:.3em 0;padding-left:1.25em;color:var(--text-2)}
+.tr-part li{margin:.25em 0}
+.tr-pred{display:grid;gap:8px}
+.tr-pred button{text-align:left;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;cursor:pointer;line-height:1.4}
+.tr-pred button:hover:not(:disabled){border-color:var(--accent)}
+.tr-pred button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.tr-pred button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.tr-reveal{display:none;margin-top:14px;padding:16px 18px;border-radius:16px;background:linear-gradient(140deg,rgba(61,220,151,.10),var(--surface));border:1px solid rgba(61,220,151,.3)}
+.tr-card.shown .tr-reveal{display:block;animation:fade .35s}
+.tr-reveal .tr-part:first-child{margin-top:0}
+.tr-note textarea{width:100%;min-height:74px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;resize:vertical}
+.tr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tr-sum{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:.92rem;color:var(--text-2);flex-wrap:wrap}
+.tr-sum .bar{flex:1;min-width:120px;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.tr-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* telefon (375px) uchun himoya — vidjet ichidagi flex/grid bolalari toshmasin */
+.sec-head>div{min-width:0}.sec .card div,.sec .card label{min-width:0}.sec .card select,.sec .card input,.sec .card textarea{min-width:0;max-width:100%}.hook{overflow-wrap:anywhere}
+/* 390px: uzun variant/identifikatorlar katakni kengaytirmasin (tarjima-4 QA) */
+.ord-list{grid-template-columns:minmax(0,1fr)}
+.ord-list li>*{min-width:0}.ord-list li .t{min-width:0;overflow-wrap:anywhere}
+.q-opts{grid-template-columns:minmax(0,1fr)}
+.q-opt{min-width:0;overflow-wrap:anywhere}
+
+:root{--code-bg:#0B1020;--code-line:#1B2440}
+/* --- statik kod bloklari --- */
+pre.code,pre.pe-static{margin:14px 0;padding:14px 16px;border-radius:14px;background:var(--code-bg);border:1px solid var(--code-line);color:#E6EAFF;font:14px/1.6 var(--f-mono);overflow:auto;white-space:pre;tab-size:4}
+pre.code .cap,.code-cap{display:block;font:600 11px/1 var(--f-mono);color:#7A84A8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.tc{color:#6B7699;font-style:italic}.ts{color:#FDE68A}.tk{color:#C4B5FD;font-weight:600}.tb{color:#5EEAD4}.tn{color:#FDBA74}
+/* terminal ko'rinishidagi natija */
+.term{margin:12px 0;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:#05080F}
+.term .tbar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:#0E1426;font:600 12px var(--f-mono);color:#7A84A8}
+.term .tbar i{width:10px;height:10px;border-radius:50%;background:#FF5F57}.term .tbar i:nth-child(2){background:#FEBC2E}.term .tbar i:nth-child(3){background:#28C840}
+.term .tbar span{margin-left:8px}
+.term pre{margin:0;padding:12px 16px;color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap}
+
+/* --- Python vidjeti --- */
+.pyw .pe-wrap{display:flex;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:var(--code-bg);font:14px/1.55 var(--f-mono)}
+.pe-gut{flex:0 0 auto;padding:.65em .55em;text-align:right;color:#4B5577;background:#080D1C;user-select:none;overflow:hidden;min-width:2.6em}
+.pe-gut span{display:block;line-height:1.55}
+.pe-box{position:relative;flex:1;min-width:0}
+.pe-hl,.pe-ta{position:absolute;inset:0;margin:0;padding:.65em .9em;font:inherit;line-height:1.55;white-space:pre;overflow:auto;tab-size:4;border:0;letter-spacing:0;word-spacing:0}
+.pe-hl{color:#E6EAFF;pointer-events:none}
+.pe-ta{background:transparent;color:transparent;caret-color:var(--accent);resize:none;outline:none;-webkit-text-fill-color:transparent}
+.pe-ta::selection{background:rgba(var(--accent-rgb),.25);-webkit-text-fill-color:#fff}
+.pe-wrap:focus-within{border-color:rgba(var(--accent-rgb),.55);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12)}
+.pe-stdin{margin-top:10px}
+.pe-stdin label{display:block;font-size:.85rem;color:var(--text-2);margin-bottom:4px}
+.pe-stdin label small{color:var(--muted)}
+.pe-stdin textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:14px/1.5 var(--f-mono);padding:8px 10px;resize:vertical}
+.pe-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 10px}
+.pe-bar .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent));color:var(--bg);border-color:transparent;font-weight:700}
+.py-holat{font-size:.85rem;color:var(--muted);font-family:var(--f-mono)}
+.pe-out{margin:0;min-height:2.6em;max-height:340px;overflow:auto;padding:10px 14px;border-radius:12px;background:#05080F;border:1px solid var(--code-line);color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap;word-break:break-word}
+.pe-out .pe-err{color:#FF8FA3}.pe-out .pe-in{color:#FACC15}.pe-ph{color:#4B5577;font-style:italic}
+.pe-hint{margin-top:10px;padding:10px 14px;border-radius:12px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35);font-size:.94rem}
+.pe-hint .pe-q{color:var(--warn);font-weight:600}
+.pe-gui{margin-top:12px}
+.pe-turtle{display:block;margin:12px auto 0;max-width:100%;border-radius:12px;border:1px solid var(--line-2);background:#fff}
+.pe-tests{margin-top:10px}
+.pe-tsum{padding:10px 14px;border-radius:12px;font-weight:600;margin-bottom:8px}
+.pe-tsum.ok{background:rgba(var(--accent-rgb),.10);border:1px solid rgba(var(--accent-rgb),.45);color:var(--ok)}
+.pe-tsum.no{background:rgba(255,92,122,.08);border:1px solid rgba(255,92,122,.4);color:var(--bad)}
+details.pe-t{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--surface)}
+details.pe-t summary{cursor:pointer;padding:8px 12px;font-weight:600}
+details.pe-t.ok summary{color:var(--ok)}details.pe-t.no summary{color:var(--bad)}
+details.pe-t div{padding:0 12px 10px;display:grid;gap:4px}
+details.pe-t code{display:block;white-space:pre-wrap;padding:6px 10px;color:var(--text)}
+/* qadamma-qadam */
+.pe-iz{margin-top:14px;border:1px solid var(--line-2);border-radius:14px;padding:12px;background:var(--surface)}
+.iz-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.iz-n{font:600 .85rem var(--f-mono);color:var(--accent)}
+.iz-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.iz-grid{grid-template-columns:1fr}}
+.iz-kod{max-height:320px;overflow:auto;border-radius:10px;background:var(--code-bg);padding:8px 0;font:13.5px/1.6 var(--f-mono);color:#E6EAFF}
+.iz-l{display:flex;gap:10px;padding:0 10px;border-left:3px solid transparent;white-space:pre}
+.iz-l code{background:none;padding:0;color:inherit;font:inherit}
+.iz-l.on{background:rgba(var(--accent-rgb),.14);border-left-color:var(--accent)}
+.iz-l.on .iz-no:before{content:"➜ ";color:var(--accent)}
+.iz-no{color:#4B5577;min-width:2.4em;text-align:right;user-select:none}
+.iz-stek{font-size:.85rem;color:var(--text-2);margin-bottom:6px}
+.iz-var{width:100%;border-collapse:collapse;font:13px var(--f-mono)}
+.iz-var th,.iz-var td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+.iz-var th{background:var(--surface-2);font-family:var(--f-body);font-size:.8rem}
+.iz-var tr.yangi td{background:rgba(250,204,21,.14);transition:background .3s}
+.iz-var tr.glob td{background:var(--surface-2);color:var(--muted);font-size:.75rem}
+.iz-lab{margin:8px 0 4px;font-size:.8rem;color:var(--muted)}
+.iz-out{margin:0;padding:8px 10px;border-radius:8px;background:#05080F;color:#CFFFE3;font:13px/1.5 var(--f-mono);min-height:2em;max-height:140px;overflow:auto;white-space:pre-wrap}
+.iz-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.iz-nav input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
+/* tkinter oynasi */
+.tk-oyna{display:inline-block;max-width:100%;border-radius:10px;overflow:hidden;border:1px solid #9aa3b5;box-shadow:0 10px 30px rgba(0,0,0,.35);background:#f0f0f0;color:#111;font:14px "Segoe UI",system-ui,sans-serif;margin:0 12px 12px 0;vertical-align:top}
+.tk-sarl{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:6px 10px;background:#fff;border-bottom:1px solid #d5d8de;font-size:12.5px}
+.tk-b{display:flex;gap:12px}.tk-b i{display:block;width:10px;height:10px;border-radius:2px;border:1.5px solid #666}.tk-b i:last-child{border-color:#c33}
+.tk-ich{padding:10px;min-width:220px;min-height:60px;box-sizing:border-box;position:relative}
+.tk-ich.tk-grid,.tk-frame.tk-grid{display:grid;align-items:center;justify-items:start}
+.tkw{box-sizing:border-box;font:inherit;color:inherit}
+.tk-label{padding:2px 4px}
+.tk-btn{padding:5px 14px;border:1px solid #adadad;border-radius:3px;background:#e1e1e1;color:#111;cursor:pointer}
+.tk-btn:hover{background:#e5f1fb;border-color:#0078d7}.tk-btn:active{background:#cce4f7}
+.tk-entry,.tk-text,.tk-list,.tk-check input{font:inherit}
+.tk-entry{padding:4px 6px;border:1px solid #7a7a7a;background:#fff;color:#111;border-radius:2px}
+.tk-text{border:1px solid #7a7a7a;background:#fff;color:#111;padding:4px;min-width:30ch}
+.tk-list{border:1px solid #7a7a7a;background:#fff;color:#111;min-width:16ch}
+.tk-frame{display:block;padding:2px}
+.tk-lframe{border:1px solid #c6c6c6;border-radius:4px;padding:14px 8px 8px;position:relative;margin-top:8px}
+.tk-lframe:before{content:attr(data-t);position:absolute;top:-9px;left:8px;background:#f0f0f0;padding:0 4px;font-size:12px}
+.tk-check{display:inline-flex;align-items:center;gap:2px;cursor:pointer}
+.tk-canvas{border:1px solid #bbb;background:#fff}
+/* Z-avlod elementlari */
+.hook{position:relative;margin:4px 0 22px;padding:18px 20px 18px 64px;border-radius:18px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.10),rgba(167,139,250,.12));border:1px solid rgba(var(--accent-rgb),.28)}
+.hook:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;position:absolute;left:18px;top:16px;font-size:28px}
+.hook b.q{display:block;font-family:var(--f-display);font-size:1.08rem;margin-bottom:4px}
+.hook p{margin:.2em 0 0}
+.minut{margin:22px 0;padding:18px 20px;border-radius:18px;border:1px dashed rgba(var(--accent-rgb),.5);background:rgba(var(--accent-rgb),.05)}
+.minut h4{margin:0 0 8px;font-family:var(--f-mono);color:var(--accent);font-size:.95rem;letter-spacing:.04em}
+.minut ol{margin:0;padding-left:1.3em}.minut li{margin:4px 0}
+.hayot{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
+.hayot>div{padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.hayot>div b{display:block;margin-bottom:4px}
+.hayot>div .e{font-size:1.6rem;line-height:1;display:block;margin-bottom:6px}
+.pyto{display:flex;gap:12px;align-items:flex-start;margin:16px 0;padding:12px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
+.pyto:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;font-size:26px;line-height:1}
+.pyto p{margin:0}
+.xp{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(250,204,21,.12);border:1px solid rgba(250,204,21,.4);color:var(--warn);font:700 .8rem var(--f-mono)}
+.boss{margin:26px 0;padding:20px 22px;border-radius:20px;background:linear-gradient(135deg,rgba(255,92,122,.12),rgba(167,139,250,.14));border:1px solid rgba(255,92,122,.35)}
+.boss h3{margin-top:0}
+.boss h3:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;margin-right:.35em;}
+.xarita{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.xarita a,.xarita div{display:block;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text)}
+.xarita small{display:block;color:var(--muted);font-family:var(--f-mono);font-size:.75rem}
+@media (max-width:600px){.pe-out{font-size:13px}.pyw .pe-wrap{font-size:13px}.hook{padding-left:54px}}
+
+/* --- SQL va veb vidjetlari --- */
+.sql-out{margin-top:4px}.sql-nat{margin:0}.sql-nat table{font:13.5px var(--f-mono)}.sql-nat td,.sql-nat th{padding:6px 10px}
+.sql-n{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}.nul{color:var(--muted)}
+.sql-jad{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.9rem}
+.web-tab{display:flex;gap:6px;margin-bottom:8px}
+.web-natija{display:block;width:100%;border:1px solid var(--line-2);border-radius:12px;background:#fff}
+.web-t{padding:6px 12px;border-radius:10px;margin:4px 0;font-size:.92rem}.web-t.ok{color:var(--ok);background:rgba(var(--accent-rgb),.06)}.web-t.no{color:var(--bad);background:rgba(255,92,122,.06)}
+/* 390px: uzun so'z/identifikatorlar chiqib ketmasin (tarjima-4 QA) */
+.minut li{overflow-wrap:anywhere}
+
+/* --- Moslashuvchanlik himoyasi (telefon 360px dan katta monitorgacha) --- */
+img,video,canvas,iframe{max-width:100%}
+img,video{height:auto}
+.sec{min-width:0;overflow-wrap:break-word}
+.sec .widget,.sec .card,.sec figure,.sec .tabs,.sec .grid>*{min-width:0;max-width:100%}
+.sec .widget,.sec figure{overflow-x:auto}
+.sec button,.sec .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.sec code,.sec kbd,.sec .menu{overflow-wrap:anywhere}
+.sec table{max-width:100%}
+.sec svg{max-width:100%}
+@media (max-width:820px){.sec [style*="width:"]{max-width:100%}.sec pre{max-width:100%}}
+@media (max-width:480px){.steps .st-check{flex:0 1 auto;white-space:normal;text-align:center}.steps>li{flex-wrap:wrap}.sec select{max-width:100%;min-width:0}}
+
+/* «Noir detektiv — jinoyat ishi papkasi» mavzusi */
+:root{--accent:#F2C14E;--accent-2:#E2554F;--accent-rgb:242,193,78;--bg:#17130F;--bg-2:#201A14;--text:#F3EAD8;--text-2:#C9BBA0;--muted:#8F826C;--code-bg:#0B1020;--code-line:#1B2440;--surface:rgba(255,255,255,.05);--surface-2:rgba(255,255,255,.085);--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.22);
+  --ok:#34D399;--bad:#FB7185;--warn:#FBBF24;--info:#60A5FA;
+  --f-display:"Special Elite","Segoe UI",system-ui,sans-serif;--f-body:"Source Serif 4","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;--f-mono:"Fira Code",Consolas,Menlo,monospace}
+[data-theme="light"]{--accent:#9A3412;--accent-2:#1E3A8A;--accent-rgb:154,52,18;--bg:#F5ECDA;--bg-2:#EDE1C8;--text:#2A2016;--text-2:#5A4B38;--muted:#8A7A62;--code-bg:#0F172A;--code-line:#1B2440;--surface:#FFFFFF;--surface-2:rgba(0,0,0,.035);--line:rgba(20,30,60,.12);--line-2:rgba(20,30,60,.22);
+  --ok:#059669;--bad:#DC2626;--warn:#B45309;--info:#2563EB}
+body{background-image:radial-gradient(1100px 500px at 50% -20%,rgba(242,193,78,.10),transparent 60%);background-attachment:fixed}
+.brand .logo{background:linear-gradient(135deg,var(--accent),var(--accent-2))!important;color:var(--bg)!important;font-weight:800}
+.hero h1{font-size:clamp(1.6rem,3.4vw,2.6rem)!important;line-height:1.15}
+.hero h1.uzun{font-size:clamp(1.35rem,2.6vw,2.05rem)!important}
+code{color:var(--accent)}
+.pyto:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 11h16M6 11l1.5-6h9L18 11M8 16.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0zM21 16.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0zM8 16h8%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 11h16M6 11l1.5-6h9L18 11M8 16.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0zM21 16.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0zM8 16h8%22/%3E%3C/svg%3E") center/contain no-repeat}
+.pe-bar .btn.primary{color:#fff}
+[data-theme="dark"] .pe-bar .btn.primary{color:var(--bg)}
+
+
+/* QA: mobil toshishdan himoya (375px) */
+.sec-head>div{min-width:0}.sec h2,.sec h3{overflow-wrap:anywhere}
+.sec select,.sec input,.sec textarea{max-width:100%}
+.checklist li>*{min-width:0;overflow-wrap:anywhere}
+.sec li,.sec p{overflow-wrap:anywhere}
+.sec .card div,.sec .card label{min-width:0}.sec .card select,.sec .card input,.sec .card textarea{min-width:0;max-width:100%}
+.sec .card table{display:block;overflow-x:auto;max-width:100%}.sec div>b{overflow-wrap:anywhere}
+.m06-bar,.m07-row{flex-wrap:wrap}
+.hook,.hook .q{overflow-wrap:anywhere}.sec .card [class$="-fn"]{overflow-wrap:anywhere}
+
+</style>
+<link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/07_SQL_tili_va_SQL_operatorlarini_yozish_Malumotlar_tavsiflash.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/1_Maruza_darslari/07_SQL_tili_va_SQL_operatorlarini_yozish_Malumotlar_tavsiflash.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/1_Maruza_darslari/07_SQL_tili_va_SQL_operatorlarini_yozish_Malumotlar_tavsiflash.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/1_Maruza_darslari/07_SQL_tili_va_SQL_operatorlarini_yozish_Malumotlar_tavsiflash.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/07_SQL_tili_va_SQL_operatorlarini_yozish_Malumotlar_tavsiflash.html">
+</head>
+<body data-prog="mb">
+<script type="application/json" id="lesson-meta">{"id": "M07", "kind": "maruza", "num": 7, "prog": "mb", "title": "Написание языка SQL и операторов SQL. Описывание данных", "lead": "Кто-то в старом журнале Excel деканата сообщил <b>150 баллов</b> В этом уроке мы рассмотрим структуру языка SQL, как создавать таблицы и базы данных. <b>CREATE</b>, <b>ALTER</b>, <b>DROP</b> операторов и целостности данных <b>ограничения</b>Вы также должны быть знакомы с основаниями MySQL Все упражнения на этой странице будут работать в SQLite.", "duration": "2 академических часа (80 минут)", "goals": ["Вы можете различать группы языка SQL (DDL, DML, DCL, TCL) и соответствующие операторы для каждой из них", "вы можете изучить структуру базы данных с помощью схемы базы данных и словаря данных (sqlite_master, information_schema)", "С помощью CREATE TABLE вы можете правильно определять типы столбцов и ограничения (PRIMARY KEY, FOREIGN KEY, UNIQUE, NOT NULL, CHECK, DEFAULT)", "Вы можете привести примеры целостности объекта, ссылки и домена", "Вы знаете основные команды MySQL (CREATE DATABASE, USE, SHOW, DESCRIBE) и типы данных, которые вы можете конвертировать в SQLite", "Вы можете изменить существующую схему с помощью ALTER TABLE, DROP TABLE, CREATE TABLE ... AS SELECT", "Вы можете написать скрипт , который создаст базу данных из нескольких связанных таблиц в правильном порядке"], "plan": ["Операторы обработки данных и запросы", "Ma’lumotlar bazalari chizma(sxema)larini aniqlash vositalari", "Определение целостности таблиц, столбцов и границ", "Основы языка баз данных MySQL", "Операторы создания баз данных"], "file": "07_SQL_tili_va_SQL_operatorlarini_yozish_Malumotlar_tavsiflash.html"}</script>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Содержание"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  <a class="brand" href="../index.html"><span class="logo">🗝</span><span>База данных</span></a>
+  <span class="crumb">/ Урок лекции / Лекция No 7</span>
+  <div class="actions">
+    <a class="icon-btn" href="../index.html" aria-label="Главная" title="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Сменить цветовую тему" title="Тёмный / светлый режим"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </div>
+  <div class="read-progress"></div>
+</header>
+<div class="scrim"></div>
+<div class="layout">
+<aside class="toc" aria-label="Содержание">
+  <div class="toc-title">Содержание</div>
+  <nav id="tocList"></nav>
+  <div class="toc-progress">Усвоение: <span id="tocPct"></span><div class="bar"><i id="tocBar"></i></div></div>
+</aside>
+<main>
+<header class="hero">
+  <span class="kicker">Урок · SQL · в браузере</span>
+  <h1>Написание языка SQL и операторов SQL. Описывание данных</h1>
+  <p class="lead">Кто-то в старом журнале Excel деканата сообщил <b>150 баллов</b> В этом уроке мы рассмотрим структуру языка SQL, как создавать таблицы и базы данных. <b>CREATE</b>, <b>ALTER</b>, <b>DROP</b> операторов и целостности данных <b>ограничения</b>Вы также должны быть знакомы с основаниями MySQL Все упражнения на этой странице будут работать в SQLite.</p>
+  <div class="meta">
+    <span class="chip">: двухкнига: <b>Доклад No 7</b></span>
+    <span class="chip">⏱ <b>2 академических часа (80 минут)</b></span>
+    <span class="chip">🔎 <b>SQL</b> · SQLite в браузере</span>
+    <span class="chip">Каждая таблица защищена</span>
+  </div>
+  <div class="num">07</div>
+</header>
+<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Вы можете различать группы языка SQL (DDL, DML, DCL, TCL) и соответствующие операторы для каждой из них</li><li>вы можете изучить структуру базы данных с помощью схемы базы данных и словаря данных (sqlite_master, information_schema)</li><li>С помощью CREATE TABLE вы можете правильно определять типы столбцов и ограничения (PRIMARY KEY, FOREIGN KEY, UNIQUE, NOT NULL, CHECK, DEFAULT)</li><li>Вы можете привести примеры целостности объекта, ссылки и домена</li><li>Вы знаете основные команды MySQL (CREATE DATABASE, USE, SHOW, DESCRIBE) и типы данных, которые вы можете конвертировать в SQLite</li><li>Вы можете изменить существующую схему с помощью ALTER TABLE, DROP TABLE, CREATE TABLE ... AS SELECT</li><li>Вы можете написать скрипт , который создаст базу данных из нескольких связанных таблиц в правильном порядке</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Операторы обработки данных и запросы</li><li>Ma’lumotlar bazalari chizma(sxema)larini aniqlash vositalari</li><li>Определение целостности таблиц, столбцов и границ</li><li>Основы языка баз данных MySQL</li><li>Операторы создания баз данных</li></ol></div></div><div class="pyto"><p>Стажер, сегодняшнее правило: <b>хорошая таблица не принимает ложь</b>. Для каждого столбца задавайте вопросы: может ли быть пустым? может ли повторяться? какие значения разрешены? Ответы ваши ограничения. Не бойтесь сообщений об ошибках в окнах SQL: этот защитник говорит стоп!</p></div></section>
+<div class="hook"><b class="q">СНМ No 07 Журнал без стражи</b><p>Декан Андижанского государственного университета. В конце семестра оценки были перенесены из таблицы Excel в новую базу данных и тут же начался поток жалоб: оценка одного студента <b>150 баллов</b>, двух типов студентов <b>один и тот же паспорт</b> Студент, который учится в группе под номером KI-99 и никогда не открывал записки без названия... Excel принял все безмолвно. <b>преступник график без охраны</b>Сегодня вы узнаете, как создать базу данных на языке SQL с помощью "закона": каждая таблица будет защищена таким образом, что ложные доказательства не смогут войти в базу вообще.</p></div>
+
+<section class="sec" data-toc="Ключевые понятия" data-sub="Глоссарий">
+  <h2>Ключевые понятия</h2>
+  <p class="lead-p">Перед началом расследования запомните термины, затем нажмите карту и проверьте.</p>
+  <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
+  [
+   {"t":"SQL (язык структурированных запросов)","d":"Стандартный язык работы с реляционными базами данных: создание таблицы, добавление информации, чтение, изменение, предоставление прав. Прочитывается как Es-kyu-el или sikvel."},
+   {"t":"DDL (Data Definition Language)","d":"Язык описания данных база <b>tuzilishini</b> создает и изменяет: <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>."},
+   {"t":"DML (язык манипулирования данными)","d":"Язык управления данными таблица <b>внутренние строки</b> работает с: <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>."},
+   {"t":"DCL и TCL","d":"DCL управление правами (<code>GRANT</code>, <code>REVOKE</code>управление транзакциями (<code>COMMIT</code>, <code>ROLLBACK</code>, <code>SAVEPOINT</code>)."},
+   {"t":"Sxema (schema)","d":"\"Схема базы данных\" - это описание того, как существуют таблицы, столбцы, типы, ключи и ограничения."},
+   {"t":"Словарь данных (data dictionary)","d":"Системные таблицы с метаданными базы данных: в SQLite <code>sqlite_master</code>, в MySQL <code>information_schema</code>."},
+   {"t":"Cheklov (constraint)","d":"Правило, введенное в таблицу. INSERT или UPDATE, которые нарушают это правило, будут отклонены"},
+   {"t":"PRIMARY KEY (первичный ключ)","d":"Har bir satrni yagona tarzda aniqlovchi ustun(lar). Takrorlanmaydi va bo‘sh (NULL) bo‘lmaydi."},
+   {"t":"FOREIGN KEY (внешний ключ)","d":"Ссылка на первичный ключ другой таблицы. Запрещает ссылку на несуществующую запись"},
+   {"t":"Yaxlitlik (integrity)","d":"Ограничения - это \"хранители целостности\"."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Операторы SQL" data-sub="Тема 7.1">
+  <h2>Операторы обработки данных и запросы</h2>
+  <p class="lead-p">В предыдущих уроках мы проектировали базы данных на бумаге в виде ER-диаграмм и нормальных форм. Теперь пришло время оживить проект. Для этого существует единый язык, который понимают почти все реляционные БД (MySQL, PostgreSQL, Oracle, SQL Server, SQLite). <b>SQL</b>.</p>
+
+  <div class="callout def"><span class="ct">Определение</span><p><strong>SQL</strong> (Structured Query Language язык структурированных запросов) стандарт для описания, управления данными в реляционных базах данных, предоставления им прав доступа и управления транзакциями <b>декларативный</b> Декларатив означает вы <b>что такое</b> Вы говорите, что вам нужно <b>какой</b> Именно ООН решит, где их найти.</p></div>
+
+  <p>Почувствуйте разницу. В Python вы пишете циклы, условия и списки, чтобы найти студентов для стипендий, то есть создаете алгоритм самостоятельно. А в SQL достаточно одного предложения:</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--warn)">Императив (Python)</h4><pre class="code">результат = []
+<span class="tk">для</span> т ~ ~ ~ и <span class="tk">в ~ ~ ~ декабре</span> студенты:
+    <span class="tk">если</span> t[<span class="ts">"stipendiya"</span>] &gt; <span class="tn">0</span>: результат.append(t[<span class="ts">"fio"</span>]) результат.сортировка (((</pre><p style="margin:0">Как это сделать? Шаг за шагом.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--ok)">Декларативный (SQL)</h4><pre class="code"><span class="tk">SELECT</span> фио
+<span class="tk">FROM</span> студенты
+<span class="tk">WHERE</span> стипендию &gt; <span class="tn">0</span>
+<span class="tk">ОРДЕРОВАТЬ по</span> fio;</pre><p style="margin:0">Что нужно?. Путь выбрала ООН.</p></div>
+  </div>
+
+  <h3>Краткая история</h3>
+  <p>SQL был разработан в лабораториях IBM в 1970-х годах на базе реляционной модели E. Code (первоначально назывался SEQUEL). В 1986 году принят как стандарт ANSI, в 1987 - ISO. Затем стандарт несколько раз обновлялся (SQL-92, SQL:1999, SQL:2003, SQL:2011, SQL:2016, SQL:2023). Каждый MBBT расширяет стандарт по-своему, поэтому диалекты MySQL, Oracle и SQLite немного отличаются, но основные операторы повсюду одинаковы.</p>
+
+  <h3>Четыре семейства операторов SQL</h3>
+  <figure class="fig">
+    <svg viewBox="0 0 680 250" role="img" aria-label="Группы операторов SQL">
+      <g font-family="Fira Code, monospace" font-size="13">
+        <rect x="250" y="12" width="180" height="44" rx="10" fill="#201A14" stroke="#F2C14E" stroke-width="2"/>
+        <text x="340" y="40" fill="#F2C14E" text-anchor="middle" font-size="17">SQL</text>
+        <path d="M340 56 V78 M90 78 H590 M90 78 V96 M256 78 V96 M424 78 V96 M590 78 V96" stroke="#8F826C" stroke-width="1.5" fill="none"/>
+        <rect x="14" y="96" width="152" height="140" rx="10" fill="rgba(242,193,78,.08)" stroke="#F2C14E"/>
+        <text x="90" y="120" fill="#F2C14E" text-anchor="middle" font-size="16">DDL</text>
+        <text x="90" y="140" fill="#C9BBA0" text-anchor="middle" font-size="11">tuzilish</text>
+        <text x="90" y="168" fill="#F3EAD8" text-anchor="middle">CREATE</text><text x="90" y="190" fill="#F3EAD8" text-anchor="middle">ALTER</text><text x="90" y="212" fill="#F3EAD8" text-anchor="middle">DROP</text>
+        <rect x="180" y="96" width="152" height="140" rx="10" fill="rgba(52,211,153,.08)" stroke="#34D399"/>
+        <text x="256" y="120" fill="#34D399" text-anchor="middle" font-size="16">DML</text>
+        <text x="256" y="140" fill="#C9BBA0" text-anchor="middle" font-size="11">ma’lumot</text>
+        <text x="256" y="164" fill="#F3EAD8" text-anchor="middle">SELECT</text><text x="256" y="184" fill="#F3EAD8" text-anchor="middle">INSERT</text><text x="256" y="204" fill="#F3EAD8" text-anchor="middle">UPDATE</text><text x="256" y="224" fill="#F3EAD8" text-anchor="middle">DELETE</text>
+        <rect x="348" y="96" width="152" height="140" rx="10" fill="rgba(96,165,250,.08)" stroke="#60A5FA"/>
+        <text x="424" y="120" fill="#60A5FA" text-anchor="middle" font-size="16">DCL</text>
+        <text x="424" y="140" fill="#C9BBA0" text-anchor="middle" font-size="11">huquqlar</text>
+        <text x="424" y="178" fill="#F3EAD8" text-anchor="middle">GRANT</text><text x="424" y="200" fill="#F3EAD8" text-anchor="middle">REVOKE</text>
+        <rect x="514" y="96" width="152" height="140" rx="10" fill="rgba(226,85,79,.08)" stroke="#E2554F"/>
+        <text x="590" y="120" fill="#E2554F" text-anchor="middle" font-size="16">TCL</text>
+        <text x="590" y="140" fill="#C9BBA0" text-anchor="middle" font-size="11">tranzaksiya</text>
+        <text x="590" y="168" fill="#F3EAD8" text-anchor="middle">COMMIT</text><text x="590" y="190" fill="#F3EAD8" text-anchor="middle">ROLLBACK</text><text x="590" y="212" fill="#F3EAD8" text-anchor="middle">SAVEPOINT</text>
+      </g>
+    </svg>
+    <figcaption><b>Рисунок 7.1</b> В этом уроке мы будем работать с DDL, в следующем - с DML, а в девятом - с TCL.</figcaption>
+  </figure>
+
+  <div class="table-wrap"><div class="cap">Таблица 7.1 . Группы SQL и их функции</div>
+  <table><thead><tr><th>Группа</th><th>Операторы</th><th>Что делает</th><th>Пример в деканате</th></tr></thead><tbody>
+    <tr><td><b>DDL</b></td><td><code>CREATE</code>, <code>ALTER</code>, <code>DROP</code></td><td>Создает, изменяет и удаляет базу данных, таблицы, индексы, изображения</td><td>Создать таблицу студенты и добавить в нее столбец телефон</td></tr>
+    <tr><td><b>DML</b></td><td><code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code></td><td>Читает, добавляет, изменяет и удаляет строки</td><td>Добавление новых студентов, увеличение стипендии</td></tr>
+    <tr><td><b>DCL</b></td><td><code>GRANT</code>, <code>REVOKE</code></td><td>Предоставляет или отменяет права пользователей</td><td>Предоставить куратору право только на чтение</td></tr>
+    <tr><td><b>TCL</b></td><td><code>COMMIT</code>, <code>ROLLBACK</code>, <code>SAVEPOINT</code></td><td>Подтверждает или отклоняет несколько действий как единый пакет</td><td>Безупречный перевод стипендии с одного счета на другой</td></tr>
+  </tbody></table></div>
+  <div class="callout note"><span class="ct">Примечание</span><p>В некоторых учебниках <code>SELECT</code> отдельно <b>DQL</b> DML (в сочетании с SELECT) - это операторы обработки данных в нашей научной программе.</p></div>
+
+  <h3>Анатомия строки SQL</h3>
+  <p>Каждый оператор SQL <b>ключевое слово</b>из (SELECT, FROM, WHERE...), <b>идентификатор</b>(наименование таблицы и графы), <b>буквальный</b>из ~ ~ ~ (<code>'Aziz'</code>, <code>850000</code>) и <b>выражение</b>составляют: <code>;</code> Ключевые слова не отличаются большим и меньшим (<code>выберите</code> = <code>SELECT</code>), но по традиции они пишутся КАКИРОЙ буквой. <b>единица приложения</b>в: <code>'Andijon'</code>. Примечание <code>-- однострочный</code> либо <code>/* многострочный */</code>.</p>
+
+  <p>Ниже представлена мини-копия деканатской базы данных. Выполните четыре оператора DML последовательно: запросы выполняются сверху вниз, окно <b>последний SELECT</b> Затем попробуйте заменить строки.</p>
+  <div class="w-sql" data-title="Доказательная комната: четыре оператора DML" data-desc="▶ Выполнить. Затем измените название в INSERT или замените сумму в UPDATE и выполните снова. Таблицы показывает, что есть в базе данных." data-rows="11">
+  <script type="text/plain" class="baza">
+CREATE TABLE guruhlar (id INTEGER PRIMARY KEY, nomi TEXT NOT NULL UNIQUE, kurs INTEGER CHECK (kurs BETWEEN 1 AND 4));
+INSERT INTO guruhlar VALUES (1,'KI-21',2),(2,'KI-22',2),(3,'DI-21',3);
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, passport TEXT UNIQUE, guruh_id INTEGER REFERENCES guruhlar(id), stipendiya INTEGER DEFAULT 0 CHECK (stipendiya >= 0));
+INSERT INTO talabalar VALUES
+ (1,'Aliyev Aziz','AD1234567',1,850000),(2,'Karimova Malika','AD7654321',1,0),
+ (3,'Tursunov Jasur','AB1112223',2,850000),(4,'Yusupova Dilnoza','AC5556667',3,1100000),
+ (5,'Rahimov Otabek','AD9990001',2,0);
+  </script>
+  <script type="text/plain" class="kod">
+-- 1. Yangi dalil: talaba qo‘shamiz
+INSERT INTO talabalar (fio, passport, guruh_id) VALUES ('Saidova Nilufar', 'AE2223334', 3);
+-- 2. Dalilni tuzatamiz: Malikaga stipendiya tayinlandi
+UPDATE talabalar SET stipendiya = 850000 WHERE id = 2;
+-- 3. Noto‘g‘ri yozuvni o‘chiramiz
+DELETE FROM talabalar WHERE id = 5;
+-- 4. Natijani o‘qiymiz
+SELECT id, fio, guruh_id, stipendiya FROM talabalar;
+  </script></div>
+  <p>Примечание: для Нилуфар <code>id - это</code> и ~ ~ ~ статьями <code>стипендию</code> не было, но они появились в таблице <code>id - это</code> автоматический (6), а стипендия <code>DEFAULT 0 (по умолчанию)</code> Эти правила мы напишем сами в теме 7.3.</p>
+
+  <div class="w-match" data-title="К какой семье относится оператор?"><script type="application/json">
+  [["<code>CREATE TABLE</code>","DDL"],["<code>UPDATE</code>","DML"],["<code>GRANT SELECT</code>","DCL"],["<code>ROLLBACK</code>","TCL"],["<code>ALTER TABLE</code>","Изменить структуру DDL"],["<code>DELETE FROM</code>","Удалить DML строки"]]
+  </script></div>
+
+  <div class="w-sql" data-title="Задание No 1 . Список стипендиатов" data-desc="Выберите в алфавитном порядке столбцы фио и стипендии для студентов с стипендией старше 0." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, passport TEXT UNIQUE, guruh_id INTEGER, stipendiya INTEGER DEFAULT 0);
+INSERT INTO talabalar VALUES
+ (1,'Aliyev Aziz','AD1234567',1,850000),(2,'Karimova Malika','AD7654321',1,0),
+ (3,'Tursunov Jasur','AB1112223',2,850000),(4,'Yusupova Dilnoza','AC5556667',3,1100000),
+ (5,'Rahimov Otabek','AD9990001',2,0),(6,'Ergasheva Sevara','AE4445556',3,850000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT fio, stipendiya
+FROM talabalar
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT fio, stipendiya
+FROM talabalar
+WHERE stipendiya > 0
+ORDER BY fio;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Инструменты схемы" data-sub="Тема 7.2">
+  <h2>Ma’lumotlar bazalari chizma(sxema)larini aniqlash vositalari</h2>
+  <p class="lead-p">Перед тем, как построить дом, мы делаем чертеж: где каждая комната и насколько толстые стены. <b>Схема</b>. SQL предоставляет два инструмента для его определения (создания) и чтения: <b>Операторы DDL</b> и ~ ~ ~ статьями <b>словарь данных</b>.</p>
+
+  <div class="callout def"><span class="ct">Определение</span><p><strong>Схема базы данных</strong> описание всех объектов в базе (таблицы, столбцы, их типы, ключи, ограничения, индексы, представления). <b>состояние</b>, instance) меняется каждую секунду.</p></div>
+
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>Внешний уровень</h4><p>Часть, которую видит пользователь: страница студента Мои оценки. В SQL <b>VIEW</b> (процедура No 89).</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Концептуальный уровень</h4><p>Логическая схема всей базы: таблицы, столбцы, ссылки. В SQL <b>Создать таблицу</b>.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Внутренний уровень</h4><p>Как храниться на диске: файлы, страницы, индексы. в SQL <b>CREATE INDEX (по умолчанию)</b>, параметры хранения .</p></div>
+  </div>
+  <p>Это трехуровневая архитектура ANSI/SPARC. <b>независимость данных</b>: структура диска может измениться, но приложения и пользователи этого не замечают.</p>
+
+  <h3>Инструменты DDL для определения схем</h3>
+  <div class="table-wrap"><div class="cap">Таблица 7.2 . Объекты схемы и операторы , их создающие</div>
+  <table><thead><tr><th>Объект</th><th>Создание</th><th>Изменение</th><th>Удаление</th></tr></thead><tbody>
+    <tr><td>База / схема</td><td><code>Создать базу данных</code>, <code>Создать схему</code></td><td><code>ALTER DATABASE (по умолчанию)</code></td><td><code>DROP DATABASE (по умолчанию)</code></td></tr>
+    <tr><td>Таблица</td><td><code>CREATE TABLE</code></td><td><code>ALTER TABLE</code></td><td><code>DROP TABLE (удалить)</code></td></tr>
+    <tr><td>Индекс</td><td><code>CREATE INDEX (по умолчанию)</code></td><td>—</td><td><code>Индекс DROP</code></td></tr>
+    <tr><td>Просмотр (view)</td><td><code>CREATE VIEW (показать)</code></td><td><code>CREATE OR REPLACE VIEW (по умолчанию)</code> (MySQL)</td><td><code>DROP VIEW (по умолчанию)</code></td></tr>
+    <tr><td>Триггер</td><td><code>CREATE TRIGGER (по умолчанию)</code></td><td>—</td><td><code>DROP TRIGGER (по умолчанию)</code></td></tr>
+  </tbody></table></div>
+
+  <h3>Словарь данных: база говорит сама за себя</h3>
+  <p>UNWTO хранит информацию о каждом созданном объекте в своих специальных системных таблицах. <b>мета- данные</b> Для следователя это золотая жила: когда вы попадаете в неизвестную базу данных, первым делом обращаетесь к словарю.</p>
+  <div class="table-wrap"><div class="cap">Таблица 7.3 . Словарь данных в различных ССО</div>
+  <table><thead><tr><th>СУБД</th><th>Словарь</th><th>Список таблиц</th><th>Структура таблицы</th></tr></thead><tbody>
+    <tr><td>SQLite</td><td><code>sqlite_master</code> (<code>sqlite_schema</code>)</td><td><code>SELECT name FROM sqlite_master WHERE type='table'; (недоступная ссылка)</code></td><td><code>PRAGMA table_info('talabalar');</code></td></tr>
+    <tr><td>MySQL</td><td><code>information_schema</code></td><td><code>Таблица SHOW</code></td><td><code>DESCRIBE студенты;</code></td></tr>
+    <tr><td>PostgreSQL</td><td><code>information_schema</code>, <code>pg_catalog</code></td><td><code>\dt</code> (ссылка)</td><td><code>\ д студенты</code></td></tr>
+    <tr><td>Оракулл</td><td><code>USER_TABLES</code>, <code>ALL_TAB_COLUMNS</code></td><td><code>SELECT table_name FROM user_tables; (название таблицы из имени пользователя)</code></td><td><code>Студенты DESC</code></td></tr>
+  </tbody></table></div>
+
+  <div class="w-sql" data-title="Запросить словарь" data-desc="Первый запрос отображает все объекты в базе данных и текст SQL, из которого они были созданы. Отметьте его -- и откройте нижний ряд PRAGMA столбцы студенческой таблицы выходят." data-rows="6">
+  <script type="text/plain" class="baza">
+CREATE TABLE guruhlar (id INTEGER PRIMARY KEY, nomi TEXT NOT NULL UNIQUE, kurs INTEGER CHECK (kurs BETWEEN 1 AND 4));
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, passport TEXT UNIQUE, guruh_id INTEGER REFERENCES guruhlar(id), stipendiya INTEGER DEFAULT 0 CHECK (stipendiya >= 0));
+CREATE INDEX idx_talaba_guruh ON talabalar(guruh_id);
+CREATE VIEW stipendiatlar AS SELECT fio, stipendiya FROM talabalar WHERE stipendiya > 0;
+  </script>
+  <script type="text/plain" class="kod">
+SELECT type, name, tbl_name, sql FROM sqlite_master;
+-- PRAGMA table_info('talabalar');
+  </script></div>
+  <p>В результате мы получили не только две таблицы, но и индекс, визуализацию <code>UNIQUE</code> скрытый индекс , созданный SQLite для ограничения (<code>sqlite_autoindex_... (по умолчанию)</code>) также можно увидеть. <code>ПРАГМА table_info</code> а для каждой графы: порядковый номер (<code>cid (особенно)</code>), наименование, вид <code>не нулевая</code> значок, значение тишины и место в ключе (<code>pk (всего)</code>) возвращает .</p>
+
+  <div class="w-sql" data-title="Задание 2: Карта неизвестной базы" data-desc="Следователь получил незнакомую базу данных. Используйте sqlite_master, чтобы вывести только название Таблицы (type = 'table') в алфавитном порядке." data-rows="4">
+  <script type="text/plain" class="baza">
+CREATE TABLE kuryerlar (id INTEGER PRIMARY KEY, ism TEXT);
+CREATE TABLE buyurtmalar (id INTEGER PRIMARY KEY, kuryer_id INTEGER, summa INTEGER);
+CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT UNIQUE);
+CREATE INDEX idx_b_kuryer ON buyurtmalar(kuryer_id);
+CREATE VIEW katta_buyurtmalar AS SELECT * FROM buyurtmalar WHERE summa > 1000000;
+CREATE TABLE ombor (mahsulot TEXT, qoldiq INTEGER);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT name FROM sqlite_master
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT name FROM sqlite_master
+WHERE type = 'table'
+ORDER BY name;
+  </script></div>
+
+  <div class="w-tf" data-title="Быстрая проверка: схема"><script type="application/json">
+  [{"s":"Схема - конкретные значения в этих таблицах (например, имена студентов).","a":false,"e":"Схема описание структуры (таблицы, столбцы, типы, ограничения)."},
+   {"s":"<code>sqlite_master</code> в таблице сохраняется текст SQL, который создал каждый объект.","a":true,"e":"<code>sql (всего)</code> вставляет текст команды CREATE ... ."},
+   {"s":"MySQL’da jadval tuzilishini ko‘rish uchun <code>DESCRIBE jadval;</code> ishlatiladi.","a":true,"e":"Qisqasi — <code>DESC jadval;</code>. Natija: Field, Type, Null, Key, Default, Extra."},
+   {"s":"В трехуровневой архитектуре внешний уровень описывает файлы на диске.","a":false,"e":"Хранение на диске внутренний уровень . Внешний уровень видимые пользователям части (VIEWs)."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ограничения и целостность" data-sub="Тема 7.3">
+  <h2>Определение целостности таблиц, столбцов и границ</h2>
+  <p class="lead-p">Теперь основная часть работы: как ложные данные, такие как 150 баллов, попали в базу данных и как их остановить? <b>ограничения</b> (constraints). Когда они создаются <code>Создать таблицу</code> и автоматически проверяется в каждом INSERT/UPDATE.</p>
+
+  <h3>Общий вид CREATE TABLE</h3>
+  <pre class="code"><span class="code-cap">синтаксис</span><span class="tk">Создать таблицу</span> [<span class="tk">Если не существует</span>] название таблицы (столб.1 СО [ограничения_статей], ст.2 СО [ограничение_статей], ..., [ограничения_таблиц]          <span class="tc">-- правила , относящиеся к нескольким графам</span>
+);</pre>
+  <p>Ограничение может быть написано в двух местах: <b>на уровне столбца</b> в самой графе определения (<code>фио TEXT NOT NULL</code>), или <b>на уровне таблицы</b> после всех столбцов, в отдельной строке (<code>PRIMARY KEY (student_id, fan_id)</code>) Правило, содержащее несколько столбцов , может быть написано только на уровне таблицы. Ограничение также может иметь название: <code>CONSTRAINT chk_ball CHECK (между 0 и 100)</code> в сообщении об ошибке появляется именно это имя, и его легко удалить позже.</p>
+
+  <h3>Шесть охранников</h3>
+  <div class="table-wrap"><div class="cap">Таблица 7.4 . Основные ограничения</div>
+  <table><thead><tr><th>Ограничение</th><th>Правило</th><th>Что останавливает ложь</th><th>Пример</th></tr></thead><tbody>
+    <tr><td><code>NOT NULL</code></td><td>Значение не должно быть NULL</td><td>Неизвестный студент</td><td><code>fio TEXT NOT NULL</code></td></tr>
+    <tr><td><code>UNIQUE</code></td><td>Не повторять значения</td><td>Одинаковые паспорта у двух студентов</td><td><code>паспорт TEXT UNIQUE</code></td></tr>
+    <tr><td><code>PRIMARY KEY</code></td><td>UNIQUE + NOT NULL; один в таблице</td><td>Две одинаковые цифры</td><td><code>id INTEGER PRIMARY KEY</code></td></tr>
+    <tr><td><code>FOREIGN KEY</code></td><td>Пусть значение будет в другой таблице</td><td>KI-99 Нет групп</td><td><code>группа_id INTEGER REFERENCES группы ((id)</code></td></tr>
+    <tr><td><code>CHECK</code></td><td>Удовлетворить условие стоимости</td><td>150 баллов, отрицательная стипендия</td><td><code>CHECK (между 0 и 100)</code></td></tr>
+    <tr><td><code>DEFAULT</code></td><td>Стоимость тишины без присвоения значения</td><td>(не останавливается, заполняет пробел)</td><td><code>стипендия INTEGER DEFAULT 0</code></td></tr>
+  </tbody></table></div>
+
+  <h3>Три вида инвалидности</h3>
+  <div class="grid c3">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Целостность объекта</h4><p style="margin:0">(entity integrity) Каждая строка должна быть идентифицирована: первичный ключ не является дублируемым и NULL. <code>Ключ первичный</code>.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Целостность ссылок</h4><p style="margin:0">(referential integrity) Внешний ключ указывает только на существующую запись; сирота без строк. <code>Ключ внешний</code>.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Целостность домена</h4><p style="margin:0">(domain integrity) Значение столбца из разрешенного набора: тип, промежуток, список. <code>CHECK</code>, <code>НОТ NULL</code>, <code>DEFAULT</code>.</p></div>
+  </div>
+
+  <h3>Симулятор: отключить защиту</h3>
+  <p>Попробуйте включить или отключить каждую защиту, и попытаться внести записи в базу данных с помощью кнопок "Сомнительные доказательства". <b style="color:var(--bad)">красный</b> Цель: отключить всех охранников и остановить пять подозрительных улик.</p>
+  <div class="card" id="m07-qr">
+    <style>
+      #m07-qr{border:1px dashed var(--line-2);position:relative}
+      #m07-qr .m07-stamp{position:absolute;right:14px;top:10px;font:700 .75rem var(--f-mono);color:var(--accent-2);border:2px solid var(--accent-2);padding:2px 8px;border-radius:6px;transform:rotate(6deg);opacity:.8}
+      #m07-qr .m07-guards{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+      #m07-qr .m07-guards label{display:flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);font:600 .82rem var(--f-mono);cursor:pointer}
+      #m07-qr .m07-guards input{accent-color:var(--accent)}
+      #m07-qr .m07-form{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0}
+      @media (max-width:700px){#m07-qr .m07-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      #m07-qr .m07-form label{display:flex;flex-direction:column;font:600 .75rem var(--f-mono);color:var(--text-2);gap:3px}
+      #m07-qr .m07-form input{padding:6px 8px;border-radius:8px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:.88rem var(--f-mono);min-width:0}
+      #m07-qr .m07-pre{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+      #m07-qr .m07-sql{font:.85rem var(--f-mono);background:var(--code-bg);color:#E6EDF3;padding:8px 12px;border-radius:10px;white-space:pre-wrap;word-break:break-word}
+      #m07-qr .m07-msg{margin:8px 0;padding:8px 12px;border-radius:10px;font:600 .88rem var(--f-mono);background:var(--surface-2)}
+      #m07-qr .m07-msg.ok{border:1px solid var(--ok);color:var(--ok)}
+      #m07-qr .m07-msg.no{border:1px solid var(--bad);color:var(--bad)}
+      #m07-qr .m07-msg.warn{border:1px solid var(--warn);color:var(--warn)}
+      #m07-qr table{width:100%;border-collapse:collapse;font:.84rem var(--f-mono)}
+      #m07-qr th,#m07-qr td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left}
+      #m07-qr tr.m07-bad td{color:var(--bad);background:rgba(251,113,133,.08)}
+      #m07-qr tr.m07-new td{animation:m07fl 1.2s}
+      @keyframes m07fl{from{background:rgba(242,193,78,.35)}to{background:transparent}}
+      #m07-qr .m07-score{font:700 .95rem var(--f-mono);margin-top:8px}
+    </style>
+    <span class="m07-stamp">Доказательство No 7</span>
+    <h4 style="margin-top:0">Пост охраны: <code>студенты</code> таблица</h4>
+    <div class="m07-guards"></div>
+    <div style="font:.8rem var(--f-mono);color:var(--muted)">в таблице групп имеется только id = 1, 2, 3 · курс должен находиться в диапазоне 14</div>
+    <div class="m07-form">
+      <label>id<input data-f="id" placeholder="пустой = авто"></label>
+      <label>fio<input data-f="fio" placeholder="Фамилия Имя"></label>
+      <label>passport<input data-f="passport" placeholder="AD0000000"></label>
+      <label>guruh_id<input data-f="guruh_id" placeholder="1–3"></label>
+      <label>kurs<input data-f="kurs" placeholder="1–4"></label>
+    </div>
+    <div class="m07-pre"><b style="font:.8rem var(--f-mono);align-self:center">Сомнительные доказательства:</b></div>
+    <div class="row"><button class="btn sm primary m07-ins" type="button">▶ Вставить</button> <button class="btn sm m07-rst" type="button">Восстановить таблицу</button></div>
+    <div class="m07-sql">Студенты INSERT INTO ...</div>
+    <div class="m07-msg">Заполните форму или выберите подозрительный факт.</div>
+    <div class="table-wrap" style="margin:0"><table><thead><tr><th>id</th><th>fio</th><th>passport</th><th>guruh_id</th><th>kurs</th><th>stipendiya</th></tr></thead><tbody class="m07-tb"></tbody></table></div>
+    <div class="m07-score"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m07-qr'); if(!w) return;
+    var G=[["pk","PRIMARY KEY (id) (по умолчанию)"],["nn","NOT NULL (фио)"],["uq","UNIQUE (passport)"],["fk","FOREIGN KEY (_ id группы)"],["ck","CHECK (kurs 1–4)"],["df","DEFAULT 0 (stipendiya)"]];
+    var on={}; var gb=w.querySelector('.m07-guards');
+    G.forEach(function(g){ on[g[0]]=false; var l=document.createElement('label'); l.innerHTML='<input type="checkbox"> '+g[1]; l.querySelector('input').addEventListener('change',function(e){on[g[0]]=e.target.checked; score();}); gb.appendChild(l); });
+    var BAZA=[{id:1,fio:'Aliyev Aziz',passport:'AD1234567',guruh_id:1,kurs:2,stipendiya:850000},{id:2,fio:'Karimova Malika',passport:'AD7654321',guruh_id:2,kurs:2,stipendiya:0}];
+    var rows, yolgon=0, toxtadi={};
+    var PRE=[["Takror id",{id:'2',fio:'Tursunov Jasur',passport:'AB1112223',guruh_id:'1',kurs:'2'},'pk'],
+             ["Ismsiz",{id:'',fio:'',passport:'AC5556667',guruh_id:'2',kurs:'1'},'nn'],
+             ["Takror pasport",{id:'',fio:'Rahimov Otabek',passport:'AD1234567',guruh_id:'3',kurs:'3'},'uq'],
+             ["KI-99 guruhi",{id:'',fio:'Saidova Nilufar',passport:'AE2223334',guruh_id:'99',kurs:'1'},'fk'],
+             ["7-kurs",{id:'',fio:'Ergashev Bobur',passport:'AE9998887',guruh_id:'1',kurs:'7'},'ck']];
+    var pb=w.querySelector('.m07-pre');
+    PRE.forEach(function(p){ var b=document.createElement('button'); b.type='button'; b.className='btn sm'; b.textContent=p[0]; b.addEventListener('click',function(){ for(var k in p[1]) inp(k).value=p[1][k]; sqlShow(); }); pb.appendChild(b); });
+    function inp(f){ return w.querySelector('input[data-f="'+f+'"]'); }
+    function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+    function val(f){ var v=inp(f).value.trim(); return v===''?null:v; }
+    function lit(v,num){ return v===null?'NULL':(num&&/^-?\d+$/.test(v)?v:"'"+v.replace(/'/g,"''")+"'"); }
+    function sqlShow(){ var c=[],v=[]; ['id','fio','passport','guruh_id','kurs'].forEach(function(f){ var x=val(f); if(f==='id'&&x===null) return; c.push(f); v.push(lit(x,f!=='fio'&&f!=='passport')); }); w.querySelector('.m07-sql').textContent='Студенты INSERT INTO ('+c.join(', ')+')\nVALUES ('+v.join(', ')+');'; }
+    w.querySelectorAll('.m07-form input').forEach(function(i){ i.addEventListener('input',sqlShow); });
+    function msg(t,c){ var m=w.querySelector('.m07-msg'); m.className='m07-msg '+c; m.textContent=t; }
+    function draw(nw){ var tb=w.querySelector('.m07-tb'); tb.innerHTML=''; rows.forEach(function(r){ var tr=document.createElement('tr'); if(r.bad) tr.className='m07-bad'; if(r===nw) tr.className+=' m07-new'; tr.innerHTML=['id','fio','passport','guruh_id','kurs','stipendiya'].map(function(k){ return '<td>'+(r[k]===null?'<i>NULL</i>':esc(r[k]))+'</td>'; }).join('')+(r.bad?'':''); if(r.bad) tr.title='Buzilgan qoida: '+r.bad; tb.appendChild(tr); }); score(); }
+    function score(){ var n=Object.keys(toxtadi).length; var all=G.every(function(g){return on[g[0]];}); w.querySelector('.m07-score').innerHTML='Состоявшиеся ложные доказательства: <b>'+yolgon+'</b> &nbsp;·&nbsp; ⛔ To‘xtatilgan turlar: <b>'+n+'/5</b>'+(n===5?' Все охранники сделали свою работу!':(all?'':' &nbsp;·&nbsp; <span style="color:var(--muted)">(qo‘riqchilarni yoqing)</span>')); }
+    w.querySelector('.m07-ins').addEventListener('click',function(){
+      sqlShow();
+      var r={id:val('id'),fio:val('fio'),passport:val('passport'),guruh_id:val('guruh_id'),kurs:val('kurs'),stipendiya:null}, buz=[];
+      if(r.id===null){ r.id=rows.reduce(function(m,x){var n=+x.id; return isNaN(n)?m:Math.max(m,n);},0)+1; }
+      else if(rows.some(function(x){return String(x.id)===String(r.id);})){ if(on.pk){ toxtadi.pk=1; msg('⛔ UNIQUE constraint failed: talabalar.id — PRIMARY KEY takrorlanmaydi','no'); return score(); } buz.push('id takror'); }
+      if(r.fio===null){ if(on.nn){ toxtadi.nn=1; msg('⛔ NOT NULL constraint failed: talabalar.fio','no'); return score(); } buz.push('fio bo‘sh'); }
+      if(r.passport!==null && rows.some(function(x){return x.passport===r.passport;})){ if(on.uq){ toxtadi.uq=1; msg('⛔ UNIQUE constraint failed: talabalar.passport','no'); return score(); } buz.push('pasport takror'); }
+      if(r.kurs!==null && !(/^\d+$/.test(r.kurs) && +r.kurs>=1 && +r.kurs<=4)){ if(on.ck){ toxtadi.ck=1; msg('CHECK constraint failed: курс между 1 и 4','no'); return score(); } buz.push('за пределами курсового интервала'); }
+      if(r.guruh_id!==null && ['1','2','3'].indexOf(String(r.guruh_id))<0){ if(on.fk){ toxtadi.fk=1; msg('⛔ FOREIGN KEY constraint failed — guruhlar jadvalida id = '+r.guruh_id+' yo‘q','no'); return score(); } buz.push('группа не существует'); }
+      r.stipendiya = on.df ? 0 : null;
+      if(buz.length){ r.bad=buz.join(', '); yolgon++; msg('Добавлена одна строка... но это ОПРАВЛЕННАЯ ДЕЛОЖЬ: '+r.bad+'. Qo‘riqchi o‘chiq edi!','warn'); }
+      else msg('✅ Добавлено 1 строка доказательство чистое.'+(on.df?'':' (stipendiya NULL bo‘lib qoldi — DEFAULT yo‘q)'),'ok');
+      rows.push(r); draw(r);
+    });
+    w.querySelector('.m07-rst').addEventListener('click',function(){ rows=BAZA.map(function(x){return Object.assign({},x);}); yolgon=0; draw(); msg('Таблица вернулась в исходное состояние.',''); });
+    rows=BAZA.map(function(x){return Object.assign({},x);}); draw(); sqlShow();
+  })();
+  </script>
+
+  <h3>Истинные защитники SQLite</h3>
+  <p>Теперь мы видим то же самое в реальном СМИ. В следующем скрипте каждый "ложный факт" представлен отдельным рядом, <code>--</code> Указом ~ ~ ~ Президента Республики Узбекистан <b>по одному</b> SQLite остановит скрипт, как только произойдет ошибка.</p>
+  <div class="w-sql" data-bug data-title="Испытание сторожей" data-desc="Выключайте только один -- за раз, а затем вставляйте его обратно." data-rows="12">
+  <script type="text/plain" class="baza">
+CREATE TABLE guruhlar (id INTEGER PRIMARY KEY, nomi TEXT NOT NULL UNIQUE, kurs INTEGER CHECK (kurs BETWEEN 1 AND 4));
+INSERT INTO guruhlar VALUES (1,'KI-21',2),(2,'KI-22',2),(3,'DI-21',3);
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, passport TEXT UNIQUE, guruh_id INTEGER REFERENCES guruhlar(id), stipendiya INTEGER DEFAULT 0 CHECK (stipendiya >= 0));
+INSERT INTO talabalar VALUES (1,'Aliyev Aziz','AD1234567',1,850000),(2,'Karimova Malika','AD7654321',2,0);
+  </script>
+  <script type="text/plain" class="kod">
+PRAGMA foreign_keys = ON;   -- SQLite'da FK tekshiruvini yoqish
+-- INSERT INTO talabalar VALUES (2, 'Tursunov Jasur', 'AB1112223', 1, 0);
+-- INSERT INTO talabalar (fio, passport) VALUES (NULL, 'AC5556667');
+-- INSERT INTO talabalar (fio, passport) VALUES ('Rahimov Otabek', 'AD1234567');
+-- INSERT INTO talabalar (fio, guruh_id) VALUES ('Saidova Nilufar', 99);
+-- INSERT INTO talabalar (fio, stipendiya) VALUES ('Ergashev Bobur', -500000);
+-- INSERT INTO guruhlar VALUES (4, 'KI-23', 7);
+INSERT INTO talabalar (fio, passport, guruh_id) VALUES ('Halol Talaba', 'AF1010101', 3);
+SELECT * FROM talabalar;
+  </script></div>
+  <div class="callout warn"><span class="ct">Особенность SQLite</span><p>SQLite не может использовать внешние ключи по историческим причинам <b>не проверяется по умолчанию</b> при каждом подключении <code>PRAGMA foreign_keys = ON;</code> В MySQL (InnoDB) и PostgreSQL всегда включена FK. Эта команда предварительно написана в базе данных, если она нужна для заданий в этом руководстве.</p></div>
+
+  <h3>Что делает внешний ключ ota, когда запись удалена?</h3>
+  <p>Что будет с этими студентами, если группу распустить? <b>действия ссылки</b> устанавливает:</p>
+  <div class="table-wrap"><div class="cap">Таблица 7.5 . Действия ON DELETE / ON UPDATE</div>
+  <table><thead><tr><th>Действие</th><th>Удалить родительскую запись...</th><th>Когда применяется</th></tr></thead><tbody>
+    <tr><td><code>NO ACTION (не действовать)</code> / <code>RESTRICT</code></td><td>Отказано в удалении (если есть дети)</td><td>По сумме; важные сведения (платежи)</td></tr>
+    <tr><td><code>CASCADE</code></td><td>Дети будут удалены вместе</td><td>Если студент пройдет и его оценки</td></tr>
+    <tr><td><code>SET NULL</code></td><td>Значение ФК детей будет NULL</td><td>Если группа будет закрыта , студенты останутся без группы</td></tr>
+    <tr><td><code>SET DEFAULT</code></td><td>ФК переходит в значение тишины</td><td>В специальную группу Неопределенный</td></tr>
+  </tbody></table></div>
+  <pre class="code"><span class="code-cap">ограничения на уровне таблицы</span><span class="tk">Создать таблицу</span> оценки (student_id) <span class="tb">INTEGER</span> <span class="tk">НОТ NULL</span>, фан_ ид    <span class="tb">INTEGER</span> <span class="tk">НОТ NULL</span>, балл      <span class="tb">INTEGER</span> <span class="tk">НОТ NULL</span>,
+    <span class="tk">CONSTRAINT</span> pk_baho  <span class="tk">Ключ первичный</span> (student_id, fan_id),          <span class="tc">-- составный ключ</span>
+    <span class="tk">CONSTRAINT</span> chk_ball <span class="tk">CHECK</span> (месяц <span class="tk">BETWEEN</span> <span class="tn">0</span> <span class="tk">AND</span> <span class="tn">100</span>),
+    <span class="tk">CONSTRAINT</span> fk_talaba <span class="tk">Ключ внешний</span> (ученик_ид) <span class="tk">REFERENCES</span> студенты ((id) <span class="tk">Каскад с отключением</span>,
+    <span class="tk">CONSTRAINT</span> fk_fan    <span class="tk">Ключ внешний</span> (фана_ид)    <span class="tk">REFERENCES</span> науки ((ид) );</pre>
+
+  <div class="w-sql" data-title="Задание 3 . Охрана таблицы бахаи" data-tekshir="SELECT talaba_id, fan_id, ball FROM baholar ORDER BY talaba_id, fan_id" data-desc="Создайте таблицу оценок: student_id INTEGER, fan_id INTEGAR, score INTEGER. Правила: пара (student_id, fan_id) первичный ключ (оценка по одному предмету); балл не может быть пустым и должен находиться в диапазоне 0100. Не изменяйте нижеприведенные строки sinov: INSERT OR IGNORE выбросит строку, нарушающую правило. В корректной таблице остаются только 3 чистых строки." data-rows="16">
+  <script type="text/plain" class="baza">
+CREATE TABLE fanlar (id INTEGER PRIMARY KEY, nomi TEXT NOT NULL);
+INSERT INTO fanlar VALUES (1,'Ma’lumotlar bazasi'),(2,'Dasturlash'),(3,'Oliy matematika');
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE baholar (
+    talaba_id INTEGER,
+    fan_id    INTEGER,
+    ball      INTEGER
+    -- cheklovlarni qo‘shing
+);
+-- sinov (o‘zgartirmang):
+INSERT OR IGNORE INTO baholar VALUES (1, 1, 86);
+INSERT OR IGNORE INTO baholar VALUES (1, 1, 100);   -- ikkinchi baho, takror
+INSERT OR IGNORE INTO baholar VALUES (1, 2, 150);   -- 150 ball
+INSERT OR IGNORE INTO baholar VALUES (2, 1, NULL);  -- bo‘sh ball
+INSERT OR IGNORE INTO baholar VALUES (2, 3, -5);    -- manfiy ball
+INSERT OR IGNORE INTO baholar VALUES (2, 1, 71);
+INSERT OR IGNORE INTO baholar VALUES (3, 2, 0);
+SELECT * FROM baholar;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE baholar (
+    talaba_id INTEGER,
+    fan_id    INTEGER,
+    ball      INTEGER NOT NULL CHECK (ball BETWEEN 0 AND 100),
+    PRIMARY KEY (talaba_id, fan_id)
+);
+INSERT OR IGNORE INTO baholar VALUES (1, 1, 86);
+INSERT OR IGNORE INTO baholar VALUES (1, 1, 100);
+INSERT OR IGNORE INTO baholar VALUES (1, 2, 150);
+INSERT OR IGNORE INTO baholar VALUES (2, 1, NULL);
+INSERT OR IGNORE INTO baholar VALUES (2, 3, -5);
+INSERT OR IGNORE INTO baholar VALUES (2, 1, 71);
+INSERT OR IGNORE INTO baholar VALUES (3, 2, 0);
+SELECT * FROM baholar;
+  </script></div>
+
+  <div class="w-sql" data-title="Задание 4 . Если студент отклонен , оценки также" data-tekshir="SELECT talaba_id, fan_id, ball FROM baholar ORDER BY talaba_id, fan_id" data-desc="Создайте таблицу оценок следующим образом: внешний ключ для student_id → students(id, если студент удален, его оценки также будут автоматически удалены (CASCADE); обычный внешний ключ для fan_id → предметы ((id). Проверка ФК включена в базе данных. Тест-строки удаляют студента 2." data-rows="14">
+  <script type="text/plain" class="baza">
+PRAGMA foreign_keys = ON;
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL);
+INSERT INTO talabalar VALUES (1,'Aliyev Aziz'),(2,'Karimova Malika'),(3,'Tursunov Jasur');
+CREATE TABLE fanlar (id INTEGER PRIMARY KEY, nomi TEXT NOT NULL);
+INSERT INTO fanlar VALUES (1,'Ma’lumotlar bazasi'),(2,'Dasturlash');
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE baholar (
+    talaba_id INTEGER,
+    fan_id    INTEGER,
+    ball      INTEGER
+);
+-- sinov (o‘zgartirmang):
+INSERT INTO baholar VALUES (1,1,86),(2,1,71),(2,2,90),(3,2,64);
+DELETE FROM talabalar WHERE id = 2;
+SELECT * FROM baholar;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE baholar (
+    talaba_id INTEGER REFERENCES talabalar(id) ON DELETE CASCADE,
+    fan_id    INTEGER REFERENCES fanlar(id),
+    ball      INTEGER
+);
+INSERT INTO baholar VALUES (1,1,86),(2,1,71),(2,2,90),(3,2,64);
+DELETE FROM talabalar WHERE id = 2;
+SELECT * FROM baholar;
+  </script></div>
+  <p>Если <code>Каскад с отключением</code> если нет, нажмите ▶ <code>Ограничение FOREIGN KEY не удалось</code> ошибка: SQLite не позволяет оценкам собственности оставаться иноверскими. Это также является RESTRICT , который определяет, какая из них нужна <b>правила бизнеса</b> hal qiladi.</p>
+</section>
+
+<section class="sec" data-toc="Основы MySQL" data-sub="Тема 7.4">
+  <h2>Основы языка баз данных MySQL</h2>
+  <p class="lead-p"><b>Ссылка MySQL</b> (в научной программе My Sql) один из самых популярных в мире открытых источников данных MBBT. Сохраняет данные большинства сайтов (блогов WordPress, интернет-магазинов, университетских порталов) именно в MySQL или его подпрограмме MariaDB. <b>клиент сервер</b> работает на архитектуре сервера (<code>mysqld (по умолчанию)</code>) всегда работает как отдельный процесс, а вы можете использовать его в качестве клиентской программы (<code>mysql (по умолчанию)</code> вы подключаетесь через консоль, MySQL Workbench, phpMyAdmin или собственное приложение).</p>
+
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">🐬 MySQL</h4><ul class="clean"><li>Отдельный сервер, многопользовательская сеть</li><li>Пользователи, пароли <code>GRANT</code></li><li>Много баз данных на одном сервере: <code>Создать базу данных</code>, <code>USE</code></li><li>Решительные виды, <code>AUTO_INCREMENT</code>, <code>ENUM</code></li><li>Двигатели хранения: InnoDB (транзакция, ФК), MyISAM</li></ul></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">SQLite (в этом руководстве)</h4><ul class="clean"><li>Нет сервера Вся база данных - один файл</li><li>Пользователь и <code>GRANT</code> ни одного</li><li>Один файл = одна база данных</li><li>Приспосабливаемые виды (видовое родство, аффинность)</li><li>Широко используется в телефонах, браузерах и приложениях.</li></ul></div>
+  </div>
+  <div class="callout info"><span class="ct">Ближайший аналог в SQLite</span><p>На этой странице нет действительного сервера MySQL (браузер не сможет запустить его). <b>статический код</b> и ниже <b>симулятор консоли</b> В основном они одинаковы в стандартной части SQL (CREATE TABLE, constraints, SELECT...); отличия заключаются главным образом в командах обработки базы данных и типах данных.</p></div>
+
+  <h3>Первые 7 команд для работы с MySQL</h3>
+  <pre class="code"><span class="code-cap">Консоль MySQL</span><span class="tc">Подключиться к серверу $ mysql -u root -p -- (запрашивается пароль)</span>
+<span class="tk">База данных SHOW</span>;                     <span class="tc">-- список баз данных на сервере</span>
+<span class="tk">Создать базу данных</span> adu_dekanat
+  <span class="tk">Набор символов</span> utf8mb4 <span class="tk">COLLATE</span> utf8mb4_unicode_ci;   <span class="tc">-- для узбекского ʻ ʼ!</span>
+<span class="tk">USE</span> adu_dekanat;                     <span class="tc">-- мы работаем с этой базой</span>
+<span class="tk">Создать таблицу</span> студенты ( ... ) <span class="tk">ENGINE</span>=InnoDB;
+<span class="tk">Таблица SHOW</span>;                        <span class="tc">-- таблицы в текущей базе</span>
+<span class="tk">DESCRIBE</span> talabalar;                 <span class="tc">-- структура таблицы</span></pre>
+
+  <h3>Симулятор: Консоль MySQL</h3>
+  <p>Это симулятор обучения (не настоящий сервер), но ответы похожи на обычные выводы MySQL. Нажмите кнопки внизу или введите команды и нажмите Enter . <code>Создать таблицу</code> Если вы напишете свой приказ, <code>DESCRIBE</code> Именно это я и делаю.</p>
+  <div class="card" id="m07-my">
+    <style>
+      #m07-my .m07-scr{background:#0B0F14;color:#D7E3D4;font:.84rem/1.5 var(--f-mono);border-radius:12px;padding:12px 14px;height:300px;overflow:auto;white-space:pre;border:1px solid var(--line)}
+      #m07-my .m07-scr .c{color:#F2C14E}
+      #m07-my .m07-scr .e{color:#FB7185}
+      #m07-my .m07-scr .o{color:#9FB4A0}
+      #m07-my .m07-in{display:flex;gap:8px;margin-top:8px;align-items:center}
+      #m07-my .m07-in span{font:700 .85rem var(--f-mono);color:var(--accent)}
+      #m07-my .m07-in input{flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:.86rem var(--f-mono)}
+      #m07-my .m07-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+      #m07-my .m07-chips button{font:.75rem var(--f-mono)}
+    </style>
+    <h4 style="margin-top:0">mysql&gt; учебная консоль <small style="color:var(--muted)">(симулятор)</small></h4>
+    <div class="m07-scr" aria-live="polite"></div>
+    <div class="m07-in"><span class="m07-pr">mysql (по умолчанию)&gt;</span><input type="text" aria-label="Команда MySQL" placeholder="SHOW DATABASES;" autocomplete="off" spellcheck="false"></div>
+    <div class="m07-chips"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m07-my'); if(!w) return;
+    var scr=w.querySelector('.m07-scr'), inp=w.querySelector('input'), pr=w.querySelector('.m07-pr');
+    var dbs={information_schema:{},mysql:{},performance_schema:{},sys:{}}, cur=null;
+    function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+    function out(t,c){ scr.insertAdjacentHTML('beforeend','<span class="'+(c||'o')+'">'+esc(t)+'</span>\n'); scr.scrollTop=scr.scrollHeight; }
+    function tbl(head,rows){ var wd=head.map(function(h,i){ return Math.max(String(h).length, Math.max.apply(null,rows.map(function(r){return String(r[i]).length;}).concat([0]))); });
+      var line='+'+wd.map(function(n){return '-'.repeat(n+2);}).join('+')+'+'; function row(r){ return '| '+r.map(function(x,i){ x=String(x); return x+' '.repeat(wd[i]-x.length); }).join(' | ')+' |'; }
+      return [line,row(head),line].concat(rows.map(row)).concat([line]).join('\n'); }
+    function split(s){ var a=[],d=0,b=''; for(var i=0;i<s.length;i++){ var ch=s[i]; if(ch==='(')d++; if(ch===')')d--; if(ch===','&&d===0){a.push(b);b='';} else b+=ch; } if(b.trim())a.push(b); return a.map(function(x){return x.trim();}); }
+    function parseCols(body){ var cols=[],pk=[],uq=[]; split(body).forEach(function(p){ var u=p.toUpperCase();
+        var m=u.match(/^PRIMARY\s+KEY\s*\(([^)]*)\)/); if(m){ pk=pk.concat(m[1].split(',').map(function(x){return x.trim().toLowerCase();})); return; }
+        m=u.match(/^UNIQUE\s*(KEY|INDEX)?\s*\w*\s*\(([^)]*)\)/); if(m){ uq=uq.concat(m[2].split(',').map(function(x){return x.trim().toLowerCase();})); return; }
+        if(/^(CONSTRAINT|FOREIGN|KEY|INDEX|CHECK)\b/.test(u)) return;
+        var t=p.match(/^`?(\w+)`?\s+([A-Za-z]+(\([^)]*\))?(\s+UNSIGNED)?)/); if(!t) return;
+        var dm=p.match(/DEFAULT\s+('[^']*'|[^\s,]+)/i);
+        cols.push({f:t[1],t:t[2].toLowerCase(),nn:/NOT\s+NULL|PRIMARY\s+KEY/i.test(p),pk:/PRIMARY\s+KEY/i.test(p),uq:/\bUNIQUE\b/i.test(p),df:dm?dm[1].replace(/'/g,''):'NULL',ai:/AUTO_INCREMENT/i.test(p)});
+      });
+      cols.forEach(function(c){ if(pk.indexOf(c.f.toLowerCase())>=0){c.pk=true;c.nn=true;} if(uq.indexOf(c.f.toLowerCase())>=0)c.uq=true; }); return cols; }
+    function run(q){
+      q=q.trim(); if(!q) return; out((cur?'mysql ['+cur+']> ':'mysql> ')+q,'c');
+      var s=q.replace(/;\s*$/,''), u=s.toUpperCase().replace(/\s+/g,' ');
+      var m;
+      if(u==='HELP'||u==='\\H'){ out('Simulyator tushunadi: SHOW DATABASES; CREATE DATABASE nom; USE nom; DROP DATABASE nom;\nCREATE TABLE nom (...); SHOW TABLES; DESCRIBE nom; DROP TABLE nom; SELECT VERSION(); SELECT DATABASE(); CLEAR'); return; }
+      if(u==='CLEAR'){ scr.innerHTML=''; return; }
+      if(!/;\s*$/.test(q)){ out('    -> (buyruq «;» bilan tugashi kerak — MySQL davomini kutyapti)','e'); return; }
+      if(u==='SHOW DATABASES'){ var k=Object.keys(dbs).sort(); out(tbl(['Database'],k.map(function(x){return [x];}))+'\n'+k.length+' rows in set (0.00 sec)'); return; }
+      if(u==='SELECT VERSION()'){ out(tbl(['VERSION()'],[['8.0.x (simulyator)']])+'\n1 row in set (0.00 sec)'); return; }
+      if(u==='SELECT DATABASE()'){ out(tbl(['DATABASE()'],[[cur||'NULL']])+'\n1 row in set (0.00 sec)'); return; }
+      if((m=s.match(/^CREATE\s+DATABASE\s+(IF\s+NOT\s+EXISTS\s+)?`?(\w+)`?/i))){ var n=m[2].toLowerCase(); if(dbs[n]&&!m[1]){ out("Ошибка 1007 (HY000): Не удалось создать базу данных"+n+"'; database exists",'e'); return; } dbs[n]=dbs[n]||{}; out('Query OK, 1 row affected (0.01 sec)'); return; }
+      if((m=s.match(/^DROP\s+DATABASE\s+`?(\w+)`?/i))){ var d=m[1].toLowerCase(); if(!dbs[d]){ out("Ошибка 1008 (HY000): Невозможно вывести базу данных"+d+"'; database doesn't exist",'e'); return; } delete dbs[d]; if(cur===d){cur=null;} pr.textContent='mysql>'; out('Query OK, 0 rows affected (0.02 sec)'); return; }
+      if((m=s.match(/^USE\s+`?(\w+)`?$/i))){ var d2=m[1].toLowerCase(); if(!dbs[d2]){ out("Ошибка 1049 (42000): Неизвестная база данных"+d2+"'",'e'); return; } cur=d2; pr.textContent='mysql ['+cur+']>'; out('Database changed'); return; }
+      if(/^(SHOW TABLES|DESCRIBE|DESC |CREATE TABLE|DROP TABLE)/.test(u) && !cur){ out('ERROR 1046 (3D000): No database selected  — avval USE baza_nomi;','e'); return; }
+      if(u==='SHOW TABLES'){ var t=Object.keys(dbs[cur]).sort(); if(!t.length){ out('Empty set (0.00 sec)'); return; } out(tbl(['Tables_in_'+cur],t.map(function(x){return [x];}))+'\n'+t.length+' rows in set (0.00 sec)'); return; }
+      if((m=s.match(/^CREATE\s+TABLE\s+(IF\s+NOT\s+EXISTS\s+)?`?(\w+)`?\s*\(([\s\S]*)\)\s*([\s\S]*)$/i))){ var tn=m[2].toLowerCase(); if(dbs[cur][tn]&&!m[1]){ out("ERROR 1050 (42S01): Table '"+tn+"' already exists",'e'); return; } var cols=parseCols(m[3]); if(!cols.length){ out('ОРГАН 1064 (42000): You have an error in your SQL syntax (не найдены колонки)','e'); return; } dbs[cur][tn]=cols; out('Query OK, 0 rows affected (0.03 sec)'); return; }
+      if((m=s.match(/^(DESCRIBE|DESC)\s+`?(\w+)`?$/i))){ var c=dbs[cur][m[2].toLowerCase()]; if(!c){ out("ERROR 1146 (42S02): Table '"+cur+'.'+m[2]+"' doesn't exist",'e'); return; } out(tbl(['Field','Type','Null','Key','Default','Extra'],c.map(function(x){ return [x.f,x.t,x.nn?'NO':'YES',x.pk?'PRI':(x.uq?'UNI':''),x.df,x.ai?'auto_increment':'']; }))+'\n'+c.length+' rows in set (0.00 sec)'); return; }
+      if((m=s.match(/^DROP\s+TABLE\s+(IF\s+EXISTS\s+)?`?(\w+)`?$/i))){ var tn2=m[2].toLowerCase(); if(!dbs[cur][tn2]){ if(m[1]){ out('Query OK, 0 rows affected, 1 warning (0.00 sec)'); return; } out("ОРГАН 1051 (42S02): Неизвестная таблица"+cur+'.'+tn2+"'",'e'); return; } delete dbs[cur][tn2]; out('Query OK, 0 rows affected (0.02 sec)'); return; }
+      out('ERROR 1064 (42000): You have an error in your SQL syntax... (симулятор не знает эту команду Напишите HELP)','e');
+    }
+    var CH=['SHOW DATABASES;','CREATE DATABASE adu_dekanat;','USE adu_dekanat;',
+      "CREATE TABLE talabalar (id INT AUTO_INCREMENT PRIMARY KEY, fio VARCHAR(100) NOT NULL, passport CHAR(9) UNIQUE, jins ENUM('E','A'), stipendiya DECIMAL(10,2) DEFAULT 0, tugilgan DATE) ENGINE=InnoDB;",
+      'SHOW TABLES;','DESCRIBE talabalar;','SHOW TABLES','DROP TABLE talabalar;','HELP'];
+    var cb=w.querySelector('.m07-chips');
+    CH.forEach(function(c){ var b=document.createElement('button'); b.type='button'; b.className='btn sm'; b.textContent=c.length>34?c.slice(0,32)+'…':c; b.title=c; b.addEventListener('click',function(){ run(c); }); cb.appendChild(b); });
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ run(inp.value); inp.value=''; } });
+    out('Добро пожаловать в MySQL monitor. HELP список команд','o');
+  })();
+  </script>
+
+  <h3>Типы данных MySQL и их роль в SQLite</h3>
+  <p>Каждый тип столбца в MySQL <b>твердое</b>: <code>INT</code> столбец не может иметь текста, <code>ВАРЧАР (((50)</code> SQLite не может содержать более 60 символов. <b>близкость вида</b> использует систему (type affinity): колонка типа только рекомендация, на самом деле есть 5 классов хранения <code>NULL</code>, <code>INTEGER</code>, <code>REAL</code>, <code>TEXT</code>, <code>BLOB</code>Поэтому SQLite <code>ВАРЧАР ((100)</code> либо <code>DATE</code> Он также воспринимает текстовые сообщения, но сам понимает их как TEXT или NUMERIC.</p>
+  <div class="table-wrap"><div class="cap">Таблица 7.6 . Типы MySQL и альтернативы в SQLite</div>
+  <table><thead><tr><th>Значение</th><th>MySQL</th><th>SQLite (близость)</th><th>Примечание</th></tr></thead><tbody>
+    <tr><td>Целое число</td><td><code>TINYINT</code>, <code>INT</code>, <code>BIGINT</code></td><td><code>INTEGER</code></td><td>Возраст, курс, id</td></tr>
+    <tr><td>Чистая дробь (пула)</td><td><code>DECIMAL ((10,2))</code></td><td><code>NUMERIC</code> или на <code>INTEGER</code></td><td>Не используйте FLOAT для денег ошибки округления</td></tr>
+    <tr><td>Ориентировочная дробь</td><td><code>FLOAT</code>, <code>DOUBLE</code></td><td><code>REAL</code></td><td>GPA, температура</td></tr>
+    <tr><td>Текст</td><td><code>ЧАР ((n)</code>, <code>VARCHAR (n)</code>, <code>TEXT</code></td><td><code>TEXT</code></td><td>SQLite не проверяет длину → <code>CHECK (length(x) &lt;= n)</code></td></tr>
+    <tr><td>Дата / время</td><td><code>DATE</code>, <code>DATETIME</code>, <code>TIMESTAMP</code></td><td><code>TEXT</code> ('2026-11-28')</td><td>В SQLite <code>date()</code>, <code>datetime()</code> функции</td></tr>
+    <tr><td>Один из списка</td><td><code>ENUM('E','A')</code></td><td><code>TEXT CHECK (x IN ('E','A'))</code></td><td>Целостность домена</td></tr>
+    <tr><td>Логический</td><td><code>BOOLEAN</code> (= <code>ПРЕДСТАВЛЕНИЕ ((1)</code>)</td><td><code>INTEGER</code> 0/1</td><td>Записывается как TRUE/FALSE</td></tr>
+    <tr><td>Автоматический номер</td><td><code>INT AUTO_INCREMENT PRIMARY KEY (первичный ключ)</code></td><td><code>INTEGER PRIMARY KEY [AUTOINCREMENT] (полное дополнение)</code></td><td>В SQLite это немного по- другому</td></tr>
+    <tr><td>Двумерная информация</td><td><code>BLOB</code>, <code>LONGBLOB</code></td><td><code>BLOB</code></td><td>Изображение, файл (обычно сохраняется путь к файлу)</td></tr>
+  </tbody></table></div>
+  <div class="callout tip"><span class="ct">Совет: узбекские буквы</span><p>В MySQL <code>utf8 (после слова)</code> На самом деле это 3-байтовая укороченная кодировка UTF-8, которая не поддерживает эмодзи и некоторые символы. <b><code>utf8mb4</code></b> выберите: Sons, data и ️ также будут сохранены без проблем. SQLite не имеет этой проблемы он всегда сохраняет текст в UTF-8</p></div>
+
+  <div class="w-sql" data-title="Задание 5 . Перевод с MySQL на SQLite" data-tekshir="SELECT fio, jins, stipendiya FROM xodimlar ORDER BY fio" data-desc="Dekanat MySQL’dagi jadvalni yubordi (izohda). Uni SQLite’ga o‘giring: xodimlar(id — avtomatik birlamchi kalit, fio — bo‘sh bo‘lmaydigan matn, jins — faqat 'E' yoki 'A', stipendiya — butun son, sukut 0). ENGINE va AUTO_INCREMENT SQLite’da xato beradi! Sinov qatorlarini o‘zgartirmang." data-rows="16">
+  <script type="text/plain" class="baza">
+-- bo‘sh baza
+  </script>
+  <script type="text/plain" class="kod">
+/* MySQL asl nusxasi:
+CREATE TABLE xodimlar (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  fio VARCHAR(100) NOT NULL,
+  jins ENUM('E','A'),
+  stipendiya INT DEFAULT 0
+) ENGINE=InnoDB;
+*/
+CREATE TABLE xodimlar (
+  -- SQLite variantini yozing
+);
+-- sinov (o‘zgartirmang):
+INSERT OR IGNORE INTO xodimlar (fio, jins) VALUES ('Aliyev Aziz', 'E');
+INSERT OR IGNORE INTO xodimlar (fio, jins, stipendiya) VALUES ('Karimova Malika', 'A', 850000);
+INSERT OR IGNORE INTO xodimlar (fio, jins) VALUES ('Noma’lum', 'X');
+INSERT OR IGNORE INTO xodimlar (fio, jins) VALUES (NULL, 'E');
+INSERT OR IGNORE INTO xodimlar (fio, jins) VALUES ('Tursunov Jasur', 'E');
+SELECT * FROM xodimlar;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE xodimlar (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  fio TEXT NOT NULL,
+  jins TEXT CHECK (jins IN ('E','A')),
+  stipendiya INTEGER DEFAULT 0
+);
+INSERT OR IGNORE INTO xodimlar (fio, jins) VALUES ('Aliyev Aziz', 'E');
+INSERT OR IGNORE INTO xodimlar (fio, jins, stipendiya) VALUES ('Karimova Malika', 'A', 850000);
+INSERT OR IGNORE INTO xodimlar (fio, jins) VALUES ('Noma’lum', 'X');
+INSERT OR IGNORE INTO xodimlar (fio, jins) VALUES (NULL, 'E');
+INSERT OR IGNORE INTO xodimlar (fio, jins) VALUES ('Tursunov Jasur', 'E');
+SELECT * FROM xodimlar;
+  </script></div>
+  <p>Ожидаемый результат: <b>трех</b> честный работник, стипендия Джасура 0 (DEFAULT). <code>id - это</code> Это зависит от вашего выбора: <code>AUTOINCREMENT</code> строки , отклоненные с цифрой yeb (Действующий получает цифру 5), простые <code>Ключ INTEGER PRIMARY</code> А вот и цифра 3. <code>AUTOINCREMENT</code> гарантирует, что цифры никогда не будут использоваться повторно номер удаленной записи не будет присвоен новой записи.</p>
+
+  <div class="callout note"><span class="ct">Установка (в домашних условиях)</span><p>Официальный сайт для тестирования MySQL <b>Сервер сообщества MySQL</b> и ~ ~ ~ статьями <b>Рабочий стол MySQL</b> (графическая среда) или готовый набор <b>XAMPP</b> (MariaDB + phpMyAdmin вместо MySQL) устанавливается. Подключение в консоли: <code>mysql -u root -p</code>Все стандартные команды SQL в этом классе будут работать и там.</p></div>
+</section>
+
+<section class="sec" data-toc="Операторы создания" data-sub="Тема 7.5">
+  <h2>Операторы создания баз данных</h2>
+  <p class="lead-p">Теперь полностью ознакомимся с основными инструментами следователя: база данных и таблицы . <b>создать</b> (CREATE), <b>изменять</b> (ALTER) и <b>удаление</b> (DROP) Цифры в заголовке - это ссылки на список литературы в научной программе.</p>
+
+  <h3>1 . Создание базы</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">MySQL / PostgreSQL</h4><pre class="code"><span class="tk">Создать базу данных</span> adu_dekanat;
+<span class="tk">Создать базу данных , если она не существует</span> adu_dekanat;
+<span class="tk">DROP DATABASE (по умолчанию)</span> adu_dekanat;   <span class="tc">-- Всё выключается!</span></pre></div>
+    <div class="card"><h4 style="margin-top:0">SQLite</h4><pre class="code"><span class="tc">$ sqlite3 adu_dekanat.db -- будет создан, если файл не существует</span>
+<span class="tk">ATTACH DATABASE (по умолчанию)</span> <span class="ts">'arxiv.db'</span> <span class="tk">AS</span> arxiv;  <span class="tc">-- вторая база</span>
+<span class="tc">-- delete = удаление файла</span></pre></div>
+  </div>
+
+  <h3>2 . Важность порядка создания таблиц</h3>
+  <p>Только внешний ключ <b>существует</b> Таким образом, сначала создаются таблицы родителей (группы, предметы), а затем детей (студенты, оценки) и наоборот: сначала дети, потом отцы.</p>
+  <div class="w-order" data-title="Скрипт создания базы данных деканата" data-desc="FOREIGN KEY Правильно расставьте команды, чтобы не нарушать правила."><script type="application/json">
+  ["<code>CREATE TABLE fakultetlar (id INTEGER PRIMARY KEY, nomi TEXT NOT NULL);</code>","<code>CREATE TABLE guruhlar (id INTEGER PRIMARY KEY, nomi TEXT, fakultet_id INTEGER REFERENCES fakultetlar(id));</code>","<code>CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh_id INTEGER REFERENCES guruhlar(id));</code>","<code>CREATE TABLE baholar (talaba_id INTEGER REFERENCES talabalar(id), fan_id INTEGER, ball INTEGER);</code>"]
+  </script></div>
+
+  <h3>3 . Изменение схемы ALTER TABLE</h3>
+  <p>Мы не просто удаляем таблицу, мы создаём её заново. <b>изменяем</b>:</p>
+  <div class="table-wrap"><div class="cap">Таблица 7.7 . Возможности ALTER TABLE</div>
+  <table><thead><tr><th>Операция</th><th>Синтаксис</th><th>SQLite</th><th>MySQL</th></tr></thead><tbody>
+    <tr><td>Добавить столбец</td><td><code>ALTER TABLE t ADD COLUMN телефонный номер</code></td><td>✓</td><td>✓</td></tr>
+    <tr><td>Переименовать таблицу</td><td><code>ALTER TABLE t RENAME TO новый;</code></td><td>✓</td><td>✓ (<code>RENAME TABLE</code> (см .</td></tr>
+    <tr><td>Переименовать столбец</td><td><code>ALTER TABLE t RENAME COLUMN a TO b; ~ ~ ~ См. также</code></td><td>✓</td><td>✓ (8.0+)</td></tr>
+    <tr><td>Удаление столбца</td><td><code>телефон ALTER TABLE t DROP COLUMN; (включает в себя:</code></td><td>в новых версиях ✓</td><td>✓</td></tr>
+    <tr><td>Изменить тип столбца</td><td><code>ALTER TABLE t MODIFY fio VARCHAR(150);</code></td><td>(перестройка таблицы)</td><td>✓</td></tr>
+    <tr><td>Добавить ограничение</td><td><code>ALTER TABLE t ADD CONSTRAINT ... CHECK (...); ~ ~ ~ Сроки выполнения</code></td><td>✗</td><td>✓</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">Ближайший аналог в SQLite</span><p>SQLite использует 12-шаговый метод для изменения типа столбца или добавления ограничения: создание новой структурированной таблицы → <code>INSERT ВНИМАНИЕ новое SELECT ... СТАРОГО</code> → старая таблица <code>DROP</code> → новое <code>RENAME</code>Именно этот метод вы видите в задании Boss.</p></div>
+
+  <div class="w-sql" data-title="Задача 6 . Телефонные и электронные почтовые колонки" data-tekshir="SELECT name, upper(type) FROM pragma_table_info('talabalar') ORDER BY cid" data-desc="Добавьте два столбца с ALTER TABLE в студенческую таблицу: телефон (TEXT) и электронная почта (TEXT)." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh_id INTEGER);
+INSERT INTO talabalar VALUES (1,'Aliyev Aziz',1),(2,'Karimova Malika',2);
+  </script>
+  <script type="text/plain" class="kod">
+-- ALTER TABLE ...
+PRAGMA table_info('talabalar');
+  </script>
+  <script type="text/plain" class="yechim">
+ALTER TABLE talabalar ADD COLUMN telefon TEXT;
+ALTER TABLE talabalar ADD COLUMN email TEXT;
+PRAGMA table_info('talabalar');
+  </script></div>
+
+  <h3>4 . CREATE TABLE ... AS SELECT Копия таблицы</h3>
+  <p>В SQL можно создать новую таблицу из результатов запроса: <code>CREATE TABLE скопировать AS SELECT ... FROM оригинал WHERE ...;</code>Новая таблица получает имена столбцов и данные, но <b>не принимает ограничений (PRIMARY KEY, CHECK, FK)</b> Запомните это.</p>
+  <div class="w-sql" data-title="Задание No 7 . Архив выпускников" data-tekshir="SELECT * FROM bitiruvchilar ORDER BY id" data-desc="Создайте новую таблицу выпускников из студентов 4-го курса (курс = 4), используя столбцы id, fio и group." data-rows="5">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT, kurs INTEGER, stipendiya INTEGER);
+INSERT INTO talabalar VALUES
+ (1,'Aliyev Aziz','KI-21',2,850000),(2,'Yusupova Dilnoza','DI-19',4,1100000),
+ (3,'Tursunov Jasur','KI-22',1,0),(4,'Saidova Nilufar','KI-19',4,850000),
+ (5,'Rahimov Otabek','DI-20',3,0),(6,'Sobirov Ulug‘bek','KI-19',4,0);
+  </script>
+  <script type="text/plain" class="kod">
+-- CREATE TABLE bitiruvchilar AS ...
+SELECT * FROM bitiruvchilar;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE bitiruvchilar AS
+SELECT id, fio, guruh FROM talabalar WHERE kurs = 4;
+SELECT * FROM bitiruvchilar;
+  </script></div>
+
+  <h3>5 . Удалить DROP TABLE</h3>
+  <p><code>таблица DROP TABLE;</code> таблицу <b>и всеми сведениями</b> В отличие от этого, <code>таблица DELETE FROM;</code> только строки удаляются, и таблица остается изображенной. В MySQL <code>Табличка с разрывом</code> bor быстро удаляет все строки и запускает автоматическую нумерацию с начала. Чтобы предотвратить ошибку отсутствующей таблицы: <code>DROP TABLE IF EXISTS (при наличии)</code>.</p>
+  <div class="w-trials" data-title="Сделайте прогноз, затем проверьте"><script type="application/json">
+  [{"t":"Дважды CREATE","task":"<p>Pastdagi laboratoriyada yozing:<br><code>CREATE TABLE t (a INTEGER);</code><br><code>CREATE TABLE t (a INTEGER);</code></p>","predict":{"q":"Nima bo‘ladi?","o":["Вторая таблица заменяет первую","Ошибка: table t already exists","Получение двух таблиц t","Hech narsa"],"a":1},"result":"<b>OperationalError: table t уже существует</b>","why":"В одной базе данных не может быть двух таблиц с одинаковым именем. <code>Если не существует</code> вставляется, то вместо ошибки пропускается.","more":"Если вам нужно запускать скрипты снова и снова, <code>Создать таблицу , если она не существует</code> самый безопасный путь."},
+   {"t":"SQLite va VARCHAR(3)","task":"<p>Yozing:<br><code>CREATE TABLE k (kod VARCHAR(3));</code><br><code>INSERT INTO k VALUES ('ANDIJON');</code><br><code>SELECT kod, length(kod) FROM k;</code></p>","predict":{"q":"Natija?","o":["Ошибка: текст слишком длинный","AND | 3","ANDIJON | 7","NULL"],"a":2},"result":"<code>ANDIJON | 7</code>","why":"SQLite <code>VARCHAR(n)</code> dagi uzunlikni tekshirmaydi — u faqat TEXT yaqinligini beradi. MySQL qat’iy rejimda xato beradi.","more":"SQLite’da uzunlikni cheklash: <code>kod TEXT CHECK (length(kod) &lt;= 3)</code>."},
+   {"t":"CREATE ... AS SELECT и ключ","task":"<p>Yozing:<br><code>CREATE TABLE a (id INTEGER PRIMARY KEY, x TEXT);</code><br><code>INSERT INTO a VALUES (1,'p');</code><br><code>CREATE TABLE b AS SELECT * FROM a;</code><br><code>INSERT INTO b VALUES (1,'q');</code><br><code>SELECT * FROM b;</code></p>","predict":{"q":"Сколько строк будет в таблице b?","o":["Отклоняется 1 повторный id","2 ta","Xato: b yaratilmaydi","0 ta"],"a":1},"result":"2 ta satr: <code>1 | p</code> va <code>1 | q</code>","why":"Копированная таблица не может унаследовать PRIMARY KEY теперь она может повторять id.","more":"Вставляйте ограничения в архивные таблицы также вручную или сначала CREATE TABLE, затем INSERT ... SELECT."},
+   {"t":"Удалить таблицу с внешним ключом","task":"<p>Yozing:<br><code>PRAGMA foreign_keys = ON;</code><br><code>CREATE TABLE g (id INTEGER PRIMARY KEY);</code><br><code>CREATE TABLE s (gid INTEGER REFERENCES g(id));</code><br><code>INSERT INTO g VALUES (1);</code><br><code>INSERT INTO s VALUES (1);</code><br><code>DROP TABLE g;</code></p>","predict":{"q":"Nima bo‘ladi?","o":["g o‘chadi, s qoladi","Ошибка: FOREIGN KEY constraint failed","Удалить обе таблицы","строка s будет NULL"],"a":1},"result":"<b>Ограничение FOREIGN KEY не удалось</b>","why":"Невозможно удалить таблицу ота со ссылающимися строками при включенной настройке ФК. Сначала нужно удалить детскую таблицу.","more":"To‘g‘ri tartib: <code>DROP TABLE s; DROP TABLE g;</code>"}]
+  </script></div>
+  <div class="w-sql" data-title="Лаборатория: попробуйте сами" data-desc="Выполните вышеупомянутые тесты здесь. Это пустая база создавайте и удаляйте таблицы по своему усмотрению." data-rows="7">
+  <script type="text/plain" class="kod">
+CREATE TABLE t (a INTEGER);
+SELECT name FROM sqlite_master;
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Частые ошибки" data-sub="Предупреждение">
+  <h2>Частые ошибки</h2>
+  <div class="table-wrap"><table><thead><tr><th>Ошибочный код</th><th>Что произойдёт</th><th>Правильный ответ</th></tr></thead><tbody>
+    <tr><td><code>TEXT NOT NULL,</code> <code>)</code> последней колонки</td><td>syntax error near ") "</td><td>После последнего определения не вставлять запятую</td></tr>
+    <tr><td><code>fio = "Святой"</code></td><td>В SQLite это может рассматриваться как имя столбца, в других MBBT - ошибка</td><td>Текст в единственном скобке: <code>'Aziz'</code></td></tr>
+    <tr><td>Детская таблица создана раньше родительской</td><td>В MySQL: Не удалось открыть упомянутую таблицу</td><td>Сначала отец, потом ребенок</td></tr>
+    <tr><td><code>CHECK (баллы) &gt; 0 баллов AND &lt; 100)</code></td><td>0 и 100 баллов отклоняются</td><td><code>CHECK (между 0 и 100)</code> включает границы</td></tr>
+    <tr><td>В SQLite <code>PRAGMA foreign_keys</code> ни одного</td><td>FK написано, но yetim строки свободно входят</td><td>Начало соединения <code>PRAGMA foreign_keys = ON;</code></td></tr>
+    <tr><td><code>id INT AUTO_INCREMENT (по умолчанию)</code> В SQLite</td><td>ошибка синтаксиса</td><td><code>id INTEGER PRIMARY KEY</code></td></tr>
+    <tr><td><code>DROP TABLE (удалить)</code> замены <code>DELETE</code> (или наоборот)</td><td>Сохранить таблицу / потерять все</td><td>DELETE строки, DROP вся таблица</td></tr>
+  </tbody></table></div>
+  <div class="w-sql" data-bug data-title="Bug hunt : поврежденный скрипт" data-tekshir="SELECT (SELECT count(*) FROM kurslar), (SELECT count(*) FROM yozilishlar), (SELECT count(*) FROM pragma_foreign_key_list('yozilishlar'))" data-desc="База записей на библиотечные курсы. В скрипте есть 4 ошибки: строка, запятая, падеж и ключевое слово. Исправление должно привести к 2 курсам, 2 записям и 1 внешнему ключу." data-rows="14">
+  <script type="text/plain" class="kod">
+CREATE TABLE yozilishlar (
+  id INTEGER PRIMARY KEY,
+  kurs_id INTEGER REFERENCES kurslar(id),
+  talaba TEXT NOT NULL
+);
+CREATE TABLE kurslar (
+  id INTEGER PRIMARY KEY,
+  nomi TEXT NOT NULL,
+  joylar INTEGER CHEK (joylar > 0),
+);
+INSERT INTO kurslar VALUES (1, "SQL asoslari", 20), (2, 'Python', 15);
+INSERT INTO yozilishlar (kurs_id, talaba) VALUES (1, 'Aziz'), (2, 'Malika');
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE kurslar (
+  id INTEGER PRIMARY KEY,
+  nomi TEXT NOT NULL,
+  joylar INTEGER CHECK (joylar > 0)
+);
+CREATE TABLE yozilishlar (
+  id INTEGER PRIMARY KEY,
+  kurs_id INTEGER REFERENCES kurslar(id),
+  talaba TEXT NOT NULL
+);
+INSERT INTO kurslar VALUES (1, 'SQL asoslari', 20), (2, 'Python', 15);
+INSERT INTO yozilishlar (kurs_id, talaba) VALUES (1, 'Aziz'), (2, 'Malika');
+  </script></div>
+  <p style="color:var(--muted);font-size:.92rem">Примечание: при проверке ФК SQLite порядок таблиц не дает ошибок , но в MySQL и PostgreSQL он дает. Так что исправьте порядок все равно: это хорошая практика.</p>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Проект">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: База проживания студентов</h3>
+    <p>Создать базу данных для ячейки ADU (SQLite). Три таблицы: <span class="xp">+ 60 ОК</span></p>
+    <ul class="checklist">
+      <li><code>помещения</code>: <code>id - это</code> первичный ключ; <code>цифры</code> не пустой и неповторяющийся (TEXT); <code>емкость</code> от 1 до 6 (INTEGER).</li>
+      <li><code>проживающие</code>: <code>id - это</code> первичный ключ; <code>фио</code> не пустой; <code>паспорт</code> не повторяется; <code>курс обучения</code> — 1–4.</li>
+      <li><code>местонахождение</code>: <code>yashovchi_id</code> → жителей (id), <code>xona_id</code> → помещения ((id)) (в обеих ФК), <code>(дата)</code> по тишине <code>'2026-09-01'</code>; один житель в одном только помещении: <code>yashovchi_id</code> первичный ключ.</li>
+    </ul>
+    <p>Тест-строки также содержат ложные доказательства в правильной схеме они отклоняются. Проверка сравнивает три чистых строки в таблице, количество внешних ключей и дату молчания.</p>
+    <div class="w-sql" data-title="Босс: база общежитий" data-tekshir="SELECT (SELECT group_concat(raqam || ':' || sigim, ',') FROM (SELECT * FROM xonalar ORDER BY id)), (SELECT group_concat(fio, ',') FROM (SELECT * FROM yashovchilar ORDER BY id)), (SELECT group_concat(yashovchi_id || '-' || xona_id || '-' || sana, ',') FROM (SELECT * FROM joylashuv ORDER BY yashovchi_id)), (SELECT count(*) FROM pragma_foreign_key_list('joylashuv'))" data-rows="22">
+    <script type="text/plain" class="baza">
+PRAGMA foreign_keys = ON;
+    </script>
+    <script type="text/plain" class="kod">
+-- 1) xonalar
+
+
+-- 2) yashovchilar
+
+
+-- 3) joylashuv
+
+
+-- sinov (o‘zgartirmang):
+INSERT OR IGNORE INTO xonalar (id, raqam, sigim) VALUES (1, '101', 4), (2, '102', 3), (3, '101', 2), (4, '103', 9), (5, NULL, 2);
+INSERT OR IGNORE INTO yashovchilar (id, fio, passport, kurs) VALUES (1, 'Aliyev Aziz', 'AD1234567', 2), (2, 'Tursunov Jasur', 'AB1112223', 1), (3, NULL, 'AC0000001', 3), (4, 'Rahimov Otabek', 'AD1234567', 2), (5, 'Sobirov Ulug‘bek', 'AE5554443', 5);
+INSERT OR IGNORE INTO joylashuv (yashovchi_id, xona_id) VALUES (1, 1), (2, 2), (1, 2);
+SELECT * FROM joylashuv;
+    </script>
+    <script type="text/plain" class="yechim">
+CREATE TABLE xonalar (
+  id INTEGER PRIMARY KEY,
+  raqam TEXT NOT NULL UNIQUE,
+  sigim INTEGER CHECK (sigim BETWEEN 1 AND 6)
+);
+CREATE TABLE yashovchilar (
+  id INTEGER PRIMARY KEY,
+  fio TEXT NOT NULL,
+  passport TEXT UNIQUE,
+  kurs INTEGER CHECK (kurs BETWEEN 1 AND 4)
+);
+CREATE TABLE joylashuv (
+  yashovchi_id INTEGER PRIMARY KEY REFERENCES yashovchilar(id),
+  xona_id INTEGER REFERENCES xonalar(id),
+  sana TEXT DEFAULT '2026-09-01'
+);
+INSERT OR IGNORE INTO xonalar (id, raqam, sigim) VALUES (1, '101', 4), (2, '102', 3), (3, '101', 2), (4, '103', 9), (5, NULL, 2);
+INSERT OR IGNORE INTO yashovchilar (id, fio, passport, kurs) VALUES (1, 'Aliyev Aziz', 'AD1234567', 2), (2, 'Tursunov Jasur', 'AB1112223', 1), (3, NULL, 'AC0000001', 3), (4, 'Rahimov Otabek', 'AD1234567', 2), (5, 'Sobirov Ulug‘bek', 'AE5554443', 5);
+INSERT OR IGNORE INTO joylashuv (yashovchi_id, xona_id) VALUES (1, 1), (2, 2), (1, 2);
+SELECT * FROM joylashuv;
+    </script></div>
+    <p><b>Дополнительный вопрос (устный):</b> Что изменится в шкале, если жильца спальни необходимо перевести из одной комнаты в другую? <code>местонахождение</code> для которых требуется отдельная таблица <code>проживающие</code> в га <code>xona_id</code> (Ссылка: дата переезда.)</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Закрепление" data-sub="Упражнения">
+  <h2>Закрепление</h2>
+  <div class="minut"><h4>// ЗАПОМНИТЕ ЗА 1 МИНУТУ</h4><ol>
+    <li>SQL декларативный язык; семья 4: <b>DDL</b> (CREATE, ALTER, DROP) или <b>DML</b> (SELECT, INSERT, UPDATE, DELETE) - это то же самое, что <b>DCL</b> (GRANT, REVOKE), <b>TCL</b> (COMMIT, ROLLBACK) В этом случае</li>
+    <li>Схема представляет собой схему базы данных , которая хранится в словаре данных (<code>sqlite_master</code>, <code>information_schema</code>).</li>
+    <li>6 защитный ключ: NOT NULL, UNIQUE, PRIMARY KEY, FOREIGN KEY, CHECK, DEFAULT.</li>
+    <li>Коэффициент: объект (PK), ссылка (FK), домен (тип, CHECK).</li>
+    <li>MySQL: CREATE DATABASE → USE → CREATE TABLE ... ENGINE=InnoDB; utf8mb4; SHOW TABLES; DESCRIBE. @ info: whatsthis</li>
+    <li>Сначала отец, затем ребенок; DROP в обратном порядке.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">🏦</span><b>Платить / Кликнуть</b>Не иметь отрицательного остатка <code>CHECK (баланс) &gt;= 0)</code>; каждый платеж привязан к существующей карте ФК .</div>
+    <div><span class="e">🪪</span><b>my.gov.uz (на английском языке)</b>JSHSHIR (PINFL) не повторяется <code>UNIQUE</code>; имя гражданина обязательно <code>НОТ NULL</code>.</div>
+    <div><span class="e">🛒</span><b>Узумский рынок</b>Состояние заказа только из указанного списка: <code>CHECK (состояние IN ('новый', 'в пути', 'доставлен'))</code>.</div>
+  </div>
+  <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
+  [{"s":"В столбце PRIMARY KEY может быть NULL.","a":false,"e":"Birlamchi kalit = UNIQUE + NOT NULL. (SQLite’da tarixiy istisno bor, lekin standart va boshqa MBBTlarda — yo‘q.)"},
+   {"s":"В одной таблице может быть несколько столбцов UNIQUE.","a":true,"e":"Например, как паспорт, так и электронная почта могут быть UNIQUE. PRIMARY KEY - один (но может быть содержательным)."},
+   {"s":"<code>DROP TABLE (удалить)</code> и ~ ~ ~ статьями <code>DELETE FROM (удалить из</code> и делает то же самое.","a":false,"e":"DELETE удаляет строки, сохраняя таблицу. DROP полностью стирает таблицу."},
+   {"s":"<code>CREATE TABLE b AS SELECT * FROM a Создать таблицу</code> переносит PRIMARY KEY из таблицы a.","a":false,"e":"Faqat ustun nomlari (va taxminiy turlar) hamda ma’lumotlar ko‘chadi; cheklovlar ko‘chmaydi."},
+   {"s":"Для испанского текста в MySQL <code>utf8mb4</code> рекомендуется выбрать кодировку.","a":true,"e":"utf8mb4 полностью UTF-8: все символы и эмодзи сохраняются."},
+   {"s":"<code>Каскад с отключением</code> Удаление родительской записи также удаляет связанные с ней детские записи.","a":true,"e":"Например, если вы исключаете студента, его оценки автоматически отключаются."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
+  <h2>Итоговый тест</h2>
+  <div class="w-quiz" data-title="Итоговый тест по лекции 7"><script type="application/json">
+  [{"q":"Какие операторы относятся к группе DDL?","o":["CREATE, ALTER, DROP","SELECT, INSERT, UPDATE","GRANT, REVOKE","COMMIT, ROLLBACK"],"a":0,"e":"DDL язык описания данных."},
+   {"q":"Что означает, что SQL является декларативным языком?","o":["Вы пишете, что вам нужно, и ООН решает, как это найти.","Каждый шаг должен быть записан в цикле","SQL используется только для объявления","Невозможно скомпилировать SQL"],"a":0,"e":"So‘rov natijani tavsiflaydi; bajarish rejasini MBBT optimallashtiruvchisi tanlaydi."},
+   {"q":"Какое ограничение гарантирует, что у двух студентов не будет одного и того же номера паспорта?","o":["UNIQUE","NOT NULL","DEFAULT","CHECK"],"a":0,"e":"UNIQUE значения не повторяются."},
+   {"q":"Какое ограничение обеспечивает целостность ссылки?","o":["FOREIGN KEY","PRIMARY KEY","CHECK","DEFAULT"],"a":0,"e":"ФК запрещает ссылку на несуществующую запись."},
+   {"q":"<code>балл INTEGER CHECK (балл между 0 и 100)</code> и если да, то какое значение будет отвергнуто?","o":["101","100","0","55"],"a":0,"e":"BETWEEN также включает в себя границы: 0 и 100 принимаются."},
+   {"q":"Какой запрос в SQLite возвращает список таблиц?","o":["SELECT name FROM sqlite_master WHERE type='table';","SHOW TABLES;","DESCRIBE tables;","SELECT * FROM information_schema;"],"a":0,"e":"SHOW TABLES — MySQL buyrug‘i; SQLite’da lug‘at — sqlite_master."},
+   {"q":"Какова команда для выбора (начало работы с) новой базы данных в MySQL?","o":["USE adu_dekanat;","OPEN adu_dekanat;","SELECT DATABASE adu_dekanat;","CONNECT TABLE adu_dekanat;"],"a":0,"e":"USE выбирает текущую базу данных."},
+   {"q":"MySQL’dagi <code>ENUM('E','A')</code> ning SQLite’dagi eng yaqin muqobili qaysi?","o":["TEXT CHECK (тип IN ('E','A'))","TEXT UNIQUE","INTEGER DEFAULT \" E \" (по умолчанию)","BLOB"],"a":0,"e":"Список допустимых значений записывается через CHECK ... IN ."},
+   {"q":"Какая команда добавляет новый столбец в таблицу?","o":["ALTER TABLE talabalar ADD COLUMN telefon TEXT;","UPDATE talabalar ADD telefon TEXT;","INSERT COLUMN telefon INTO talabalar;","CREATE COLUMN telefon ON talabalar;"],"a":0,"e":"Изменение конфигурации DDL: ALTER TABLE ... ADD COLUMN ."},
+   {"q":"в каком порядке удаляются таблицы групп (родитель) и студентов (ребенок, ФК)?","o":["Сначала студенты, затем группы","Сначала группы, затем студенты","Tartib ahamiyatsiz","Оба с одним DROP"],"a":0,"e":"Пока у детей есть ссылки, отец не может удалить таблицу."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Контрольные вопросы" data-sub="Вопросы и ответы">
+  <h2>Контрольные вопросы</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Что такое SQL и почему его называют "декларативным" языком?</summary><p>Это стандартный язык для работы с реляционными базами, в котором описывается результат (что нужно), алгоритм получения которого выбирает сам MBBT.</p></details>
+    <details class="qa"><summary>В каких группах могут быть классифицированы операторы SQL? Приведите примеры каждой из них.</summary><p>DDL (CREATE, ALTER, DROP), DML (SELECT, INSERT, UPDATE, DELETE), DCL (GRANT, REVOKE), TCL (COMMIT, ROLLBACK, SAVEPOINT) - это слова, используемые для обозначения различных форм данных.</p></details>
+    <details class="qa"><summary>В чем разница между диаграммой базы данных и экземпляром?</summary><p>Схема - это структура (таблицы, столбцы, ограничения), которая мало меняется. Состояние - это совокупность данных в данный момент времени, постоянно изменяющаяся.</p></details>
+    <details class="qa"><summary>Что такое словарь данных? Как его называют в SQLite и MySQL?</summary><p>Системные таблицы с метаданными об объектах базы данных. SQLite <code>sqlite_master</code>, MySQL <code>information_schema</code> (и команды SHOW, DESCRIBE).</p></details>
+    <details class="qa"><summary>Чем ограничения на уровне столбца отличаются от ограничений на уровне таблицы?</summary><p>Ключ уровня столбца записывается в определении столбца и относится только к этому столбцу. Ключ уровня таблицы записывается после всех столбцов и может включать несколько столбцов (порядка PRIMARY KEY, FOREIGN KEY (a, b)).</p></details>
+    <details class="qa"><summary>Назовите три типа инвалидности и ограничения, которые их обеспечивают.</summary><p>Целостность объекта PRIMARY KEY; целостность ссылки FOREIGN KEY; целостности домена тип данных, CHECK, NOT NULL, DEFAULT.</p></details>
+    <details class="qa"><summary>Объясните на примере разницу между ON DELETE CASCADE, SET NULL и RESTRICT.</summary><p>Удаление группы: CASCADE также удаляет студентов; SET NULL оставляет учеников, group_id становится NULL; удаление группы с RESTRICT -учениками не допускается.</p></details>
+    <details class="qa"><summary>Каковы основные различия между архитектурой и типами MySQL и SQLite?</summary><p>MySQL клиент сервер, пользователи и права, фиксированные типы, AUTO_INCREMENT, ENUM. SQLite один файл без сервера, близость типа (5 класс хранения), INTEGER PRIMARY KEY.</p></details>
+    <details class="qa"><summary>Почему вы должны выбрать utf8mb4 вместо utf8 в MySQL?</summary><p>utf8 3-байтовое сокращение в MySQL, не поддерживает некоторые символы (эмоджи и т. д.). utf8mb4 полностью UTF-8.</p></details>
+    <details class="qa"><summary>В чем разница между DROP TABLE, DELETE FROM и TRUNCATE TABLE?</summary><p>DROP удаляет таблицу по структуре (DDL). DELETE удаляет строки (включая условные) (DML). TRUNCATE быстро удаляет все строки, остается таблица (MySQL, PostgreSQL).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Самостоятельная работа" data-sub="Задание">
+  <h2>Самостоятельная работа</h2>
+  <p>Тема самостоятельного образования в программе предмета: <b>Создание модели данных при создании базы данных на практике</b> (6 часов).</p>
+  <p>Создайте модель данных поля объекта по вашему выбору и создайте ее в SQL:</p>
+  <ol class="num-list">
+    <li>Нарисуйте (рукой или draw.io) ЭР-диаграмму , показывающую как минимум 4 сущности и связи между ними (1:N, M:N).</li>
+    <li>Преобразуйте диаграмму в таблицы: запишите тип и ограничения каждого столбца (не менее одного CHECK, UNIQUE, DEFAULT, PRIMARY KEY содержимого и 3 FOREIGN KEY).</li>
+    <li>Запустите скрипт CREATE в SQLite (в лаборатории на этой странице или в программе DB Browser for SQLite), добавьте 35 строк к каждой таблице и укажите как минимум 3 действия ограничения (рекомендованные INSERT).</li>
+    <li>Вариант MySQL того же скрипта: <code>CREATE DATABASE ... utf8mb4 (по умолчанию)</code>, <code>AUTO_INCREMENT</code>, <code>ENUM</code>/<code>DECIMAL</code> и так далее.</li>
+  </ol>
+  <div class="w-variant" data-title="Индивидуальное задание (область предмета)"><script type="application/json">
+  ["Университетская библиотека: книги, авторы, студенты, аренда (дата выдачи/возврата).","Поликлиника: врачи, пациенты, запись на прием, диагнозы.","Автобусный парк (городские маршруты Андижана): автобусы, водители, маршруты, рейсы.","Интернет-магазин (похожий на Узум): продукты, категории, клиенты, заказы, состав заказов.","Фитнес-клуб: члены, тренеры, занятия, абонементы.","Кинотеатр: фильмы, залы, сеансы, билеты (не повторять номер места).","Футбольный турнир: команды, игроки, матчи, голы.","Гостиница: номера, гости, бронирование, оплата.","Автосалон: автомобили, модели, клиенты, продажи, кредит.","Учебный центр: курсы, преподаватели, группы, аудитория, публика.","Служба доставки: курьеры, клиенты, заказы, адреса, история событий.","Проживание студентов: здания, комнаты, жильцы, история проживания, плата."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
+  <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
+    <tr><td>ER-диаграмма полная: сущности, атрибуты, типы связей верны</td><td>1</td></tr>
+    <tr><td>Скрипт SQLite работает без ошибок, таблицы создаются в правильном порядке</td><td>1</td></tr>
+    <tr><td>Ограничения выделены с содержанием (PK, FK, UNIQUE, CHECK, DEFAULT, NOT NULL) и указаны в работе</td><td>2</td></tr>
+    <tr><td>Различия между MySQL и SQLite</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Итоги" data-sub="Завершение">
+  <h2>Итоги</h2>
+  <div class="takeaways">
+    <div><b>SQL</b>Стандартный, декларативный язык реляционных баз: что, а не как.</div>
+    <div><b>4 семьи</b>DDL структура, DML информация, DCL право, TCL транзакция.</div>
+    <div><b>Схема и словарь</b>Схема чертеж; она хранится в sqlite_master / information_schema.</div>
+    <div><b>6 охранников</b>NOT NULL, UNIQUE, PRIMARY KEY, FOREIGN KEY, CHECK, DEFAULT.</div>
+    <div><b>Совместимость</b>Объект (PK), ссылка (FK, CASCADE/SET NULL/RESTRICT), домен (тип, CHECK).</div>
+    <div><b>Ссылка MySQL</b>Клиентсервер; CREATE DATABASE, USE, SHOW, DESCRIBE; utf8mb4; строгие типы.</div>
+    <div><b>CREATE / ALTER / DROP (по умолчанию)</b>Сначала отец, потом ребенок; ALTER перевод; DROP обратный порядок.</div>
+    <div><b>Следующая задача</b>Охраны установлены В статье 8 мы расследуем доказательства с помощью SELECT, INSERT, UPDATE, DELETE.</div>
+  </div>
+</section>
+<section class="final" id="natija">
+  <h2>Ваши результаты за урок</h2>
+  <p style="color:var(--text-2);margin:0">Результаты сохраняются в этом браузере. Прочитайте все разделы, выполните упражнения и задания.</p>
+  <div class="stats" id="finalStats"></div>
+  <div id="finalList" class="row"></div>
+  <h3>Мои заметки</h3>
+  <div class="notes-box"></div>
+  <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ Сбросить результаты</button></div>
+</section>
+<nav class="pager"><a class="prev" href="06_Relyatsion_malumotlar_bazasini_normallashtirish.html"><small>← Предыдущий урок</small><b>Доклад No 6 Нормизация реляционных баз данных</b></a><a class="next" href="08_Malumotlar_manipulyatsiya_qilishda_oddiy_sorovlar_yaratish_SE.html"><small>Следующий урок →</small><b>Таблица 8. Создание простых запросов для манипулирования данными. Разные варианты оператора SELECT</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · База данных на основе программы науки (МАБ1306) · Андижанский государственный университет · <a href="../index.html">Страница курса</a> · <a href="https://eduhakimov.github.io/?lang=ru" rel="author">Дом: Главная страница eduhakimov.github.io</a></footer>
+</main>
+</div>
+<button class="icon-btn to-top" type="button" aria-label="Наверх">↑</button>
+<script>
+/* ===== Dasturlash asoslari — interaktiv dars dvigateli ===== */
+(function(){
+"use strict";
+var META = {};
+try{ META = JSON.parse(document.getElementById('lesson-meta').textContent); }catch(e){}
+var LID = 'mb26:' + (META.id || location.pathname);
+var store = {
+  get:function(k,d){ try{ var v = localStorage.getItem(LID+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set:function(k,v){ try{ localStorage.setItem(LID+':'+k, JSON.stringify(v)); }catch(e){} }
+};
+window.KG = {store:store, meta:META, toast:toast, shuffle:shuffle, prefix:'mb26:', setScore:function(a,b,c,d){setScore(a,b,c,d);}, refresh:function(){renderFinal();}};
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function el(tag,cls,html){var e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e;}
+function shuffle(a){a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a;}
+function readJSON(w){ var s=w.querySelector('script[type="application/json"]'); if(!s) return null; try{return JSON.parse(s.textContent);}catch(e){ console.error('JSON xato', w, e); return null;} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var tt;
+function toast(msg){ var t=$('.toast'); if(!t){t=el('div','toast');document.body.appendChild(t);} t.innerHTML=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){t.classList.remove('show');},2200); }
+
+/* ---- theme ---- */
+var root=document.documentElement;
+function applyTheme(t){ root.setAttribute('data-theme',t); try{localStorage.setItem('mb26:theme',t);}catch(e){} }
+var savedTheme='dark'; try{savedTheme=localStorage.getItem('mb26:theme')||'dark';}catch(e){}
+applyTheme(savedTheme);
+var tb=$('#themeBtn'); if(tb) tb.addEventListener('click',function(){applyTheme(root.getAttribute('data-theme')==='light'?'dark':'light');});
+
+/* ---- scores registry ---- */
+var SCORES = {}; // id -> {got,total,label}
+function setScore(id,got,total,label){ SCORES[id]={got:got,total:total,label:label}; store.set('score:'+id,SCORES[id]); renderFinal(); }
+
+/* ---- sections & toc ---- */
+var secs=$$('main .sec');
+var tocList=$('#tocList');
+secs.forEach(function(s,i){
+  if(!s.id) s.id='s'+(i+1);
+  var h=s.querySelector('h2');
+  if(h && !s.querySelector('.sec-head')){
+    var head=el('div','sec-head');
+    var no=el('div','sec-no', s.getAttribute('data-no') || String(i+1));
+    var wrap=el('div');
+    if(s.dataset.sub){ wrap.appendChild(el('span','sec-sub',esc(s.dataset.sub))); }
+    h.parentNode.insertBefore(head,h); wrap.appendChild(h); head.appendChild(no); head.appendChild(wrap);
+  }
+  if(tocList){
+    var a=el('a',null,'<span class="dot">✓</span><span>'+esc(s.dataset.toc || (h?h.textContent:'Раздел'))+'</span>');
+    a.href='#'+s.id; a.dataset.for=s.id; tocList.appendChild(a);
+  }
+});
+var seen=store.get('seen',{}); store.set('secTotal',secs.length);
+function markSeen(id){ if(!seen[id]){ seen[id]=1; store.set('seen',seen); } var a=$('.toc a[data-for="'+id+'"]'); if(a) a.classList.add('seen'); updateTocProg(); }
+function updateTocProg(){ var n=secs.filter(function(s){return seen[s.id];}).length; var p=secs.length?Math.round(n/secs.length*100):0; var b=$('#tocBar'); if(b) b.style.width=p+'%'; var t=$('#tocPct'); if(t) t.textContent=n+' / '+secs.length+' разд.'; renderFinal(); }
+Object.keys(seen).forEach(function(id){var a=$('.toc a[data-for="'+id+'"]'); if(a)a.classList.add('seen');});
+if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ $$('.toc a').forEach(function(a){a.classList.toggle('active',a.dataset.for===e.target.id);}); } }); },{rootMargin:'-30% 0px -60% 0px'});
+  secs.forEach(function(s){io.observe(s);});
+  var io2=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ var s=e.target; s._t=setTimeout(function(){markSeen(s.id);},2500);} else { clearTimeout(e.target._t);} }); },{threshold:.35});
+  secs.forEach(function(s){io2.observe(s);});
+}
+updateTocProg();
+var toc=$('.toc'), scrim=$('.scrim');
+var tg=$('#tocBtn'); if(tg) tg.addEventListener('click',function(){toc.classList.add('open');scrim.classList.add('show');});
+if(scrim) scrim.addEventListener('click',function(){toc.classList.remove('open');scrim.classList.remove('show');});
+$$('.toc a').forEach(function(a){a.addEventListener('click',function(){toc.classList.remove('open');scrim&&scrim.classList.remove('show');});});
+
+/* read progress + to top */
+var rp=$('.read-progress'), top=$('.to-top');
+window.addEventListener('scroll',function(){ var h=document.documentElement; var p=h.scrollTop/(h.scrollHeight-h.clientHeight)*100; if(rp) rp.style.width=p+'%'; if(top) top.classList.toggle('show',h.scrollTop>900); },{passive:true});
+if(top) top.addEventListener('click',function(){window.scrollTo({top:0});});
+
+/* ---- tabs ---- */
+$$('.tabs').forEach(function(t){
+  var tabs=$$(':scope > .tab',t); var list=el('div','tab-list'); list.setAttribute('role','tablist');
+  tabs.forEach(function(tab,i){ var b=el('button','tab-btn',esc(tab.dataset.label||('Вкладка '+(i+1)))); b.type='button'; b.setAttribute('role','tab');
+    b.addEventListener('click',function(){ tabs.forEach(function(x,j){x.classList.toggle('on',j===i); list.children[j].setAttribute('aria-selected',j===i);}); });
+    list.appendChild(b); });
+  t.insertBefore(list,t.firstChild); if(tabs.length){tabs[0].classList.add('on'); list.children[0].setAttribute('aria-selected','true');}
+});
+/* ---- qa numbering ---- */
+$$('.qa-list').forEach(function(l){ $$('details.qa',l).forEach(function(d,i){ var s=d.querySelector('summary'); if(s) s.setAttribute('data-n',i+1); }); });
+$$('details.qa, details.acc').forEach(function(d){ var s=d.querySelector('summary'); if(!s) return; if(!d.querySelector('.acc-body')){ var b=el('div','acc-body'); while(s.nextSibling) b.appendChild(s.nextSibling); d.appendChild(b);} });
+
+/* ---- widget shell helper ---- */
+var wcount=0;
+function shell(w,badge,defTitle){
+  wcount++; var id=w.id||('w'+wcount); w.id=id; w.classList.add('widget');
+  var head=el('div','w-head','<span class="w-badge">'+esc(badge)+'</span><span class="w-title">'+esc(w.dataset.title||defTitle)+'</span><span class="w-score"></span>');
+  w.insertBefore(head,w.firstChild);
+  if(w.dataset.desc){ head.insertAdjacentElement('afterend',el('p','w-desc',w.dataset.desc)); }
+  return id;
+}
+
+/* ---- QUIZ ---- */
+$$('.w-quiz').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Тест','Проверьте свои знания');
+  var body=el('div'); w.appendChild(body);
+  var L='ABCDEFG'; var answers=[]; var cur=0;
+  var items=data.map(function(q,qi){
+    var it=el('div','q-item'); it.innerHTML='<div class="q-num">Вопрос '+(qi+1)+' / '+data.length+'</div><div class="q-text">'+q.q+'</div>';
+    var opts=el('div','q-opts'); var order=shuffle(q.o.map(function(o,i){return i;}));
+    order.forEach(function(oi,k){ var b=el('button','q-opt','<span class="k">'+L[k]+'</span><span>'+q.o[oi]+'</span>'); b.type='button'; b.dataset.i=oi;
+      b.addEventListener('click',function(){ if(answers[qi]!=null) return; answers[qi]=oi;
+        $$('.q-opt',opts).forEach(function(x){x.disabled=true; if(+x.dataset.i===q.a) x.classList.add('right');});
+        if(oi!==q.a) b.classList.add('wrong');
+        var fb=it.querySelector('.fb'); fb.className='fb show '+(oi===q.a?'ok':'no'); fb.innerHTML=(oi===q.a?'<b>Верно!</b> ':'<b>Неверно.</b> ')+(q.e||'');
+        dots(); nextBtn.disabled=false; upd(); });
+      opts.appendChild(b); });
+    it.appendChild(opts); it.appendChild(el('div','fb')); body.appendChild(it); return it; });
+  var nav=el('div','q-nav'); var dotsEl=el('div','q-dots'); var prevBtn=el('button','btn sm','← Назад'); var nextBtn=el('button','btn sm primary','Далее →');
+  prevBtn.type=nextBtn.type='button';
+  nav.appendChild(prevBtn); nav.appendChild(dotsEl); nav.appendChild(nextBtn); w.appendChild(nav);
+  var res=el('div','q-result'); w.appendChild(res);
+  function dots(){ dotsEl.innerHTML=''; data.forEach(function(q,i){ var d=el('i'); if(answers[i]!=null) d.className=answers[i]===q.a?'ok':'no'; if(i===cur) d.classList.add('cur'); dotsEl.appendChild(d); }); }
+  function show(i){ cur=i; items.forEach(function(x,j){x.classList.toggle('on',j===i);}); prevBtn.disabled=i===0; nextBtn.disabled=answers[i]==null; nextBtn.textContent=i===data.length-1?'Результат':'Далее →'; dots(); }
+  function upd(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var done=answers.filter(function(a){return a!=null;}).length; $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'Тест'); }
+  function finish(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var p=Math.round(got/data.length*100);
+    items.forEach(function(x){x.classList.remove('on');}); nav.style.display='none';
+    var msg=p>=86?'Отлично! Вы хорошо усвоили тему.':p>=71?'Хороший результат. Просмотрите вопросы, в которых вы ошиблись.':p>=56?'Удовлетворительно. Прочитайте тему ещё раз.':'Перечитайте тему и пройдите тест ещё раз.';
+    res.innerHTML='<div class="q-ring" style="--p:'+p+'"><span>'+p+'%</span></div><h3 style="margin:0">'+got+' правильных ответов (из '+data.length+')</h3><p style="color:var(--text-2)">'+msg+'</p><button class="btn" type="button">↻ Пройти заново</button>';
+    res.classList.add('on'); res.querySelector('button').addEventListener('click',reset); }
+  function reset(){ answers=[]; res.classList.remove('on'); nav.style.display=''; items.forEach(function(it){ $$('.q-opt',it).forEach(function(b){b.disabled=false;b.classList.remove('right','wrong');}); var fb=it.querySelector('.fb'); fb.className='fb'; var o=it.querySelector('.q-opts'); shuffle($$('.q-opt',o)).forEach(function(b,k){ b.querySelector('.k').textContent=L[k]; o.appendChild(b);}); }); $('.w-score',w).textContent=''; show(0); }
+  prevBtn.addEventListener('click',function(){ if(cur>0) show(cur-1); });
+  nextBtn.addEventListener('click',function(){ if(cur<data.length-1) show(cur+1); else finish(); });
+  var prev=store.get('score:'+id,null); if(prev){ SCORES[id]=prev; $('.w-score',w).textContent='Предыдущий результат: '+prev.got+' / '+prev.total; }
+  show(0);
+});
+
+/* ---- TRUE / FALSE ---- */
+$$('.w-tf').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Верно / Неверно','Верно ли утверждение?');
+  var got=0, done=0;
+  data.forEach(function(d){ var it=el('div','tf-item','<div class="tf-s">'+d.s+'</div><div class="tf-b"><button class="btn sm" type="button" data-v="1">Верно</button><button class="btn sm" type="button" data-v="0">Неверно</button></div><div class="tf-e"></div>');
+    $$('button',it).forEach(function(b){ b.addEventListener('click',function(){ if(it.dataset.done) return; it.dataset.done=1; done++; var ok=(b.dataset.v==='1')===!!d.a; if(ok)got++; it.classList.add(ok?'ok':'no'); b.classList.add('primary');
+      $$('button',it).forEach(function(x){x.disabled=true;}); it.querySelector('.tf-e').innerHTML=(ok?'✓ ':'✕ ')+'<b>'+(d.a?'Верно':'Неверно')+'.</b> '+(d.e||'');
+      $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'Верно/Неверно'); }); });
+    w.appendChild(it); });
+  var r=el('button','btn sm','↻ Ещё раз'); r.type='button'; r.style.marginTop='8px'; r.addEventListener('click',function(){ got=0;done=0; $$('.tf-item',w).forEach(function(it){ delete it.dataset.done; it.classList.remove('ok','no'); $$('button',it).forEach(function(x){x.disabled=false;x.classList.remove('primary');}); }); $('.w-score',w).textContent=''; }); w.appendChild(r);
+});
+
+/* ---- MATCH ---- */
+$$('.w-match').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Сопоставление','Найдите пару');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','Нажмите элемент в левом столбце, затем подходящий к нему элемент в правом.'));
+  var cols=el('div','match-cols'); var L=el('div','mc'), R=el('div','mc'); cols.appendChild(L); cols.appendChild(R); w.appendChild(cols);
+  var fb=el('div','fb'); w.appendChild(fb);
+  var sel=null, matched=0, errors=0;
+  function build(){ L.innerHTML='';R.innerHTML=''; sel=null; matched=0; errors=0; fb.className='fb'; $('.w-score',w).textContent='';
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][0]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; $$('.m-item',L).forEach(function(x){x.classList.remove('sel');}); b.classList.add('sel'); sel=b; }); L.appendChild(b); });
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][1]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; if(!sel){ toast('Сначала выберите в левом столбце'); return; }
+      if(sel.dataset.i===b.dataset.i){ sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel.disabled=b.disabled=true; sel=null; matched++;
+        $('.w-score',w).textContent=matched+' / '+data.length;
+        if(matched===data.length){ var g=Math.max(0,data.length-errors); fb.className='fb show ok'; fb.innerHTML='<b>Отлично!</b> Всё сопоставлено. Ошибок: '+errors+'. <button class="btn sm" type="button">↻ Qayta</button>'; fb.querySelector('button').addEventListener('click',build); setScore(id,g,data.length,w.dataset.title||'Сопоставление'); }
+      } else { errors++; b.classList.add('shake'); setTimeout(function(){b.classList.remove('shake');},420); } }); R.appendChild(b); });
+  }
+  build();
+});
+
+/* ---- ORDER ---- */
+$$('.w-order').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Последовательность','Расставьте в правильном порядке');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','Перетащите элементы или используйте кнопки ↑ ↓, чтобы расставить их в правильном порядке, затем нажмите «Проверить».'));
+  var ul=el('ul','ord-list'); w.appendChild(ul);
+  var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','Проверить'), rs=el('button','btn sm','↻ Перемешать'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
+  var fb=el('div','fb'); w.appendChild(fb); var dragEl=null;
+  function build(){ ul.innerHTML=''; fb.className='fb'; var idx=shuffle(data.map(function(d,i){return i;})); if(data.length>2 && idx.every(function(v,i){return v===i;})) idx.reverse();
+    idx.forEach(function(i){ var li=el('li',null,'<span class="grip">⋮⋮</span><span class="t">'+data[i]+'</span><span class="mv"><button type="button" aria-label="Yuqoriga">↑</button><button type="button" aria-label="Pastga">↓</button></span>'); li.dataset.i=i; li.draggable=true;
+      var bs=$$('.mv button',li); bs[0].addEventListener('click',function(){ if(li.previousElementSibling) ul.insertBefore(li,li.previousElementSibling); clr(); }); bs[1].addEventListener('click',function(){ if(li.nextElementSibling) ul.insertBefore(li.nextElementSibling,li); clr(); });
+      li.addEventListener('dragstart',function(){dragEl=li;li.classList.add('drag');}); li.addEventListener('dragend',function(){li.classList.remove('drag');dragEl=null;clr();});
+      li.addEventListener('dragover',function(e){ e.preventDefault(); if(!dragEl||dragEl===li) return; var r=li.getBoundingClientRect(); ul.insertBefore(dragEl, (e.clientY-r.top)>r.height/2?li.nextSibling:li); });
+      ul.appendChild(li); }); }
+  function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
+  chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
+    fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>Правильный порядок!</b> Отлично.':'<b>'+got+' / '+data.length+'</b> эл. стоят на своём месте. Переставьте отмеченные красным.';
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'Последовательность'); });
+  rs.addEventListener('click',build); build();
+});
+
+/* ---- FLIP CARDS ---- */
+$$('.w-flip').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
+  var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
+  data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
+  var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
+  a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
+  row.appendChild(a);row.appendChild(b);row.appendChild(s); w.appendChild(row);
+});
+
+/* ---- KEYBOARD TRAINER ---- */
+$$('.w-kbd').forEach(function(w){
+  var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
+  var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
+  var stats=el('div','kt-stats'); w.appendChild(stats);
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  w.appendChild(tbl);
+  function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
+    var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
+    box.innerHTML='<div class="q-num">Какая клавиша?</div><div class="kt-q">'+d.d+'</div>'; var o=el('div','kt-opts'); box.appendChild(o);
+    opts.forEach(function(k){ var b=el('button',null,esc(k)); b.type='button'; b.addEventListener('click',function(){ total++; var ok=k===d.k; if(ok){right++;streak++;best=Math.max(best,streak);} else streak=0;
+      $$('button',o).forEach(function(x){x.disabled=true; if(x.textContent===d.k) x.classList.add('right');}); if(!ok) b.classList.add('wrong');
+      upd(); setTimeout(next, ok?650:1500); }); o.appendChild(b); }); }
+  function upd(){ stats.innerHTML='<span>Верно: <b>'+right+'</b> / '+total+'</span><span>Подряд: <b>'+streak+'</b></span><span>Рекорд: <b>'+best+'</b></span>'; $('.w-score',w).textContent=total?Math.round(right/total*100)+'%':''; if(total>=data.length) setScore(id,Math.min(right,data.length),data.length,w.dataset.title||'Горячие клавиши'); }
+  upd(); next();
+});
+
+/* ---- HOTSPOT MAP ---- */
+$$('.w-hotspot').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Карта интерфейса','Нажимайте на точки, чтобы изучить');
+  var svg=w.querySelector('svg'); var wrap=el('div','hs-wrap'); if(svg){ svg.parentNode.insertBefore(wrap,svg); wrap.appendChild(svg); } else w.appendChild(wrap);
+  var info=el('div','hs-info','<b>Выберите точку</b><p>Нажимайте на пронумерованные точки на изображении — здесь появится назначение каждого элемента.</p>'); w.appendChild(info);
+  var cnt=0;
+  data.forEach(function(d,i){ var b=el('button','hs-dot',String(i+1)); b.type='button'; b.style.left=d.x+'%'; b.style.top=d.y+'%'; b.title=d.t.replace(/<[^>]+>/g,'');
+    b.addEventListener('click',function(){ $$('.hs-dot',wrap).forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); if(!b.dataset.s){b.dataset.s=1;cnt++;} b.classList.add('seen'); info.innerHTML='<b>'+(i+1)+'. '+d.t+'</b><p>'+d.d+'</p>'; $('.w-score',w).textContent=cnt+' / '+data.length+' изучено'; });
+    wrap.appendChild(b); });
+});
+
+/* ---- VARIANT PICKER ---- */
+$$('.w-variant').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Индивидуальное задание','Найдите свой вариант');
+  var inp=el('div','vp-in','<label for="'+w.id+'n">Ваш номер в журнале:</label><input id="'+w.id+'n" type="number" min="1" max="99" placeholder="например, 7"><button class="btn primary sm" type="button">Показать</button>');
+  var out=el('div','vp-out'); var grid=el('div','vp-grid'); w.appendChild(inp); w.appendChild(out); w.appendChild(grid);
+  data.forEach(function(v,i){ grid.appendChild(el('div',null,'<b>'+(i+1)+'</b>'+v)); });
+  function go(){ var n=parseInt(inp.querySelector('input').value,10); if(!n||n<1){toast('Введите число');return;} var k=(n-1)%data.length; out.innerHTML='<div class="vn">Ваш вариант — '+(k+1)+'</div><div class="vt">'+data[k]+'</div>'+(n>data.length?'<p style="margin:.4em 0 0;color:var(--text-2);font-size:.88rem">'+n+' — при повторении списка этот номер соответствует варианту '+(k+1)+'.</p>':''); out.classList.add('on'); $$('div',grid).forEach(function(d,i){d.classList.toggle('hl',i===k);}); store.set('variant',n); }
+  inp.querySelector('button').addEventListener('click',go); inp.querySelector('input').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+  var sv=store.get('variant',null); if(sv){ inp.querySelector('input').value=sv; go(); }
+});
+
+/* ---- STEPS ---- */
+$$('ol.steps').forEach(function(ol,oi){
+  var key='steps'+oi; var st=store.get(key,{});
+  $$(':scope > li',ol).forEach(function(li,i){ var title=li.querySelector('.st-title'); if(!title) return; var b=el('button','st-check','Выполнено'); b.type='button'; title.appendChild(b);
+    function set(v){ li.classList.toggle('done',v); b.textContent=v?'✓ Выполнено':'Выполнено'; }
+    set(!!st[i]); b.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); set(st[i]); renderFinal(); }); });
+});
+
+/* ---- CHECKLIST ---- */
+$$('ul.checklist').forEach(function(ul,ci){
+  var key='cl'+ci; var st=store.get(key,{}); var items=$$(':scope > li',ul); var hasPts=items.some(function(li){return li.dataset.pts;});
+  var sum=el('div','cl-sum','<span class="v"></span><div class="bar"><i></i></div>'); ul.insertAdjacentElement('afterend',sum);
+  function upd(){ var tot=0,got=0,n=0; items.forEach(function(li,i){ var p=+(li.dataset.pts||1); tot+=p; if(st[i]){got+=p;n++;} }); sum.querySelector('.v').textContent=hasPts?(got+' / '+tot+' балл.'):(n+' / '+items.length+' выполнено'); sum.querySelector('i').style.width=(tot?got/tot*100:0)+'%'; renderFinal(); }
+  items.forEach(function(li,i){ /* li matnini bitta flex bandga o‘raymiz: ichidagi <code>/<b> alohida flex bo‘lib qolmasin (telefonda toshib ketadi) */
+    var ct=document.createElement('span'); ct.className='ct'; while(li.firstChild) ct.appendChild(li.firstChild); li.appendChild(ct);
+    li.insertAdjacentHTML('afterbegin','<span class="box">✓</span>'); if(li.dataset.pts) li.insertAdjacentHTML('beforeend','<span class="pts">'+li.dataset.pts+' б.</span>'); li.classList.toggle('on',!!st[i]);
+    li.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); li.classList.toggle('on',st[i]); upd(); }); });
+  upd();
+});
+
+/* ---- JADVALLAR: .table-wrap siz jadvalni o‘rash (telefonda gorizontal aylantiriladi, sahifa toshmaydi) ---- */
+$$('table').forEach(function(t){ if(t.closest('.table-wrap,.widget,.pyw,pre')) return; var w=el('div','table-wrap',''); t.parentNode.insertBefore(w,t); w.appendChild(t); });
+
+/* ---- TIMER ---- */
+$$('.timer').forEach(function(t){
+  var mins=+(t.dataset.min||10); var left=mins*60, iv=null;
+  t.innerHTML='<span>⏱</span><span class="tv"></span><button class="btn sm" type="button">Начать</button><button class="btn sm" type="button">↻</button>'+(t.dataset.label?'<span style="color:var(--text-2);font-size:.88rem">'+esc(t.dataset.label)+'</span>':'');
+  var tv=t.querySelector('.tv'), bs=$$('button',t);
+  function r(){ var m=Math.floor(left/60), s=left%60; tv.textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s; tv.style.color=left<60?'var(--bad)':''; }
+  bs[0].addEventListener('click',function(){ if(iv){clearInterval(iv);iv=null;bs[0].textContent='Продолжить';return;} bs[0].textContent='Пауза'; iv=setInterval(function(){ left--; r(); if(left<=0){clearInterval(iv);iv=null;bs[0].textContent='Начать';toast('⏰ Время вышло!');left=0;} },1000); });
+  bs[1].addEventListener('click',function(){ clearInterval(iv); iv=null; left=mins*60; bs[0].textContent='Начать'; r(); }); r();
+});
+
+/* ---- NOTES ---- */
+$$('.notes-box').forEach(function(n,i){
+  var key='notes'+i; n.innerHTML='<textarea placeholder="Shu darsdan o\'zingiz uchun eslatmalar, savollar va g\'oyalarni yozing — ular shu brauzerda saqlanib qoladi."></textarea><div class="saved"></div>';
+  var ta=n.querySelector('textarea'), sv=n.querySelector('.saved'); ta.value=store.get(key,''); var to;
+  ta.addEventListener('input',function(){ clearTimeout(to); sv.textContent='Сохранение…'; to=setTimeout(function(){ store.set(key,ta.value); sv.textContent='✓ Сохранено'; },500); });
+});
+
+/* ---- FINAL PANEL ---- */
+function renderFinal(){
+  var f=$('#finalStats'); if(!f) return;
+  var ids=Object.keys(SCORES); var got=0,tot=0; ids.forEach(function(k){got+=SCORES[k].got; tot+=SCORES[k].total;});
+  var n=secs.filter(function(s){return seen[s.id];}).length;
+  var stepsDone=0, stepsTot=0; $$('ol.steps > li').forEach(function(li){ if(li.querySelector('.st-check')){stepsTot++; if(li.classList.contains('done'))stepsDone++;} });
+  var widgets=$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd').length+$$('.w-py').filter(function(w){return w.querySelector('script.testlar');}).length+$$('.w-sql').filter(function(w){return w.querySelector('script.yechim');}).length+$$('.w-web').filter(function(w){return w.querySelector('script.talablar');}).length;
+  var html='<div class="stat"><b>'+n+' / '+secs.length+'</b><span>прочитанные разделы</span></div>'+
+    '<div class="stat"><b>'+ids.length+' / '+widgets+'</b><span>выполненные упражнения</span></div>'+
+    '<div class="stat"><b>'+(tot?Math.round(got/tot*100):0)+'%</b><span>общий результат по упражнениям</span></div>';
+  if(stepsTot) html+='<div class="stat"><b>'+stepsDone+' / '+stepsTot+'</b><span>выполненные практические шаги</span></div>';
+  f.innerHTML=html;
+  var list=$('#finalList'); if(list){ list.innerHTML=ids.map(function(k){var s=SCORES[k]; return '<span class="chip">'+esc(s.label)+': <b>'+s.got+'/'+s.total+'</b></span>';}).join(' '); }
+}
+$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd,.w-py,.w-sql,.w-web').forEach(function(w){ if(!w.id) return; var p=store.get('score:'+w.id,null); if(p) SCORES[w.id]=p; });
+renderFinal();
+var rb=$('#resetBtn'); if(rb) rb.addEventListener('click',function(){ if(!confirm('Удалить все результаты и отметки этого урока?')) return; try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf(LID+':')===0) localStorage.removeItem(k); }); }catch(e){} location.reload(); });
+var pb=$('#printBtn'); if(pb) pb.addEventListener('click',function(){window.print();});
+})();
+
+/* ---- SINOV ISHLARI (w-trials) — Bashorat → Kuzatish → Izoh ---- */
+(function(){
+var LIDp = (function(){ try{ return document.getElementById('lesson-meta') ? JSON.parse(document.getElementById('lesson-meta').textContent).id : location.pathname; }catch(e){ return location.pathname; } })();
+var PFX = (window.KG && window.KG.prefix) || '';
+function sget(k,d){ try{ var v=localStorage.getItem(PFX+LIDp+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} }
+function sset(k,v){ try{ localStorage.setItem(PFX+LIDp+':'+k,JSON.stringify(v)); }catch(e){} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var blocks=document.querySelectorAll('.w-trials');
+Array.prototype.forEach.call(blocks,function(w,wi){
+  var sc=w.querySelector('script[type="application/json"]'); if(!sc) return; var data;
+  try{ data=JSON.parse(sc.textContent); }catch(e){ console.error('w-trials JSON xato',e); return; }
+  var key='trials'+wi, st=sget(key,{});
+  w.classList.add('widget');
+  var head=document.createElement('div'); head.className='w-head';
+  head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
+  w.insertBefore(head,w.firstChild);
+  var desc=document.createElement('p'); desc.className='w-desc';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  head.insertAdjacentElement('afterend',desc);
+  var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
+  var list=document.createElement('div'); list.className='trials'; w.appendChild(list);
+  function upd(){ var d=0,p=0,pr=0; data.forEach(function(x,i){ var s=st[i]||{}; if(s.done)d++; if(x.predict){p++; if(s.pick!=null && s.pick===x.predict.a) pr++;} });
+    sum.querySelector('.v').innerHTML='Выполнено: <b>'+d+' / '+data.length+'</b>'+(p?' · Верных прогнозов: <b>'+pr+' / '+p+'</b>':'');
+    sum.querySelector('i').style.width=(d/data.length*100)+'%'; head.querySelector('.w-score').textContent=d+' / '+data.length;
+    if(window.KG && window.KG.setScore && p){ var answered=data.filter(function(x,i){return x.predict && (st[i]||{}).pick!=null;}).length; if(answered===p) window.KG.setScore(w.id||('trials'+wi),pr,p,'Прогнозы к опытам'); }
+    if(window.KG && window.KG.refresh) window.KG.refresh(); }
+  sum.querySelector('button').onclick=function(){ var all=list.querySelectorAll('.tr-card'); var anyClosed=Array.prototype.some.call(all,function(c){return !c.classList.contains('open');}); Array.prototype.forEach.call(all,function(c){c.classList.toggle('open',anyClosed);}); this.textContent=anyClosed?'Свернуть все':'Развернуть все'; };
+  data.forEach(function(x,i){
+    var s=st[i]||(st[i]={});
+    var c=document.createElement('div'); c.className='tr-card'+(s.done?' done':'')+(s.shown?' shown':'');
+    var h='<div class="tr-head"><span class="tr-no">'+(i+1)+'</span><div class="tr-ttl"><small>Опыт '+(i+1)+' / '+data.length+(x.time?' · ⏱ '+esc(x.time):'')+'</small>'+x.t+'</div><span class="tr-tog">+</span></div><div class="tr-body">';
+    h+='<div class="tr-part"><div class="tr-lab t1">▶ Задание — выполните</div>'+x.task+'</div>';
+    if(x.observe) h+='<div class="tr-part"><div class="tr-lab t2">◉ Наблюдайте</div><p>'+x.observe+'</p></div>';
+    if(x.predict){ h+='<div class="tr-part"><div class="tr-lab t3">? Сначала сделайте прогноз</div><p>'+x.predict.q+'</p><div class="tr-pred">'+x.predict.o.map(function(o,k){return '<button type="button" data-k="'+k+'">'+o+'</button>';}).join('')+'</div></div>'; }
+    h+='<div class="tr-reveal"><div class="tr-part"><div class="tr-lab t4">✓ Результат</div><p>'+(x.result||'')+'</p></div><div class="tr-part"><div class="tr-lab t4">💡 Почему так? — пояснение</div>'+(/^\s*</.test(x.why||'')?x.why:'<p>'+(x.why||'')+'</p>')+'</div>'+(x.more?'<div class="tr-part"><div class="tr-lab t5">↻ Попробуйте ещё раз</div><p>'+x.more+'</p></div>':'')+'</div>';
+    h+='<div class="tr-part tr-note"><div class="tr-lab t5">:ik-qalam: Мои наблюдения и вывод</div><textarea placeholder="Nimani koʻrdingiz? Bashoratingiz toʻgʻri chiqdimi? Nima uchun?"></textarea></div>';
+    h+='<div class="tr-actions"><button class="btn sm tr-show" type="button">💡 Показать результат и пояснение</button><button class="btn sm primary tr-done" type="button">'+(s.done?'✓ Выполнено':'Выполнено')+'</button></div></div>';
+    c.innerHTML=h; list.appendChild(c);
+    c.querySelector('.tr-head').onclick=function(){ c.classList.toggle('open'); };
+    var ta=c.querySelector('textarea'); ta.value=s.note||''; var to; ta.oninput=function(){ clearTimeout(to); to=setTimeout(function(){ s.note=ta.value; sset(key,st); },400); };
+    function reveal(){ c.classList.add('shown'); s.shown=1; sset(key,st); }
+    c.querySelector('.tr-show').onclick=function(){ if(x.predict && s.pick==null && !confirm('Если сначала сделать прогноз, учиться эффективнее. Всё равно открыть пояснение?')) return; reveal(); };
+    c.querySelector('.tr-done').onclick=function(){ s.done=!s.done; c.classList.toggle('done',!!s.done); this.textContent=s.done?'✓ Выполнено':'Выполнено'; sset(key,st); upd(); };
+    if(x.predict){ var bs=c.querySelectorAll('.tr-pred button');
+      function mark(){ Array.prototype.forEach.call(bs,function(b){ b.disabled=true; var k=+b.dataset.k; if(k===x.predict.a) b.classList.add('right'); else if(k===s.pick) b.classList.add('wrong'); }); }
+      Array.prototype.forEach.call(bs,function(b){ b.onclick=function(){ if(s.pick!=null) return; s.pick=+b.dataset.k; sset(key,st); mark(); reveal(); upd(); }; });
+      if(s.pick!=null) mark(); }
+  });
+  if(list.firstChild) list.firstChild.classList.add('open');
+  upd();
+});
+})();
+
+</script>
+<script src="../py.js?v=080afe63"></script>
+</body>
+</html>
