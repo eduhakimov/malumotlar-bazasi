@@ -621,7 +621,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/11_SQL_tilida_INDEX_yaratish_SQLda_triggerlar_yaratish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/2_Amaliy_mashgulotlar/11_SQL_tilida_INDEX_yaratish_SQLda_triggerlar_yaratish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/2_Amaliy_mashgulotlar/11_SQL_tilida_INDEX_yaratish_SQLda_triggerlar_yaratish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/2_Amaliy_mashgulotlar/11_SQL_tilida_INDEX_yaratish_SQLda_triggerlar_yaratish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/11_SQL_tilida_INDEX_yaratish_SQLda_triggerlar_yaratish.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "A11", "kind": "amaliy", "num": 11, "prog": "mb", "title": "在 SQL 中创建 INDEX。在 SQL 中创建触发器", "lead": "在实践课10中你学会了索引和触发器的“入门知识”。今天调查更深入：<b>复合</b>、<b>唯一</b>、<b>部分</b>和<b>表达式</b>索引，用<code>EXPLAIN QUERY PLAN</code>“审问”查询计划，然后是复杂触发器：价格历史、数据规范化、容量控制，以及让证据无法被销毁的“软删除”。所有任务都在本页的SQLite中自动检查。", "duration": "2 个学时（80 分钟）", "goals": ["通过阅读 EXPLAIN QUERY PLAN 的结果，您可以确定该查询是否需要使用 SCAN 或 SEARCH", "您可以创建单列，复合，独特，部分和表达式索引", "在结构索引中 ，您可以使用列顺序和chap前置规则", "您可以预测索引何时不支持 （LIKE '%...'，函数，小表）", "能够用WHEN … IS NOT、RAISE(IGNORE)以及查询其他表的条件编写复杂触发器", "您可以将索引和触发器组合在一起，从而完全设计一个小系统 （boss）"], "plan": ["在 SQL 中创建 INDEX", "在 SQL 中创建触发"], "file": "11_SQL_tilida_INDEX_yaratish_SQLda_triggerlar_yaratish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A11", "kind": "amaliy", "num": 11, "prog": "mb", "title": "在 SQL 中创建 INDEX。在 SQL 中创建触发器", "lead": "在实践课10中你学会了索引和触发器的“入门知识”。今天调查更深入：<b>复合</b>、<b>唯一</b>、<b>部分</b>和<b>表达式</b>索引，用<code>EXPLAIN QUERY PLAN</code>“审问”查询计划，然后是复杂触发器：价格历史、数据规范化、容量控制，以及让证据无法被销毁的“软删除”。所有任务都在本页的SQLite中自动检查。", "duration": "2 个学时（80 分钟）", "goals": ["读懂 EXPLAIN QUERY PLAN 的结果，判断查询是通过 SCAN 还是 SEARCH 执行的", "创建单列索引、复合（composite）索引、唯一（UNIQUE）索引、部分（partial）索引和表达式索引", "在复合索引中运用列顺序和“最左前缀”规则", "预判索引何时无效（LIKE '%…'、函数、小表）", "用WHEN … IS NOT、RAISE(IGNORE)以及查询其他表的条件编写复杂触发器", "综合运用索引和触发器，完整设计一个小型系统（Boss 关任务）"], "plan": ["在 SQL 中创建 INDEX", "在 SQL 中创建触发器"], "file": "11_SQL_tilida_INDEX_yaratish_SQLda_triggerlar_yaratish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
@@ -652,7 +652,7 @@ code{color:var(--accent)}
   </div>
   <div class="num">11</div>
 </header>
-<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>通过阅读 EXPLAIN QUERY PLAN 的结果，您可以确定该查询是否需要使用 SCAN 或 SEARCH</li><li>您可以创建单列，复合，独特，部分和表达式索引</li><li>在结构索引中 ，您可以使用列顺序和chap前置规则</li><li>您可以预测索引何时不支持 （LIKE '%...'，函数，小表）</li><li>能够用WHEN … IS NOT、RAISE(IGNORE)以及查询其他表的条件编写复杂触发器</li><li>您可以将索引和触发器组合在一起，从而完全设计一个小系统 （boss）</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>在 SQL 中创建 INDEX</li><li>在 SQL 中创建触发</li></ol></div></div><div class="pyto"><p>今天的侦查方法：运行每条查询之前，先在前面写上 <code>EXPLAIN QUERY PLAN</code>。<b>SCAN</b> 表示“我在翻遍整个档案库”，<b>SEARCH … USING INDEX</b> 表示“我按目录直接走到了对应的书架”。建好索引后，再审问一次执行计划。</p></div></section>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将能够…</h4><ul class="clean"><li>读懂 EXPLAIN QUERY PLAN 的结果，判断查询是通过 SCAN 还是 SEARCH 执行的</li><li>创建单列索引、复合（composite）索引、唯一（UNIQUE）索引、部分（partial）索引和表达式索引</li><li>在复合索引中运用列顺序和“最左前缀”规则</li><li>预判索引何时无效（LIKE '%…'、函数、小表）</li><li>用WHEN … IS NOT、RAISE(IGNORE)以及查询其他表的条件编写复杂触发器</li><li>综合运用索引和触发器，完整设计一个小型系统（Boss 关任务）</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>在 SQL 中创建 INDEX</li><li>在 SQL 中创建触发器</li></ol></div></div><div class="pyto"><p>今天的侦查方法：运行每条查询之前，先在前面写上 <code>EXPLAIN QUERY PLAN</code>。<b>SCAN</b> 表示“我在翻遍整个档案库”，<b>SEARCH … USING INDEX</b> 表示“我按目录直接走到了对应的书架”。建好索引后，再审问一次执行计划。</p></div></section>
 <div class="hook"><b class="q">案件 № A11：“缓慢的档案库与失踪的证据”</b><p>市民诉求档案库中有 20 多万条记录。按市民护照号查询要“思考”3 秒，接线员面前排起了长队。更糟的是，证物室的一条记录无声无息地消失了——是谁、何时、为何删除，一概不知。今天我们要结两个案子：用<b>索引</b>把查询提升到“查目录”的速度，用<b>触发器</b>建立一套任何证据都不会无痕消失的系统。</p></div>
 
 <section class="sec" data-toc="关键术语" data-sub="术语表">
@@ -880,7 +880,7 @@ SELECT id FROM foydalanuvchi WHERE lower(email) = 'aziz@mail.uz';
 </section>
 
 <section class="sec" data-toc="创建触发器" data-sub="实践 11.2">
-  <h2>在 SQL 中创建触发</h2>
+  <h2>在 SQL 中创建触发器</h2>
   <p class="lead-p">现在处理第二个“案子”——证物室。与实践课 10 中的简单触发器不同，今天的触发器要<b>查看其他表</b>、<b>考虑 NULL</b>，并<b>改变操作的含义</b>（DELETE → 打标记）。</p>
 
   <h3>示范任务：不怕 NULL 的价格历史</h3>
