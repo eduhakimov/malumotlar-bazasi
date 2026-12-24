@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>报告11 . 数据库的管理和维护</title>
-<meta name="description" content="医生诊所的数据库发生了三起犯罪事件：价格标签上写着&quot;免费&quot;，一个电话号码被分配给两个病人，有人用无名UPDATE替换了所有病人的医生.">
+<title>讲座 11. 数据库管理与安全保障 — 数据库</title>
+<meta name="description" content="“Shifo”诊所的数据库三天里发生了三桩“罪案”：价格列里写进了“bepul”（免费）这个词，同一个电话号码给了两位患者，还有人用不带WHERE的UPDATE把所有患者的医生都换掉了。今天我们用数据库管理员（DBA）的眼光来看：正确的数据类型、严谨的表结构、约束和安全修改——保护数据库的四层屏障。">
 <meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
 <link rel="canonical" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/1_Maruza_darslari/11_Malumotlar_bazasini_adminstratorlash_va_xavfsizligini_taminla.html">
 <meta name="theme-color" content="#17130F">
@@ -621,11 +621,11 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/11_Malumotlar_bazasini_adminstratorlash_va_xavfsizligini_taminla.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/1_Maruza_darslari/11_Malumotlar_bazasini_adminstratorlash_va_xavfsizligini_taminla.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/1_Maruza_darslari/11_Malumotlar_bazasini_adminstratorlash_va_xavfsizligini_taminla.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/1_Maruza_darslari/11_Malumotlar_bazasini_adminstratorlash_va_xavfsizligini_taminla.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/11_Malumotlar_bazasini_adminstratorlash_va_xavfsizligini_taminla.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "M11", "kind": "maruza", "num": 11, "prog": "mb", "title": "Ma’lumotlar bazasini adminstratorlash va xavfsizligini ta’minlash", "lead": "«Shifo» klinikasining bazasida uch kunda uchta «jinoyat»: narx ustuniga <i>«bepul»</i> degan so‘z yozilgan, bitta telefon raqami ikki bemorga berilgan, kimdir esa <code>WHERE</code>’siz UPDATE bilan barcha bemorlarning shifokorini almashtirib yuborgan. Bugun ma’lumotlar bazasi administratori (DBA) ko‘zi bilan qaraymiz: <b>to‘g‘ri ma’lumot turi</b>, <b>puxta jadval</b>, <b>cheklovlar</b> va <b>xavfsiz o‘zgartirish</b> — bazani himoya qiluvchi to‘rt qatlam. Bularning hammasini shu sahifadagi SQLite’da sinaysiz, foydalanuvchi huquqlarini esa simulyatorda boshqarasiz.", "duration": "2 个学时（80 分钟）", "goals": ["SQL’ning asosiy ma’lumot turlarini (butun, o‘nlik, haqiqiy, satr, sana, mantiqiy, ikkilik) farqlab, har bir maydon uchun mosini tanlay olasiz", "SQLite’ning dinamik turlash (type affinity) xususiyatini va undan kelib chiqadigan xavfni tushuntira olasiz", "CREATE TABLE, ALTER TABLE, DROP TABLE va CREATE TABLE … AS SELECT bilan jadvallarni boshqara olasiz", "NOT NULL, UNIQUE, PRIMARY KEY, FOREIGN KEY, CHECK va DEFAULT cheklovlari bilan ma’lumotlar yaxlitligini ta’minlay olasiz", "INSERT, UPDATE, DELETE va UPSERT amallarini xavfsiz bajarish tartibini qo‘llay olasiz", "GRANT / REVOKE, eng kam imtiyoz prinsipi va SQL injection’dan himoyalanish g‘oyasini tushuntira olasiz"], "plan": ["SQL tilida ma’lumotlar turlari", "Jadvallar bilan ishlash", "Jadvallar uchun cheklovlar", "Maydon qiymatlarini kiritish, o‘chirish va o‘zgartirish"], "file": "11_Malumotlar_bazasini_adminstratorlash_va_xavfsizligini_taminla.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M11", "kind": "maruza", "num": 11, "prog": "mb", "title": "数据库管理与安全保障", "lead": "“Shifo”诊所的数据库三天里发生了三桩“罪案”：价格列里写进了<i>“bepul”</i>（免费）这个词，同一个电话号码给了两位患者，还有人用不带<code>WHERE</code>的UPDATE把所有患者的医生都换掉了。今天我们用数据库管理员（DBA）的眼光来看：<b>正确的数据类型</b>、<b>严谨的表结构</b>、<b>约束</b>和<b>安全修改</b>——保护数据库的四层屏障。你将在本页的SQLite中逐一试验，并在模拟器中管理用户权限。", "duration": "2 个学时（80 分钟）", "goals": ["能够区分SQL的主要数据类型（整数、定点数、浮点数、字符串、日期、布尔、二进制），并为每个字段选择合适的类型", "能够解释SQLite的动态类型（type affinity）特性及其带来的风险", "能够用CREATE TABLE、ALTER TABLE、DROP TABLE和CREATE TABLE … AS SELECT管理表", "能够用NOT NULL、UNIQUE、PRIMARY KEY、FOREIGN KEY、CHECK和DEFAULT约束保证数据完整性", "能够按安全流程执行INSERT、UPDATE、DELETE和UPSERT操作", "能够解释GRANT / REVOKE、最小权限原则以及防范SQL injection的思路"], "plan": ["SQL语言中的数据类型", "表的操作", "表的约束", "字段值的插入、删除与修改"], "file": "11_Malumotlar_bazasini_adminstratorlash_va_xavfsizligini_taminla.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
-  <span class="crumb">/ 讲座课程 / 第11讲</span>
+  <span class="crumb">/ 讲座 / 讲座 11</span>
   <div class="actions">
     <a class="icon-btn" href="../index.html" aria-label="首页" title="首页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="切换颜色主题" title="深色 / 浅色模式"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
@@ -641,23 +641,23 @@ code{color:var(--accent)}
 </aside>
 <main>
 <header class="hero">
-  <span class="kicker">在浏览器中学习 · SQL</span>
-  <h1>Ma’lumotlar bazasini adminstratorlash va xavfsizligini ta’minlash</h1>
-  <p class="lead">«Shifo» klinikasining bazasida uch kunda uchta «jinoyat»: narx ustuniga <i>«bepul»</i> degan so‘z yozilgan, bitta telefon raqami ikki bemorga berilgan, kimdir esa <code>WHERE</code>’siz UPDATE bilan barcha bemorlarning shifokorini almashtirib yuborgan. Bugun ma’lumotlar bazasi administratori (DBA) ko‘zi bilan qaraymiz: <b>to‘g‘ri ma’lumot turi</b>, <b>puxta jadval</b>, <b>cheklovlar</b> va <b>xavfsiz o‘zgartirish</b> — bazani himoya qiluvchi to‘rt qatlam. Bularning hammasini shu sahifadagi SQLite’da sinaysiz, foydalanuvchi huquqlarini esa simulyatorda boshqarasiz.</p>
+  <span class="kicker">讲座 · SQL · 在浏览器中</span>
+  <h1>数据库管理与安全保障</h1>
+  <p class="lead">“Shifo”诊所的数据库三天里发生了三桩“罪案”：价格列里写进了<i>“bepul”</i>（免费）这个词，同一个电话号码给了两位患者，还有人用不带<code>WHERE</code>的UPDATE把所有患者的医生都换掉了。今天我们用数据库管理员（DBA）的眼光来看：<b>正确的数据类型</b>、<b>严谨的表结构</b>、<b>约束</b>和<b>安全修改</b>——保护数据库的四层屏障。你将在本页的SQLite中逐一试验，并在模拟器中管理用户权限。</p>
   <div class="meta">
-    <span class="chip">：双册： <b>第十一报告</b></span>
-    <span class="chip">⏱ <b>2个学术小时 （80分钟）</b></span>
-    <span class="chip">🔎 <b>SQL</b> 在浏览器中使用 SQLite</span>
-    <span class="chip">四层保护</span>
+    <span class="chip">:ik-kitob: <b>讲座 11</b></span>
+    <span class="chip">⏱ <b>2 学时（80 分钟）</b></span>
+    <span class="chip">🔎 <b>SQL</b> · 浏览器中的SQLite</span>
+    <span class="chip">⚡ 四层防护</span>
   </div>
   <div class="num">11</div>
 </header>
-<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>SQL’ning asosiy ma’lumot turlarini (butun, o‘nlik, haqiqiy, satr, sana, mantiqiy, ikkilik) farqlab, har bir maydon uchun mosini tanlay olasiz</li><li>SQLite’ning dinamik turlash (type affinity) xususiyatini va undan kelib chiqadigan xavfni tushuntira olasiz</li><li>CREATE TABLE, ALTER TABLE, DROP TABLE va CREATE TABLE … AS SELECT bilan jadvallarni boshqara olasiz</li><li>NOT NULL, UNIQUE, PRIMARY KEY, FOREIGN KEY, CHECK va DEFAULT cheklovlari bilan ma’lumotlar yaxlitligini ta’minlay olasiz</li><li>INSERT, UPDATE, DELETE va UPSERT amallarini xavfsiz bajarish tartibini qo‘llay olasiz</li><li>GRANT / REVOKE, eng kam imtiyoz prinsipi va SQL injection’dan himoyalanish g‘oyasini tushuntira olasiz</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>SQL tilida ma’lumotlar turlari</li><li>Jadvallar bilan ishlash</li><li>Jadvallar uchun cheklovlar</li><li>Maydon qiymatlarini kiritish, o‘chirish va o‘zgartirish</li></ol></div></div><div class="pyto"><p>美国的黄金规则是： <b>别相信任何人 ，甚至是你自己</b>. 没有类型，限制，权限和备份的表开放式库存. 在今天每一个SQL窗口中，首先重复犯罪，然后设置保护.</p></div></section>
-<div class="hook"><b class="q">第11个案例： 内部人员.</b><p>医生诊所的登记处有个新员工. <b>1)</b> 服务表上出现了"免费 "的文字 ，而不是价格，并且收银程序打开; <b>2)</b> 两个病人都写了一个电话号码 ， 短信发送给陌生人; <b>3)</b> <code>UPDATE 病人的SET医生_id = 7;</code> — <code>WHERE</code> 3，412名患者都被分配给一位医生. 这位医生并不是一个坏人， <b>允许所有内容</b>今天我们将建成四层的围墙.</p></div>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>能够区分SQL的主要数据类型（整数、定点数、浮点数、字符串、日期、布尔、二进制），并为每个字段选择合适的类型</li><li>能够解释SQLite的动态类型（type affinity）特性及其带来的风险</li><li>能够用CREATE TABLE、ALTER TABLE、DROP TABLE和CREATE TABLE … AS SELECT管理表</li><li>能够用NOT NULL、UNIQUE、PRIMARY KEY、FOREIGN KEY、CHECK和DEFAULT约束保证数据完整性</li><li>能够按安全流程执行INSERT、UPDATE、DELETE和UPSERT操作</li><li>能够解释GRANT / REVOKE、最小权限原则以及防范SQL injection的思路</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>SQL语言中的数据类型</li><li>表的操作</li><li>表的约束</li><li>字段值的插入、删除与修改</li></ol></div></div><div class="pyto"><p>美国的黄金规则是： <b>别相信任何人 ，甚至是你自己</b>. 没有类型，限制，权限和备份的表开放式库存. 在今天每一个SQL窗口中，首先重复犯罪，然后设置保护.</p></div></section>
+<div class="hook"><b class="q">第11个案例： 内部人员.</b><p>医生诊所的登记处有个新员工. <b>1)</b> 服务表上出现了"免费 "的文字 ，而不是价格，并且收银程序打开; <b>2)</b> 两个病人都写了一个电话号码 ， 短信发送给陌生人; <b>3)</b> <code>UPDATE bemor SET shifokor_id = 7;</code> — <code>WHERE</code> 3，412名患者都被分配给一位医生. 这位医生并不是一个坏人， <b>允许所有内容</b>今天我们将建成四层的围墙.</p></div>
 
 <section class="sec" data-toc="关键术语" data-sub="术语表">
   <h2>关键术语</h2>
-  <div class="w-flip" data-title="10 个核心术语"><script type="application/json">
+  <div class="w-flip" data-title="10个基本术语"><script type="application/json">
   [
    {"t":"MB administratori (DBA)","d":"Bazani o‘rnatish, sozlash, foydalanuvchi va huquqlarni boshqarish, zaxira nusxa olish, unumdorlik va xavfsizlik uchun javobgar mutaxassis (Database Administrator)."},
    {"t":"Ma’lumot turi (data type)","d":"Ustunda qanday qiymat saqlanishini belgilaydi: <code>INTEGER</code>, <code>DECIMAL(10,2)</code>, <code>VARCHAR(50)</code>, <code>DATE</code>…"},
@@ -679,18 +679,18 @@ code{color:var(--accent)}
 </section>
 
 <section class="sec" data-toc="数据类型" data-sub="主题 11.1">
-  <h2>SQL tilida ma’lumotlar turlari</h2>
+  <h2>SQL语言中的数据类型</h2>
   <p class="lead-p">如果支付宝应用程序显示您的账户余额为45000499999美元而不是4550美元，您是否会信任该应用程序？ 信息类型： <b>在什么形式</b> 定义了值如何被写入，以及它可以执行什么操作.</p>
-  <div class="callout def"><span class="ct">定义</span><p><strong>数据类型</strong> （data type） 是一组存储在列中的值，它们的内存位置和允许对其进行操作的属性. 创建类型表时，每个列都会显示： <code>价格 DECIMAL （（12，2））</code>.</p></div>
+  <div class="callout def"><span class="ct">定义</span><p><strong>数据类型</strong> （data type） 是一组存储在列中的值，它们的内存位置和允许对其进行操作的属性. 创建类型表时，每个列都会显示： <code>narx DECIMAL(12,2)</code>.</p></div>
   <div class="table-wrap"><div class="cap">表11.1. 基本的SQL类型和它们在MBBT中的样子</div>
   <table><thead><tr><th>组</th><th>标准的 SQL</th><th>MySQL</th><th>PostgreSQL</th><th>在 Oracle</th><th>何时？</th></tr></thead><tbody>
-    <tr><td>整数</td><td><code>SMALLINT</code>, <code>INTEGER</code>, <code>BIGINT</code></td><td><code>TINYINT</code>…<code>BIGINT</code></td><td><code>小小的</code>, <code>整数</code>, <code>标签：</code></td><td><code>编号 （（10）</code></td><td>id，年龄，数量，课程</td></tr>
-    <tr><td>十进制数</td><td><code>DECIMAL （p，s） 在</code>, <code>NUMERIC</code></td><td><code>DECIMAL(12,2)</code></td><td><code>数字式 （（12，2））</code></td><td><code>编号：</code></td><td><b>现金</b>， 课程， GPA</td></tr>
-    <tr><td>大约数量</td><td><code>REAL</code>, <code>FLOAT</code>, <code>双重精度</code></td><td><code>FLOAT</code>, <code>DOUBLE</code></td><td><code>实际</code>, <code>双重精度</code></td><td><code>BINARY_DOUBLE</code></td><td>测量，坐标和温度</td></tr>
-    <tr><td>字符串</td><td><code>时间 （n）</code>, <code>时间 （n）</code></td><td><code>时间 （n）</code>, <code>TEXT</code></td><td><code>时间 （n）</code>, <code>这里是</code></td><td><code>时间：</code>, <code>CLOB</code></td><td>姓名，电话，护照系列</td></tr>
-    <tr><td>日期/ 时间</td><td><code>DATE</code>, <code>TIME</code>, <code>TIMESTAMP</code></td><td><code>DATE</code>, <code>DATETIME</code>, <code>TIMESTAMP</code></td><td><code>日期：</code>, <code>时间</code>, <code>时间标记</code></td><td><code>DATE</code>, <code>TIMESTAMP</code></td><td>生日，接收时间</td></tr>
-    <tr><td>逻辑</td><td><code>BOOLEAN</code></td><td><code>BOOLEAN</code> (= <code>时间 （%）</code>)</td><td><code>boolean</code></td><td>没有23个，通常是 <code>编号：</code></td><td>是否是活跃的</td></tr>
-    <tr><td>二进制</td><td><code>BLOB</code>, <code>BINARY</code></td><td><code>BLOB</code>, <code>VARBINARY</code></td><td><code>字节 （B）</code></td><td><code>BLOB</code>, <code>RAW</code></td><td>图片，PDF 和加密的密码缓存</td></tr>
+    <tr><td>整数</td><td><code>SMALLINT</code>, <code>INTEGER</code>, <code>BIGINT</code></td><td><code>TINYINT</code>…<code>BIGINT</code></td><td><code>smallint</code>, <code>integer</code>, <code>bigint</code></td><td><code>NUMBER(10)</code></td><td>id，年龄，数量，课程</td></tr>
+    <tr><td>十进制数</td><td><code>DECIMAL(p,s)</code>, <code>NUMERIC</code></td><td><code>DECIMAL(12,2)</code></td><td><code>numeric(12,2)</code></td><td><code>NUMBER(12,2)</code></td><td><b>现金</b>， 课程， GPA</td></tr>
+    <tr><td>大约数量</td><td><code>REAL</code>, <code>FLOAT</code>, <code>DOUBLE PRECISION</code></td><td><code>FLOAT</code>、<code>DOUBLE</code></td><td><code>real</code>, <code>double precision</code></td><td><code>BINARY_DOUBLE</code></td><td>测量，坐标和温度</td></tr>
+    <tr><td>字符串</td><td><code>CHAR(n)</code>, <code>VARCHAR(n)</code></td><td><code>VARCHAR(n)</code>, <code>TEXT</code></td><td><code>varchar(n)</code>, <code>text</code></td><td><code>VARCHAR2(n)</code>, <code>CLOB</code></td><td>姓名，电话，护照系列</td></tr>
+    <tr><td>日期/ 时间</td><td><code>DATE</code>、<code>TIME</code>、<code>TIMESTAMP</code></td><td><code>DATE</code>、<code>DATETIME</code>、<code>TIMESTAMP</code></td><td><code>date</code>, <code>timestamp</code>, <code>timestamptz</code></td><td><code>DATE</code>、<code>TIMESTAMP</code></td><td>生日，接收时间</td></tr>
+    <tr><td>逻辑</td><td><code>BOOLEAN</code></td><td><code>BOOLEAN</code> (= <code>TINYINT(1)</code>)</td><td><code>boolean</code></td><td>没有23个，通常是 <code>NUMBER(1)</code></td><td>是否是活跃的</td></tr>
+    <tr><td>二进制</td><td><code>BLOB</code>, <code>BINARY</code></td><td><code>BLOB</code>, <code>VARBINARY</code></td><td><code>bytea</code></td><td><code>BLOB</code>, <code>RAW</code></td><td>图片，PDF 和加密的密码缓存</td></tr>
   </tbody></table></div>
   <div class="callout warn"><span class="ct">注意： 钱永远不会存储在FLOAT</span><p>计算机将实数存储在二进制分数中，因此无法准确地表示0.1. <code>0.1 + 0.2</code> 不是0.3！ 在成千上万的交易中，这些便宜变成了. <code>DECIMAL</code> 或将""作为一个整数.</p></div>
   <div class="w-sql" data-title="证明：0.1 + 0.2 = ？" data-rows="4">
@@ -718,7 +718,7 @@ INSERT INTO xizmat VALUES (1,'Terapevt ko‘rigi',120000),(2,'UZI',180000),(3,'Q
 SELECT id, nom, narx, typeof(narx) AS haqiqiy_tur
 FROM xizmat;
   </script></div>
-  <p>第3行 <code>'85000'</code> 已自动转换为整数 （使用了affinity） <code>95000.5</code> 不能转换成一个整数 <code>实际</code> 在第4行 <code>'bepul'</code> 不可能是数，并且 <code>这里是</code> 现在你应该做一个侦探：</p>
+  <p>第3行 <code>'85000'</code> 已自动转换为整数 （使用了affinity） <code>95000.5</code> 不能转换成一个整数 <code>real</code> 在第4行 <code>'bepul'</code> 不可能是数，并且 <code>text</code> 现在你应该做一个侦探：</p>
   <div class="w-sql" data-title="任务：查找目录的行" data-desc="从服务表中删除非整数价格行中的 id，name 和 price 列." data-rows="4">
   <script type="text/plain" class="baza">
 CREATE TABLE xizmat (id INTEGER PRIMARY KEY, nom TEXT, narx INTEGER);
@@ -734,23 +734,23 @@ SELECT id, nom, narx
 FROM xizmat
 WHERE typeof(narx) <> 'integer';
   </script></div>
-  <div class="callout info"><span class="ct">你知道吗？</span><p>从 SQLite 3.37 （2021） 开始 <code>创建表格 ...</code> 像其他联合国一样严格对待物种. 而旧版本的联合国也提供了同样的保护. <code>CHECK （类型的 （（价格） = '整数'）</code> 我们将在第11.3课题中使用</p></div>
+  <div class="callout info"><span class="ct">你知道吗？</span><p>从 SQLite 3.37 （2021） 开始 <code>CREATE TABLE … STRICT</code> 像其他联合国一样严格对待物种. 而旧版本的联合国也提供了同样的保护. <code>CHECK (typeof(narx) = 'integer')</code> 我们将在第11.3课题中使用</p></div>
 </section>
 
-<section class="sec" data-toc="Jadvallar bilan ishlash" data-sub="主题 11.2">
-  <h2>Jadvallar bilan ishlash</h2>
+<section class="sec" data-toc="表的操作" data-sub="主题 11.2">
+  <h2>表的操作</h2>
   <p class="lead-p">图表是数据库的存储空间. DBA创建它们，修改结构，复制，删除不必要的文件，最重要的是 <b>谁可以进入房间</b> 这些命令属于数据定义语言 （DDL） 和数据控制语言 （DCL）.</p>
   <div class="table-wrap"><div class="cap">表11.2 . 表上的基本命令</div>
   <table><thead><tr><th>命令</th><th>作用</th><th>示例</th></tr></thead><tbody>
-    <tr><td><code>创建表格</code></td><td>新的表格</td><td><code>如果 CREATE TABLE NOT EXISTS 没有 （...）;</code></td></tr>
-    <tr><td><code>创建表格 ...</code></td><td>查询结果表 （副本）</td><td><code>CREATE TABLE 时间_2025 AS SELECT * FROM时间;</code></td></tr>
-    <tr><td><code>ALTER TABLE ... 添加一个列</code></td><td>添加列</td><td><code>ALTER TABLE bemor ADD COLUMN email TEXT;</code></td></tr>
-    <tr><td><code>时间表 ...</code></td><td>重命名表或列</td><td><code>ALTER TABLE 患者 RENAME COLUMN 在线电话</code></td></tr>
-    <tr><td><code>时间表 ... DROP Column</code></td><td>删除列 （SQLite 3.35+）</td><td><code>ALTER TABLE 患者 DROP COLUMN 的传真;</code></td></tr>
-    <tr><td><code>时间表</code></td><td>永久删除表</td><td><code>DROP TABLE IF EXISTS vaqtincha;</code></td></tr>
-    <tr><td><code>在 TRUNCATE TABLE</code></td><td>快速删除所有行 （MySQL，PostgreSQL，Oracle）</td><td>在 SQLite 中： <code>删除 FROM 表;</code></td></tr>
+    <tr><td><code>CREATE TABLE</code></td><td>新的表格</td><td><code>CREATE TABLE IF NOT EXISTS bemor (…);</code></td></tr>
+    <tr><td><code>CREATE TABLE … AS SELECT</code></td><td>查询结果表 （副本）</td><td><code>CREATE TABLE bemor_2025 AS SELECT * FROM bemor;</code></td></tr>
+    <tr><td><code>ALTER TABLE … ADD COLUMN</code></td><td>添加列</td><td><code>ALTER TABLE bemor ADD COLUMN email TEXT;</code></td></tr>
+    <tr><td><code>ALTER TABLE … RENAME</code></td><td>重命名表或列</td><td><code>ALTER TABLE bemor RENAME COLUMN tel TO telefon;</code></td></tr>
+    <tr><td><code>ALTER TABLE … DROP COLUMN</code></td><td>删除列 （SQLite 3.35+）</td><td><code>ALTER TABLE bemor DROP COLUMN faks;</code></td></tr>
+    <tr><td><code>DROP TABLE</code></td><td>永久删除表</td><td><code>DROP TABLE IF EXISTS vaqtincha;</code></td></tr>
+    <tr><td><code>TRUNCATE TABLE</code></td><td>快速删除所有行 （MySQL，PostgreSQL，Oracle）</td><td>在 SQLite 中： <code>DELETE FROM jadval;</code></td></tr>
   </tbody></table></div>
-  <p>管理员不会盲目修改数据库，他会先学习它的结构. SQLite 需要这么做 <code>sqlite_master</code> 时间表和 <code>在 PRAGMA table_info 中</code> 存在 （在MySQL中 <code>显示表格</code>, <code>描述患者</code>在PostgreSQL中 <code>\dt</code>, <code>\ d 患者</code>).</p>
+  <p>管理员不会盲目修改数据库，他会先学习它的结构. SQLite 需要这么做 <code>sqlite_master</code> 时间表和 <code>PRAGMA table_info</code> 存在 （在MySQL中 <code>SHOW TABLES</code>, <code>DESCRIBE bemor</code>在PostgreSQL中 <code>\dt</code>, <code>\d bemor</code>).</p>
   <div class="w-sql" data-title="通过DBA：学习和修改结构" data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT, tel TEXT, tug_sana TEXT, shifokor_id INTEGER);
@@ -776,16 +776,16 @@ CREATE TABLE bemor_s1 AS SELECT * FROM bemor WHERE shifokor_id = 1;
   </script></div>
 
   <h3>谁可以访问表格？GRANT和REVOKE</h3>
-  <p>在多用户 MBBT （MySQL，PostgreSQL，Oracle，SQL Server） 中，每个连接都已知 <b>用户名</b> 只有他自己可以 <b>授予的权利</b> 医院的新员工遇到的问题是， <code>所有特权</code> 根据最少优惠的原则， <code>病人的</code> 不需要删除和查看诊断.</p>
-  <pre class="code"><span class="code-cap">MySQL 8 用户，角色和权限 （在计算机上）</span><span class="tk">使用者：</span> <span class="ts">'registrator'</span>@<span class="ts">'%'</span> <span class="tk">IDENTIFIED BY 没有</span> <span class="ts">'Kuchli#Parol2026'</span>;
-<span class="tk">创建一个角色</span> r_qabulxona;
-<span class="tk">没有选择</span>, <span class="tk">INSERT</span>, <span class="tk">在线更新</span> 临床.病人 <span class="tk">TO</span> r_qabulxona;
+  <p>在多用户 MBBT （MySQL，PostgreSQL，Oracle，SQL Server） 中，每个连接都已知 <b>用户名</b> 只有他自己可以 <b>授予的权利</b> 医院的新员工遇到的问题是， <code>ALL PRIVILEGES</code> 根据最少优惠的原则， <code>bemor</code> 不需要删除和查看诊断.</p>
+  <pre class="code"><span class="code-cap">MySQL 8 — 用户、角色与权限（在电脑上）</span><span class="tk">CREATE USER</span> <span class="ts">'registrator'</span>@<span class="ts">'%'</span> <span class="tk">IDENTIFIED BY</span> <span class="ts">'Kuchli#Parol2026'</span>;
+<span class="tk">CREATE ROLE</span> r_qabulxona;
+<span class="tk">GRANT SELECT</span>, <span class="tk">INSERT</span>, <span class="tk">UPDATE ON</span> klinika.bemor <span class="tk">TO</span> r_qabulxona;
 <span class="tk">GRANT</span> r_qabulxona <span class="tk">TO</span> <span class="ts">'registrator'</span>@<span class="ts">'%'</span>;
-<span class="tk">设置默认角色</span> r_qabulxona <span class="tk">TO</span> <span class="ts">'registrator'</span>@<span class="ts">'%'</span>;
+<span class="tk">SET DEFAULT ROLE</span> r_qabulxona <span class="tk">TO</span> <span class="ts">'registrator'</span>@<span class="ts">'%'</span>;
 
-<span class="tk">更新时间：</span> 临床.病人 <span class="tk">FROM</span> r_qabulxona;   <span class="tc">-- 撤回权限</span>
-<span class="tk">在SHOW GRANTS</span> <span class="ts">'registrator'</span>@<span class="ts">'%'</span>;            <span class="tc">谁有什么东西？</span></pre>
-  <p>下面的模拟器类似于一个MySQL服务器. 首先尝试代表不同的用户进行查询 <code>错误 1142</code> 然后我们 <b>没有root</b> 作为一个 GRANT/REVOKE，完成任务.</p>
+<span class="tk">REVOKE UPDATE ON</span> klinika.bemor <span class="tk">FROM</span> r_qabulxona;   <span class="tc">-- huquqni qaytarib olish</span>
+<span class="tk">SHOW GRANTS FOR</span> <span class="ts">'registrator'</span>@<span class="ts">'%'</span>;            <span class="tc">-- kimda nima bor?</span></pre>
+  <p>下面的模拟器类似于一个MySQL服务器. 首先尝试代表不同的用户进行查询 <code>ERROR 1142</code> 然后我们 <b>没有root</b> 作为一个 GRANT/REVOKE，完成任务.</p>
   <div class="card" id="m11-grant">
     <style>
       #m11-grant .m11-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
@@ -807,13 +807,13 @@ CREATE TABLE bemor_s1 AS SELECT * FROM bemor WHERE shifokor_id = 1;
         <div class="m11-row">
           <select class="m11-u"></select>
           <select class="m11-op"><option>SELECT</option><option>INSERT</option><option>UPDATE</option><option>DELETE</option></select>
-          <select class="m11-t"><option>bemor</option><option>tashxis</option><option>tolov</option></select>
+          <select class="m11-t"><option>bemor</option><option value="tashxis">诊断</option><option>tolov</option></select>
           <button class="btn sm primary m11-run" type="button">▶ 执行</button>
         </div>
         <b>2） 授权或获取root的权利</b>
         <div class="m11-row">
           <select class="m11-gp"><option>SELECT</option><option>INSERT</option><option>UPDATE</option><option>DELETE</option></select>
-          <span>ON</span><select class="m11-gt"><option>bemor</option><option>tashxis</option><option>tolov</option></select>
+          <span>ON</span><select class="m11-gt"><option>bemor</option><option value="tashxis">诊断</option><option>tolov</option></select>
           <span>TO</span><select class="m11-gu"></select>
         </div>
         <div class="m11-row"><button class="btn sm m11-gr" type="button">GRANT</button><button class="btn sm m11-rv" type="button">REVOKE</button><button class="btn sm m11-rs" type="button">↺ 初始状态</button></div>
@@ -822,7 +822,7 @@ CREATE TABLE bemor_s1 AS SELECT * FROM bemor WHERE shifokor_id = 1;
       <div>
         <b>权利矩阵 （SHOW GRANTS）</b>
         <div class="m11-mx"></div>
-        <div class="m11-task"><b>️工作任务：</b> 学生实习生 <code>实习生</code> 现在他什么都做不了. <b>只有</b> <code>诊断情况</code> 给出读取权限. 在注册表上， <code>病人的</code> 在本表中 <code>DELETE</code> 让我们把权利 （它是多余的！）. <div class="m11-row"><button class="btn sm primary m11-chk" type="button">🧪 检查</button><span class="m11-res"></span></div></div>
+        <div class="m11-task"><b>️工作任务：</b> 学生实习生 <code>amaliyotchi</code> 现在他什么都做不了. <b>只有</b> <code>tashxis</code> 给出读取权限. 在注册表上， <code>bemor</code> 在本表中 <code>DELETE</code> 让我们把权利 （它是多余的！）. <div class="m11-row"><button class="btn sm primary m11-chk" type="button">🧪 检查</button><span class="m11-res"></span></div></div>
       </div>
     </div>
   </div>
@@ -873,7 +873,7 @@ CREATE TABLE bemor_s1 AS SELECT * FROM bemor WHERE shifokor_id = 1;
   </script>
 
   <h3>SQLite 没有权限，我们该怎么办？</h3>
-  <p>SQLite 一个文件中的嵌入式数据库：它包含服务器，用户和 <code>GRANT</code> 没有. 读取文件的程序也会读取所有内容. 因此，SQLite受操作系统的文件权限保护，加密 （例如 SQLCipher扩展），以及应用程序级别的验证. 隐藏列最接近的相当于 <b>显示 （VIEW）</b>： 应用程序将访问VIEW，该 VIEW仅显示允许的列. 在大型 UNIX 中，相同的方法与GRANT 一起使用： <code>在Grant SELECT ON中 ， 选择一个小学生;</code></p>
+  <p>SQLite 一个文件中的嵌入式数据库：它包含服务器，用户和 <code>GRANT</code> 没有. 读取文件的程序也会读取所有内容. 因此，SQLite受操作系统的文件权限保护，加密 （例如 SQLCipher扩展），以及应用程序级别的验证. 隐藏列最接近的相当于 <b>显示 （VIEW）</b>： 应用程序将访问VIEW，该 VIEW仅显示允许的列. 在大型 UNIX 中，相同的方法与GRANT 一起使用： <code>GRANT SELECT ON v_bemor_ommaviy TO talaba;</code></p>
   <div class="w-sql" data-title="任务： 没有隐私列的样子" data-desc="为学生实践者创建一个v_bemor_omma的视图：仅提供id，姓名和出生年 （第4位生日字母，列名称为年份）. 不显示电话和护照. 最后选择* FROM v_bemor_omma;" data-rows="7">
   <script type="text/plain" class="baza">
 CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT, telefon TEXT, pasport TEXT, tug_sana TEXT);
@@ -893,26 +893,32 @@ FROM bemor;
 
 SELECT * FROM v_bemor_ommaviy;
   </script></div>
-  <div class="callout note"><span class="ct">备份  DBA 的保险</span><p>在MySQL中： <code>mysqldump和root-p 的诊所 &gt; klinika_2026-11-28.sql</code>， 恢复： <code>mysql -u root -p 临床 &lt; klinika_2026-11-28.sql</code>. 在PostgreSQL中： <code>pg_dump</code> / <code>pg_restore</code>在 SQLite 中： <code>在 VACUUM INTO 文件中使用"备份.db";</code> 或在控制台上 <code>.backup zaxira.db</code>. 规则3-2-1： <b>3</b> 一个副本， <b>2</b> 在不同的承运人， <b>1</b> 在另一个建筑物 （或云端） 上. 最重要的是，尝试定期从备份中恢复.</p></div>
+  <div class="callout note"><span class="ct">备份  DBA 的保险</span><p>在MySQL中： <code>mysqldump -u root -p klinika &gt; klinika_2026-11-28.sql</code>， 恢复： <code>mysql -u root -p klinika &lt; klinika_2026-11-28.sql</code>. 在PostgreSQL中： <code>pg_dump</code> / <code>pg_restore</code>在 SQLite 中： <code>VACUUM INTO 'zaxira.db';</code> 或在控制台上 <code>.backup zaxira.db</code>. 规则3-2-1： <b>3</b> 一个副本， <b>2</b> 在不同的承运人， <b>1</b> 在另一个建筑物 （或云端） 上. 最重要的是，尝试定期从备份中恢复.</p></div>
 </section>
 
 <section class="sec" data-toc="表格限制" data-sub="主题 11.3">
-  <h2>Jadvallar uchun cheklovlar</h2>
+  <h2>表的约束</h2>
   <p class="lead-p">值的类型 <b>标题：</b> 检查，而限制 <b>时间：</b>限制：年龄不低于0岁，不要重复打电话，不要给不存在的医生注册. 限制是表格结构的一部分 - - 没有任何程序或员工可以绕过它们.</p>
   <div class="callout def"><span class="ct">定义</span><p><strong>限制</strong> （constraint） 是一个整合规则，可以在表或列中插入，并且会在每次INSERT和UPDATE时由MBBT自动检查. 如果违反该规则，将不执行操作并返回错误.</p></div>
   <div class="table-wrap"><div class="cap">表11.3 . 六个主要限制</div>
   <table><thead><tr><th>限制</th><th>什么是保证？</th><th>示例</th></tr></thead><tbody>
     <tr><td><code>NOT NULL</code></td><td>值不能是空的</td><td><code>fio TEXT NOT NULL</code></td></tr>
-    <tr><td><code>UNIQUE</code></td><td>没有列重复</td><td><code>电话 TEXT UNIQUE</code></td></tr>
+    <tr><td><code>UNIQUE</code></td><td>没有列重复</td><td><code>telefon TEXT UNIQUE</code></td></tr>
     <tr><td><code>PRIMARY KEY</code></td><td>每个行的唯一标识符 （UNIQUE + NOT NULL）</td><td><code>id INTEGER PRIMARY KEY</code></td></tr>
-    <tr><td><code>FOREIGN KEY</code></td><td>值存在于另一个表中 （引用整体）</td><td><code>REFERENCES 医生 （（id） 在删除限制</code></td></tr>
-    <tr><td><code>CHECK</code></td><td>任意的逻辑条件</td><td><code>CHECK （年龄在 0 和 120 之间）</code></td></tr>
-    <tr><td><code>DEFAULT</code></td><td>如果没有值 默认值</td><td><code>状态 TEXT DEFAULT '活动'</code></td></tr>
+    <tr><td><code>FOREIGN KEY</code></td><td>值存在于另一个表中 （引用整体）</td><td><code>REFERENCES shifokor(id) ON DELETE RESTRICT</code></td></tr>
+    <tr><td><code>CHECK</code></td><td>任意的逻辑条件</td><td><code>CHECK (yosh BETWEEN 0 AND 120)</code></td></tr>
+    <tr><td><code>DEFAULT</code></td><td>如果没有值 默认值</td><td><code>holat TEXT DEFAULT 'faol'</code></td></tr>
   </tbody></table></div>
-  <pre class="code"><span class="code-cap">列级和表级限制</span><span class="tk">创建表格</span> 病人的身份          <span class="tk">整数初级密钥</span>， 没有         <span class="tk">TEXT NOT NULL 没有</span>，电话     <span class="tk">没有NULL</span>， 生日    <span class="tk">检查文本</span> （出生_日期） <span class="tk">LIKE</span> <span class="ts">'____-__-__'</span>），医生_id <span class="tk">整数引用</span> 医生 （（id） <span class="tk">删除限制</span>， 情况       <span class="tk">预设的文本</span> <span class="ts">'faol'</span>,
-  <span class="tk">CONSTRAINT</span> ck_holat <span class="tk">CHECK</span> （情况） <span class="tk">IN</span> (<span class="ts">'faol'</span>, <span class="ts">'arxiv'</span>))   <span class="tc">这就是我们所说的--</span>
+  <pre class="code"><span class="code-cap">列级与表级约束</span><span class="tk">CREATE TABLE</span> bemor (
+  id          <span class="tk">INTEGER PRIMARY KEY</span>,
+  fio         <span class="tk">TEXT NOT NULL</span>,
+  telefon     <span class="tk">TEXT NOT NULL UNIQUE</span>,
+  tug_sana    <span class="tk">TEXT CHECK</span> (tug_sana <span class="tk">LIKE</span> <span class="ts">'____-__-__'</span>),
+  shifokor_id <span class="tk">INTEGER REFERENCES</span> shifokor(id) <span class="tk">ON DELETE RESTRICT</span>,
+  holat       <span class="tk">TEXT DEFAULT</span> <span class="ts">'faol'</span>,
+  <span class="tk">CONSTRAINT</span> ck_holat <span class="tk">CHECK</span> (holat <span class="tk">IN</span> (<span class="ts">'faol'</span>, <span class="ts">'arxiv'</span>))   <span class="tc">-- nomli, jadval darajasida</span>
 );</pre>
-  <p>只有多列规则 <b>在表层面</b> 这里写着： <code>主键 （学生_id， 球迷_id）</code>, <code>UNIQUE （医生_id，接待时间）</code> 不应同时接受两次治疗. <code>标题名称</code> 错误信息会显示出哪个规则被违反.</p>
+  <p>只有多列规则 <b>在表层面</b> 这里写着： <code>PRIMARY KEY (talaba_id, fan_id)</code>, <code>UNIQUE (shifokor_id, qabul_vaqti)</code> 不应同时接受两次治疗. <code>CONSTRAINT nom</code> 错误信息会显示出哪个规则被违反.</p>
   <p>下面是该诊所的安全数据库.请按顺序运行每一个INSERT （其他 <code>--</code> 在错误信息中查看哪个限制已实现.</p>
   <div class="w-sql" data-bug data-title="保护试验：限制能抓住犯罪者" data-rows="12">
   <script type="text/plain" class="baza">
@@ -930,7 +936,7 @@ INSERT INTO bemor (fio, telefon, yosh, shifokor_id) VALUES ('Malika', '+99890111
 -- INSERT INTO bemor (fio, telefon, yosh, shifokor_id) VALUES ('Bekzod', '+998900001122', 19, 2);
 SELECT * FROM bemor;
   </script></div>
-  <div class="callout warn"><span class="ct">SQLite陷：外来钥匙打开！</span><p>在 SQLite 中默认外部密钥的向后兼容性 <b>已删除</b>. 在每次连接 <code>PRAGMA foreign_keys = ON; 没有</code> 在MySQL （InnoDB），PostgreSQL和Oracle中，FK总是运行.</p></div>
+  <div class="callout warn"><span class="ct">SQLite陷：外来钥匙打开！</span><p>在 SQLite 中默认外部密钥的向后兼容性 <b>已删除</b>. 在每次连接 <code>PRAGMA foreign_keys = ON;</code> 在MySQL （InnoDB），PostgreSQL和Oracle中，FK总是运行.</p></div>
 
   <h3>ON DELETE：如果删除"首行"，会发生什么？</h3>
   <div class="table-wrap"><div class="cap">表11.4 外键的动作</div>
@@ -941,7 +947,7 @@ SELECT * FROM bemor;
     <tr><td><code>SET DEFAULT</code></td><td>转换为默认值</td><td>连接到轮班医生</td></tr>
   </tbody></table></div>
 
-  <p>现在，你自己构建一个防御. <code>插入或忽略</code> 写为： 不产生违反限制的行错误 <b>将被丢弃</b>如果限制是正确的，那么只会留下"可行"的列.</p>
+  <p>现在，你自己构建一个防御. <code>INSERT OR IGNORE</code> 写为： 不产生违反限制的行错误 <b>将被丢弃</b>如果限制是正确的，那么只会留下"可行"的列.</p>
   <div class="w-sql" data-title="任务：保护服务表" data-rows="14" data-desc="服务 （id，名称，价格，持续时间） 创建表： id  INTEGER PRIMARY KEY;名字不空或重复;价格整数 （typeof） 和正值;持续时间 （分钟） 从5到240. 请勿删除测试行." data-tekshir="SELECT id, nom, narx, davomiylik FROM xizmat ORDER BY id">
   <script type="text/plain" class="baza"></script>
   <script type="text/plain" class="kod">
@@ -987,24 +993,24 @@ SELECT * FROM xizmat;
 </section>
 
 <section class="sec" data-toc="输入，删除和更改" data-sub="主题 11.4">
-  <h2>Maydon qiymatlarini kiritish, o‘chirish va o‘zgartirish</h2>
+  <h2>字段值的插入、删除与修改</h2>
   <p class="lead-p">数据处理语言 （DML） 命令 <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> 最危险的命令：一个字母错误会破坏数千行. 这里是临床犯罪事件的第三部分发生的地方. <b>安全的</b> 我们将学习如何做好这项任务.</p>
   <div class="table-wrap"><div class="cap">表11.5 . DML命令及其形式</div>
   <table><thead><tr><th>操作</th><th>语法</th><th>备注</th></tr></thead><tbody>
-    <tr><td>单行</td><td><code>INSERT INTO 患者 （电话） VALUES （'亲爱的'， '+998...'）;</code></td><td>始终写出列表</td></tr>
-    <tr><td>多个行</td><td><code>INSERT INTO t （a，b） VALUES （1， 'x'）， （2， 'y'）; 没有一个值</code></td><td>一个命令 更快</td></tr>
-    <tr><td>从查询中</td><td><code>INSERT INTO 档案 SELECT * FROM 患者 WHERE状态 = ' 档案';</code></td><td>移动，复制</td></tr>
-    <tr><td>UPSERT</td><td><code>INSERT ... ON CONFLICT （电话） DO UPDATE SET fio = excluded.fio; 没有任何一个</code></td><td>如果有，更新;如果没有，添加 （MySQL： <code>复制键更新</code>)</td></tr>
-    <tr><td>修改</td><td><code>UPDATE 服务 SET 价格 = 价格 * 1.1 WHERE 分数 = ' USI ';</code></td><td><b>WHERE  是一个强制性的习惯</b></td></tr>
-    <tr><td>删除</td><td><code>在接受 DELETE FROM 的 WHERE 日期 &lt; '2024-01-01';</code></td><td>没有 WHERE ，将整个表空白</td></tr>
+    <tr><td>单行</td><td><code>INSERT INTO bemor (fio, telefon) VALUES ('Aziz', '+998…');</code></td><td>始终写出列表</td></tr>
+    <tr><td>多个行</td><td><code>INSERT INTO t (a, b) VALUES (1, 'x'), (2, 'y');</code></td><td>一个命令 更快</td></tr>
+    <tr><td>从查询中</td><td><code>INSERT INTO arxiv SELECT * FROM bemor WHERE holat = 'arxiv';</code></td><td>移动，复制</td></tr>
+    <tr><td>UPSERT</td><td><code>INSERT … ON CONFLICT (telefon) DO UPDATE SET fio = excluded.fio;</code></td><td>如果有，更新;如果没有，添加 （MySQL： <code>ON DUPLICATE KEY UPDATE</code>)</td></tr>
+    <tr><td>修改</td><td><code>UPDATE xizmat SET narx = narx * 1.1 WHERE bo‘lim = 'UZI';</code></td><td><b>WHERE  是一个强制性的习惯</b></td></tr>
+    <tr><td>删除</td><td><code>DELETE FROM qabul WHERE sana &lt; '2024-01-01';</code></td><td>没有 WHERE ，将整个表空白</td></tr>
   </tbody></table></div>
 
   <h3>安全转换的4个步骤</h3>
   <ol class="steps">
     <li><div class="st-title">首先选择</div><p>修改的行数与要更改的行相同 <code>WHERE</code> 根据 <code>SELECT</code> 现在，我们来看一下这几行.</p></li>
     <li><div class="st-title">打开交易</div><p><code>BEGIN;</code> 即使你犯了一个错误 <code>ROLLBACK;</code> 这样一来 ，你就能回归 （第9讲）.</p></li>
-    <li><div class="st-title">选择 → 更新/删除</div><p>查询的时间 <code>选择 ... 从</code> 第四十五条 <code>更新 ... 设置</code> 取代为 <b>避免触摸 WHERE</b>让N个行变化是第一步的数量.</p></li>
-    <li><div class="st-title">检查和 COMMIT</div><p>再试一次SELECT，如果是正确的结果 <code>COMMIT;</code>在 MySQL 中 ， 额外的保护： <code>设置 SQL_SAFE_UPDATES = 1; 在</code> 禁用非 WHERE （或 LIMIT） 的 UPDATE/DELETE，因为关键字列为</p></li>
+    <li><div class="st-title">选择 → 更新/删除</div><p>查询的时间 <code>SELECT … FROM</code> 第四十五条 <code>UPDATE … SET</code> 取代为 <b>避免触摸 WHERE</b>让N个行变化是第一步的数量.</p></li>
+    <li><div class="st-title">检查和 COMMIT</div><p>再试一次SELECT，如果是正确的结果 <code>COMMIT;</code>在 MySQL 中 ， 额外的保护： <code>SET SQL_SAFE_UPDATES = 1;</code> 禁用非 WHERE （或 LIMIT） 的 UPDATE/DELETE，因为关键字列为</p></li>
   </ol>
   <div class="w-sql" data-title="我们将重现犯罪：交易拯救了" data-rows="9" data-desc="运行：未加 WHERE 的 UPDATE 将会破坏所有内容，但 ROLLBACK 会将其取消. 然后删除ROLLBACK 行并尝试使用它.">
   <script type="text/plain" class="baza">
@@ -1066,7 +1072,7 @@ ON CONFLICT (telefon) DO UPDATE SET fio = excluded.fio;
   </script></div>
 
   <h3>SQL 注入：最常见的攻击</h3>
-  <p>如果应用程序将用户输入的文本转载到 SQL 查询中 <b>简单连接</b> 攻击者可以在文本中隐藏SQL代码. 在下方的登录窗口，您可以将密码字段 <code>" OR '1'='1</code> 然后启动保护.</p>
+  <p>如果应用程序将用户输入的文本转载到 SQL 查询中 <b>简单连接</b> 攻击者可以在文本中隐藏SQL代码. 在下方的登录窗口，您可以将密码字段 <code>' OR '1'='1</code> 然后启动保护.</p>
   <div class="card" id="m11-inj">
     <style>
       #m11-inj .m11i-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
@@ -1078,8 +1084,8 @@ ON CONFLICT (telefon) DO UPDATE SET fio = excluded.fio;
     </style>
     <h4 style="margin-top:0">临床的个人办公室</h4>
     <div class="m11i-row"><span>登录时间：</span><input type="text" class="m11i-l" value="admin" aria-label="login"></div>
-    <div class="m11i-row"><span>密码：</span><input type="text" class="m11i-p" value="" placeholder="如果你不知道密码..." aria-label="parol"></div>
-    <div class="m11i-row"><label><input type="checkbox" class="m11i-safe"> 使用预备声明</label><button class="btn sm primary m11i-go" type="button">入口</button><button class="btn sm m11i-ex" type="button">插入攻击样本</button></div>
+    <div class="m11i-row"><span>密码：</span><input type="text" class="m11i-p" value="" placeholder="如果你不知道密码..." aria-label="密码"></div>
+    <div class="m11i-row"><label><input type="checkbox" class="m11i-safe"> 使用预备声明</label><button class="btn sm primary m11i-go" type="button">导论</button><button class="btn sm m11i-ex" type="button">插入攻击样本</button></div>
     <pre class="code m11i-sql">…</pre>
     <div class="m11i-res"></div>
   </div>
@@ -1109,18 +1115,18 @@ ON CONFLICT (telefon) DO UPDATE SET fio = excluded.fio;
     go();
   })();
   </script>
-  <div class="callout tip"><span class="ct">保护规则</span><p><b>1)</b> 总是有参数的查询： <code>cursor.execute（"... WHERE登录 = ？"， （登录，）） 在线查看</code> 在C++/ ODBC中的操作14 <code>SQLBindParameter 的一个值</code> 我们也会这样做. <b>2)</b> 存储密码的格式为缓冲，而不是公开. <b>3)</b> 将应用程序添加到数据库 <code>没有root</code> 连接到一个拥有最小权限的用户，而不是注入.</p></div>
+  <div class="callout tip"><span class="ct">保护规则</span><p><b>1)</b> 总是有参数的查询： <code>cursor.execute("… WHERE login = ?", (login,))</code> 在C++/ ODBC中的操作14 <code>SQLBindParameter</code> 我们也会这样做. <b>2)</b> 存储密码的格式为缓冲，而不是公开. <b>3)</b> 将应用程序添加到数据库 <code>root</code> 连接到一个拥有最小权限的用户，而不是注入.</p></div>
 </section>
 
 <section class="sec" data-toc="常见错误" data-sub="注意">
   <h2>常见错误</h2>
   <div class="table-wrap"><table><thead><tr><th>错误</th><th>后果</th><th>正确答案</th></tr></thead><tbody>
-    <tr><td><code>价格是FLOAT</code></td><td>圆形错误，消失了</td><td><code>DECIMAL （（（12，2） 在</code> 或在自己的 <code>INTEGER</code></td></tr>
-    <tr><td><code>电话 INTEGER</code></td><td>+和前面的零消失</td><td><code>时间：</code> / <code>TEXT</code> + 检查</td></tr>
-    <tr><td><code>UPDATE ... SET ...; 没有</code> （没有WHERE）</td><td>改变所有行</td><td>首先选择，然后开始...</td></tr>
+    <tr><td><code>narx FLOAT</code></td><td>圆形错误，消失了</td><td><code>DECIMAL(12,2)</code> 或在自己的 <code>INTEGER</code></td></tr>
+    <tr><td><code>telefon INTEGER</code></td><td>+和前面的零消失</td><td><code>VARCHAR(13)</code> / <code>TEXT</code> + 检查</td></tr>
+    <tr><td><code>UPDATE … SET …;</code> （没有WHERE）</td><td>改变所有行</td><td>首先选择，然后开始...</td></tr>
     <tr><td>SQLite 中未启用 <code>PRAGMA foreign_keys</code></td><td>没有医生的病例</td><td>每次连接时 <code>PRAGMA foreign_keys = ON;</code></td></tr>
-    <tr><td><code>INSERT INTO 患者的 VALUES （...）</code> 没有列</td><td>添加新的列后 ， 请求会被打破</td><td><code>INSERT INTO 患者 （电话） VALUES ...</code></td></tr>
-    <tr><td>将应用程序添加到数据库 <code>没有root</code> 连接到</td><td>injection 或错误 整个服务器受到威胁</td><td>单独的，最小权限的用户</td></tr>
+    <tr><td><code>INSERT INTO bemor VALUES (…)</code> 没有列</td><td>添加新的列后 ， 请求会被打破</td><td><code>INSERT INTO bemor (fio, telefon) VALUES …</code></td></tr>
+    <tr><td>将应用程序添加到数据库 <code>root</code> 连接到</td><td>injection 或错误 整个服务器受到威胁</td><td>单独的，最小权限的用户</td></tr>
     <tr><td>将查询分成两行</td><td>SQL injection</td><td>有参数的查询 （<code>?</code>)</td></tr>
   </tbody></table></div>
   <div class="w-sql" data-bug data-title="：无法创建表" data-rows="10" data-desc="表定义有3个错误 （斜体，限制语法，DEFAULT值）. 设置的最后一个INSERT也应该工作并且状态是'active'." data-tekshir="SELECT id, fio, telefon, holat FROM bemor ORDER BY id">
@@ -1153,7 +1159,7 @@ SELECT * FROM bemor;
   <h2>巩固</h2>
   <div class="minut"><h4>// 1 分钟记住</h4><ol>
     <li>货币DECIMAL;身份证 （电话，护照） 行;可计算的东西数字.</li>
-    <li>在 SQLite 中 ， 类型： <code>CHECK （typeof（x） = '整数'）</code> 或是STRICT.</li>
+    <li>在 SQLite 中 ， 类型： <code>CHECK (typeof(x) = 'integer')</code> 或是STRICT.</li>
     <li>DDL： CREATE / ALTER / DROP; DCL： GRANT / REVOKE; 复制： CREATE TABLE ... AS SELECT . 这里可以使用一个简单的方法来选择</li>
     <li>6个限制： NOT NULL， UNIQUE， PRIMARY KEY， FOREIGN KEY， CHECK， DEFAULT; 在 SQLite 中用于 FK 的 PRAGMA.</li>
     <li>安全 DML： SELECT → BEGIN → UPDATE/DELETE → 检查 → COMMIT; 有参数的查询</li>
@@ -1172,8 +1178,8 @@ SELECT * FROM bemor;
   </script></div>
 </section>
 
-<section class="sec" data-toc="结业测试" data-sub="检测">
-  <h2>结业测试</h2>
+<section class="sec" data-toc="总测验" data-sub="考核">
+  <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 11 结业测试"><script type="application/json">
   [{"q":"Xizmat narxini (so‘m va tiyin) saqlash uchun eng to‘g‘ri tur qaysi?","o":["DECIMAL(12,2)","FLOAT","VARCHAR(20)","REAL"],"a":0,"e":"Aniq o‘nlik tur yaxlitlash xatosiz saqlaydi."},
    {"q":"Telefon raqami uchun nega INTEGER emas, satr tanlanadi?","o":["U bilan arifmetik amal bajarilmaydi, «+» va boshidagi nollar saqlanishi kerak","INTEGER juda sekin","SQL’da INTEGER 9 xonadan oshmaydi","Telefon NULL bo‘lishi mumkin"],"a":0,"e":"Identifikatorlar — satr."},
@@ -1200,7 +1206,7 @@ SELECT * FROM bemor;
     <details class="qa"><summary>主键和唯一的区别是什么？</summary><p>表中只有一个PRIMARY KEY，它不接受NULL; UNIQUE可能有多个， （在大多数MBBT上） 则会接受NULL.</p></details>
     <details class="qa"><summary>什么时候使用 ON DELETE CASCADE， RESTRICT 和 SET NULL？</summary><p>CASCADE  当相关记录是部分时 （命令行）; RESTRICT  在有相关记录的情况下禁止删除; SET NULL  当关联是可选的.</p></details>
     <details class="qa"><summary>如何避免Where的UPDATE？</summary><p>首先使用SELECT进行验证，在交易中执行 SQL_SAFE_UPDATES 在MySQL上，最小权限，定期备份.</p></details>
-    <details class="qa"><summary>如何使用SQL注入，以及如何对其进行防护？</summary><p>输入的文本与查询相关，并改变其逻辑 （例如： <code>" OR '1'='1</code>保护：参数查询，输入验证，最小权限连接.</p></details>
+    <details class="qa"><summary>如何使用SQL注入，以及如何对其进行防护？</summary><p>输入的文本与查询相关，并改变其逻辑 （例如： <code>' OR '1'='1</code>保护：参数查询，输入验证，最小权限连接.</p></details>
   </div>
 </section>
 
@@ -1210,7 +1216,7 @@ SELECT * FROM bemor;
   <ol class="num-list">
     <li>创建至少4个表格：为每个列建立类型 （如表格形式：列类型为什么）.</li>
     <li>给每个表格设置一个限制 （至少： 2 CHECK， 1 UNIQUE， 2 FOREIGN KEY 和 ON DELETE）</li>
-    <li>确定34个角色 <b>权利矩阵</b> 文件 （卷 × 表 × SELECT/INSERT/UPDATE/DELETE）. 它可以在MySQL的 <code>创建一个角色</code> / <code>GRANT</code> 写下你的命令.</li>
+    <li>确定34个角色 <b>权利矩阵</b> 文件 （卷 × 表 × SELECT/INSERT/UPDATE/DELETE）. 它可以在MySQL的 <code>CREATE ROLE</code> / <code>GRANT</code> 写下你的命令.</li>
     <li>创建至少 1 个隐藏私密列的 VIEW;写出备份计划 （何时，在哪里，谁试图恢复）.</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
@@ -1247,8 +1253,8 @@ SELECT * FROM bemor;
   <div class="notes-box"></div>
   <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ 清除成绩</button></div>
 </section>
-<nav class="pager"><a class="prev" href="10_Triggerlar_va_ulardan_foydalanish.html"><small>← 上一个课</small><b>第10讲 触发和使用</b></a><a class="next" href="12_Protseduralar_va_funktsiyalar_yaratish.html"><small>下一个课 →</small><b>第12讲 . 创建程序和函数</b></a></nav>
-<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 根据"数据库"科研计划 （MAB1306） · 安迪жан州立大学 <a href="../index.html">课程页面</a> · <a href="https://eduhakimov.github.io/?lang=zh" rel="author">： 首页 · eduhakimov.github.io</a></footer>
+<nav class="pager"><a class="prev" href="10_Triggerlar_va_ulardan_foydalanish.html"><small>← 上一课</small><b>讲座 10. 触发器及其使用</b></a><a class="next" href="12_Protseduralar_va_funktsiyalar_yaratish.html"><small>下一课 →</small><b>讲座 12. 创建存储过程与函数</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 依据《数据库》课程大纲（MAB1306） · 安集延国立大学 · <a href="../index.html">课程主页</a> · <a href="https://eduhakimov.github.io/?lang=zh" rel="author">:ik-uy: 首页 · eduhakimov.github.io</a></footer>
 </main>
 </div>
 <button class="icon-btn to-top" type="button" aria-label="返回顶部">↑</button>

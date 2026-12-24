@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Report 12: Creating procedures and functions Database</title>
-<meta name="description" content="The payment service TezPay rewrote the money transfer rule in four places on the website, mobile app, checkout and Telegram bot four times. One time a balance check was forgotten and negative money appeared in customers' accounts. Today's solution for ish is to rewrite the rule once, sometimes by itself: s">
+<title>Lecture 12. Creating procedures and functions — Databases</title>
+<meta name="description" content="In the “TezPay” payment service, the money transfer rule was rewritten four times in four places — the website, the mobile app, the cash desk and the Telegram bot. In one of them the balance check was forgotten and negative money appeared in customer accounts.">
 <meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
 <link rel="canonical" href="https://eduhakimov.github.io/malumotlar-bazasi/en/1_Maruza_darslari/12_Protseduralar_va_funktsiyalar_yaratish.html">
 <meta name="theme-color" content="#17130F">
@@ -621,11 +621,11 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/12_Protseduralar_va_funktsiyalar_yaratish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/1_Maruza_darslari/12_Protseduralar_va_funktsiyalar_yaratish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/1_Maruza_darslari/12_Protseduralar_va_funktsiyalar_yaratish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/1_Maruza_darslari/12_Protseduralar_va_funktsiyalar_yaratish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/12_Protseduralar_va_funktsiyalar_yaratish.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "M12", "kind": "maruza", "num": 12, "prog": "mb", "title": "Create procedures and functions", "lead": "The payment service's transfer rules were rewritten four times on the website, mobile app, checkout and Telegram bot. <b>negative money</b> So the solution to today's problem is that if you do it once, <b>base itself</b> write: <b>stored procedure</b> What is a procedure, how does it differ from a function and trigger, how is it created in MySQL, PostgreSQL, and Oracle, and what replaces it in SQLite All of this can be seen in the simulator and live SQL windows.", "duration": "2 academic hours (80 minutes)", "goals": ["Explain the concepts of stored procedures and functions, their advantages and disadvantages", "procedure, function and trigger are differentiated by the way they're invoked, returned, and applied.", "In MySQL, you can write a procedure with the following parameters: DELIMITER, CREATE PROCEDURE, IN/OUT/INOUT, DECLARE, IF, SIGNAL and CALL", "You can create a scalar function with CREATE FUNCTION ... RETURNS ... DETERMINISTIC and use it in SELECT", "You can recognize the syntax of PostgreSQL (PL/pgSQL) and Oracle (PL/SQL)", "In SQLite, you can use procedural substitution methods (VIEW, INSTEAD OF trigger, a function registered from the application)"], "plan": ["Protsedura haqida", "Procedures and their creation"], "file": "12_Protseduralar_va_funktsiyalar_yaratish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M12", "kind": "maruza", "num": 12, "prog": "mb", "title": "Creating procedures and functions", "lead": "In the “TezPay” payment service, the money transfer rule was rewritten four times in four places — the website, the mobile app, the cash desk and the Telegram bot. In one of them the balance check was forgotten and <b>negative money</b> appeared in customer accounts. The solution to today’s “case” is to write the rule once, <b>in the database itself</b>: a <b>stored procedure</b>. What a procedure is, how it differs from a function and a trigger, how it is created in MySQL, PostgreSQL and Oracle and what replaces it in SQLite — you’ll see it all in a simulator and live SQL windows.", "duration": "2 academic hours (80 minutes)", "goals": ["Explain the concepts of stored procedures and functions, their advantages and disadvantages", "procedure, function and trigger are differentiated by the way they're invoked, returned, and applied.", "In MySQL, you can write a procedure with the following parameters: DELIMITER, CREATE PROCEDURE, IN/OUT/INOUT, DECLARE, IF, SIGNAL and CALL", "You can create a scalar function with CREATE FUNCTION ... RETURNS ... DETERMINISTIC and use it in SELECT", "You can recognize the syntax of PostgreSQL (PL/pgSQL) and Oracle (PL/SQL)", "In SQLite, you can use procedural substitution methods (VIEW, INSTEAD OF trigger, a function registered from the application)"], "plan": ["About procedures", "Procedures and their creation"], "file": "12_Protseduralar_va_funktsiyalar_yaratish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
-  <a class="brand" href="../index.html"><span class="logo">🗝</span><span>The database</span></a>
-  <span class="crumb">/ Lesson of the lecture / Lecture 12</span>
+  <a class="brand" href="../index.html"><span class="logo">🗝</span><span>Databases</span></a>
+  <span class="crumb">/ Lecture / Lecture 12</span>
   <div class="actions">
     <a class="icon-btn" href="../index.html" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch color theme" title="Dark / light mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
@@ -642,17 +642,17 @@ code{color:var(--accent)}
 <main>
 <header class="hero">
   <span class="kicker">Lecture · SQL · in the browser</span>
-  <h1>Create procedures and functions</h1>
-  <p class="lead">The payment service's transfer rules were rewritten four times on the website, mobile app, checkout and Telegram bot. <b>negative money</b> So the solution to today's problem is that if you do it once, <b>base itself</b> write: <b>stored procedure</b> What is a procedure, how does it differ from a function and trigger, how is it created in MySQL, PostgreSQL, and Oracle, and what replaces it in SQLite All of this can be seen in the simulator and live SQL windows.</p>
+  <h1>Creating procedures and functions</h1>
+  <p class="lead">In the “TezPay” payment service, the money transfer rule was rewritten four times in four places — the website, the mobile app, the cash desk and the Telegram bot. In one of them the balance check was forgotten and <b>negative money</b> appeared in customer accounts. The solution to today’s “case” is to write the rule once, <b>in the database itself</b>: a <b>stored procedure</b>. What a procedure is, how it differs from a function and a trigger, how it is created in MySQL, PostgreSQL and Oracle and what replaces it in SQLite — you’ll see it all in a simulator and live SQL windows.</p>
   <div class="meta">
-    <span class="chip">- two books: <b>Report No. 12 was</b></span>
+    <span class="chip">:ik-kitob: <b>Lecture 12</b></span>
     <span class="chip">⏱ <b>2 academic hours (80 minutes)</b></span>
     <span class="chip">🔎 <b>SQL</b> · SQLite in the browser</span>
-    <span class="chip">Live in the same place as a rule</span>
+    <span class="chip">⚡ Let the rule live in one place</span>
   </div>
   <div class="num">12</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>Explain the concepts of stored procedures and functions, their advantages and disadvantages</li><li>procedure, function and trigger are differentiated by the way they're invoked, returned, and applied.</li><li>In MySQL, you can write a procedure with the following parameters: DELIMITER, CREATE PROCEDURE, IN/OUT/INOUT, DECLARE, IF, SIGNAL and CALL</li><li>You can create a scalar function with CREATE FUNCTION ... RETURNS ... DETERMINISTIC and use it in SELECT</li><li>You can recognize the syntax of PostgreSQL (PL/pgSQL) and Oracle (PL/SQL)</li><li>In SQLite, you can use procedural substitution methods (VIEW, INSTEAD OF trigger, a function registered from the application)</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Protsedura haqida</li><li>Procedures and their creation</li></ol></div></div><div class="pyto"><p>For each situation in the detective office <b>standard procedure</b> There are seven steps to interrogating a witness, and not every investigator will be able to re-invent it on their own.</p></div></section>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>Explain the concepts of stored procedures and functions, their advantages and disadvantages</li><li>procedure, function and trigger are differentiated by the way they're invoked, returned, and applied.</li><li>In MySQL, you can write a procedure with the following parameters: DELIMITER, CREATE PROCEDURE, IN/OUT/INOUT, DECLARE, IF, SIGNAL and CALL</li><li>You can create a scalar function with CREATE FUNCTION ... RETURNS ... DETERMINISTIC and use it in SELECT</li><li>You can recognize the syntax of PostgreSQL (PL/pgSQL) and Oracle (PL/SQL)</li><li>In SQLite, you can use procedural substitution methods (VIEW, INSTEAD OF trigger, a function registered from the application)</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>About procedures</li><li>Procedures and their creation</li></ol></div></div><div class="pyto"><p>For each situation in the detective office <b>standard procedure</b> There are seven steps to interrogating a witness, and not every investigator will be able to re-invent it on their own.</p></div></section>
 <div class="hook"><b class="q">Case # 12: Four copies four different truths</b><p>TezPay is a money transfer service that allows you to withdraw from, add to, and log transactions in PHP on your 5-line website, Kotlin on your mobile app, C++ at the cashier's desk, Python on your Telegram bot. <b>four times</b> The bot programmer forgot to check the balance sheet, and that's 37 accounts with negative balances, a panic in accounting. <b>If you live in four places , there are four truths .</b>It's going to go into the base, one <b>to the procedure</b> We'll move it.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
@@ -673,9 +673,9 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Protsedura haqida" data-sub="Topic 12.1">
-  <h2>Protsedura haqida</h2>
-  <p class="lead-p">In a restaurant, you order Plov You don't tell the chef how to cook the vegetables or how many minutes to let the rice rest. The recipe is stored in the kitchen and you just say its name.<code>CALL money_transfer ((1, 2, 50000)</code>, the database knows all the other steps.</p>
+<section class="sec" data-toc="About procedures" data-sub="Topic 12.1">
+  <h2>About procedures</h2>
+  <p class="lead-p">In a restaurant, you order Plov You don't tell the chef how to cook the vegetables or how many minutes to let the rice rest. The recipe is stored in the kitchen and you just say its name.<code>CALL pul_otkazish(1, 2, 50000)</code>, the database knows all the other steps.</p>
   <div class="callout def"><span class="ct">Definition</span><p><strong>Saved procedure</strong> (stored procedure) stored on a database server by name, can accept parameters and <code>CALL</code> (On SQL Server , this is <code>EXEC</code>) is a set of SQL queries and control operators (variable, condition, cycle, error handler) that can be called with the command <strong>Saving function</strong> the same app, but it's definitely <b>returns a single value</b> and used in SQL expressions.</p></div>
 
   <figure class="fig">
@@ -691,7 +691,7 @@ code{color:var(--accent)}
         <g stroke="#F2C14E" stroke-width="1.5">
           <line x1="110" y1="65" x2="238" y2="65" marker-end="url(#m12ar)"/><line x1="110" y1="100" x2="238" y2="100" marker-end="url(#m12ar)"/><line x1="110" y1="135" x2="238" y2="135" marker-end="url(#m12ar)"/><line x1="110" y1="170" x2="238" y2="170" marker-end="url(#m12ar)"/><line x1="110" y1="205" x2="238" y2="205" marker-end="url(#m12ar)"/>
         </g>
-        <g fill="#C9BBA0" font-size="10"><text x="174" y="60">SELECT balance is</text><text x="174" y="95">Is IF enough for you?</text><text x="174" y="130">UPDATE −</text><text x="174" y="165">It has been updated .</text><text x="174" y="200">The INSERT log is</text></g>
+        <g fill="#C9BBA0" font-size="10"><text x="174" y="60">SELECT balans</text><text x="174" y="95">Is IF enough for you?</text><text x="174" y="130">UPDATE −</text><text x="174" y="165">It has been updated .</text><text x="174" y="200">The INSERT log is</text></g>
         <line x1="350" y1="20" x2="350" y2="245" stroke="#8F826C" stroke-dasharray="4 4"/>
         <rect x="380" y="45" width="90" height="190" rx="10" fill="#2B231B" stroke="#C9BBA0"/><text x="425" y="140" fill="#F3EAD8">Application</text>
         <rect x="580" y="45" width="100" height="190" rx="10" fill="#3A2E20" stroke="#34D399"/><text x="630" y="80" fill="#34D399">MB</text>
@@ -708,7 +708,7 @@ code{color:var(--accent)}
     <div class="card"><h4 style="margin-top:0;color:var(--ok)">✓ Advantages</h4><ul>
       <li><b>The only rule.</b> The business logic is that all the apps (web, mobile, bots) work in one place.</li>
       <li><b>Less network traffic.</b> One query instead of 5 <code>CALL</code>.</li>
-      <li><b>Security is key.</b> The user is only given the procedure, not the tables: <code>The amount of the loan is paid to the lender .</code> He can't change the table "by hand".</li>
+      <li><b>Security is key.</b> The user is only given the procedure, not the tables: <code>GRANT EXECUTE ON PROCEDURE pul_otkazish TO kassa;</code> He can't change the table "by hand".</li>
       <li><b>The nuclear.</b> A transaction within a procedure: it's all or nothing.</li>
       <li><b>Recycle.</b> In most UNODCs, the execution plan is cut and the code is checked once.</li>
     </ul></div>
@@ -722,10 +722,10 @@ code{color:var(--accent)}
 
   <h3>The procedure, the function, the trigger three aka-uka</h3>
   <div class="table-wrap"><div class="cap">Table 12.1: Programs in the database: comparison</div>
-  <table><thead><tr><th>Property</th><th>The procedure</th><th>Function</th><th>Trigger (report number 10)</th></tr></thead><tbody>
-    <tr><td>How does it work?</td><td><code>Name of the CALL</code></td><td>within the expression: <code>Select f (x)</code></td><td>triggered by an event (INSERT/UPDATE/DELETE)</td></tr>
+  <table><thead><tr><th>Property</th><th>The procedure</th><th>Function</th><th>Trigger (lecture 10)</th></tr></thead><tbody>
+    <tr><td>How does it work?</td><td><code>CALL nom(…)</code></td><td>within the expression: <code>SELECT f(x)</code></td><td>triggered by an event (INSERT/UPDATE/DELETE)</td></tr>
     <tr><td>Parameters</td><td>In, out, and out</td><td>only IN</td><td>not (NEW/OLD is available)</td></tr>
-    <tr><td>Result</td><td>OUT parameters and / or result tables</td><td>exactly one value (<code>RETURN</code>)</td><td>yo‘q</td></tr>
+    <tr><td>Result</td><td>OUT parameters and / or result tables</td><td>exactly one value (<code>RETURN</code>)</td><td>no</td></tr>
     <tr><td>In the SELECT?</td><td>✕ not possible</td><td>✓ possible</td><td>✕</td></tr>
     <tr><td>Manage the transaction</td><td>COMMIT/ROLLBACK is enabled within MySQL</td><td>Not allowed in MySQL</td><td>not allowed (works in query transaction)</td></tr>
     <tr><td>Typical task</td><td>a step-by-step process: transfer, ordering</td><td>account: deduction, age, tax</td><td>automated reaction: audit, residual</td></tr>
@@ -748,7 +748,7 @@ code{color:var(--accent)}
   <p class="lead-p">Now let's build the actual procedure for TezPay step by step, first in MySQL (this syntax is most commonly used in testing and business), then we run it on a simulator, then we learn PostgreSQL/Oracle lookup and SQLite equivalent.</p>
 
   <h3>MySQL: anatomy of the procedure</h3>
-  <pre class="code"><span class="code-cap">MySQL 8 — umumiy shakl</span><span class="tk">DELIMITER</span> $$                               <span class="tc">-- 1) buyruq oxirini vaqtincha $$ qilamiz</span>
+  <pre class="code"><span class="code-cap">MySQL 8 — general form</span><span class="tk">DELIMITER</span> $$                               <span class="tc">-- 1) buyruq oxirini vaqtincha $$ qilamiz</span>
 <span class="tk">CREATE PROCEDURE</span> nom (
     <span class="tk">IN</span>  p_kirish  <span class="tk">INT</span>,                     <span class="tc">-- 2) parametrlar: IN / OUT / INOUT</span>
     <span class="tk">OUT</span> p_natija <span class="tk">VARCHAR</span>(<span class="tn">50</span>)
@@ -769,12 +769,12 @@ code{color:var(--accent)}
 
   <h3>The following is the standard procedure: money_transfer</h3>
   <ol class="steps">
-    <li><div class="st-title">Designing the interface</div><p>Entry: from whom (<code>p_kimdan</code>), to whom (<code>p_kimga</code>), the sum (<code>p_summa</code>) Exit: the text of the status (<code>p_holat</code>) Parameter names <code>and p_</code>, to the variables <code>and v_</code> prefix to avoid confusion with column names.</p></li>
+    <li><div class="st-title">Designing the interface</div><p>Entry: from whom (<code>p_kimdan</code>), to whom (<code>p_kimga</code>), the sum (<code>p_summa</code>) Exit: the text of the status (<code>p_holat</code>) Parameter names <code>p_</code>, to the variables <code>v_</code> prefix to avoid confusion with column names.</p></li>
     <li><div class="st-title">Checks (validation) are carried out</div><p>Is the sum positive? Does it not translate to itself? Is there enough balance? If it is wrong <code>SIGNAL</code> with a clear message.</p></li>
-    <li><div class="st-title">Transaction</div><p>Both UPDATE and log entry <code>start the transaction</code> inside. unexpected error <code>Exit from the system</code> It will rollback.</p></li>
+    <li><div class="st-title">Transaction</div><p>Both UPDATE and log entry <code>START TRANSACTION … COMMIT</code> inside. unexpected error <code>EXIT HANDLER</code> It will rollback.</p></li>
     <li><div class="st-title">Right</div><p>Appendices should be used only for <code>EXECUTE</code> Right: Now the Telegram bot programmer can't forget a check he can only CALL.</p></li>
   </ol>
-  <pre class="code"><span class="code-cap">MySQL — to‘liq protsedura</span><span class="tk">DELIMITER</span> $$
+  <pre class="code"><span class="code-cap">MySQL — full procedure</span><span class="tk">DELIMITER</span> $$
 <span class="tk">CREATE PROCEDURE</span> pul_otkazish(
     <span class="tk">IN</span> p_kimdan <span class="tk">INT</span>, <span class="tk">IN</span> p_kimga <span class="tk">INT</span>, <span class="tk">IN</span> p_summa <span class="tk">DECIMAL</span>(<span class="tn">14</span>,<span class="tn">2</span>),
     <span class="tk">OUT</span> p_holat <span class="tk">VARCHAR</span>(<span class="tn">60</span>))
@@ -805,10 +805,10 @@ code{color:var(--accent)}
 
 <span class="tk">CALL</span> pul_otkazish(<span class="tn">1</span>, <span class="tn">2</span>, <span class="tn">50000</span>, @h);  <span class="tk">SELECT</span> @h;
 <span class="tk">GRANT EXECUTE ON PROCEDURE</span> tezpay.pul_otkazish <span class="tk">TO</span> <span class="ts">'bot'</span>@<span class="ts">'%'</span>;</pre>
-  <p><code>It is updated</code> Locks the read line until the transaction is complete: while waiting for another cashier to unlock from the same account (the concurrency problem in Figure 9). EXIT HANDLER ROLLBACKs when SIGNAL is running and passes the error up.</p>
+  <p><code>FOR UPDATE</code> Locks the read line until the transaction is complete: while waiting for another cashier to unlock from the same account (the concurrency problem in Figure 9). EXIT HANDLER ROLLBACKs when SIGNAL is running and passes the error up.</p>
 
   <h3>Laboratory: the procedure row by row</h3>
-  <p>In the simulator, you have a simplified version of this procedure. <b>CALL</b> press: current row will light up, right variables (investigator's notebook) and <code>account</code> Play the three crimes: overdraft, negative sum, and overdraft.</p>
+  <p>In the simulator, you have a simplified version of this procedure. <b>CALL</b> press: current row will light up, right variables (investigator's notebook) and <code>hisob</code> Play the three crimes: overdraft, negative sum, and overdraft.</p>
   <div class="card" id="m12-call">
     <style>
       #m12-call .m12-g{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
@@ -843,9 +843,9 @@ code{color:var(--accent)}
         <b>Investigator ' s note (variables)</b>
         <div class="m12-v"></div>
         <b style="display:block;margin-top:10px">account</b>
-        <table><thead><tr><th>id</th><th>egasi</th><th>balans</th></tr></thead><tbody class="m12-tb"></tbody></table>
+        <table><thead><tr><th>id</th><th>owner</th><th>balans</th></tr></thead><tbody class="m12-tb"></tbody></table>
         <b style="display:block;margin-top:10px">the journal</b>
-        <table><thead><tr><th>kimdan</th><th>kimga</th><th>summa</th></tr></thead><tbody class="m12-j"></tbody></table>
+        <table><thead><tr><th>kimdan</th><th>to whom</th><th>amount</th></tr></thead><tbody class="m12-j"></tbody></table>
         <div class="m12-msg"></div>
         <div class="m12-net"></div>
       </div>
@@ -905,7 +905,7 @@ code{color:var(--accent)}
 
   <h3>Creating a function (MySQL)</h3>
   <p>The function small calculator: enters, counts, <code>RETURN</code> It's called a simple variable. <code>UPPER()</code> or <code>ROUND()</code> You use it in SELECT, for example.</p>
-  <pre class="code"><span class="code-cap">MySQL — skalyar funksiya</span><span class="tk">DELIMITER</span> $$
+  <pre class="code"><span class="code-cap">MySQL — scalar function</span><span class="tk">DELIMITER</span> $$
 <span class="tk">CREATE FUNCTION</span> komissiya(p_summa <span class="tk">DECIMAL</span>(<span class="tn">14</span>,<span class="tn">2</span>))
 <span class="tk">RETURNS DECIMAL</span>(<span class="tn">14</span>,<span class="tn">2</span>)
 <span class="tk">DETERMINISTIC</span>
@@ -918,10 +918,10 @@ code{color:var(--accent)}
 <span class="tk">DELIMITER</span> ;
 
 <span class="tk">SELECT</span> id, summa, komissiya(summa) <span class="tk">AS</span> haq <span class="tk">FROM</span> jurnal;</pre>
-  <div class="callout warn"><span class="ct">ERROR 1418</span><p>In MySQL, when binary log (for replication) is enabled, the function declaration <code>DETERMINISTIC</code>, <code>NO SQL is</code> or <code>Read SQL DATA by</code> If you don't have one of these, the server won't create a function. <code>NOW()</code> or <code>RAND()</code> And don't declare the function you use to be DETERMINISTIC that would be false.</p></div>
+  <div class="callout warn"><span class="ct">ERROR 1418</span><p>In MySQL, when binary log (for replication) is enabled, the function declaration <code>DETERMINISTIC</code>, <code>NO SQL</code> or <code>READS SQL DATA</code> If you don't have one of these, the server won't create a function. <code>NOW()</code> or <code>RAND()</code> And don't declare the function you use to be DETERMINISTIC that would be false.</p></div>
 
   <div class="tabs">
-    <div class="tab" data-label="PostgreSQL"><pre class="code"><span class="code-cap">PostgreSQL 11+ — PROCEDURE va FUNCTION</span><span class="tk">CREATE PROCEDURE</span> pul_otkazish(p_kimdan <span class="tk">int</span>, p_kimga <span class="tk">int</span>, p_summa <span class="tk">numeric</span>)
+    <div class="tab" data-label="PostgreSQL"><pre class="code"><span class="code-cap">PostgreSQL 11+ — PROCEDURE and FUNCTION</span><span class="tk">CREATE PROCEDURE</span> pul_otkazish(p_kimdan <span class="tk">int</span>, p_kimga <span class="tk">int</span>, p_summa <span class="tk">numeric</span>)
 <span class="tk">LANGUAGE</span> plpgsql <span class="tk">AS</span> $$
 <span class="tk">BEGIN</span>
   <span class="tk">IF</span> (<span class="tk">SELECT</span> balans <span class="tk">FROM</span> hisob <span class="tk">WHERE</span> id = p_kimdan) &lt; p_summa <span class="tk">THEN</span>
@@ -949,7 +949,7 @@ code{color:var(--accent)}
   <span class="tk">WHEN NO_DATA_FOUND THEN ROLLBACK</span>; p_holat := <span class="ts">'Hisob topilmadi'</span>;
 <span class="tk">END</span>;
 /</pre></div>
-    <div class="tab" data-label="SQL Server T-SQL"><pre class="code"><span class="code-cap">SQL Server is</span><span class="tk">create</span> money_transfer from @ whom <span class="tk">INT</span>, @ to whom <span class="tk">INT</span>, @ sum <span class="tk">DECIMAL</span>(<span class="tn">14</span>,<span class="tn">2</span>)
+    <div class="tab" data-label="SQL Server T-SQL"><pre class="code"><span class="code-cap">SQL Server</span><span class="tk">create</span> money_transfer from @ whom <span class="tk">INT</span>, @ to whom <span class="tk">INT</span>, @ sum <span class="tk">DECIMAL</span>(<span class="tn">14</span>,<span class="tn">2</span>)
 <span class="tk">AS</span>
 <span class="tk">BEGIN</span>
   <span class="tk">SET XACT_ABORT ON is the</span>;
@@ -965,15 +965,15 @@ code{color:var(--accent)}
   <h3>Manage the procedures</h3>
   <div class="table-wrap"><div class="cap">Table 12.2 - Working with applications stored in MySQL</div>
   <table><thead><tr><th>Task</th><th>Command</th></tr></thead><tbody>
-    <tr><td>List</td><td><code>SHOW PROCEDURE STATUS WHERE Db = ' speed up '; and , where</code> / <code>This is the status of SHOW function .</code></td></tr>
-    <tr><td>View the text</td><td><code>SHOW CREATE PROCEDURE is the time to send money;</code></td></tr>
-    <tr><td>Turn off</td><td><code>DROP PROCEDURE IF EXISTS is the amount of money that has been transferred;</code></td></tr>
-    <tr><td>Modify</td><td>DROP + CREATE ( to change the body of<code>This is the procedure</code> only changes properties, such as COMMENT). <code>create or replace</code> none; Oracle, PostgreSQL and MariaDB have one</td></tr>
-    <tr><td>Right</td><td><code>the name of the user;</code></td></tr>
+    <tr><td>List</td><td><code>SHOW PROCEDURE STATUS WHERE Db = 'tezpay';</code> / <code>SHOW FUNCTION STATUS …</code></td></tr>
+    <tr><td>View the text</td><td><code>SHOW CREATE PROCEDURE pul_otkazish;</code></td></tr>
+    <tr><td>Turn off</td><td><code>DROP PROCEDURE IF EXISTS pul_otkazish;</code></td></tr>
+    <tr><td>Modify</td><td>DROP + CREATE ( to change the body of<code>ALTER PROCEDURE</code> only changes properties, such as COMMENT). <code>CREATE OR REPLACE PROCEDURE</code> none; Oracle, PostgreSQL and MariaDB have one</td></tr>
+    <tr><td>Right</td><td><code>GRANT EXECUTE ON PROCEDURE db.nom TO foydalanuvchi;</code></td></tr>
   </tbody></table></div>
 
   <h3>Testing in SQLite: nearest equivalents</h3>
-  <p><b>1. VIEW The reading procedure without parameters.</b> You save a complex report query once and <code>SELECT * FROM v_... is the</code> And you call it the "C" word. <b>2. INSTEAD OF trigger is a parameter-based action procedure.</b> Creates a blank command view; every entry in it <code>INSERT</code> actually performing the procedure <b>to call</b> is: columns parameters, trigger body procedure body. <code>INSERT INTO cmd_transfer VALUES (1, 2, 50000)</code> exactly <code>CALL money_transfer ((1, 2, 50000)</code> is equal to 0.</p>
+  <p><b>1. VIEW The reading procedure without parameters.</b> You save a complex report query once and <code>SELECT * FROM v_…</code> And you call it the "C" word. <b>2. INSTEAD OF trigger is a parameter-based action procedure.</b> Creates a blank command view; every entry in it <code>INSERT</code> actually performing the procedure <b>to call</b> is: columns parameters, trigger body procedure body. <code>INSERT INTO cmd_otkazma VALUES (1, 2, 50000)</code> exactly <code>CALL pul_otkazish(1, 2, 50000)</code> is equal to 0.</p>
   <div class="w-sql" data-title="SQLite: INSTEAD OF trigger = procedure is used" data-rows="20" data-desc="Run it. Then change the amount in the last INSERT to 900,000, and see Not enough funds error Balances remain unchanged.">
   <script type="text/plain" class="baza">
 CREATE TABLE hisob (id INTEGER PRIMARY KEY, egasi TEXT, balans INTEGER NOT NULL);
@@ -1000,7 +1000,7 @@ END;
 INSERT INTO cmd_otkazma VALUES (1, 2, 50000);
 SELECT * FROM hisob;
   </script></div>
-  <p><b>3.The function that is registered in the program.</b> In SQLite <code>The function is called</code> no, but the program that installed it (Python, C, C++) can extract its function from SQL: in Python <code>con.create_function (("name", number of arguments, python_function)</code>and Cʼda <code>sqlite3_create_function()</code>It is then used in SQL as if it were a MySQL function. <code>the commission</code> SQLite version of the function:</p>
+  <p><b>3.The function that is registered in the program.</b> In SQLite <code>CREATE FUNCTION</code> no, but the program that installed it (Python, C, C++) can extract its function from SQL: in Python <code>con.create_function("nom", argumentlar_soni, python_funksiya)</code>and Cʼda <code>sqlite3_create_function()</code>It is then used in SQL as if it were a MySQL function. <code>komissiya</code> SQLite version of the function:</p>
   <div class="w-py" id="py-1" data-title="Python + SQLite: the commission () function" data-desc="Run: In SQL query, a Python-written subcommittee is called ().">
   <script type="text/plain" class="kod">
 import sqlite3
@@ -1024,7 +1024,7 @@ for qator in con.execute("SELECT id, summa, komissiya(summa) FROM jurnal"):
 
   <div class="boss">
     <h3>Mini-task: the procedure of scholarship</h3>
-    <p>The Dean ' s Office will conduct one exam per month: <code>and balance</code>to which a scholarship is added , and <code>familiar with</code> This is a procedure in SQLite: <code>cmd_stipendium (sum) is</code> appearance and <code>Instead of insert</code> the trigger <code>stipendiya_ber</code>. Trigger is (1) <code>familiar with</code> for each eligible student <code>(student_id, sum)</code> And then, (2) it balances them. <span class="xp">+ 40 XP</span></p>
+    <p>The Dean ' s Office will conduct one exam per month: <code>balans</code>to which a scholarship is added , and <code>tolov</code> This is a procedure in SQLite: <code>cmd_stipendiya(summa)</code> appearance and <code>INSTEAD OF INSERT</code> the trigger <code>stipendiya_ber</code>. Trigger is (1) <code>tolov</code> for each eligible student <code>(talaba_id, summa)</code> And then, (2) it balances them. <span class="xp">+ 40 XP</span></p>
     <div class="w-sql" data-title="The procedure: scholarship_ber" data-rows="16" data-tekshir="SELECT t.id, t.balans, (SELECT COUNT(*) FROM tolov p WHERE p.talaba_id = t.id) FROM talaba t ORDER BY t.id">
     <script type="text/plain" class="baza">
 CREATE TABLE talaba (id INTEGER PRIMARY KEY, fio TEXT, gpa REAL, balans INTEGER);
@@ -1065,9 +1065,9 @@ SELECT * FROM talaba;
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td>In MySQL <code>DELIMITER</code> not replaced</td><td>body first <code>;</code> syntax error near ... at line 3</td><td><code>The value of the $ $ ... END$ $</code></td></tr>
-    <tr><td>Parameter name is the same as column name: <code>Where id = id</code></td><td>condition is always true <b>all of them</b> the rows will change!</td><td>the prefix: <code>p_id</code>, <code>v_balans</code></td></tr>
-    <tr><td>OUT instead of a simple value: <code>CALL p ((1, ' x') is</code></td><td>error: OUT argument must be a variable</td><td><code>CALL p(1, @natija); SELECT @natija;</code></td></tr>
+    <tr><td>In MySQL <code>DELIMITER</code> not replaced</td><td>body first <code>;</code> syntax error near ... at line 3</td><td><code>DELIMITER $$ … END$$ DELIMITER ;</code></td></tr>
+    <tr><td>Parameter name is the same as column name: <code>WHERE id = id</code></td><td>condition is always true <b>all of them</b> the rows will change!</td><td>the prefix: <code>p_id</code>, <code>v_balans</code></td></tr>
+    <tr><td>OUT instead of a simple value: <code>CALL p(1, 'x')</code></td><td>error: OUT argument must be a variable</td><td><code>CALL p(1, @natija); SELECT @natija;</code></td></tr>
     <tr><td>In the function <code>RETURNS</code> or <code>DETERMINISTIC</code> not available</td><td>syntax error or ERROR 1418</td><td><code>RETURNS DECIMAL(…) DETERMINISTIC</code></td></tr>
     <tr><td><code>DECLARE</code> middle of the body</td><td>syntax error In MySQL, DECLARE follows only BEGIN before all other operators</td><td>all DECLARES at the top of the body</td></tr>
     <tr><td>There are no transactions or error handlers in this procedure</td><td>half-done action: the amount has been withdrawn but not added</td><td><code>START TRANSACTION</code> + <code>EXIT HANDLER … ROLLBACK</code></td></tr>
@@ -1106,13 +1106,13 @@ SELECT * FROM hisob;
   <div class="minut"><h4>// REMEMBER IN 1 MINUTE</h4><ol>
     <li>A set of actions stored in the database, named Procedure ; <code>CALL</code> with; the IN/OUT/INOUT parameters.</li>
     <li>The function returns one value (<code>RETURNS</code>, <code>RETURN</code>), is used in SELECT.</li>
-    <li>MySQL is not supported <code>$$ is the limiter</code>, <code>DECLARE</code> at the head of the body, <code>This is a list of SQL statements .</code>, <code>Exit from the system</code>.</li>
+    <li>MySQL is not supported <code>DELIMITER $$</code>, <code>DECLARE</code> at the head of the body, <code>SIGNAL SQLSTATE '45000'</code>, <code>EXIT HANDLER</code>.</li>
     <li>Preference: single rule, less network appeal <code>GRANT EXECUTE</code> Weakness: The link to the UN.</li>
     <li>SQLite: no procedure is used → VIEW, INSTEAD OF trigger, <code>create_function</code>.</li>
   </ol></div>
   <div class="hayot">
     <div><span class="e">💸</span><b>Click or Pay</b>Transfers, payments, and refunds are the only procedures within a bank; they're just called by apps.</div>
-    <div><span class="e">🎓</span><b>Scholarship account</b>One at the end of the month <code>CALL scholarship_account (('2026-11')</code> The same rule for hundreds of students.</div>
+    <div><span class="e">🎓</span><b>Scholarship account</b>One at the end of the month <code>CALL stipendiya_hisobla('2026-11')</code> The same rule for hundreds of students.</div>
     <div><span class="e">🚆</span><b>Sale of tickets</b>Procedure for reserving a seat: whether the seat is free → to reserve it → waiting for payment in one transaction.</div>
   </div>
   <div class="w-match" data-title="Task most appropriate tool"><script type="application/json">
@@ -1120,7 +1120,7 @@ SELECT * FROM hisob;
   </script></div>
 </section>
 
-<section class="sec" data-toc="Final test" data-sub="Review">
+<section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 12"><script type="application/json">
   [{"q":"What is the stored procedure (MySQL) called ?","o":["CALL nom(…);","SELECT nom(…);","EXECUTE TRIGGER nom;","RUN nom;"],"a":0,"e":"CALL — protsedura; SELECT ichida — funksiya."},
@@ -1148,7 +1148,7 @@ SELECT * FROM hisob;
     <details class="qa"><summary>What does the DETERMINISTIC sign mean?</summary><p>The function always returns the same result with the same arguments. This is mandatory when a MySQL binary log (or NO SQL / READS SQL DATA) is enabled.</p></details>
     <details class="qa"><summary>Why are there no stored procedures in SQLite?</summary><p>SQLite is an embedded library, not a server; the logic can be written naturally in the application itself, without network access issues.</p></details>
     <details class="qa"><summary>How do I override a procedure in SQLite?</summary><p>VIEW (saved query), empty VIEW + INSTEAD OF trigger, a function registered by the program with create_function</p></details>
-    <details class="qa"><summary>Why in a procedure <code>It is updated</code> What's the use?</summary><p>To lock the read row to the end of a transaction: parallel transfers should not read and unlock the same balance twice.</p></details>
+    <details class="qa"><summary>Why in a procedure <code>FOR UPDATE</code> What's the use?</summary><p>To lock the read row to the end of a transaction: parallel transfers should not read and unlock the same balance twice.</p></details>
   </div>
 </section>
 
@@ -1195,8 +1195,8 @@ SELECT * FROM hisob;
   <div class="notes-box"></div>
   <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ Clear results</button></div>
 </section>
-<nav class="pager"><a class="prev" href="11_Malumotlar_bazasini_adminstratorlash_va_xavfsizligini_taminla.html"><small>← Previous lesson</small><b>Report No. 11 - Administration and security of the database</b></a><a class="next" href="13_Malumotlar_bazasiga_murojaatni_tashkil_etishda_C_dasturi.html"><small>Next class →</small><b>Report 13 - C++ programming for organizing access to a database</b></a></nav>
-<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · Based on the Database science program (MAB1306) · Andijan State University · <a href="../index.html">Course page</a> · <a href="https://eduhakimov.github.io/?lang=en" rel="author">: home: Home page · eduhakimov.github.io</a></footer>
+<nav class="pager"><a class="prev" href="11_Malumotlar_bazasini_adminstratorlash_va_xavfsizligini_taminla.html"><small>← Previous lesson</small><b>Lecture 11. Database administration and ensuring security</b></a><a class="next" href="13_Malumotlar_bazasiga_murojaatni_tashkil_etishda_C_dasturi.html"><small>Next lesson →</small><b>Lecture 13. A C++ program for organizing database access</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · Based on the “Databases” course syllabus (MAB1306) · Andijan State University · <a href="../index.html">Course page</a> · <a href="https://eduhakimov.github.io/?lang=en" rel="author">:ik-uy: Home · eduhakimov.github.io</a></footer>
 </main>
 </div>
 <button class="icon-btn to-top" type="button" aria-label="Back to top">↑</button>

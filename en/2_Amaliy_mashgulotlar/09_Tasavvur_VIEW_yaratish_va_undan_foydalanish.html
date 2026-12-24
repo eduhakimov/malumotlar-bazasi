@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Exercise 9: Visualization: Creating and using a VIEW Database</title>
-<meta name="description" content="In exercise 8, you built the imagination as a &quot;window&quot;.Today we're going to set up a window with a latch, lock and door: limiting who can see which columns and rows by imagery, building an image on top of it, learning how to write to the image using INSTEAD OF trigger, emulating WITH CHECK OPTION in SQLite.">
+<title>Practical class 9. Views. Creating and using a VIEW — Databases</title>
+<meta name="description" content="In practical class 8 you built a view as a “window”. Today we fit the window with bars, a lock and a door: we use views to limit who sees which column and row, build a view on top of a view, learn to write to a view through INSTEAD OF triggers, imitate WITH CHECK OPTION in SQLite and refresh a…">
 <meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
 <link rel="canonical" href="https://eduhakimov.github.io/malumotlar-bazasi/en/2_Amaliy_mashgulotlar/09_Tasavvur_VIEW_yaratish_va_undan_foydalanish.html">
 <meta name="theme-color" content="#17130F">
@@ -621,11 +621,11 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/09_Tasavvur_VIEW_yaratish_va_undan_foydalanish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/2_Amaliy_mashgulotlar/09_Tasavvur_VIEW_yaratish_va_undan_foydalanish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/2_Amaliy_mashgulotlar/09_Tasavvur_VIEW_yaratish_va_undan_foydalanish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/2_Amaliy_mashgulotlar/09_Tasavvur_VIEW_yaratish_va_undan_foydalanish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/09_Tasavvur_VIEW_yaratish_va_undan_foydalanish.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "A09", "kind": "amaliy", "num": 9, "prog": "mb", "title": "Create and use VIEW", "lead": "In Action 8, you built your imagination as a \"glass\". <b>grille, lock and door</b> We limit who can see which columns and rows by imagination, we build on top of the imagination, INSTEAD OF trigger allows us to create an imagination that's more than just a visual representation. <b>write it</b> We're going to use the WITH CHECK OPTION in SQLite, and we're going to update the \"materialized view\".", "duration": "2 academic hours (80 minutes)", "goals": ["you can hide data at the column and row levels using visualizations (build a security layer)", "You can create images that mask information and build on imagination", "which images are updated and how to write them in SQLite using the INSTEAD OF trigger", "WITH CHECK OPTION ma’nosini bilib, uni SQLite’da RAISE(ABORT) bilan taqlid qila olasiz", "You can model the materialized image with a table + refresh script", "sqlite_master allows you to check images and triggers in the database"], "plan": ["Tasavvur", "Create and use VIEW"], "file": "09_Tasavvur_VIEW_yaratish_va_undan_foydalanish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A09", "kind": "amaliy", "num": 9, "prog": "mb", "title": "Views. Creating and using a VIEW", "lead": "In practical class 8 you built a view as a “window”. Today we fit the window with <b>bars, a lock and a door</b>: we use views to limit who sees which column and row, build a view on top of a view, learn to <b>write</b> to a view through INSTEAD OF triggers, imitate WITH CHECK OPTION in SQLite and refresh a “materialized view”. The case is a suspicious change in the ADU scholarship list.", "duration": "2 academic hours (80 minutes)", "goals": ["you can hide data at the column and row levels using visualizations (build a security layer)", "You can create images that mask information and build on imagination", "which images are updated and how to write them in SQLite using the INSTEAD OF trigger", "you will know what WITH CHECK OPTION means and be able to imitate it in SQLite with RAISE(ABORT)", "You can model the materialized image with a table + refresh script", "sqlite_master allows you to check images and triggers in the database"], "plan": ["Tasavvur", "Create and use VIEW"], "file": "09_Tasavvur_VIEW_yaratish_va_undan_foydalanish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
-  <a class="brand" href="../index.html"><span class="logo">🗝</span><span>The database</span></a>
-  <span class="crumb">/ Practical training / Practice 9</span>
+  <a class="brand" href="../index.html"><span class="logo">🗝</span><span>Databases</span></a>
+  <span class="crumb">/ Practical class / Practical class 9</span>
   <div class="actions">
     <a class="icon-btn" href="../index.html" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch color theme" title="Dark / light mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
@@ -641,19 +641,19 @@ code{color:var(--accent)}
 </aside>
 <main>
 <header class="hero">
-  <span class="kicker">Practice · SQL · in the browser</span>
-  <h1>Create and use VIEW</h1>
-  <p class="lead">In Action 8, you built your imagination as a "glass". <b>grille, lock and door</b> We limit who can see which columns and rows by imagination, we build on top of the imagination, INSTEAD OF trigger allows us to create an imagination that's more than just a visual representation. <b>write it</b> We're going to use the WITH CHECK OPTION in SQLite, and we're going to update the "materialized view".</p>
+  <span class="kicker">Practical class · SQL · in the browser</span>
+  <h1>Views. Creating and using a VIEW</h1>
+  <p class="lead">In practical class 8 you built a view as a “window”. Today we fit the window with <b>bars, a lock and a door</b>: we use views to limit who sees which column and row, build a view on top of a view, learn to <b>write</b> to a view through INSTEAD OF triggers, imitate WITH CHECK OPTION in SQLite and refresh a “materialized view”. The case is a suspicious change in the ADU scholarship list.</p>
   <div class="meta">
-    <span class="chip">- two books: <b>Practical training 9</b></span>
+    <span class="chip">:ik-kitob: <b>Practical class 9</b></span>
     <span class="chip">⏱ <b>2 academic hours (80 minutes)</b></span>
     <span class="chip">🔎 <b>SQL</b> · SQLite in the browser</span>
-    <span class="chip">Lock the window</span>
+    <span class="chip">⚡ We put a lock on the window</span>
   </div>
   <div class="num">09</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>you can hide data at the column and row levels using visualizations (build a security layer)</li><li>You can create images that mask information and build on imagination</li><li>which images are updated and how to write them in SQLite using the INSTEAD OF trigger</li><li>WITH CHECK OPTION ma’nosini bilib, uni SQLite’da RAISE(ABORT) bilan taqlid qila olasiz</li><li>You can model the materialized image with a table + refresh script</li><li>sqlite_master allows you to check images and triggers in the database</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>See also</li><li>Create and use VIEW</li></ol></div></div><div class="pyto"><p>Intern, today's rule is: <b>Give the user an idea, not a table.</b>In large MBBTs, this is supported by GRANTs, whereas in SQLite the application only accesses images. The narrower the window, the less you get out.</p></div></section>
-<div class="hook"><b class="q">ISH No A09 GPA of the applicant in the scholarship list</b><p>A complaint from the dean of ADU: one student's GPA went from 3.9 to 4.8 a night, and he was on the scholarship list. <b>the whole</b> <code>and students</code> You can see and change the schedule passport, phone, GPA, all in one window. The detective's rule is simple: Every role has its own window. Writing only through a controlled door. Every change journal. Today you build this system with your imagination.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>you can hide data at the column and row levels using visualizations (build a security layer)</li><li>You can create images that mask information and build on imagination</li><li>which images are updated and how to write them in SQLite using the INSTEAD OF trigger</li><li>you will know what WITH CHECK OPTION means and be able to imitate it in SQLite with RAISE(ABORT)</li><li>You can model the materialized image with a table + refresh script</li><li>sqlite_master allows you to check images and triggers in the database</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>See also</li><li>Create and use VIEW</li></ol></div></div><div class="pyto"><p>Intern, today's rule is: <b>Give the user an idea, not a table.</b>In large MBBTs, this is supported by GRANTs, whereas in SQLite the application only accesses images. The narrower the window, the less you get out.</p></div></section>
+<div class="hook"><b class="q">ISH No A09 GPA of the applicant in the scholarship list</b><p>A complaint from the dean of ADU: one student's GPA went from 3.9 to 4.8 a night, and he was on the scholarship list. <b>the whole</b> <code>talabalar</code> You can see and change the schedule passport, phone, GPA, all in one window. The detective's rule is simple: Every role has its own window. Writing only through a controlled door. Every change journal. Today you build this system with your imagination.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -671,20 +671,20 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Theory note" data-sub="Review">
-  <h2>Theory note</h2>
+<section class="sec" data-toc="Theory notes" data-sub="Review">
+  <h2>Theory notes</h2>
   <p class="lead-p">Today's evidence: Simplified student database of the UAS.</p>
   <div class="table-wrap"><div class="cap">Table 9.1 . Base of the ADU deanate</div>
-  <table><thead><tr><th>Schedule</th><th>Columns</th><th>Note</th></tr></thead><tbody>
+  <table><thead><tr><th>Table</th><th>Columns</th><th>Note</th></tr></thead><tbody>
     <tr><td><code>talabalar</code></td><td>id, fio, group <b>the telephone</b>, <b>the passport</b>, gpa, degree, scholarship</td><td>10 students , groups: KI-21, KI-22, MT-21; foreign language: grant / contract</td></tr>
     <tr><td><code>kontrakt_tolov</code></td><td>id, student_id, sum, date</td><td>contract payments (7 items)</td></tr>
   </tbody></table></div>
   <div class="table-wrap"><div class="cap">Table 9.2 . Remarks from operation 8</div>
   <table><thead><tr><th>Command</th><th>Purpose</th></tr></thead><tbody>
-    <tr><td><code>CREATE VIEW and select as ...</code></td><td>creating a vision</td></tr>
-    <tr><td><code>CREATE VIEW v (a, b) is the AS ...</code></td><td>naming columns</td></tr>
-    <tr><td><code>DROP VIEW IF EXISTS is not included</code></td><td>delete (data is not deleted)</td></tr>
-    <tr><td><code>SELECT name, sql FROM sqlite_master WHERE type = 'view' is the</code></td><td>list of visions</td></tr>
+    <tr><td><code>CREATE VIEW v AS SELECT …</code></td><td>creating a vision</td></tr>
+    <tr><td><code>CREATE VIEW v(a, b) AS …</code></td><td>naming columns</td></tr>
+    <tr><td><code>DROP VIEW IF EXISTS v</code></td><td>delete (data is not deleted)</td></tr>
+    <tr><td><code>SELECT name, sql FROM sqlite_master WHERE type = 'view'</code></td><td>list of visions</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
   [{"s":"Based on an image, you can create another image.","a":true,"e":"In the FROM part, imagination is also used as a table."},
@@ -700,8 +700,8 @@ code{color:var(--accent)}
 
   <h3>Two-dimensional protection: columns and rows</h3>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0">Vertical (column) protection</h4><p>No private columns will be included in the SELECT list: <code>SELECT id, fio, group, gpa from students</code> No passport and no phone.</p></div>
-    <div class="card"><h4 style="margin-top:0">Horizontal (row) protection</h4><p>Only allowed rows pass through WHERE: curator only <code>WHERE group = ' KI-21 '</code>.</p></div>
+    <div class="card"><h4 style="margin-top:0">Vertical (column) protection</h4><p>No private columns will be included in the SELECT list: <code>SELECT id, fio, guruh, gpa FROM talabalar</code> No passport and no phone.</p></div>
+    <div class="card"><h4 style="margin-top:0">Horizontal (row) protection</h4><p>Only allowed rows pass through WHERE: curator only <code>WHERE guruh = 'KI-21'</code>.</p></div>
   </div>
   <p>In the simulator below, choose a role and see what it sees, which image to use, and which GRANT command to execute.</p>
 
@@ -749,10 +749,10 @@ code{color:var(--accent)}
     show(1);
   })();
   </script>
-  <div class="callout note"><span class="ct">Closest match in SQLite</span><p>SQLite is a file-based DBMS that allows users and <code>GRANT</code> No, protection is at the file rights and application level. <b>only to them</b> MySQL, PostgreSQL and Oracle don't give you access to the table; they only give you access to the image. <code>SELECT is selected</code> so the user can't see the main table at all.</p></div>
+  <div class="callout note"><span class="ct">Closest match in SQLite</span><p>SQLite is a file-based DBMS that allows users and <code>GRANT</code> No, protection is at the file rights and application level. <b>only to them</b> MySQL, PostgreSQL and Oracle don't give you access to the table; they only give you access to the image. <code>GRANT SELECT</code> so the user can't see the main table at all.</p></div>
 
   <h3>Masking and imagining over imagining</h3>
-  <p>Ba’zan ustunni butunlay yashirish emas, <b>qisman</b> ko‘rsatish kerak: kurator telefon qilishi uchun raqam kerak emas, lekin «bu shu talabaning raqamimi?» deb tekshirish uchun oxirgi raqamlar yetadi. SQLite’da <code>substr()</code> va <code>||</code> (satrlarni ulash) yordam beradi.</p>
+  <p>Sometimes a column shouldn’t be hidden completely but shown <b>partially</b>: a curator doesn’t need the number for calling, but the last digits are enough to check “is this this student’s number?”. In SQLite, <code>substr()</code> and <code>||</code> (string concatenation) help.</p>
   <ol class="steps">
     <li><div class="st-title">Basic security layer</div><p><code>v_talaba_ochiq</code> All the students without passports and phones.</p></li>
     <li><div class="st-title">Overhead specialized layer</div><p><code>v_alochilar</code> — <code>v_talaba_ochiq</code>She doesn't know the baseline, she just looks at the foundation.</p></li>
@@ -800,25 +800,25 @@ SELECT * FROM v_alochilar ORDER BY gpa DESC;
     <tr><td>Calculated column (<code>gpa * 20</code>, <code>substr()</code>)</td><td>not this column</td><td>Reverse calculation is not possible</td></tr>
     <tr><td>JOIN (multiple tables)</td><td>restricted</td><td>MySQL: only one table column can be changed; PostgreSQL: trigger required</td></tr>
   </tbody></table></div>
-  <pre class="code"><span class="code-cap">PostgreSQL / MySQL (static): write through the plain view</span><span class="tk">CREATE VIEW is</span> v_kontakt <span class="tk">SELECT as</span> id, phone number <span class="tk">FROM</span> talabalar;
-<span class="tk">UPDATE</span> v_kontakt <span class="tk">SET</span> telephone = <span class="ts">'+998990000003'</span> <span class="tk">WHERE</span> id is <span class="tn">3</span>;   <span class="tc">-- changes the student schedule</span></pre>
-  <div class="callout warn"><span class="ct">In SQLite</span><p>In SQLite <b>not at all</b> image is not automatically updated: <code>cannot modify v_contact because it is a view</code>. Solution <code>It is INSTEAD OF</code> trigger: imagine updating the master table myself instead when UPDATE comes. This is even more convenient, since you can type in what checks will be on the door.</p></div>
+  <pre class="code"><span class="code-cap">PostgreSQL / MySQL (static): writing through a simple view</span><span class="tk">CREATE VIEW</span> v_kontakt <span class="tk">AS SELECT</span> id, fio, telefon <span class="tk">FROM</span> talabalar;
+<span class="tk">UPDATE</span> v_kontakt <span class="tk">SET</span> telefon = <span class="ts">'+998990000003'</span> <span class="tk">WHERE</span> id = <span class="tn">3</span>;   <span class="tc">-- talabalar jadvali o‘zgaradi</span></pre>
+  <div class="callout warn"><span class="ct">In SQLite</span><p>In SQLite <b>not at all</b> image is not automatically updated: <code>cannot modify v_kontakt because it is a view</code>. Solution <code>INSTEAD OF</code> trigger: imagine updating the master table myself instead when UPDATE comes. This is even more convenient, since you can type in what checks will be on the door.</p></div>
 
   <h3>WITH CHECK OPTION: escaping rows</h3>
   <p>So let's say that the image shows only K-21. <code>'MT-21'</code> What happens if we change the row in the main table, and... <b>disappears</b>. This is a migration row problem. The standard SQL solution is:</p>
-  <pre class="code"><span class="code-cap">MySQL / PostgreSQL / Oracle (statically)</span><span class="tk">CREATE VIEW is</span> v_ki21 <span class="tk">AS</span>
-<span class="tk">SELECT</span> id, fio, group, gpa <span class="tk">FROM</span> and students <span class="tk">WHERE</span> group = <span class="ts">'KI-21'</span>
-<span class="tk">Check with Option</span>;          <span class="tc">-- INSERT/UPDATE that violates WHERE is rejected</span>
+  <pre class="code"><span class="code-cap">MySQL / PostgreSQL / Oracle (static)</span><span class="tk">CREATE VIEW</span> v_ki21 <span class="tk">AS</span>
+<span class="tk">SELECT</span> id, fio, guruh, gpa <span class="tk">FROM</span> talabalar <span class="tk">WHERE</span> guruh = <span class="ts">'KI-21'</span>
+<span class="tk">WITH CHECK OPTION</span>;          <span class="tc">-- WHERE’ni buzadigan INSERT/UPDATE rad etiladi</span>
 
-<span class="tk">Inserts the following:</span> v_ki21 <span class="tk">VALUES</span> (<span class="tn">11</span>, <span class="ts">'Kamola'</span>, <span class="ts">'MT-21'</span>, <span class="tn">4.2</span>);
-<span class="tc">-- ERROR 1369: CHECK OPTION failed 'adu.v_ki21' (MySQL) This is not the correct option</span></pre>
-  <div class="callout note"><span class="ct">Closest match in SQLite</span><p>SQLite <code>Check with Option</code>does not know (<i>near " WITH ": syntax error</i>Simulation: Check the condition first within INSTEAD OF trigger <code>SELECT RAISE ((ABORT, 'CHECK OPTION is broken') WHERE NEW.group IS NOT "KI-21"; the group name has been changed to "NEW".</code> You'll do that in the next section.</p></div>
+<span class="tk">INSERT INTO</span> v_ki21 <span class="tk">VALUES</span> (<span class="tn">11</span>, <span class="ts">'Kamola'</span>, <span class="ts">'MT-21'</span>, <span class="tn">4.2</span>);
+<span class="tc">-- ERROR 1369: CHECK OPTION failed 'adu.v_ki21'   (MySQL)</span></pre>
+  <div class="callout note"><span class="ct">Closest match in SQLite</span><p>SQLite <code>WITH CHECK OPTION</code>does not know (<i>near " WITH ": syntax error</i>Simulation: Check the condition first within INSTEAD OF trigger <code>SELECT RAISE(ABORT, 'CHECK OPTION buzildi') WHERE NEW.guruh IS NOT 'KI-21';</code> You'll do that in the next section.</p></div>
 
   <h3>Test cases</h3>
   <div class="w-trials" data-title="Layers and Doors"><script type="application/json">
-  [{"t":"Poydevor o‘chsa","task":"<pre class=\"code\">CREATE VIEW v1 AS SELECT id, fio, gpa FROM talabalar;\nCREATE VIEW v2 AS SELECT * FROM v1 WHERE gpa &gt;= 4.5;\nDROP VIEW v1;\nSELECT * FROM v2;</pre>","predict":{"q":"Nima bo‘ladi?","o":["v2 ishlayveradi","Xato: no such table: main.v1","DROP VIEW v1 is rejected","Bo‘sh natija"],"a":1},"result":"<b>Error</b>: no such table: main.v1","why":"SQLite doesn't check for dependencies during DROP error occurs when accessing v2","more":"PostgreSQL is <code>DROP VIEW v1 is not supported</code> rejects (there is an associated object) <code>CASCADE</code> is not written."},
+  [{"t":"Poydevor o‘chsa","task":"<pre class=\"code\">CREATE VIEW v1 AS SELECT id, fio, gpa FROM talabalar;\nCREATE VIEW v2 AS SELECT * FROM v1 WHERE gpa &gt;= 4.5;\nDROP VIEW v1;\nSELECT * FROM v2;</pre>","predict":{"q":"Nima bo‘ladi?","o":["v2 ishlayveradi","Xato: no such table: main.v1","DROP VIEW v1 is rejected","Bo‘sh natija"],"a":1},"result":"<b>Error</b>: no such table: main.v1","why":"SQLite doesn't check for dependencies during DROP error occurs when accessing v2","more":"PostgreSQL is <code>DROP VIEW v1</code> rejects (there is an associated object) <code>CASCADE</code> is not written."},
    {"t":"WITH CHECK OPTION in the SQLite","task":"<pre class=\"code\">CREATE VIEW v AS SELECT id, fio, guruh FROM talabalar\nWHERE guruh = 'KI-21' WITH CHECK OPTION;</pre>","predict":{"q":"SQLite natijasi?","o":["Tasavvur yaratiladi","near \"WITH\": syntax error","Warning, item is ignored","Trigger is created automatically"],"a":1},"result":"<b>Error</b>: near \"WITH\": syntax error","why":"This clause does not exist in SQLite's grammar. INSTEAD OF trigger + RAISE is used to simulate it."},
-   {"t":"The door can only be on one column","task":"<pre class=\"code\">CREATE VIEW v AS SELECT id, fio, telefon, gpa FROM talabalar;\nCREATE TRIGGER t INSTEAD OF UPDATE OF telefon ON v\nBEGIN\n  UPDATE talabalar SET telefon = NEW.telefon WHERE id = OLD.id;\nEND;\nUPDATE v SET gpa = 5 WHERE id = 1;</pre>","predict":{"q":"What if he tries to change his GPA?","o":["GPA changes to 5","Error: cannot modify v because it is a view","Telefon o‘zgaradi","Trigger and nothing changes"],"a":1},"result":"<b>The error</b>: cannot modify v because it is a view","why":"Trigger only <code>Updated from phone</code> There is no opening for gpa SQLite will refuse to write.","more":"In this way, you're only allowing visualization to change the allowed columns."},
+   {"t":"The door can only be on one column","task":"<pre class=\"code\">CREATE VIEW v AS SELECT id, fio, telefon, gpa FROM talabalar;\nCREATE TRIGGER t INSTEAD OF UPDATE OF telefon ON v\nBEGIN\n  UPDATE talabalar SET telefon = NEW.telefon WHERE id = OLD.id;\nEND;\nUPDATE v SET gpa = 5 WHERE id = 1;</pre>","predict":{"q":"What if he tries to change his GPA?","o":["GPA changes to 5","Error: cannot modify v because it is a view","Telefon o‘zgaradi","Trigger and nothing changes"],"a":1},"result":"<b>The error</b>: cannot modify v because it is a view","why":"Trigger only <code>UPDATE OF telefon</code> There is no opening for gpa SQLite will refuse to write.","more":"In this way, you're only allowing visualization to change the allowed columns."},
    {"t":"Materiallashgan nusxa","task":"<pre class=\"code\">CREATE TABLE mv AS SELECT COUNT(*) AS soni FROM talabalar;\nINSERT INTO talabalar(id, fio, guruh, gpa) VALUES (11, 'Kamola', 'KI-21', 4.2);\nSELECT soni FROM mv;</pre>","predict":{"q":"Natija?","o":["10","11","0","Error"],"a":0},"result":"<code>10</code>","why":"CREATE TABLE ... AS SELECT copies the result once. This is not an ordinary image will become outdated until it's updated."}]
   </script></div>
   <div class="w-sql" data-title="Lab: do the tests here" data-desc="Copy the codes from these tests here and run them, and check your prediction." data-rows="7">
@@ -852,8 +852,8 @@ SELECT soni, (SELECT COUNT(*) FROM talabalar) AS haqiqiy FROM mv;
   <h3>Example task 1 . INSTEAD OF UPDATE: the controlled door is</h3>
   <p><b>Condition:</b> the curator <code>v_kontakt</code> (ID, phone number) through the imagination <b>the telephone</b>I'm going to update it.</p>
   <ol class="steps">
-    <li><div class="st-title">Trigger type and event</div><p><code>In the case of updating your phone , ON v_contakt</code> When the imaginary phone is switched, it will use instead of .</p></li>
-    <li><div class="st-title">OLD and NEW</div><p><code>OLD.id is</code> which row, <code>NEW . phone</code> new value. We update the main table in the trigger body</p></li>
+    <li><div class="st-title">Trigger type and event</div><p><code>INSTEAD OF UPDATE OF telefon ON v_kontakt</code> When the imaginary phone is switched, it will use instead of .</p></li>
+    <li><div class="st-title">OLD and NEW</div><p><code>OLD.id</code> which row, <code>NEW.telefon</code> new value. We update the main table in the trigger body</p></li>
     <li><div class="st-title">Adding a check</div><p>Telephone number <code>+998</code> does not start with rad: <code>SELECT RAISE(ABORT, '…') WHERE NEW.telefon NOT LIKE '+998%';</code></p></li>
     <li><div class="st-title">Try it</div><p>We send a simple UPDATE to the imagination and look at the master table.</p></li>
   </ol>
@@ -891,13 +891,13 @@ SELECT id, fio, telefon FROM talabalar WHERE id = 3;
 
   <h3>Model assignment 2 Materialised vision</h3>
   <p>The Rectorate releases a report of the average GPA for each group every morning. In a 30,000-student database, don't recalculate the GROUP BY result every time <b>once</b> PostgreSQL and Oracle have a built-in tool for this:</p>
-  <pre class="code"><span class="code-cap">PostgreSQL (statically)</span><span class="tk">create</span> mv_guruh_gpa <span class="tk">AS</span>
-<span class="tk">SELECT</span> group, ROUND ((AVG)) (gpa)::numeric, <span class="tn">2</span>) <span class="tk">AS</span> mean, COUNT ((*) <span class="tk">AS</span> number of
-<span class="tk">FROM</span> and students <span class="tk">GROUP by</span> guruh;
+  <pre class="code"><span class="code-cap">PostgreSQL (static)</span><span class="tk">CREATE MATERIALIZED VIEW</span> mv_guruh_gpa <span class="tk">AS</span>
+<span class="tk">SELECT</span> guruh, ROUND(AVG(gpa)::numeric, <span class="tn">2</span>) <span class="tk">AS</span> ortacha, COUNT(*) <span class="tk">AS</span> soni
+<span class="tk">FROM</span> talabalar <span class="tk">GROUP BY</span> guruh;
 
-<span class="tk">This is a REFRESH MATERIALIZED VIEW</span> mv_guruh_gpa;      <span class="tc">-- recalculate the result</span>
-<span class="tc">-- Oracle: CREATE MATERIALIZED VIEW ... REFRESH COMPLETE ON DEMAND / FAST ON COMMIT  this feature has been used .</span></pre>
-  <div class="callout note"><span class="ct">Closest match in SQLite</span><p>A simple table + an updating script: <code>The table is created by the following command:</code> to create; <code>Delete from , insert into , select ...</code> REFRESH. Automatically refresh if necessary Triggers in the main table (action 1011).</p></div>
+<span class="tk">REFRESH MATERIALIZED VIEW</span> mv_guruh_gpa;      <span class="tc">-- natijani qayta hisoblash</span>
+<span class="tc">-- Oracle: CREATE MATERIALIZED VIEW … REFRESH COMPLETE ON DEMAND / FAST ON COMMIT</span></pre>
+  <div class="callout note"><span class="ct">Closest match in SQLite</span><p>A simple table + an updating script: <code>CREATE TABLE mv AS SELECT …;</code> to create; <code>DELETE FROM mv; INSERT INTO mv SELECT …;</code> REFRESH. Automatically refresh if necessary Triggers in the main table (action 1011).</p></div>
   <p>In the following simulator, compare a simple and materialized representation side-by-side: add students or change GPAs, then click REFRESH.</p>
 
   <div class="card" id="a09-mv">
@@ -982,14 +982,14 @@ SELECT * FROM mv_guruh_gpa;
   </script></div>
 
   <h3>The system catalog: list of proofs</h3>
-  <p>The first question in a security audit is, "What are the perceptions and triggers on the database that do what?" <code>sqlite_master</code> (in the new versions) <code>sqlite_schema</code> in MySQL <code>This is the information_schema. VIEWS</code> and <code>information_schema.TRIGGERS</code>.</p>
+  <p>The first question in a security audit is, "What are the perceptions and triggers on the database that do what?" <code>sqlite_master</code> (in the new versions) <code>sqlite_schema</code> in MySQL <code>information_schema.VIEWS</code> and <code>information_schema.TRIGGERS</code>.</p>
   <pre class="code"><span class="code-cap">SQLite</span><span class="tk">SELECT</span> type, name, tbl_name <span class="tk">FROM</span> sqlite_master
 <span class="tk">WHERE</span> type <span class="tk">IN</span> (<span class="ts">'view'</span>, <span class="ts">'trigger'</span>) <span class="tk">ORDER BY</span> type, name;
 <span class="tk">SELECT</span> name <span class="tk">FROM</span> pragma_table_info(<span class="ts">'v_kontakt'</span>);   <span class="tc">-- tasavvur ustunlari</span></pre>
 </section>
 
-<section class="sec" data-toc="Independent assignments" data-sub="Practice">
-  <h2>Independent assignments</h2>
+<section class="sec" data-toc="Independent tasks" data-sub="Practice">
+  <h2>Independent tasks</h2>
   <p class="lead-p">Eight tasks: imagining and triggering names, columns <b>exactly as conditioned</b> Trigger tasks use the code at the end of <b>do not delete test rows</b> A check compares the state after they've been performed.</p>
 
   <div class="w-sql" data-title="1 . Open list" data-desc="The student_open image: id, bio, group, gpa. phone and not a passport." data-rows="4" data-tekshir="SELECT * FROM v_talaba_ochiq ORDER BY id">
@@ -1237,9 +1237,9 @@ ORDER BY name;
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
     <tr><td><code>UPDATE v_kontakt …</code> without trigger</td><td>cannot modify v_contact because it is a view</td><td>This is the INSTEAD OF UPDATE trigger</td></tr>
-    <tr><td><code>CREATE TRIGGER … BEFORE UPDATE ON v_kontakt</code></td><td>cannot create BEFORE trigger on view</td><td>I can only imagine <code>It is INSTEAD OF</code></td></tr>
+    <tr><td><code>CREATE TRIGGER … BEFORE UPDATE ON v_kontakt</code></td><td>cannot create BEFORE trigger on view</td><td>I can only imagine <code>INSTEAD OF</code></td></tr>
     <tr><td>On the trigger body <code>END</code> before <code>;</code> not available</td><td>the syntax error</td><td>Each internal command <code>;</code> ends with, then <code>END;</code></td></tr>
-    <tr><td><code>WHERE NEW.group &lt;&gt; 'KI-21'</code> and group NULL</td><td>NULL &lt;&gt; 'KI-21' → NULL, not rejected teshik!</td><td><code>NEW.guruh IS NOT 'KI-21'</code></td></tr>
+    <tr><td><code>WHERE NEW.guruh &lt;&gt; 'KI-21'</code> and group NULL</td><td>NULL &lt;&gt; 'KI-21' → NULL, not rejected teshik!</td><td><code>NEW.guruh IS NOT 'KI-21'</code></td></tr>
     <tr><td>UPDATE using the unmasked calculated column</td><td>cannot calculate reverse</td><td>Open the door for original columns only</td></tr>
     <tr><td>Do not update the materialized table</td><td>report shows old data</td><td>REFRESH table (night) or triggers</td></tr>
     <tr><td>Delete the foundation view</td><td>high visions no such table</td><td>Find the links in sqlite_master first</td></tr>
@@ -1290,10 +1290,10 @@ UPDATE v_gpa SET gpa = 4.1 WHERE id = 2;
   <h2>Boss level</h2>
   <div class="boss">
     <h3>Boss level: a protected door and log for the deanery</h3>
-    <p>We close the case. <code>the journal (id, student_id, old, new)</code> There is a table. <span class="xp">+ 60 XP</span></p>
+    <p>We close the case. <code>jurnal (id, talaba_id, eski, yangi)</code> There is a table. <span class="xp">+ 60 XP</span></p>
     <ol class="num-list">
-      <li><code>v_dekanat</code> the image: <code>id, fio, group, gpa, tolov</code> (phone and passport not available).</li>
-      <li><code>tg_dekanat_gpa</code> — <code>INSTEAD OF UPDATE OF gpa ON v_dekanat</code>: if GPA is less than 0 or greater than 5 <code>It is important to note that</code>Otherwise , update the GPA in the student table . <b>and</b> and <code>(student_id, old, new)</code> = <code>This is the newest version of GPA.</code> write it down.</li>
+      <li><code>v_dekanat</code> the image: <code>id, fio, guruh, gpa, tolov</code> (phone and passport not available).</li>
+      <li><code>tg_dekanat_gpa</code> — <code>INSTEAD OF UPDATE OF gpa ON v_dekanat</code>: if GPA is less than 0 or greater than 5 <code>RAISE(ABORT, …)</code>Otherwise , update the GPA in the student table . <b>and</b> and <code>(talaba_id, eski, yangi)</code> = <code>(OLD.id, OLD.gpa, NEW.gpa)</code> write it down.</li>
       <li>Test series (do not delete): Bekzod (id = 2) and Hamid (id = 8) GPAs are updated.</li>
     </ol>
     <div class="w-sql" data-title="Boss: vice-dean of the faculty + journal" data-rows="16" data-tekshir="SELECT t.id, t.gpa, j.eski, j.yangi, (SELECT COUNT(*) FROM pragma_table_info('v_dekanat')) AS ustunlar FROM talabalar t JOIN jurnal j ON j.talaba_id = t.id ORDER BY t.id">
@@ -1358,19 +1358,19 @@ SELECT * FROM jurnal;
   <h2>Review questions</h2>
   <div class="qa-list">
     <details class="qa"><summary>How does Imagination provide data security?</summary><p>The user is given an image, not a table: the SELECT list hides secret columns and the WHERE list hides strange rows.</p></details>
-    <details class="qa"><summary>What is data masking?</summary><p>Qiymatning faqat bir qismini ko‘rsatish: <code>substr(telefon, 1, 6) || '*****' || substr(telefon, -2)</code>.</p></details>
+    <details class="qa"><summary>What is data masking?</summary><p>Showing only part of a value: <code>substr(telefon, 1, 6) || '*****' || substr(telefon, -2)</code>.</p></details>
     <details class="qa"><summary>What are the advantages and dangers of imagining over visualizing?</summary><p>The advantage is layered protection and reuse; the risk is that if a foundation is altered or deleted, higher ideals are disrupted.</p></details>
     <details class="qa"><summary>What images will be refreshing?</summary><p>In SQLite, it's a single table-based representation with no GROUP BY, aggregate, DISTINCT, or UNION columns, and only through the INSTEAD OF trigger.</p></details>
     <details class="qa"><summary>How does the INSTEAD OF trigger work, and what do OLD and NEW mean?</summary><p>When it comes to imaging INSERT/UPDATE/DELETE, it doesn't execute, instead the trigger body does. OLD are old row values, NEW are new rows values.</p></details>
-    <details class="qa"><summary>What is WITH CHECK OPTION and how does it emulate in SQLite?</summary><p>The item that rejects the entry that violates the imaging condition. In SQLite: INSTEAD OF trigger <code>SELECT RAISE ((ABORT, '...') WHERE NOT (provided that the condition is true)</code>, then write it to the master table.</p></details>
+    <details class="qa"><summary>What is WITH CHECK OPTION and how does it emulate in SQLite?</summary><p>The item that rejects the entry that violates the imaging condition. In SQLite: INSTEAD OF trigger <code>SELECT RAISE(ABORT, '…') WHERE NOT (shart)</code>, then write it to the master table.</p></details>
     <details class="qa"><summary>What's the difference between abstract and materialized imagination?</summary><p>Simple only saves the query, calculated at each reading, always up to date.</p></details>
-    <details class="qa"><summary>How do you get the list of triggers and visualizations in a database?</summary><p>SQLite: <code>SELECT type, name, tbl_name FROM sqlite_master WHERE type IN ('view','trigger') This is a list of files in the database.</code>. MySQL: <code>This is the information_schema. VIEWS</code>, <code>information_schema.TRIGGERS</code>.</p></details>
+    <details class="qa"><summary>How do you get the list of triggers and visualizations in a database?</summary><p>SQLite: <code>SELECT type, name, tbl_name FROM sqlite_master WHERE type IN ('view','trigger')</code>. MySQL: <code>information_schema.VIEWS</code>, <code>information_schema.TRIGGERS</code>.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Administrating and designing database security</b> (6 hours) For the organization of your choice <b>the security project</b> fix: (1) a list of confidential data in the database; (2) a role matrix (role × table/column × right: read/write); (3) an image for each role in SQLite, with at least one masking image and one INSTEAD OF trigger (with check + log); (4) compatible with MySQL <code>CREATE USER is</code> and <code>GRANT</code> commands (static); (5) the materialized report table and its update script.</p>
+  <p>The subject of independent education in the science program is: <b>Administrating and designing database security</b> (6 hours) For the organization of your choice <b>the security project</b> fix: (1) a list of confidential data in the database; (2) a role matrix (role × table/column × right: read/write); (3) an image for each role in SQLite, with at least one masking image and one INSTEAD OF trigger (with check + log); (4) compatible with MySQL <code>CREATE USER</code> and <code>GRANT</code> commands (static); (5) the materialized report table and its update script.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Bank filiali: mijozlar (pasport, karta), hisoblar; rollar: operator, kassir, auditor",
    "Poliklinika: bemorlar (tashxis), qabullar; rollar: registrator, shifokor, statistik",
@@ -1399,11 +1399,11 @@ SELECT * FROM jurnal;
   <h2>Summary</h2>
   <div class="takeaways">
     <div><b>Not the table imagination</b>Each role has its own window: columns are limited to SELECT, rows to WHERE.</div>
-    <div><b>Niqoblash</b>substr() va || bilan qiymatning faqat bir qismini ko‘rsating.</div>
+    <div><b>Masking</b>Show only part of a value using substr() and ||.</div>
     <div><b>Layers</b>Imagination upon imagination When the foundations change, everything is renewed (or destroyed!).</div>
     <div><b>Renewability</b>A single table, non-aggregate representation written in MySQL/PostgreSQL; none in SQLite.</div>
     <div><b>It is INSTEAD OF</b>In SQLite, the write to image gateway is: check (RAISE) + main table action + journal.</div>
-    <div><b>Check the option</b>Bind by default, inside trigger in SQLite <code>This is not</code> conditionally mimic.</div>
+    <div><b>Check the option</b>Bind by default, inside trigger in SQLite <code>IS NOT</code> conditionally mimic.</div>
     <div><b>Materialised</b>Quick, but obsolete: REFRESH with CREATE TABLE AS + DELETE/INSERT is the name of this table.</div>
     <div><b>Audit of</b>sqlite_master A list of all images and triggers in the database.</div>
   </div>
@@ -1417,8 +1417,8 @@ SELECT * FROM jurnal;
   <div class="notes-box"></div>
   <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ Clear results</button></div>
 </section>
-<nav class="pager"><a class="prev" href="08_Tasavvur_VIEW_yaratish_va_undan_foydalanish.html"><small>← Previous lesson</small><b>Exercise 8: Visualization: Creating and using a VIEW</b></a><a class="next" href="10_SQL_tilida_INDEX_yaratish_SQLda_triggerlar_yaratish.html"><small>Next class →</small><b>Exercise 10: Create an INDEX in SQL . Generate triggers in SQL</b></a></nav>
-<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · Based on the Database science program (MAB1306) · Andijan State University · <a href="../index.html">Course page</a> · <a href="https://eduhakimov.github.io/?lang=en" rel="author">: home: Home page · eduhakimov.github.io</a></footer>
+<nav class="pager"><a class="prev" href="08_Tasavvur_VIEW_yaratish_va_undan_foydalanish.html"><small>← Previous lesson</small><b>Practical class 8. Views. Creating and using a VIEW</b></a><a class="next" href="10_SQL_tilida_INDEX_yaratish_SQLda_triggerlar_yaratish.html"><small>Next lesson →</small><b>Practical class 10. Creating an INDEX in SQL. Creating triggers in SQL</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · Based on the “Databases” course syllabus (MAB1306) · Andijan State University · <a href="../index.html">Course page</a> · <a href="https://eduhakimov.github.io/?lang=en" rel="author">:ik-uy: Home · eduhakimov.github.io</a></footer>
 </main>
 </div>
 <button class="icon-btn to-top" type="button" aria-label="Back to top">↑</button>
