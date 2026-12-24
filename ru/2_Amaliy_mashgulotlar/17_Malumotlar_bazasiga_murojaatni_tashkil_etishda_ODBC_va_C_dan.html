@@ -652,8 +652,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">17</div>
 </header>
-<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Вы можете обернуть дескрипторы ODBC в классы RAII и создать программу без потока</li><li>Вы можете написать вспомогательную функцию , которая проверяет коды возвращения и исключает SQLGetDiagRec</li><li>Вы можете восстановить состояния прерывания (01004) и NULL, выбрав буфер SQLBindCol и индикатор в правильном размере</li><li>SQLNumResultCols, SQLDescribeCol и SQLGetData позволяют отображать любой результат SELECT</li><li>Вы можете управлять транзакциями с помощью SQLEndTran, выполняя запрос многократно через связанный буфер</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Использование ODBC и C++ для организации обращения к базе данных</li></ol></div></div><div class="pyto"><p>Привязка не имеет значения, <b>адрес буфера</b> Таким образом, если вы измените содержание буфера после его подключения, следующий SQLExecute будет работать с новым значением.</p></div></section>
-<div class="hook"><b class="q">Почему фамилия была разрезана пополам?</b><p>Для колонки имени разработчика <code>char ism[20]</code> Отабек Йулдошев-Абдурахмонов написал, что ODBC драйвер содержит более 30 байтов в UTF-8. <code>\0</code> и поставил <code>SQL_SUCCESS_WITH_INFO</code> Сегодняшнее расследование касается небольших буферов, забытых индикаторов и незакрытых дескрипторов.</p></div>
+<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Вы можете обернуть дескрипторы ODBC в классы RAII и создать программу без потока</li><li>Вы можете написать вспомогательную функцию , которая проверяет коды возвращения и исключает SQLGetDiagRec</li><li>Вы можете восстановить состояния прерывания (01004) и NULL, выбрав буфер SQLBindCol и индикатор в правильном размере</li><li>SQLNumResultCols, SQLDescribeCol и SQLGetData позволяют отображать любой результат SELECT</li><li>Вы можете управлять транзакциями с помощью SQLEndTran, выполняя запрос многократно через связанный буфер</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Использование ODBC и C++ для организации обращения к базе данных</li></ol></div></div><div class="pyto"><p>Привязка (bind) — это передача не значения, а <b>адреса буфера</b>. Поэтому если после привязки изменить содержимое буфера, следующий SQLExecute будет работать с новым значением. Это и сила, и ловушка.</p></div></section>
+<div class="hook"><b class="q">Почему фамилия обрезалась на середине?</b><p>Разработчик выделил для столбца с именем буфер <code>char ism[20]</code>. А «Otabek Yo‘ldoshev-Abdurahmonov» в UTF-8 занимает больше 30 байт. ODBC-драйвер записал то, что поместилось, поставил в конце <code>\0</code> и вернул <code>SQL_SUCCESS_WITH_INFO</code> — выдал предупреждение, но программа его не проверила. Сегодняшнее расследование — о маленьких буферах, забытых индикаторах и незакрытых дескрипторах.</p></div>
 
 <section class="sec" data-toc="Ключевые понятия" data-sub="Глоссарий">
   <h2>Ключевые понятия</h2>
@@ -675,17 +675,17 @@ code{color:var(--accent)}
   <h2>Теоретическая справка</h2>
   <p>Основная цепочка из лекции 14: <b>ENV → DBC → (подключение) → STMT → запрос → bind/fetch → освобождение в обратном порядке</b>. В сегодняшней работе добавим к ней четыре «инструмента»:</p>
   <div class="grid c2">
-    <div class="feature"><div class="ic">1</div><h4>ИПИ и исключения</h4><p>Каждый дескриптор объект; каждая ошибка <code>std::runtime_error</code> Где бы ни была ошибка, дескрипторы будут пустыми.</p></div>
-    <div class="feature"><div class="ic">2</div><h4>Функции каталога</h4><p><code>SQLTables</code>, <code>SQLColumns</code> узнать из приложения, какие таблицы и столбцы есть в базе данных.</p></div>
-    <div class="feature"><div class="ic">3</div><h4>Универсальный результат</h4><p><code>SQLNumResultCols</code> + <code>SQLDescribeCol</code> + <code>SQLGetData</code> даже если столбцы неизвестны заранее.</p></div>
+    <div class="feature"><div class="ic">1</div><h4>RAII и исключения</h4><p>Каждый дескриптор — объект; каждая ошибка — <code>std::runtime_error</code> (с SQLSTATE). Где бы ни возникла ошибка, дескрипторы освобождаются сами.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Функции каталога</h4><p><code>SQLTables</code>, <code>SQLColumns</code> — узнавать из программы, какие таблицы и столбцы есть в базе.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Универсальный результат</h4><p><code>SQLNumResultCols</code> + <code>SQLDescribeCol</code> + <code>SQLGetData</code> — даже если столбцы заранее неизвестны.</p></div>
     <div class="feature"><div class="ic">4</div><h4>Транзакция</h4><p><code>SQL_ATTR_AUTOCOMMIT = OFF</code> → действия → <code>SQLEndTran(COMMIT/ROLLBACK)</code>.</p></div>
   </div>
-  <div class="table-wrap"><div class="cap">Таблица 17.1 Буфер и индикатор: что пишет драйвер?</div>
-  <table><thead><tr><th>Статус</th><th>Буфер</th><th>Показатель</th><th>Код возврата / SQLSTATE</th></tr></thead><tbody>
-    <tr><td>Вместимость</td><td>Абсолютное значение + <code>\0</code></td><td>Длина (байты)</td><td>SQL_SUCCESS</td></tr>
-    <tr><td>Значение не содержится</td><td>BufferLength−1 байт + <code>\0</code></td><td><b>Полностью</b> длина (до разреза)</td><td>SQL_SUCCESS_WITH_INFO, 01004</td></tr>
-    <tr><td>Значение NULL, индикатор есть</td><td>Не изменяется (старое значение остаётся!)</td><td>SQL_NULL_DATA (−1)</td><td>SQL_SUCCESS</td></tr>
-    <tr><td>Значение NULL, индикатор отсутствует</td><td>—</td><td>—</td><td>SQL_ERROR, 22002 - Ошибка</td></tr>
+  <div class="table-wrap"><div class="cap">Таблица 17.1. Буфер и индикатор: что записывает драйвер?</div>
+  <table><thead><tr><th>Статус</th><th>Буфер</th><th>Индикатор</th><th>Код возврата / SQLSTATE</th></tr></thead><tbody>
+    <tr><td>Значение поместилось</td><td>Значение полностью + <code>\0</code></td><td>Длина (в байтах)</td><td>SQL_SUCCESS</td></tr>
+    <tr><td>Значение не поместилось</td><td>BufferLength−1 байт + <code>\0</code></td><td><b>Полная</b> длина (до обрезания)</td><td>SQL_SUCCESS_WITH_INFO, 01004</td></tr>
+    <tr><td>Значение NULL, индикатор есть</td><td>Не меняется (остаётся старое значение!)</td><td>SQL_NULL_DATA (−1)</td><td>SQL_SUCCESS</td></tr>
+    <tr><td>Значение NULL, индикатора нет</td><td>—</td><td>—</td><td>SQL_ERROR, 22002</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
   [{"s":"При пересечении (01004) в индикатор записывается сокращенная длина, записанная на буфер.","a":false,"e":"Показатель записывает полную длину данных, чтобы вы могли определить размер буфера."},
@@ -698,18 +698,18 @@ code{color:var(--accent)}
 <section class="sec" data-toc="ODBC и C++" data-sub="Практическое занятие 17">
   <h2>Использование ODBC и C++ для организации обращения к базе данных</h2>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0">🎯 Цель работы</h4><p style="margin:0">Создание надежного (ошибочно устойчивого, беспроводного) приложения на C++ с помощью ODBC API: RAII-упаковки, каталогические функции, универсальный результат, правильный выбор буферов/индикаторов и управление транзакциями.</p></div>
-    <div class="card"><h4 style="margin-top:0">🧰 Оборудование и программы</h4><ul class="clean"><li>Visual Studio или MinGW-w64 (<code>-lodbc32</code>); в Linux - unixODBC (<code>-lodbc</code>)</li><li>Драйвер MySQL Connector/ODBC или SQLite ODBC, настраиваемый DSN (14-й этап)</li><li>Необязательно: <code>isql</code> (unixODBC) или инструмент тестирования ODBC</li><li>Эта страница предназначена для моделирования понятий в Python</li></ul></div>
+    <div class="card"><h4 style="margin-top:0">🎯 Цель работы</h4><p style="margin:0">Создание надёжной (устойчивой к ошибкам, без утечек) программы на C++ с помощью ODBC API: RAII-обёртки, функции каталога, универсальный вывод результата, правильный выбор буферов и индикаторов и управление транзакциями.</p></div>
+    <div class="card"><h4 style="margin-top:0">🧰 Оборудование и программы</h4><ul class="clean"><li>Visual Studio или MinGW-w64 (<code>-lodbc32</code>); в Linux — unixODBC (<code>-lodbc</code>)</li><li>Драйвер MySQL Connector/ODBC или SQLite ODBC, настроенный DSN (практическая работа 14)</li><li>По желанию: <code>isql</code> (unixODBC) или утилита ODBC Test</li><li>Эта страница — для моделирования понятий на Python</li></ul></div>
   </div>
 
-  <h3>Типовое задание: odbc_tergov.cpp</h3>
-  <p><b>Условие:</b> приложение подключается через DSN, выводит список таблиц в базе данных, рассчитывает количество работ по нескольким округам с одним готовым запросом, выдает универсальный результат SELECT и выполняет два связанных изменения в транзакции.</p>
+  <h3>Образец задания: «odbc_tergov.cpp»</h3>
+  <p><b>Условие:</b> программа подключается через DSN, выводит список таблиц базы, одним подготовленным запросом считает количество дел по нескольким районам, универсально выводит результат произвольного SELECT и выполняет два связанных изменения в транзакции.</p>
   <ol class="steps">
-    <li><div class="st-title">Опаковать дескрипторы с помощью ИИО</div><p><code>Handle</code> в конструкторе класса <code>SQLAllocHandle</code>, в деструкторе <code>SQLFreeHandle</code> Он говорит: <code>Ulanish</code> прежде всего на деструкторе класса <code>SQLDisconnect</code> Создание объектов в C++ <b>обратное</b> устраняет в следующем порядке: STMT → DBC → ENV ODBC требует именно этого.</p></li>
-    <li><div class="st-title">Проверить каждый вызов</div><p><code>tekshir(rc, tur, h, "qayer")</code>: если не получится, <code>SQLGetDiagRec</code> SQLSTATE и выводит исключение. <code>main</code> по одной <code>try/catch</code> Достаточно.</p></li>
-    <li><div class="st-title">Проверьте базу</div><p><code>SQLTables(st, …, "TABLE")</code> колонка 3 результата TABLE_NAME. Таким образом, приложение может ориентироваться на неизвестную базу данных.</p></li>
-    <li><div class="st-title">Подготовить один раз, сделать много</div><p><code>SQLPrepare</code> + <code>SQLBindParameter</code> В цикле мы можем изменить только часть буфера. <code>SQLExecute</code> вызвать; после каждого результата <code>SQLCloseCursor</code>.</p></li>
-    <li><div class="st-title">Универсальный вывод и транзакция</div><p><code>SQLNumResultCols</code> → для каждого столбца <code>SQLDescribeCol</code> (наименование) → в каждой строке <code>SQLGetData</code> Затем удалите автокоммит и выберите два UPDATE и <code>SQLEndTran</code>.</p></li>
+    <li><div class="st-title">Оберните дескрипторы в RAII</div><p>Класс <code>Handle</code> вызывает <code>SQLAllocHandle</code> в конструкторе и <code>SQLFreeHandle</code> в деструкторе. Класс <code>Ulanish</code> в деструкторе сначала вызывает <code>SQLDisconnect</code>. C++ уничтожает объекты в порядке, <b>обратном</b> порядку их создания: STMT → DBC → ENV — именно этого требует ODBC.</p></li>
+    <li><div class="st-title">Проверяйте каждый вызов</div><p><code>tekshir(rc, tur, h, "qayer")</code>: если вызов неуспешен, берёт SQLSTATE и текст из <code>SQLGetDiagRec</code> и выбрасывает исключение. В <code>main</code> достаточно одного <code>try/catch</code>.</p></li>
+    <li><div class="st-title">Проведите «обыск» базы</div><p><code>SQLTables(st, …, "TABLE")</code> — 3-й столбец результата — TABLE_NAME. Так программа сориентируется даже в незнакомой базе.</p></li>
+    <li><div class="st-title">Подготовьте один раз, выполняйте много раз</div><p><code>SQLPrepare</code> + <code>SQLBindParameter</code> к буферу. В цикле меняйте только содержимое буфера и вызывайте <code>SQLExecute</code>; после каждого результата — <code>SQLCloseCursor</code>.</p></li>
+    <li><div class="st-title">Универсальный вывод и транзакция</div><p><code>SQLNumResultCols</code> → для каждого столбца <code>SQLDescribeCol</code> (имя) → в каждой строке <code>SQLGetData</code> (как текст). Затем отключите autocommit, выполните два UPDATE и <code>SQLEndTran</code>.</p></li>
   </ol>
   <pre class="code"><span class="code-cap">odbc_tergov.cpp · RAII + ODBC</span><span class="tk">#include</span> &lt;windows.h&gt;
 <span class="tk">#include</span> &lt;sql.h&gt;
@@ -815,7 +815,7 @@ code{color:var(--accent)}
         <span class="tk">return</span> <span class="tn">1</span>;
     }
 }</pre>
-  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>сумма и результат</span></div><pre>&gt; g++ -std=c++17 odbc_tergov.cpp -o odbc_tergov.exe -lodbc32
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>сборка и результат</span></div><pre>&gt; g++ -std=c++17 odbc_tergov.cpp -o odbc_tergov.exe -lodbc32
 &gt; odbc_tergov.exe
 jadval: dalillar
 jadval: gumonlanuvchilar
@@ -829,10 +829,10 @@ id | nom | holat
 2 | Yo‘qolgan noutbuk | yopilgan
 3 | Soxta chek | ochiq
 4 | Tungi qo‘ng‘iroq | ochiq</pre></div>
-  <div class="callout info"><span class="ct">Примечание: Функции A и W</span><p>Для упрощения кодирования используется ANSI (<code>…A</code>, <code>SQL_C_CHAR</code>Знаки на узбекском языке ʻ ʼ могут неправильно отображаться на странице кода ANSI Windows в настоящем проекте , как указано в статье 14 <code>…W</code> функции, <code>SQLWCHAR</code> и ~ ~ ~ статьями <code>SQL_C_WCHAR</code> Используйте его.</p></div>
+  <div class="callout info"><span class="ct">Внимание: функции A и W</span><p>Чтобы код был проще, мы использовали ANSI-функции (<code>…A</code>, <code>SQL_C_CHAR</code>). Узбекские символы ‘ ’ могут неверно отображаться в кодовой странице ANSI в Windows — в реальном проекте используйте, как в 14-й лекции, функции <code>…W</code>, <code>SQLWCHAR</code> и <code>SQL_C_WCHAR</code>.</p></div>
 
-  <h3>Лаборатория: симулятор буфера и индикатора</h3>
-  <p>Ниже <code>SQLBindCol(st, 2, TUR, ism, BufferLength, &amp;ind)</code> Попробуйте изменить BufferLength, заменить тип C и удалить индикатор. Посмотрите на то, что пишет драйвер для каждой строки и какой код возвращает. Задача: <b>минимальный буфер , в котором все строки будут SQL_SUCCESS</b>Найдите его.</p>
+  <h3>Лабораторная: симулятор буфера и индикатора</h3>
+  <p>Ниже — столбец, привязанный с помощью <code>SQLBindCol(st, 2, TUR, ism, BufferLength, &amp;ind)</code>, и пять строк. Меняйте BufferLength, переключайте тип C, попробуйте убрать индикатор. Для каждой строки наблюдайте, что записывает драйвер и какой код возвращает. Задача: найти <b>наименьший буфер, при котором все строки дают SQL_SUCCESS</b>.</p>
   <div class="card" id="a17-bufer">
     <style>
       #a17-bufer .a17-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
@@ -845,14 +845,14 @@ id | nom | holat
       #a17-bufer .a17-old{opacity:.55;text-decoration:line-through}
       #a17-bufer .a17-x{margin-top:8px;font-size:.9rem}
     </style>
-    <h4 style="margin-top:0">Буферная лаборатория</h4>
+    <h4 style="margin-top:0">🧫 Лаборатория буфера</h4>
     <div class="a17-ctl">
-      <label>Буферная длина: <b class="a17-n">20</b> байт <input type="range" class="a17-r" min="2" max="64" value="20"></label>
+      <label>BufferLength: <b class="a17-n">20</b> байт <input type="range" class="a17-r" min="2" max="64" value="20"></label>
       <label>Тип C: <select class="a17-t"><option value="c">SQL_C_CHAR (UTF-8)</option><option value="w">SQL_C_WCHAR (UTF-16)</option></select></label>
-      <label><input type="checkbox" class="a17-i" checked> индикатор (&amp;ind)</label>
+      <label><input type="checkbox" class="a17-i" checked> индикатор задан (&amp;ind)</label>
     </div>
     <div class="a17-sig"></div>
-    <div class="table-wrap"><table><thead><tr><th>#</th><th>Базовая величина</th><th>Необходимый байт</th><th>В буфере</th><th>ind</th><th>SQLFetch</th></tr></thead><tbody class="a17-tb"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>#</th><th>Значение в базе</th><th>Нужно байт</th><th>В буфере</th><th>ind</th><th>SQLFetch</th></tr></thead><tbody class="a17-tb"></tbody></table></div>
     <div class="a17-x"></div>
   </div>
   <script>
@@ -909,9 +909,9 @@ id | nom | holat
 
 <section class="sec" data-toc="Самостоятельные задания" data-sub="Практика">
   <h2>Самостоятельные задания</h2>
-  <p class="lead-p">Код C++ ODBC не может запускаться в браузере, поэтому используйте Python <b>симуляция</b> Это логика проверки в вашей программе. компоненты SQLite на консоли SQLite. <code>input()</code>.</p>
+  <p class="lead-p">Код ODBC на C++ нельзя запустить в браузере, поэтому мы <b>моделируем</b> механизмы ODBC на Python: это в точности логика проверок вашей программы. SQL-части — в консоли SQLite. <code>input()</code> без приглашения.</p>
 
-  <div class="w-py" id="py-1" data-title="1. макрос SQL_SUCCEEDED" data-desc="Коды возврата вводятся до END (целого числа). Для каждого выберите CODE NAME + (успех: SQL_SUCCESS или SQL_SUCCESS_WITH_INFO) или CODE NAME -. Названия: 0 SQL_SUCCESS, 1 SQL_SUCCESS _ WITH_INFO, 2 SQL_STILL_EXECUTING, 99 SQL_NEED_DATA, 100 SQL_NO_DATA, -1 SQL_ERROR, -2 SQL_INVALID_HANDLE; остальное NOMAGNUM." data-stdin="0\n100\n-1\n1\n7\nEND">
+  <div class="w-py" id="py-1" data-title="1. Макрос SQL_SUCCEEDED" data-desc="Коды возврата вводятся до END (целые числа). Для каждого выведите «KOD NOMI +» (успех: SQL_SUCCESS или SQL_SUCCESS_WITH_INFO) или «KOD NOMI -». Имена: 0 SQL_SUCCESS, 1 SQL_SUCCESS_WITH_INFO, 2 SQL_STILL_EXECUTING, 99 SQL_NEED_DATA, 100 SQL_NO_DATA, -1 SQL_ERROR, -2 SQL_INVALID_HANDLE; для остальных — NOMA’LUM." data-stdin="0\n100\n-1\n1\n7\nEND">
   <script type="text/plain" class="kod">
 NOMLAR = {0: "SQL_SUCCESS", 1: "SQL_SUCCESS_WITH_INFO"}   # qolganini to‘ldiring
 while True:
@@ -932,7 +932,7 @@ while True:
     print(kod, NOMLAR.get(kod, "NOMA’LUM"), belgi)
   </script></div>
 
-  <div class="w-py" id="py-2" data-title="2. классификатор SQLSTATE" data-desc="Коды SQLSTATE вводятся до END. По первым двум символам (классу) выберите COD: категория: 00 успехов, 01 предупреждения, 07 динамических ошибок SQL, 08 ошибок подключения, 22 ошибки данных, 23 блокировки целостности, 25 состояний транзакций, 28 авторизаций, 40 отмененных транзакций, 42 синтаксиса или разрешения, общая ошибка HY, менеджер драйверов IM; другой другой." data-stdin="08001\n01004\n42S02\nIM002\n23000\nZZ999\nEND">
+  <div class="w-py" id="py-2" data-title="2. Классификатор SQLSTATE" data-desc="Коды SQLSTATE вводятся до END. По первым двум символам (классу) выведите «KOD: toifa»: 00 muvaffaqiyat (успех), 01 ogohlantirish (предупреждение), 07 dinamik SQL xatosi (ошибка динамического SQL), 08 ulanish xatosi (ошибка соединения), 22 ma’lumot xatosi (ошибка данных), 23 yaxlitlik cheklovi (ограничение целостности), 25 tranzaksiya holati (состояние транзакции), 28 avtorizatsiya (авторизация), 40 tranzaksiya bekor qilindi (транзакция отменена), 42 sintaksis yoki ruxsat (синтаксис или права), HY umumiy xato (общая ошибка), IM drayverlar menejeri (менеджер драйверов); остальное — boshqa (прочее)." data-stdin="08001\n01004\n42S02\nIM002\n23000\nZZ999\nEND">
   <script type="text/plain" class="kod">
 TOIFA = {"00": "muvaffaqiyat", "01": "ogohlantirish"}   # to‘ldiring
 while True:
@@ -952,7 +952,7 @@ while True:
     print(f"{kod}: {TOIFA.get(kod[:2], 'boshqa')}")
   </script></div>
 
-  <div class="w-py" id="py-3" data-title="3. симуляция SQLBindCol" data-desc="Первый ряд содержит значение BufferLength (байт, включая \0), затем значения столбца до END (латинские буквы, 1 символ = 1 байт; слово NULL SQL NULL). Каждый ряд: если NULL - это NULL (ind=-1) ; если нет, то отрезанное_значение (ind=полная_длина) 01004." data-stdin="8\nAziz\nNULL\nMalika Tursunova\nOtabek\nEND">
+  <div class="w-py" id="py-3" data-title="3. Моделирование SQLBindCol" data-desc="В первой строке — BufferLength (в байтах, включая \0), затем значения столбца до END (латинские буквы, 1 символ = 1 байт; слово NULL — SQL NULL). Для каждой строки: если NULL — «NULL (ind=-1)»; если помещается — «qiymat (ind=uzunlik)»; если не помещается — «kesilgan_qiymat (ind=to‘liq_uzunlik) 01004»." data-stdin="8\nAziz\nNULL\nMalika Tursunova\nOtabek\nEND">
   <script type="text/plain" class="kod">
 n = int(input())
 while True:
@@ -975,7 +975,7 @@ while True:
         print(f"{v[:n - 1]} (ind={len(v)}) 01004")
   </script></div>
 
-  <div class="w-py" id="py-4" data-title="4. близнец SQLTables" data-desc="Введите шаблон имени таблицы (как в SQL LIKE: % любая часть). Для соответствующих таблиц выберите в алфавитном порядке name: У столбца, строка Q (используйте sqlite_master и PRAGMA/description). Если не совпадает таблица Таблица не найдена." data-stdin="%">
+  <div class="w-py" id="py-4" data-title="4. Двойник SQLTables" data-desc="Вводится шаблон имени таблицы (как в SQL LIKE: % — любая часть). Для подходящих таблиц выведите в алфавитном порядке «nom: U ustun, Q qator» (используйте sqlite_master и PRAGMA/description). Если подходящей таблицы нет — «Jadval topilmadi»." data-stdin="%">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1010,7 +1010,7 @@ for nom in nomlar:
     print(f"{nom}: {ustun} ustun, {qator} qator")
   </script></div>
 
-  <div class="w-py" id="py-5" data-title="5 . Подготовка один раз многократное выполнение" data-desc="Районы вводятся до END. Выберите число открытых работ для каждого района с текстом запроса одного параметра как Район: N. В конце Выполнено: K раз, текст запроса: 1 та." data-stdin="Asaka\nXonobod\nAndijon\nEND">
+  <div class="w-py" id="py-5" data-title="5. Один раз подготовить — много раз выполнить" data-desc="Районы вводятся до END. Одним текстом параметризованного запроса выведите для каждого района количество открытых дел в виде «Tuman: N». В конце — «Bajarildi: K marta, so‘rov matni: 1 ta»." data-stdin="Asaka\nXonobod\nAndijon\nEND">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1042,7 +1042,7 @@ while True:
 print(f"Bajarildi: {k} marta, so‘rov matni: 1 ta")
   </script></div>
 
-  <div class="w-py" id="py-6" data-title="6. SQLEndTran: перенос аргумента" data-desc="Команды до END: доказательство_id место. Каждое перенос одна транзакция: доказательства.место обновляется, пункт в старом месте уменьшается на 1, в новом пункте увеличивается на 1. Если пробег превышает (CHECK нарушен) ROLLBACK. Выход: COMMIT: доказательство N → место или ROLLBACK: место заполнено. В конце по названию мест: место/пункт." data-stdin="1 ekspertiza\n2 ekspertiza\n3 ombor\nEND">
+  <div class="w-py" id="py-6" data-title="6. SQLEndTran: перемещение улики" data-desc="Команды до END: «dalil_id joy». Каждое перемещение — одна транзакция: обновляется dalillar.joy, на старом месте band уменьшается на 1, на новом увеличивается на 1. Если превышена вместимость (нарушается CHECK) — ROLLBACK. Вывод: «COMMIT: dalil N → joy» или «ROLLBACK: joy to‘la». В конце — места по названию: «joy band/sigim»." data-stdin="1 ekspertiza\n2 ekspertiza\n3 ombor\nEND">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1083,7 +1083,7 @@ for nom, sigim, band in db.execute("SELECT nom, sigim, band FROM joylar ORDER BY
     print(f"{nom} {band}/{sigim}")
   </script></div>
 
-  <div class="w-sql" data-title="7 . Отчетный запрос , который отправляет программа" data-desc="Количество открытых дел по каждому району (район, открытый) только районы с не менее чем 2 открытыми делами, уменьшение по количеству, равное по названию района.">
+  <div class="w-sql" data-title="7. Запрос отчёта, отправляемый программой" data-desc="Количество открытых дел по каждому району (tuman, ochiq) — только районы, где не менее 2 открытых дел; по убыванию количества, при равенстве — по названию района.">
   <script type="text/plain" class="baza">
 CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT, tuman TEXT, holat TEXT);
 INSERT INTO ishlar VALUES (1,'Bozordagi o‘g‘rilik','Asaka','ochiq'),(2,'Yo‘qolgan noutbuk','Andijon','yopilgan'),(3,'Soxta chek','Xonobod','ochiq'),(4,'Tungi qo‘ng‘iroq','Asaka','ochiq'),(5,'Buzilgan qulf','Asaka','yopilgan'),(6,'Yo‘qolgan velosiped','Xonobod','ochiq'),(7,'Soxta pasport','Andijon','ochiq'),(8,'Kiberfiribgarlik','Asaka','ochiq');
@@ -1102,7 +1102,7 @@ HAVING COUNT(*) >= 2
 ORDER BY ochiq DESC, tuman;
   </script></div>
 
-  <div class="w-sql" data-title="8. Запрос каталога (близнец SQLColumns)" data-desc="о столбцах таблицы подозреваемых: имя, тип и знак NOT NULL (notnull) в порядке колонки (cid). Совет: функция таблицы pragma_table_info; слово notnull запишите как [notnull]" data-tartib>
+  <div class="w-sql" data-title="8. Запрос к каталогу (двойник SQLColumns)" data-desc="О столбцах таблицы gumonlanuvchilar: имя (name), тип (type) и признак NOT NULL (notnull) — в порядке столбцов (cid). Подсказка: табличная функция pragma_table_info; слово notnull пишите в виде [notnull]." data-tartib>
   <script type="text/plain" class="baza">
 CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER, ish_id INTEGER NOT NULL);
   </script>
@@ -1120,30 +1120,30 @@ ORDER BY cid;
 <section class="sec" data-toc="Частые ошибки" data-sub="Предупреждение">
   <h2>Частые ошибки</h2>
   <div class="table-wrap"><table><thead><tr><th>Ошибка</th><th>Последствие</th><th>Правильный ответ</th></tr></thead><tbody>
-    <tr><td>Буфер выбран как приблизительно (<code>char ism[20]</code>)</td><td>01004 , фамилии с отрезками</td><td><code>SQLDescribeCol</code> размер + 1; W-образный × 2</td></tr>
-    <tr><td>Индикатор связан с NULL</td><td>22002 в строке NULL , останавливает поиск</td><td>Каждый столбец <code>SQLLEN</code> индикатор</td></tr>
-    <tr><td>Читать буфер из строки NULL без индикатора</td><td>Выводит значение предыдущей строки</td><td>Сначала <code>ind == SQL_NULL_DATA</code></td></tr>
-    <tr><td>Локальная переменная в цикле связанного буфера</td><td>Неопределенное поведение, случайные значения</td><td>Буфер должен жить до завершения выполнения/фетча</td></tr>
-    <tr><td><code>SQLCloseCursor</code> забыты</td><td>Выполнить следующее: 24000 (Invalid cursor state)</td><td>Закрыть курсор после каждого результата</td></tr>
-    <tr><td>Вручную <code>SQLFreeHandle</code> + ошибочный путь</td><td>В исключениях описывающие потоки</td><td>Опаковка RAI</td></tr>
-    <tr><td>Autocommit OFF (автокоммит выключен), <code>SQLEndTran</code> ни одного</td><td>25000 , замок держится дольше</td><td>Каждый блок должен быть COMMIT или ROLLBACK</td></tr>
+    <tr><td>Размер буфера выбран «примерно» (<code>char ism[20]</code>)</td><td>01004, обрезанные фамилии</td><td>Размер из <code>SQLDescribeCol</code> + 1; для W-типа ×2</td></tr>
+    <tr><td>Привязка с индикатором NULL</td><td>22002 на строке с NULL, выборка останавливается</td><td>Индикатор <code>SQLLEN</code> для каждого столбца</td></tr>
+    <tr><td>Чтение буфера для строки с NULL без индикатора</td><td>Выводится значение предыдущей строки</td><td>Сначала <code>ind == SQL_NULL_DATA</code></td></tr>
+    <tr><td>Привязанный буфер — локальная переменная внутри цикла</td><td>Неопределённое поведение, «случайные» значения</td><td>Буфер должен существовать до окончания выполнения и выборки</td></tr>
+    <tr><td>Забыт <code>SQLCloseCursor</code></td><td>Следующий Execute: 24000 (Invalid cursor state)</td><td>Закрывайте курсор после каждого результата</td></tr>
+    <tr><td>Ручной <code>SQLFreeHandle</code> + путь с ошибкой</td><td>При исключении дескрипторы утекают</td><td>RAII-обёртки</td></tr>
+    <tr><td>Autocommit OFF, нет <code>SQLEndTran</code></td><td>25000, блокировки держатся долго</td><td>Каждый блок должен заканчиваться COMMIT или ROLLBACK</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Boss level" data-sub="Проект">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Boss level: определение потока дескриптора следа ODBC</h3>
-    <p>Программа сохраняет журнал вызовов ODBC. Проанализируйте его, чтобы найти нарушения и пропущенные дескрипторы <span class="xp">+ 50 очко</span></p>
+    <h3>Boss level: «След ODBC» — поиск утечек дескрипторов</h3>
+    <p>Программа вела журнал вызовов ODBC. Проанализируйте журнал и найдите нарушения и утёкшие дескрипторы <span class="xp">+50 XP</span></p>
     <ul>
       <li><code>ALLOC ENV e</code>; <code>ALLOC DBC d e</code> (e живая ЕНВ); <code>CONNECT d</code>; <code>ALLOC STMT s d</code>; <code>FREE STMT s</code>; <code>DISCONNECT d</code>; <code>FREE DBC d</code>; <code>FREE ENV e</code>; <code>END</code>.</li>
-      <li>Ссылка на отсутствующий (или опущенный) дескриптор, если родительский дескриптор не жив <code>N-qator: SQL_INVALID_HANDLE</code>.</li>
-      <li>Выключить STMT на не подключенном ДБК или DISCONNECT <code>N-qator: 08003</code> (соединение отсутствует).</li>
-      <li>Сделать подключенный диск БЕСПЛАТНЫМ или сделать ENV , содержащий живой диск <code>N-qator: HY010</code> (последовательная ошибка); такая команда не выполняется.</li>
-      <li><code>DISCONNECT</code> автоматически освобождает активные СВП на этом соединении (поведение ODBC 3.x).</li>
-      <li>В END: живые дескрипторы в выделенном порядке <code>Oqish: a, b, c</code>, либо <code>Oqish yo‘q</code>Успешные строки ничего не производят.</li>
+      <li>Обращение к несуществующему (или освобождённому) дескриптору, в том числе когда родительский дескриптор не жив, — <code>N-qator: SQL_INVALID_HANDLE</code>.</li>
+      <li>Выделение STMT на неподключённом DBC или DISCONNECT неподключённого — <code>N-qator: 08003</code> (соединение не существует).</li>
+      <li>FREE подключённого DBC или FREE ENV, внутри которого есть живой DBC, — <code>N-qator: HY010</code> (ошибка последовательности); такая команда не выполняется.</li>
+      <li><code>DISCONNECT</code> автоматически освобождает живые STMT этого соединения (поведение ODBC 3.x).</li>
+      <li>На END: живые дескрипторы в порядке выделения — <code>Oqish: a, b, c</code>, или <code>Oqish yo‘q</code>. Успешные строки ничего не выводят.</li>
     </ul>
-    <div class="w-py" id="py-7" data-title="Следы ODBC" data-stdin="ALLOC ENV e1\nALLOC DBC d1 e1\nCONNECT d1\nALLOC STMT s1 d1\nFREE DBC d1\nFREE ENV e1\nEND" data-rows="18">
+    <div class="w-py" id="py-7" data-title="След ODBC" data-stdin="ALLOC ENV e1\nALLOC DBC d1 e1\nCONNECT d1\nALLOC STMT s1 d1\nFREE DBC d1\nFREE ENV e1\nEND" data-rows="18">
     <script type="text/plain" class="kod">
 qator = 0
 while True:
@@ -1237,51 +1237,51 @@ print("Oqish: " + ", ".join(qolgan) if qolgan else "Oqish yo‘q")
 <section class="sec" data-toc="Контрольные вопросы" data-sub="Вопросы и ответы">
   <h2>Контрольные вопросы</h2>
   <div class="qa-list">
-    <details class="qa"><summary>Каковы преимущества обертывания ODBC-дескрипторов в RAII?</summary><p>Гарантируется двойственность разделения и высвобождения; в исключительных случаях вызваны деструкторы; объекты уничтожаются в обратном порядке (STMT → DBC → ENV).</p></details>
-    <details class="qa"><summary>Что делает вспомогательная функция check ()?</summary><p>проверяет rc с помощью SQL_SUCCEEDED; в случае неудачи SQLGetDiagRec получает SQLSTATE и текст, а исключение с именем поля.</p></details>
-    <details class="qa"><summary>Как BufferLength связана с индикатором?</summary><p>BufferLength величина буфера (с \ 0); индикатор истинная длина данных или SQL_NULL_DATA. Индикатор &gt;= Если BufferLength (для CHAR), то значение прервано.</p></details>
-    <details class="qa"><summary>Что означают SQLSTATE 01004 и 22002?</summary><p>01004 строка прервана (предупреждение, SUCCESS_WITH_INFO); 22002 получен NULL, но индикатор не указан (ошибка).</p></details>
-    <details class="qa"><summary>Когда выберите SQLBindCol и SQLGetData?</summary><p>BindCol известные колонки, быстрое многострочное чтение; GetData универсальный вывод, частичное чтение большого текста/BLOB.</p></details>
-    <details class="qa"><summary>Зачем нужны функции каталога?</summary><p>Знание структуры базы данных в приложении: SQLTables таблицы, SQLColumns колонки, SQLPrimaryKeys ключи.</p></details>
-    <details class="qa"><summary>Как организовать однократное и многократное выполнение?</summary><p>SQLPrepare + SQLBindParameter (адрес буфера); в цикле меняйте содержимое буфера и вызывайте SQLExecute, после результата — SQLCloseCursor; в конце SQLFreeStmt(SQL_RESET_PARAMS).</p></details>
-    <details class="qa"><summary>Как управляется транзакция в ODBC?</summary><p>SQLSetConnectAttr(SQL_ATTR_AUTOCOMMIT, SQL_AUTOCOMMIT_OFF) → операции → SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT или SQL_ROLLBACK).</p></details>
+    <details class="qa"><summary>В чём преимущество оборачивания дескрипторов ODBC в RAII?</summary><p>Гарантируется парность выделения и освобождения; деструкторы вызываются и при исключении; объекты уничтожаются в обратном порядке (STMT → DBC → ENV).</p></details>
+    <details class="qa"><summary>Что делает вспомогательная функция tekshir()?</summary><p>Проверяет rc с помощью SQL_SUCCEEDED; при неудаче берёт SQLSTATE и текст из SQLGetDiagRec и выбрасывает исключение с названием места.</p></details>
+    <details class="qa"><summary>Как связаны BufferLength и индикатор?</summary><p>BufferLength — размер буфера (вместе с \0); индикатор — фактическая длина данных или SQL_NULL_DATA. Если индикатор &gt;= BufferLength (для CHAR), значение обрезано.</p></details>
+    <details class="qa"><summary>Что означают SQLSTATE 01004 и 22002?</summary><p>01004 — строка обрезана (предупреждение, SUCCESS_WITH_INFO); 22002 — пришёл NULL, а индикатор не задан (ошибка).</p></details>
+    <details class="qa"><summary>Когда выбирать SQLBindCol, а когда SQLGetData?</summary><p>BindCol — столбцы известны, быстрое чтение множества строк; GetData — универсальный вывод, чтение большого текста/BLOB по частям.</p></details>
+    <details class="qa"><summary>Зачем нужны функции каталога?</summary><p>Узнавать структуру базы из программы: SQLTables — таблицы, SQLColumns — столбцы, SQLPrimaryKeys — ключи. Используются в универсальных инструментах и программах миграции.</p></details>
+    <details class="qa"><summary>Как организовать «подготовить один раз, выполнять много раз»?</summary><p>SQLPrepare + SQLBindParameter (адрес буфера); в цикле меняйте содержимое буфера и вызывайте SQLExecute, после результата — SQLCloseCursor; в конце SQLFreeStmt(SQL_RESET_PARAMS).</p></details>
+    <details class="qa"><summary>Как управляют транзакцией в ODBC?</summary><p>SQLSetConnectAttr(SQL_ATTR_AUTOCOMMIT, SQL_AUTOCOMMIT_OFF) → операции → SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT или SQL_ROLLBACK).</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Самостоятельная работа" data-sub="Задание">
   <h2>Самостоятельная работа</h2>
-  <p>Тема самостоятельного образования в программе предмета: <b>Использование ODBC и C++ для обращения к базе данных Использование запросов SQL</b> (6 часов). На основе шаблона odbc_tergov.cpp напишите программу для базы данных Вашего варианта: RAII-пакеты, список таблиц (SQLTables), выполнение параметрического запроса в варианте с не менее чем 3 различными значениями в одном готовом операторе, универсальный вывод SELECT и выполнение связанного действия в транзакции (включая ROLLBACK).</p>
-  <div class="w-variant" data-title="Индивидуальное задание (параметрический запрос и связанное действие)"><script type="application/json">
+  <p>Тема самостоятельной работы из программы дисциплины: <b>«Использование ODBC и C++ при организации обращения к базе данных, использование SQL-запросов»</b> (6 часов). На основе образца «odbc_tergov.cpp» напишите программу для базы своего варианта: RAII-обёртки, список таблиц (SQLTables), выполнение параметризованного запроса варианта не менее чем с 3 разными значениями одним подготовленным оператором, универсальный вывод произвольного SELECT и выполнение связанного действия в транзакции (покажите и ROLLBACK).</p>
+  <div class="w-variant" data-title="Индивидуальное задание (параметризованный запрос и связанное действие)"><script type="application/json">
   ["Kutubxona: muallif bo‘yicha kitoblar soni; kitob berish (nusxa −1, ijara +1).","Bank: mijoz bo‘yicha hisoblar soni; o‘tkazma (balans −/+).","Ombor: toifa bo‘yicha qoldiq; chiqim (qoldiq −, harakat +).","Mehmonxona: qavat bo‘yicha bo‘sh xonalar; bron (xona band, bron +).","Poliklinika: shifokor bo‘yicha qabullar; qabulni ko‘chirish (eski vaqt bo‘sh, yangisi band).","Universitet: guruh bo‘yicha talabalar; baho qo‘yish (baho +, reyting yangilanadi).","Kinoteatr: film bo‘yicha seanslar; chipta sotish (o‘rin −1, chipta +).","Avtosalon: model bo‘yicha avtomobillar; sotuv (avtomobil «sotilgan», sotuv +).","Pochta: shahar bo‘yicha posilkalar; posilkani filialga o‘tkazish (sig‘im tekshiruvi bilan).","Sport klubi: abonement turi bo‘yicha a’zolar; to‘lov (muddat +30 kun, to‘lov +).","Detektiv agentligi: tuman bo‘yicha ochiq ishlar; dalilni ko‘chirish (joylar sig‘imi bilan).","Kafe: toifa bo‘yicha taomlar; buyurtma (ingredient −, buyurtma +)."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
-    <tr><td>RAII обертывания и проверки ((() использованные, отсутствует утечка</td><td>1</td></tr>
-    <tr><td>Вывод списка таблиц в SQLTables</td><td>1</td></tr>
-    <tr><td>Один из операторов выполнен с ≥3, буферы правильного размера, NULL учтен</td><td>1</td></tr>
-    <tr><td>Работает с универсальным выводом (SQLDescribeCol + SQLGetData)</td><td>1</td></tr>
-    <tr><td>Доказано , что транзакция имеет состояния COMMIT и ROLLBACK</td><td>1</td></tr>
+    <tr><td>Использованы RAII-обёртки и tekshir(), утечек нет</td><td>1</td></tr>
+    <tr><td>С помощью SQLTables выводится список таблиц</td><td>1</td></tr>
+    <tr><td>Один подготовленный оператор выполнен с ≥3 значениями, буферы нужного размера, NULL учтён</td><td>1</td></tr>
+    <tr><td>Универсальный вывод (SQLDescribeCol + SQLGetData) работает</td><td>1</td></tr>
+    <tr><td>Транзакция: доказаны случаи COMMIT и ROLLBACK</td><td>1</td></tr>
   </tbody></table></div>
   <h3>Форма отчёта</h3>
   <ul class="checklist">
     <li data-pts="1">Титульный лист и цель работы</li>
-    <li data-pts="2">Лаборатория буфера: самый маленький буфер , который вы можете найти (для CHAR и WCHAR), и комментарий</li>
-    <li data-pts="3">Код C++ (с примечанием), команда сборки и скриншоты результатов</li>
-    <li data-pts="2">8 самостоятельных заданий и результаты уровня Boss</li>
-    <li data-pts="2">Резюме: какие SQLSTATE вы обнаружили в своем приложении и как их исправить</li>
+    <li data-pts="2">Лаборатория буфера: найденный вами наименьший буфер (для CHAR и WCHAR) и пояснение</li>
+    <li data-pts="3">Код C++ (с комментариями), команда сборки и скриншоты результата</li>
+    <li data-pts="2">🧪 Результаты 8 самостоятельных заданий и Boss level</li>
+    <li data-pts="2">Итоги: с какими SQLSTATE вы столкнулись в своей программе и как их исправили</li>
   </ul>
 </section>
 
 <section class="sec" data-toc="Итоги" data-sub="Завершение">
   <h2>Итоги</h2>
   <div class="takeaways">
-    <div><b>RAII</b>Классы Handle и Connection: пары разъединение/освобождение, обратный порядок гарантирован.</div>
-    <div><b>tekshir()</b>SQLGetDiagRec → исключение (с SQLSTATE), если не указано SQL_SUCCEEDED</div>
-    <div><b>Буфер</b>BufferLength = максимальный байт + \0 (в WCHAR ×2); пересечение 01004.</div>
-    <div><b>Показатель</b>SQLLEN для каждого столбца; NULL SQL_NULL_DATA, иначе 22002.</div>
-    <div><b>Каталог</b>SQLTables (3-колонка имя), SQLColumns база данных из приложения.</div>
-    <div><b>Универсальный результат</b>SQLNumResultCols + SQLDescribeCol + SQLGetData. @ title: Файл загружается по умолчанию</div>
-    <div><b>Повторное использование</b>SQLCloseCursor один раз, переключая буфер; Execute каждый раз.</div>
+    <div><b>RAII</b>Классы Handle и Ulanish: выделение и освобождение парны, обратный порядок гарантирован.</div>
+    <div><b>tekshir()</b>Если не SQL_SUCCEEDED — SQLGetDiagRec → исключение (с SQLSTATE).</div>
+    <div><b>Буфер</b>BufferLength = максимум байт + \0 (для WCHAR ×2); обрезание — 01004.</div>
+    <div><b>Индикатор</b>SQLLEN на каждый столбец; NULL — SQL_NULL_DATA, иначе 22002.</div>
+    <div><b>Каталог</b>SQLTables (3-й столбец — имя), SQLColumns — «обыск» базы из программы.</div>
+    <div><b>Универсальный результат</b>SQLNumResultCols + SQLDescribeCol + SQLGetData.</div>
+    <div><b>Повторное использование</b>Prepare один раз, меняйте содержимое буфера и Execute; каждый раз SQLCloseCursor.</div>
     <div><b>Транзакция</b>AUTOCOMMIT OFF → SQLEndTran(COMMIT/ROLLBACK); обязательно до отключения.</div>
   </div>
 </section>

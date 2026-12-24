@@ -652,8 +652,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">13</div>
 </header>
-<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>сможете применять оконные функции ROW_NUMBER, RANK, DENSE_RANK, SUM() OVER, LAG с PARTITION BY и ORDER BY</li><li>В Python create_aggregate позволяет создавать свою собственную функцию агрегирования (медиану, среднее значение)</li><li>Вы можете объяснить значение детерминированной функции и использовать ее в экспрессионном индексе.</li><li>Вы можете прочитать курсор MySQL и заменить его на наборы UPDATE</li><li>Вы можете выполнять процедуры транзакций (все или ничего) в Python и SQLite</li><li>В процедуре INSTEAD OF trigger вы можете объединить проверку, изменение нескольких таблиц и возвращение результатов</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Создание функций в SQL</li><li>Процедуры и их создание</li></ol></div></div><div class="pyto"><p>Сегодняшнее правило: <b>Думай в совокупности, а не ряды</b>SQL может обрабатывать тысячи строк в одной команде цикла и курсора только тогда, когда нет другого выбора.</p></div></section>
-<div class="hook"><b class="q">Дело No А13: Рейтинговое мошенничество</b><p>В киберспортивном турнире программист рассчитывал таблицу рейтингов на Python в цикле: отдельный запрос для каждого игрока, затем сортировка, а затем написание номера места вручную. <b>ranking собственная работа SQL</b>Сегодня мы превратим окно в запрос, а вычисление - в транзакционную процедуру.</p></div>
+<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>сможете применять оконные функции ROW_NUMBER, RANK, DENSE_RANK, SUM() OVER, LAG с PARTITION BY и ORDER BY</li><li>В Python create_aggregate позволяет создавать свою собственную функцию агрегирования (медиану, среднее значение)</li><li>Вы можете объяснить значение детерминированной функции и использовать ее в экспрессионном индексе.</li><li>Вы можете прочитать курсор MySQL и заменить его на наборы UPDATE</li><li>Вы можете выполнять процедуры транзакций (все или ничего) в Python и SQLite</li><li>В процедуре INSTEAD OF trigger вы можете объединить проверку, изменение нескольких таблиц и возвращение результатов</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Создание функций в SQL</li><li>Процедуры и их создание</li></ol></div></div><div class="pyto"><p>Правило на сегодня: <b>думайте не построчно, а множествами</b>. SQL может обработать тысячи строк одной командой — циклы и курсоры только тогда, когда иначе нельзя. В симуляторе вы увидите разницу своими глазами.</p></div></section>
+<div class="hook"><b class="q">Дело № A13: «Мошенничество с рейтингом»</b><p>На киберспортивном турнире программист считал таблицу рейтинга циклом в Python: отдельный запрос на каждого игрока, затем сортировка, затем номер места вручную. При 2 000 игроков расчёт длился 40 секунд, а игроки с равными очками «разлетелись» по разным местам — кто-то остался без приза. Вывод следователя: <b>рейтинг — это собственная работа SQL</b>. Сегодня с помощью оконных функций превратим его в один запрос, а расчётную операцию — в транзакционную процедуру.</p></div>
 
 <section class="sec" data-toc="Ключевые понятия" data-sub="Глоссарий">
   <h2>Ключевые понятия</h2>
@@ -673,14 +673,14 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Теоретическая справка" data-sub="Повторение">
   <h2>Теоретическая справка</h2>
-  <div class="table-wrap"><div class="cap">Таблица 13.1 . Разница между функцией GROUP BY и окном</div>
-  <table><thead><tr><th></th><th>GROUP BY + агрегат</th><th>Функция окна (OVER)</th></tr></thead><tbody>
-    <tr><td>В итоге строки</td><td>на каждую группу <b>один</b> строка</td><td>каждый исходный строка <b>сохраняется</b></td></tr>
+  <div class="table-wrap"><div class="cap">Таблица 13.1. Отличие GROUP BY от оконной функции</div>
+  <table><thead><tr><th></th><th>GROUP BY + агрегат</th><th>Оконная функция (OVER)</th></tr></thead><tbody>
+    <tr><td>Строки в результате</td><td>по <b>одной</b> строке на группу</td><td>каждая исходная строка <b>сохраняется</b></td></tr>
     <tr><td>Пример</td><td><code>SELECT jamoa, SUM(ochko) FROM o GROUP BY jamoa</code></td><td><code>SELECT nik, ochko, SUM(ochko) OVER (PARTITION BY jamoa) FROM o</code></td></tr>
-    <tr><td>Когда?</td><td>отчет: Общий балл каждой команды</td><td>Рол игрока, его роль в команде, разница с предыдущим результатом</td></tr>
-    <tr><td>Поддержка</td><td>все СНБО</td><td>MySQL 8+, PostgreSQL, Oracle, SQL Server и более</td></tr>
+    <tr><td>Когда?</td><td>отчёт: «суммарные очки каждой команды»</td><td>«место каждого игрока, его доля в команде, разница с предыдущим результатом»</td></tr>
+    <tr><td>Поддержка</td><td>все СУБД</td><td>MySQL 8+, PostgreSQL, Oracle, SQL Server, SQLite 3.25+</td></tr>
   </tbody></table></div>
-  <div class="w-sql" data-title="ROW_NUMBER, RANK, DENSE_RANK параллельно" data-rows="8" data-desc="Посмотрите на игроков с равными очками: как три функции оценивают их?">
+  <div class="w-sql" data-title="ROW_NUMBER, RANK, DENSE_RANK рядом" data-rows="8" data-desc="Обратите внимание на игроков с равными очками: как их нумеруют три функции?">
   <script type="text/plain" class="baza">
 CREATE TABLE oyinchi (id INTEGER PRIMARY KEY, nik TEXT, jamoa TEXT, ochko INTEGER);
 INSERT INTO oyinchi VALUES (1,'ShadowAZ','Burgut',2450),(2,'Mali_K','Lochin',2610),(3,'J4sur','Burgut',2450),(4,'NodiraX','Lochin',2390),(5,'Bek_007','Burgut',2610),(6,'Sard0r','Lochin',2200);
@@ -695,18 +695,18 @@ ORDER BY ochko DESC, nik;
   </script></div>
 </section>
 
-<section class="sec" data-toc="Создание функций" data-sub="13.1 . Осуществление">
+<section class="sec" data-toc="Создание функций" data-sub="Практика 13.1">
   <h2>Создание функций в SQL</h2>
-  <p class="lead-p">В этом разделе три слоя: <b>аналитические окна</b> (плавится, но сильно), <b>наша собственная агрегатная функция</b> (в Python) и <b>детерминированная функция + индекс</b> пара.</p>
+  <p class="lead-p">В этом разделе три слоя: <b>аналитические оконные функции</b> (готовые, но мощные), <b>своя агрегатная функция</b> (на Python) и связка <b>детерминированная функция + индекс</b>.</p>
 
-  <h3>Типовое задание: место в команде</h3>
+  <h3>Образец задания: место внутри команды</h3>
   <ol class="steps">
-    <li><div class="st-title">Определите вопрос</div><p>Каждая команда <b>внутри</b> игроки расположены , то есть окно распределяется по команде: <code>PARTITION BY jamoa</code>.</p></li>
-    <li><div class="st-title">Порядок</div><p>Место в порядке убывания: <code>ORDER BY ochko DESC</code>.</p></li>
-    <li><div class="st-title">Равные</div><p>Должны ли равные баллы равняться равному количеству мест? Да → <code>RANK()</code>. Для приза неважно , сколько мест занято → <code>DENSE_RANK()</code> Это возможно.</p></li>
-    <li><div class="st-title">Дополнительный столбец</div><p>Доля в совокупности: <code>ochko * 100.0 / SUM(ochko) OVER (PARTITION BY jamoa)</code> без группировки!</p></li>
+    <li><div class="st-title">Уточните вопрос</div><p>«Места игроков <b>внутри</b> каждой команды» — значит, окно делится по командам: <code>PARTITION BY jamoa</code>.</p></li>
+    <li><div class="st-title">Порядок выполнения</div><p>Место — по убыванию очков: <code>ORDER BY ochko DESC</code>.</p></li>
+    <li><div class="st-title">Равенство</div><p>Нужно ли равным очкам равное место? Да → <code>RANK()</code>. Если для призов неважно, «сколько мест занято», можно и <code>DENSE_RANK()</code>.</p></li>
+    <li><div class="st-title">Дополнительный столбец</div><p>Доля в команде: <code>ochko * 100.0 / SUM(ochko) OVER (PARTITION BY jamoa)</code> — итог без группировки!</p></li>
   </ol>
-  <div class="w-sql" data-title="Образец: место и доля в команде" data-rows="8">
+  <div class="w-sql" data-title="Пример: место и доля в команде" data-rows="8">
   <script type="text/plain" class="baza">
 CREATE TABLE oyinchi (id INTEGER PRIMARY KEY, nik TEXT, jamoa TEXT, ochko INTEGER);
 INSERT INTO oyinchi VALUES (1,'ShadowAZ','Burgut',2450),(2,'Mali_K','Lochin',2610),(3,'J4sur','Burgut',2450),(4,'NodiraX','Lochin',2390),(5,'Bek_007','Burgut',2610),(6,'Sard0r','Lochin',2200);
@@ -719,8 +719,8 @@ FROM oyinchi
 ORDER BY jamoa, orin, nik;
   </script></div>
 
-  <h3>Самостоятельные задания: функции окна</h3>
-  <div class="w-sql" data-title="1 . Общий рейтинг (RANK)" data-desc="Подсчитайте общую позицию всех игроков (равное место по очкам): ник, очко, урин." data-rows="6">
+  <h3>Самостоятельные задания: оконные функции</h3>
+  <div class="w-sql" data-title="1. Общий рейтинг (RANK)" data-desc="Вычислите общее место всех игроков (равные очки — равное место): nik, ochko, orin. Порядок: ORDER BY orin, nik." data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE oyinchi (id INTEGER PRIMARY KEY, nik TEXT, jamoa TEXT, ochko INTEGER);
 INSERT INTO oyinchi VALUES (1,'ShadowAZ','Burgut',2450),(2,'Mali_K','Lochin',2610),(3,'J4sur','Burgut',2450),(4,'NodiraX','Lochin',2390),(5,'Bek_007','Burgut',2610),(6,'Sard0r','Lochin',2200),(7,'Otab3k','Qoplon',2450);
@@ -738,7 +738,7 @@ FROM oyinchi
 ORDER BY orin, nik;
   </script></div>
 
-  <div class="w-sql" data-title="2.Самый сильный из каждой команды" data-desc="Выберите только игроков 1-го места в каждой команде: команда, ник, очко. Совет: вычислите функцию окна по части запроса (или WITH), а снаружи WHERE orin = 1." data-rows="10">
+  <div class="w-sql" data-title="2. Сильнейший в каждой команде" data-desc="Выведите из каждой команды только игрока (игроков) на 1-м месте: jamoa, nik, ochko. Подсказка: вычислите оконную функцию в подзапросе (или WITH), а снаружи — WHERE orin = 1. При равенстве — оба. ORDER BY jamoa, nik." data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE oyinchi (id INTEGER PRIMARY KEY, nik TEXT, jamoa TEXT, ochko INTEGER);
 INSERT INTO oyinchi VALUES (1,'ShadowAZ','Burgut',2450),(2,'Mali_K','Lochin',2610),(3,'J4sur','Burgut',2450),(4,'NodiraX','Lochin',2390),(5,'Bek_007','Burgut',2610),(6,'Sard0r','Lochin',2200),(7,'Otab3k','Qoplon',2450),(8,'Zarina','Qoplon',2450);
@@ -765,9 +765,9 @@ FROM r
 WHERE orin = 1
 ORDER BY jamoa, nik;
   </script></div>
-  <div class="callout warn"><span class="ct">Почему не прямо в WHERE?</span><p><code>WHERE RANK() OVER (…) = 1</code> ошибка: функции окна от WHERE <b>после</b> (на этапе SELECT). Таким образом , результат сначала должен быть представлен в частичном запросе или CTE (<code>WITH</code>И фильтр снаружи.</p></div>
+  <div class="callout warn"><span class="ct">Почему нельзя прямо в WHERE?</span><p><code>WHERE RANK() OVER (…) = 1</code> — ошибка: оконные функции вычисляются <b>после</b> WHERE (на этапе SELECT). Поэтому результат сначала считают в подзапросе или CTE (<code>WITH</code>), а фильтр ставят снаружи.</p></div>
 
-  <div class="w-sql" data-title="3 . Сумма взноса (тотальная сумма)" data-desc="Турнир состоит из 5 туров. Для каждого тура: тур, очко и всего сумма очков, набранных до этого тура (и этого тура): SUM(тур) OVER (ORDER BY тур). ORDER BY тур." data-rows="6">
+  <div class="w-sql" data-title="3. Накопительная сумма (running total)" data-desc="Турнир состоит из 5 туров. Для каждого тура: tur, ochko и jami — сумма очков, набранных к этому туру включительно: SUM(ochko) OVER (ORDER BY tur). ORDER BY tur." data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE natija (tur INTEGER PRIMARY KEY, ochko INTEGER);
 INSERT INTO natija VALUES (1,120),(2,95),(3,140),(4,60),(5,180);
@@ -785,7 +785,7 @@ FROM natija
 ORDER BY tur;
   </script></div>
 
-  <div class="w-sql" data-title="4. подозрительный прыжок (LAG)" data-desc="Знак мошенничества резкое увеличение очков в одном туре для каждого игрока (ника) по видам: ник, раунд, очко, разница = очка − очки предыдущего тура (LAG ... PARTITION BY nick ORDER BY tur). Выберите строки с разницей более 100 баллов." data-rows="10">
+  <div class="w-sql" data-title="4. Подозрительный скачок (LAG)" data-desc="Признак мошенничества — резкий рост очков за один тур. Для каждого игрока (nik) по турам: nik, tur, ochko, farq = ochko − очки предыдущего тура (LAG … PARTITION BY nik ORDER BY tur). Выведите только строки с farq больше 100. ORDER BY nik, tur." data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE tur_natija (nik TEXT, tur INTEGER, ochko INTEGER);
 INSERT INTO tur_natija VALUES ('ShadowAZ',1,120),('ShadowAZ',2,130),('ShadowAZ',3,290),('ShadowAZ',4,140),('Mali_K',1,150),('Mali_K',2,170),('Mali_K',3,175),('Mali_K',4,180),('J4sur',1,60),('J4sur',2,210),('J4sur',3,220),('J4sur',4,350);
@@ -811,8 +811,8 @@ WHERE farq > 100
 ORDER BY nik, tur;
   </script></div>
 
-  <h3>Наша собственная агрегатная функция: create_aggregate</h3>
-  <p>В SQL <code>AVG</code> есть, но <b>медиана</b> нет (как в SQLite, так и в MySQL). Медиана защищена от мошенничества: один искусственный нарушает средний показатель 10 000 баллов, а медиана почти не меняется. В Python агрегат - это класс: <code>step()</code> для каждой строки, <code>finalize()</code> и возвращает результат в конце.</p>
+  <h3>Своя агрегатная функция: create_aggregate</h3>
+  <p>В SQL есть <code>AVG</code>, но нет <b>медианы</b> (ни в SQLite, ни в MySQL). Медиана устойчива к мошенничеству: одно «накрученное» значение 10 000 очков портит среднее, а медиану почти не меняет. В Python агрегат — это класс: <code>step()</code> вызывается для каждой строки, а <code>finalize()</code> в конце возвращает результат.</p>
   <pre class="code"><span class="code-cap">шаблон агрегатной функции</span><span class="tk">class</span> Mediana:
     <span class="tk">def</span> <span class="tb">__init__</span>(self):
         self.qiymatlar = []                 <span class="tc"># holat (state)</span>
@@ -824,7 +824,7 @@ ORDER BY nik, tur;
 
 con.create_aggregate(<span class="ts">"mediana"</span>, <span class="tn">1</span>, Mediana)
 con.execute(<span class="ts">"SELECT jamoa, mediana(ochko) FROM oyinchi GROUP BY jamoa"</span>)</pre>
-  <div class="w-py" id="py-1" data-title="5. функция агрегата медиана (((" data-desc="Завершите класс медианы: выберите значения; в нечетной группе среднее, а в четной - среднее двух. (float). В пустой группе None. Программа выдаст для каждой команды группа: медиана." data-stdin="">
+  <div class="w-py" id="py-1" data-title="5. Агрегатная функция mediana()" data-desc="Допишите класс медианы: значения сортируются; если их число нечётное — берётся среднее по положению, если чётное — среднее двух средних (float). Для пустой группы None. Программа выводит для каждой команды «jamoa: mediana | o‘rtacha» (среднее с точностью до 1 знака)." data-stdin="">
   <script type="text/plain" class="kod">
 import sqlite3
 
@@ -878,7 +878,7 @@ for jamoa, med, ort in con.execute("SELECT jamoa, mediana(ochko), round(avg(ochk
     print(f"{jamoa}: {med} | {ort}")
   </script></div>
 
-  <div class="w-py" id="py-2" data-title="6.Кредитный GPA двухаргументная агрегат" data-desc="GPA студента — средневзвешенное по кредитам баллов по дисциплинам: Σ(ball·kredit) / Σ(kredit). Напишите агрегат с двумя аргументами gpa(ball, kredit) (round до 2 знаков). Ввод: имя студента. Вывод: «Ism: GPA». Если имени нет в базе (результат None) — «Topilmadi»." data-stdin="Aziz">
+  <div class="w-py" id="py-2" data-title="6. GPA с учётом кредитов — агрегат с двумя аргументами" data-desc="GPA студента — средневзвешенное по кредитам баллов по дисциплинам: Σ(ball·kredit) / Σ(kredit). Напишите агрегат с двумя аргументами gpa(ball, kredit) (round до 2 знаков). Ввод: имя студента. Вывод: «Ism: GPA». Если имени нет в базе (результат None) — «Topilmadi»." data-stdin="Aziz">
   <script type="text/plain" class="kod">
 import sqlite3
 
@@ -924,9 +924,9 @@ else:
     print(f"{ism}: {natija}")
   </script></div>
 
-  <h3>Детерминистическая функция и индекс</h3>
-  <p>в операции No 11 <code>lower(email)</code> Вы также можете создать индекс по вашей собственной функции. <b>детерминистический</b> в противном случае SQLite откажет: индекс, упорядоченный по переменной будет false. В MySQL эта же логика применяется: на сервере с включенным бинарным журналом <code>DETERMINISTIC</code> Республики Узбекистан .</p>
-  <div class="w-py" id="py-3" data-title="Опыт: deterministic=True и False" data-desc="Запустите, затем замените deterministic=True на False и посмотрите ошибку.">
+  <h3>Детерминированная функция и индекс</h3>
+  <p>На практическом занятии 11 вы создали индекс на выражении <code>lower(email)</code>. Индекс можно построить и по своей функции — но только если она зарегистрирована как <b>детерминированная</b>. Иначе SQLite откажет: индекс, отсортированный по функции с меняющимся результатом, стал бы «ложью». В MySQL та же логика: на сервере с включённым бинарным логом требуется объявить функцию <code>DETERMINISTIC</code>.</p>
+  <div class="w-py" id="py-3" data-title="Опыт: deterministic=True и False" data-desc="Запустите, затем замените deterministic=True на False и посмотрите на ошибку.">
   <script type="text/plain" class="kod">
 import sqlite3
 
@@ -956,7 +956,7 @@ for q in con.execute("EXPLAIN QUERY PLAN SELECT id FROM mijoz WHERE telefon_norm
   <span class="tk">RETURN</span> v;
 <span class="tk">END</span>$$
 <span class="tk">DELIMITER</span> ;
-<span class="tk">SELECT</span> fio, talaba_gpa(id) <span class="tk">FROM</span> talaba <span class="tk">ORDER BY</span> <span class="tn">2</span> <span class="tk">DESC</span>;</pre><p>Внимание: такая функция выполняет отдельный запрос для каждой строки в SELECT (1000 студентов 1000 внутренних запросов). Обычно JOIN + GROUP BY быстрее.</p></div>
+<span class="tk">SELECT</span> fio, talaba_gpa(id) <span class="tk">FROM</span> talaba <span class="tk">ORDER BY</span> <span class="tn">2</span> <span class="tk">DESC</span>;</pre><p>Будьте осторожны: такая функция в SELECT выполняет отдельный запрос для каждой строки (1000 студентов — 1000 внутренних запросов). Часто JOIN + GROUP BY быстрее.</p></div>
     <div class="tab" data-label="PostgreSQL: jadval qaytaruvchi funksiya"><pre class="code"><span class="code-cap">PostgreSQL — RETURNS TABLE</span><span class="tk">CREATE FUNCTION</span> jamoa_reytingi(p_jamoa <span class="tk">text</span>)
 <span class="tk">RETURNS TABLE</span>(nik <span class="tk">text</span>, ochko <span class="tk">int</span>, orin <span class="tk">bigint</span>)
 <span class="tk">LANGUAGE</span> sql <span class="tk">STABLE AS</span> $$
@@ -967,9 +967,9 @@ $$;
   </div>
 </section>
 
-<section class="sec" data-toc="Создание процедур" data-sub="практика No 13.2">
+<section class="sec" data-toc="Создание процедур" data-sub="Практика 13.2">
   <h2>Процедуры и их создание</h2>
-  <p class="lead-p">Внутри процедуры есть соблазн писать циклы: "Я беру каждого студента, проверяю его и обновляю". <b>курсор</b>Давайте сначала выучим, как читать курсор, затем заменим его на наборе команд и напишем процедуру транзакции.</p>
+  <p class="lead-p">Велик соблазн написать цикл внутри процедуры: «возьму каждого студента, проверю и обновлю». В MySQL для этого есть <b>курсор</b>. Давайте сначала научимся читать курсор, затем заменим его одной командой над множеством и, наконец, напишем транзакционную процедуру.</p>
   <pre class="code"><span class="code-cap">MySQL — процедура с курсором (построчно)</span><span class="tk">DELIMITER</span> $$
 <span class="tk">CREATE PROCEDURE</span> bonus_kursor()
 <span class="tk">BEGIN</span>
@@ -994,8 +994,8 @@ $$;
 <span class="tc">-- xuddi shu ish — BITTA to‘plamli buyruq:</span>
 <span class="tk">UPDATE</span> oyinchi <span class="tk">SET</span> bonus = <span class="tk">CASE WHEN</span> ochko &gt;= <span class="tn">2400</span> <span class="tk">THEN</span> <span class="tn">100</span> <span class="tk">ELSE</span> <span class="tn">20</span> <span class="tk">END</span>;</pre>
 
-  <h3>Лаборатория: курсор и гонка набора</h3>
-  <p>Оба способа дают одинаковые результаты, но курсор выполняет FETCH + IF + UPDATE для каждой строки, в то время как команда набора обновляет всю таблицу за один ход. Нажмите кнопку Вверх , затем увеличьте количество строк.</p>
+  <h3>Лаборатория: гонка курсора и множества</h3>
+  <p>Оба способа дают одинаковый результат. Но курсор выполняет FETCH + IF + UPDATE для каждой строки, а команда над множеством обновляет всю таблицу за один проход. Нажмите кнопку «Гонка», затем увеличьте число строк.</p>
   <div class="card" id="a13-race">
     <style>
       #a13-race .a13-l{margin:10px 0}
@@ -1008,11 +1008,11 @@ $$;
       #a13-race select{padding:6px 8px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font-family:var(--f-mono)}
       #a13-race .a13-sum{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);font:.88rem/1.5 var(--f-mono)}
     </style>
-    <h4 style="margin-top:0">Курсор и набор UPDATE</h4>
-    <div class="a13-row"><span>Количество строк (визуально 40 ячеек):</span><select class="a13-n"><option value="40">40</option><option value="10000">10 000</option><option value="1000000">1 000 000</option></select><button class="btn sm primary a13-go" type="button">▶ Побег</button></div>
-    <div class="a13-l"><b>Курсор: FETCH → IF → UPDATE (каждая строка)</b><div class="a13-cells a13-c1"></div><div class="a13-st a13-s1">команд: 0</div></div>
-    <div class="a13-l"><b>Пакет: UPDATE ... SET bonus = CASE ... END</b><div class="a13-cells a13-c2"></div><div class="a13-st a13-s2">команд: 0</div></div>
-    <div class="a13-sum">Начинайте шаг...</div>
+    <h4 style="margin-top:0">🏁 Курсор vs UPDATE над множеством</h4>
+    <div class="a13-row"><span>Число строк (наглядно 40 клеток):</span><select class="a13-n"><option value="40">40</option><option value="10000">10 000</option><option value="1000000">1 000 000</option></select><button class="btn sm primary a13-go" type="button">▶ Гонка</button></div>
+    <div class="a13-l"><b>🐢 Курсор: FETCH → IF → UPDATE (каждая строка)</b><div class="a13-cells a13-c1"></div><div class="a13-st a13-s1">команд: 0</div></div>
+    <div class="a13-l"><b>🚀 Над множеством: UPDATE … SET bonus = CASE … END</b><div class="a13-cells a13-c2"></div><div class="a13-st a13-s2">команд: 0</div></div>
+    <div class="a13-sum">Начните гонку…</div>
   </div>
   <script>
   (function(){
@@ -1035,17 +1035,17 @@ $$;
     });
   })();
   </script>
-  <div class="callout note"><span class="ct">О цифрах</span><p>Время в симуляторе является условными единицами для сравнения, а не точным измерением. Реальное различие зависит от MBBT, дисков и индексов, но направление всегда одинаково: многострочная работа обычно выполняется одним набором команд намного быстрее.</p></div>
+  <div class="callout note"><span class="ct">О цифрах</span><p>Время в симуляторе — условные единицы для наглядности, а не точные измерения. Реальная разница зависит от СУБД, диска и индексов, но направление всегда одно: работу с большим числом строк одна команда над множеством обычно выполняет гораздо быстрее.</p></div>
 
-  <h3>Типовое задание: транзакционная процедура в Python</h3>
-  <p>В SQLite нет процедур их заменяет функция приложения. Важно: процедура <b>атомный</b> В Python <code>with con:</code> блок даст то же самое , что если бы он закончился без ошибок <code>COMMIT</code>, содержит исключение <code>ROLLBACK</code>.</p>
+  <h3>Образец задания: транзакционная процедура на Python</h3>
+  <p>В SQLite нет процедур — их роль выполняет функция программы. Главное: процедура должна быть <b>атомарной</b>. В Python именно это даёт блок <code>with con:</code>: если блок завершился без ошибок — <code>COMMIT</code>, если внутри возникло исключение (exception) — <code>ROLLBACK</code>.</p>
   <ol class="steps">
-    <li><div class="st-title">Функция = процедура</div><p><code>def pul_otkazish(con, kimdan, kimga, summa):</code> параметры такие же, как и IN в MySQL.</p></li>
-    <li><div class="st-title">with con: транзакция</div><p>В этом блоке есть оба UPDATE. Давайте сначала их решим, а затем проверим для того, чтобы увидеть, работает ли обратный ход.</p></li>
-    <li><div class="st-title">raise = SIGNAL (показать)</div><p>Если баланс отрицательный <code>raise ValueError("Mablag‘ yetarli emas")</code>. <code>with</code> ROLLBACK блок, который возвращает деньги.</p></li>
-    <li><div class="st-title">Результат = OUT</div><p>Функция возвращает значение (или задержанный текст ошибки) вместо параметра OUT.</p></li>
+    <li><div class="st-title">Функция = процедура</div><p><code>def pul_otkazish(con, kimdan, kimga, summa):</code> — параметры такие же, как параметры IN в MySQL.</p></li>
+    <li><div class="st-title">with con: — транзакция</div><p>Оба UPDATE — внутри этого блока. Намеренно сначала списываем, а потом проверяем, чтобы увидеть, как работает rollback.</p></li>
+    <li><div class="st-title">raise = SIGNAL</div><p>Если баланс отрицательный — <code>raise ValueError("Mablag‘ yetarli emas")</code>. Блок <code>with</code> делает ROLLBACK, и списанные деньги возвращаются.</p></li>
+    <li><div class="st-title">Результат = OUT</div><p>Значение, которое возвращает функция (или текст пойманной ошибки), заменяет параметр OUT.</p></li>
   </ol>
-  <div class="w-py" id="py-4" data-title="7. cash_transfer (() все или ничего" data-desc="Вход: от кого, кому, сумма (в каждом отдельном ряду). запишите функцию money_transfer с con: сначала вычистите из кого, затем проверьте его баланс если отрицательный - поднимите ValueError добавьте к кому." data-stdin="1\n2\n50000">
+  <div class="w-py" id="py-4" data-title="7. pul_otkazish() — всё или ничего" data-desc="Ввод: kimdan, kimga, summa (каждое на отдельной строке). Напишите функцию pul_otkazish с with con: сначала спишите у kimdan, затем проверьте его баланс — если отрицательный, вызовите ValueError('Mablag‘ yetarli emas'); иначе добавьте kimga. Поймайте ошибку и выведите «Rad etildi: …». В конце всегда выводите балансы: «1: … | 2: … | 3: …»." data-stdin="1\n2\n50000">
   <script type="text/plain" class="kod">
 import sqlite3
 
@@ -1096,9 +1096,9 @@ except ValueError as e:
 print(" | ".join(f"{i}: {bal}" for i, bal in con.execute("SELECT id, balans FROM hisob ORDER BY id")))
   </script></div>
 
-  <h3>Процедура в SQLite с параметром OUT</h3>
+  <h3>Внутри SQLite: процедура с «параметром OUT»</h3>
   <p>Триггер INSTEAD OF не может вернуть значение. Вместо «OUT-параметра» используется <b>таблица результата</b>: процедура записывает ответ в таблицу <code>javob</code>, а вызывающий тут же читает его — точный аналог пары <code>CALL p(…, @x); SELECT @x;</code> в MySQL.</p>
-  <div class="w-sql" data-title="8. заказать_формализовать с OUT" data-desc="Напишите на представлении cmd_buyurtma(mijoz, mahsulot_id, soni) триггер INSTEAD OF buyurtma_rasmiylashtir: (1) если остатка не хватает — RAISE(ABORT, 'Qoldiq yetarli emas'); (2) записать в таблицу buyurtma (mijoz, mahsulot_id, soni, summa = narx × soni); (3) уменьшить остаток товара; (4) записать в таблицу javob (buyurtma_id = last_insert_rowid(), summa). Тестовые вызовы готовы." data-rows="20" data-tekshir="SELECT 'm', id, qoldiq FROM mahsulot UNION ALL SELECT 'b', id, summa FROM buyurtma UNION ALL SELECT 'j', buyurtma_id, summa FROM javob ORDER BY 1, 2">
+  <div class="w-sql" data-title="8. buyurtma_rasmiylashtir — с OUT" data-desc="Напишите на представлении cmd_buyurtma(mijoz, mahsulot_id, soni) триггер INSTEAD OF buyurtma_rasmiylashtir: (1) если остатка не хватает — RAISE(ABORT, 'Qoldiq yetarli emas'); (2) записать в таблицу buyurtma (mijoz, mahsulot_id, soni, summa = narx × soni); (3) уменьшить остаток товара; (4) записать в таблицу javob (buyurtma_id = last_insert_rowid(), summa). Тестовые вызовы готовы." data-rows="20" data-tekshir="SELECT 'm', id, qoldiq FROM mahsulot UNION ALL SELECT 'b', id, summa FROM buyurtma UNION ALL SELECT 'j', buyurtma_id, summa FROM javob ORDER BY 1, 2">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulot (id INTEGER PRIMARY KEY, nom TEXT, narx INTEGER, qoldiq INTEGER);
 INSERT INTO mahsulot VALUES (1,'Quloqchin',250000,10),(2,'Powerbank',180000,3),(3,'Kabel',30000,50);
@@ -1138,7 +1138,7 @@ INSERT INTO cmd_buyurtma VALUES ('Malika', 3, 5);
 INSERT INTO cmd_buyurtma VALUES ('Jasur', 2, 3);
 SELECT * FROM javob;
   </script></div>
-  <div class="callout info"><span class="ct">last_insert_rowid (() внутри триггера</span><p>Внутри триггера <code>INSERT</code>после <code>last_insert_rowid()</code> возвращает id этой строки (внешнее значение будет восстановлено после завершения триггера). Аналогично MySQL <code>LAST_INSERT_ID()</code>, в PostgreSQL <code>INSERT … RETURNING id</code>.</p></div>
+  <div class="callout info"><span class="ct">last_insert_rowid() внутри триггера</span><p>После <code>INSERT</code> внутри триггера <code>last_insert_rowid()</code> возвращает id именно этой добавленной строки (после завершения триггера восстанавливается внешнее значение). Аналог в MySQL — <code>LAST_INSERT_ID()</code>, в PostgreSQL — <code>INSERT … RETURNING id</code>.</p></div>
 
   <div class="w-trials" data-title="Эксперименты"><script type="application/json">
   [{"t":"Функции окна и WHERE","task":"<p><code>SELECT nik FROM oyinchi WHERE RANK() OVER (ORDER BY ochko DESC) = 1;</code></p>","predict":{"q":"Nima bo‘ladi?","o":["Xato: misuse of window function","Самый сильный игрок","Barcha o‘yinchilar","Bo‘sh natija"],"a":0},"result":"<b>Error</b>: misuse of window function RANK()","why":"WHERE выполняется перед функциями окна. Решение CTE/частичный запрос (задание 2)."},
@@ -1150,15 +1150,15 @@ SELECT * FROM javob;
 <section class="sec" data-toc="Частые ошибки" data-sub="Предупреждение">
   <h2>Частые ошибки</h2>
   <div class="table-wrap"><table><thead><tr><th>Ошибка</th><th>Последствие</th><th>Правильный ответ</th></tr></thead><tbody>
-    <tr><td>Использование оконной функции в WHERE</td><td>misuse of window function</td><td>CTE или частичный запрос + внешний WHERE</td></tr>
-    <tr><td>ROW_NUMBER в рейтинге (в равных точках)</td><td>равные игроки занимают разные места несправедливо</td><td>RANK или DENSE_RANK</td></tr>
-    <tr><td>PARTITION BY забыл</td><td>общий рейтинг, а не внутри команды</td><td><code>OVER (PARTITION BY jamoa ORDER BY …)</code></td></tr>
-    <tr><td>В классе &amp; amp; агрегата <code>finalize</code> нет или <code>return</code> забыты</td><td>результат NULL</td><td><code>def finalize(self): return …</code></td></tr>
-    <tr><td>Недетерминированная функция в индексе</td><td>non-deterministic functions prohibited in index expressions (запрещены в индексных выражениях)</td><td><code>deterministic=True</code> (если это действительно так)</td></tr>
-    <tr><td>Курсор для каждого строки + UPDATE</td><td>медленный, длинный код</td><td>один <code>UPDATE … CASE</code></td></tr>
-    <tr><td>Функция процедуры <code>with con:</code> ни одного</td><td>при ошибке остается полувыполненное действие</td><td>все изменения в одной транзакции</td></tr>
+    <tr><td>Использование оконной функции в WHERE</td><td>misuse of window function</td><td>CTE или подзапрос + внешний WHERE</td></tr>
+    <tr><td>ROW_NUMBER в рейтинге (при равных очках)</td><td>равные игроки получают разные места — несправедливо</td><td>RANK или DENSE_RANK</td></tr>
+    <tr><td>Забыт PARTITION BY</td><td>общий рейтинг, а не внутри команды</td><td><code>OVER (PARTITION BY jamoa ORDER BY …)</code></td></tr>
+    <tr><td>В классе агрегата нет <code>finalize</code> или забыт <code>return</code></td><td>результат NULL</td><td><code>def finalize(self): return …</code></td></tr>
+    <tr><td>Недетерминированная функция в индексе</td><td>non-deterministic functions prohibited in index expressions</td><td><code>deterministic=True</code> (если это действительно так)</td></tr>
+    <tr><td>Курсор + UPDATE для каждой строки</td><td>медленно, код длинный</td><td>один <code>UPDATE … CASE</code></td></tr>
+    <tr><td>В функции-процедуре нет <code>with con:</code></td><td>при ошибке остаётся наполовину выполненная операция</td><td>все изменения в одной транзакции</td></tr>
   </tbody></table></div>
-  <div class="w-sql" data-bug data-title="Bug hunt : несправедливый рейтинг" data-rows="10" data-desc="2 ошибки в расчете мест внутри команды: одинаковые баллы занимают разные места и места подсчитываются не по командам, а общее количество. &lt;= 2 выйти.">
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: несправедливый рейтинг" data-rows="10" data-desc="В расчёте мест внутри команды 2 ошибки: игроки с равными очками получают разные места, и места считаются не по командам, а в общем. Должны выводиться только топ-2 места каждой команды (orin по RANK &lt;= 2).">
   <script type="text/plain" class="baza">
 CREATE TABLE oyinchi (id INTEGER PRIMARY KEY, nik TEXT, jamoa TEXT, ochko INTEGER);
 INSERT INTO oyinchi VALUES (1,'ShadowAZ','Burgut',2450),(2,'Mali_K','Lochin',2610),(3,'J4sur','Burgut',2450),(4,'NodiraX','Lochin',2390),(5,'Bek_007','Burgut',2610),(6,'Sard0r','Lochin',2200),(7,'Zarina','Burgut',2100);
@@ -1188,14 +1188,14 @@ ORDER BY jamoa, orin, nik;
 <section class="sec" data-toc="Boss level" data-sub="Проект">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Процедура rating_update</h3>
-    <p>Система турнира вызывает одну процедуру после каждого результата игры: <code>reyting_yangila(tur)</code>Создать в SQLite: вид <code>cmd_reyting(tur)</code> и INSTEAD OF триггер <code>reyting_yangila</code>, он должен: <span class="xp">+ 60 ОК</span></p>
+    <h3>Boss: процедура «reyting_yangila»</h3>
+    <p>Турнирная система после каждого результата игры вызывает одну «процедуру»: <code>reyting_yangila(tur)</code>. Создайте её способом SQLite: представление <code>cmd_reyting(tur)</code> и триггер INSTEAD OF <code>reyting_yangila</code>, который: <span class="xp">+60 XP</span></p>
     <ol>
-      <li><code>reyting</code> с этой таблицы <code>tur</code> Упразднить старые записи;</li>
-      <li>подсчитать сумму набранных очков для каждого игрока до данного тура (и этого тура) (<code>tur_natija</code> jadvalidan);</li>
-      <li><code>reyting(tur, nik, jami, orin)</code> к настоящему постановлению: <code>orin</code> всего <code>RANK()</code> (равное место равно сумме).</li>
+      <li>удаляет из таблицы <code>reyting</code> старые записи этого <code>tur</code>;</li>
+      <li>считает для каждого игрока сумму очков, набранных к этому туру включительно (из таблицы <code>tur_natija</code>);</li>
+      <li>записывает в <code>reyting(tur, nik, jami, orin)</code>: <code>orin</code> — это <code>RANK()</code> по сумме (равным суммам — равное место).</li>
     </ol>
-    <div class="w-sql" data-title="Начальник: rating_new" data-rows="20" data-tekshir="SELECT tur, nik, jami, orin FROM reyting ORDER BY tur, orin, nik">
+    <div class="w-sql" data-title="Boss: reyting_yangila" data-rows="20" data-tekshir="SELECT tur, nik, jami, orin FROM reyting ORDER BY tur, orin, nik">
     <script type="text/plain" class="baza">
 CREATE TABLE tur_natija (nik TEXT, tur INTEGER, ochko INTEGER);
 INSERT INTO tur_natija VALUES ('ShadowAZ',1,120),('ShadowAZ',2,130),('ShadowAZ',3,90),('Mali_K',1,150),('Mali_K',2,100),('Mali_K',3,175),('J4sur',1,60),('J4sur',2,210),('J4sur',3,150),('Zarina',1,150),('Zarina',2,100),('Zarina',3,80);
@@ -1247,25 +1247,25 @@ SELECT * FROM reyting ORDER BY tur, orin, nik;
 <section class="sec" data-toc="Контрольные вопросы" data-sub="Вопросы и ответы">
   <h2>Контрольные вопросы</h2>
   <div class="qa-list">
-    <details class="qa"><summary>Чем функция окна отличается от функции GROUP BY?</summary><p>GROUP BY сжимает каждую группу на один ряд; функция окна сохраняет каждый ряд и добавляет в него значение, рассчитанное по группе (окна).</p></details>
-    <details class="qa"><summary>Объясните разницу между ROW_NUMBER, RANK и DENSE_RANK.</summary><p>300, 300, 250: ROW_NUMBER 1,2,3; РАНК 1,1,3; DENSE_RANK 1,1,2.</p></details>
-    <details class="qa"><summary>Как рассчитывается сумма взноса?</summary><p><code>SUM(x) OVER (ORDER BY vaqt)</code> сумма значений по порядку до текущего ряда.</p></details>
-    <details class="qa"><summary>Как создать функцию агрегата в Python?</summary><p>Пишется класс с методами step() и finalize() и регистрируется через <code>con.create_aggregate("nom", argumentlar_soni, Klass)</code>.</p></details>
-    <details class="qa"><summary>Почему в индексе используется только детерминированная функция?</summary><p>Индекс упорядочен по результату функции; если результат переменный, индекс будет неверным и поиск даст ошибочный результат.</p></details>
-    <details class="qa"><summary>Опишите шаги в работе с курсором MySQL.</summary><p>DECLARE CURSOR → DECLARE CONTINUE HANDLER FOR NOT FOUND → OPEN → FETCH ... в цикле с выходом на выход и условием закрытия.</p></details>
-    <details class="qa"><summary>Когда курсор подходит?</summary><p>Если для каждой строки требуется вызвать отдельную процедуру/выходную операцию или логика сильно зависит от порядка строк; в других случаях предпочтителен набор SQL.</p></details>
-    <details class="qa"><summary>Как имитировать параметр OUT в SQLite?</summary><p>Процедура-триггер записывает результат в специальную таблицу (ответ), а вызватель сразу же читает его с помощью SELECT.</p></details>
+    <details class="qa"><summary>Чем оконная функция отличается от GROUP BY?</summary><p>GROUP BY сжимает каждую группу в одну строку; оконная функция сохраняет каждую строку и добавляет к ней значение, вычисленное по группе (окну).</p></details>
+    <details class="qa"><summary>Объясните на примере разницу между ROW_NUMBER, RANK и DENSE_RANK.</summary><p>300, 300, 250: ROW_NUMBER — 1,2,3; RANK — 1,1,3; DENSE_RANK — 1,1,2.</p></details>
+    <details class="qa"><summary>Как вычисляется накопительная сумма?</summary><p><code>SUM(x) OVER (ORDER BY vaqt)</code> — сумма значений до текущей строки включительно в заданном порядке.</p></details>
+    <details class="qa"><summary>Как в Python создать агрегатную функцию?</summary><p>Пишется класс с методами step() и finalize() и регистрируется через <code>con.create_aggregate("nom", argumentlar_soni, Klass)</code>.</p></details>
+    <details class="qa"><summary>Почему в индексе используют только детерминированные функции?</summary><p>Индекс отсортирован по результату функции; если результат меняется, индекс становится неверным и поиск выдаёт ошибочные результаты.</p></details>
+    <details class="qa"><summary>Назовите этапы работы с курсором MySQL.</summary><p>DECLARE CURSOR → DECLARE CONTINUE HANDLER FOR NOT FOUND → OPEN → внутри LOOP FETCH … INTO и условие выхода → CLOSE.</p></details>
+    <details class="qa"><summary>Когда курсор уместен?</summary><p>Когда для каждой строки нужно вызывать отдельную процедуру или внешнее действие либо логика строго зависит от порядка строк; в остальных случаях лучше SQL над множествами.</p></details>
+    <details class="qa"><summary>Как в SQLite сымитировать параметр OUT?</summary><p>Триггер-процедура записывает результат в специальную таблицу (javob), а вызывающий сразу читает его через SELECT.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Самостоятельная работа" data-sub="Задание">
   <h2>Самостоятельная работа</h2>
-  <p>Тема самостоятельного образования в программе предмета: <b>Использование запросов SQL для управления транзакциями</b> Процедура основные транзакции в базе данных: разработайте действие вашего варианта как атомную процедуру.</p>
+  <p>Тема самостоятельной работы из программы дисциплины: <b>«Использование SQL-запросов при управлении транзакциями»</b> (6 часов). Процедура — «дом» самых важных транзакций базы: спроектируйте операцию из своего варианта как атомарную процедуру.</p>
   <ol class="num-list">
-    <li>Напишите процедуру MySQL для данного действия: <code>START TRANSACTION</code>, валидация (<code>SIGNAL</code>), изменение не менее 2 таблиц, <code>EXIT HANDLER … ROLLBACK</code>параметр OUT .</li>
-    <li>То же самое можно сделать в Python + SQLite (<code>with con:</code>Запишите и проверьте в 3 тестах: успех, ошибка валидации, неожиданная ошибка посередине (докажите, что роллбэк работает).</li>
-    <li>Напишите запрос с функцией окна (не менее двух из RANK / SUM OVER / LAG) для отчета Варианта .</li>
-    <li>Преобразуйте в UPDATE с набором вариантов, записанных курсором, и объясните разницу.</li>
+    <li>Напишите процедуру MySQL для операции из варианта: <code>START TRANSACTION</code>, валидация (<code>SIGNAL</code>), изменение не менее 2 таблиц, <code>EXIT HANDLER … ROLLBACK</code>, параметр OUT.</li>
+    <li>Напишите ту же операцию на Python + SQLite (<code>with con:</code>) и проверьте тремя тестами: успешный, ошибка валидации, неожиданная ошибка в середине (докажите, что rollback работает).</li>
+    <li>Напишите для отчёта из варианта запрос с оконными функциями (не менее двух из RANK / SUM OVER / LAG).</li>
+    <li>Преобразуйте вариант с курсором в UPDATE над множеством и прокомментируйте разницу.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
   ["Bank: pul_otkazish(kimdan, kimga, summa, OUT holat); hisobot — har mijozning oylik aylanmasi va o‘rni.","Onlayn do‘kon: buyurtma_rasmiylashtir(mijoz, mahsulot, soni, OUT buyurtma_id); hisobot — kategoriyadagi eng ko‘p sotilgan top-3 (RANK).","Kutubxona: kitob_berish(kitobxon, kitob, OUT muddat); hisobot — kitobxonlarning oylik o‘qish dinamikasi (LAG).","Kiber-turnir: natija_kirit(nik, tur, ochko) + reyting_yangila(tur); hisobot — jamg‘arma ochkolar.","Dekanat: semestr_yakunla(guruh, OUT stipendiyachilar_soni); hisobot — guruhdagi GPA reytingi.","Mehmonxona: bron_qil(mijoz, xona, kirish, chiqish, OUT narx); hisobot — oylar bo‘yicha band xonalar va o‘sish (LAG).","Ombor: tovar_kochirish(ombor_a, ombor_b, tovar, soni); hisobot — har ombordagi qoldiq ulushi (SUM OVER PARTITION).","Taksi: safar_yakunla(safar, masofa, OUT narx); hisobot — haydovchilarning kunlik daromad reytingi.","Fitnes: abonement_uzaytir(azo, oy_soni, OUT yangi_muddat); hisobot — a’zolarning tashrif jamg‘armasi.","Kinoteatr: chipta_sot(seans, orin, OUT chipta_id); hisobot — filmlarning haftalik reytingi (DENSE_RANK).","Kommunal: tolov_qabul(abonent, summa, OUT qarz); hisobot — abonentlarning oydan-oyga sarf o‘zgarishi (LAG).","Yetkazib berish: buyurtma_tayinla(buyurtma, kuryer, OUT holat); hisobot — kuryerlarning yetkazishlar soni bo‘yicha o‘rni."]
@@ -1273,21 +1273,21 @@ SELECT * FROM reyting ORDER BY tur, orin, nik;
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
     <tr><td>Процедура MySQL: транзакция, SIGNAL, EXIT HANDLER, OUT</td><td>2</td></tr>
-    <tr><td>Вариант Python + SQLite и 3 теста (доказательство прокрутки)</td><td>1</td></tr>
-    <tr><td>Отчетный запрос с функцией окна верен</td><td>1</td></tr>
-    <tr><td>Курсор → сборник UPDATE и комментарии</td><td>1</td></tr>
+    <tr><td>Вариант на Python + SQLite и 3 теста (доказательство rollback)</td><td>1</td></tr>
+    <tr><td>Запрос отчёта с оконными функциями верен</td><td>1</td></tr>
+    <tr><td>Курсор → UPDATE над множеством и пояснение</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Итоги" data-sub="Завершение">
   <h2>Итоги</h2>
   <div class="takeaways">
-    <div><b>Функции окна</b>OVER (PARTITION BY ... ORDER BY ...): сохраняет строки, рассчитывая по окну.</div>
-    <div><b>Рейтинг</b>Равное очко равно место RANK/DENSE_RANK; ROW_NUMBER уникальный номер.</div>
+    <div><b>Оконные функции</b>OVER (PARTITION BY … ORDER BY …): строки сохраняются, расчёт идёт по окну.</div>
+    <div><b>Рейтинг</b>Равным очкам — равное место: RANK/DENSE_RANK; ROW_NUMBER — уникальный порядковый номер.</div>
     <div><b>Накопление и разность</b>SUM() OVER (ORDER BY …), LAG()/LEAD().</div>
     <div><b>Собственный агрегат</b>create_aggregate: step() + finalize(); учитывайте NULL.</div>
-    <div><b>Детерминистический</b>Только детерминированная функция внутри индекса и CHECK.</div>
-    <div><b>Курсор → набор</b>Один UPDATE ... вместо цикла ряда . CASE</div>
+    <div><b>Детерминированность</b>В индексе и CHECK — только детерминированные функции.</div>
+    <div><b>Курсор → множество</b>Вместо построчного цикла — один UPDATE … CASE.</div>
     <div><b>Атомарная процедура</b>MySQL: START TRANSACTION + EXIT HANDLER; Python: with con:; SQLite: INSTEAD OF + RAISE(ABORT).</div>
     <div><b>Имитация OUT</b>Таблица результата + last_insert_rowid().</div>
   </div>

@@ -652,8 +652,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">08</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can explain what a VIEW is, that it doesn't store data; it just stores the query.</li><li>In ANSI/SPARC three-layer architecture, you can specify that VIEW is the outer layer</li><li>With CREATE VIEW you can create filtered, column renamed, JOIN and GROUP BY based visualizations</li><li>You can use SELECT, WHERE, ORDER BY to view a table as if it were an ordinary table.</li><li>DROP VIEW, CREATE VIEW IF NOT EXISTS and sqlite_master allow you to control the images that are displayed</li><li>you can prove that the result of the visualization changes automatically when the master table changes</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>See also</li><li>Create and use VIEW</li></ol></div></div><div class="pyto"><p>Trainee, remember: VIEW is <b>saved query</b>SQLite re-executes the SELECT function every time you access it, so when the argument changes, the view behind the window also changes.</p></div></section>
-<div class="hook"><b class="q">ISH No A08 The missing earpiece</b><p>Andijan, November. Three orders from Uzum's local point of sale sneakers, smart watch and teapot failed to reach the customer. <code>g‘oyib</code>The Investigation Division has assigned you as a trainee investigator to search the database. <b>Do not show customer card numbers</b>To avoid writing long JOINs and hiding confidential columns, detectives use one tool each time. <b>the imagination</b> (VIEW) And that's what you're going to get today.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can explain what a VIEW is, that it doesn't store data; it just stores the query.</li><li>In ANSI/SPARC three-layer architecture, you can specify that VIEW is the outer layer</li><li>With CREATE VIEW you can create filtered, column renamed, JOIN and GROUP BY based visualizations</li><li>You can use SELECT, WHERE, ORDER BY to view a table as if it were an ordinary table.</li><li>DROP VIEW, CREATE VIEW IF NOT EXISTS and sqlite_master allow you to control the images that are displayed</li><li>you can prove that the result of the visualization changes automatically when the master table changes</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>View</li><li>Create and use VIEW</li></ol></div></div><div class="pyto"><p>Trainee, remember: a VIEW is a <b>saved query</b>, not a copy. When you access it, SQLite executes the SELECT inside it anew every time. So if the evidence changes, the scene behind the window changes too.</p></div></section>
+<div class="hook"><b class="q">📁 CASE No. A08: “The vanished headphones”</b><p>Andijan, November. Three orders from Uzum's local pick-up point (sports shoes, a smart watch and a kettle) never reached the customer. In the system their status is <code>g‘oyib</code>. The investigation department has assigned you, the trainee detective, to check the database. But the condition is strict: <b>customers' card numbers must not be visible</b>, and only the necessary evidence should be in the case folder. To avoid writing a long JOIN every time and to hide confidential columns, detectives use one weapon: the <b>view</b> (VIEW). Today you will take up this weapon.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -673,19 +673,19 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Theory notes" data-sub="Review">
   <h2>Theory notes</h2>
-  <p class="lead-p">There are three table elements in our worksheet, and all of today's tasks will be executed on that basis. The tables button shows you the structure at any time.</p>
-  <div class="table-wrap"><div class="cap">Table 8.1 . Base of the Uzum Andijan Point</div>
-  <table><thead><tr><th>Table</th><th>Columns</th><th>What it saves</th></tr></thead><tbody>
-    <tr><td><code>mijozlar</code></td><td>id, name, phone number, city <b>the card</b></td><td>6 customers; <code>karta</code> Confidential</td></tr>
-    <tr><td><code>kuryerlar</code></td><td>id, name, area</td><td>4 couriers</td></tr>
-    <tr><td><code>buyurtmalar</code></td><td>id, customer_id, courier_id, product, price, date and condition</td><td>10 orders; current status: <code>yetkazildi</code>, <code>yo‘lda</code>, <code>g‘oyib</code></td></tr>
+  <p class="lead-p">Our case folder contains three evidence tables. All of today's tasks use this database; the “📋 Tables” button shows their structure at any time.</p>
+  <div class="table-wrap"><div class="cap">Table 8.1. The “Uzum — Andijan point” database</div>
+  <table><thead><tr><th>Table</th><th>Columns</th><th>What it stores</th></tr></thead><tbody>
+    <tr><td><code>mijozlar</code></td><td>id, ism, telefon, shahar, <b>karta</b></td><td>6 customers; <code>karta</code> is confidential!</td></tr>
+    <tr><td><code>kuryerlar</code></td><td>id, ism, hudud</td><td>4 couriers</td></tr>
+    <tr><td><code>buyurtmalar</code></td><td>id, mijoz_id, kuryer_id, mahsulot, narx, sana, holat</td><td>10 orders; holat: <code>yetkazildi</code>, <code>yo‘lda</code>, <code>g‘oyib</code></td></tr>
   </tbody></table></div>
   <pre class="code"><span class="code-cap">VIEW syntax (SQL standard and SQLite)</span><span class="tk">CREATE</span> [TEMP] <span class="tk">VIEW</span> [<span class="tk">IF NOT EXISTS</span>] nom [(ustun1, ustun2, …)]
 <span class="tk">AS</span> <span class="tk">SELECT</span> …;                 <span class="tc">-- istalgan SELECT: WHERE, JOIN, GROUP BY, ORDER BY…</span>
 
 <span class="tk">SELECT</span> * <span class="tk">FROM</span> nom;            <span class="tc">-- tasavvurdan oddiy jadval kabi o‘qiladi</span>
 <span class="tk">DROP VIEW</span> [<span class="tk">IF EXISTS</span>] nom;     <span class="tc">-- faqat «oyna» o‘chadi, dalillar joyida qoladi</span></pre>
-  <div class="callout info"><span class="ct">Other UNCTADs</span><p>In MySQL, PostgreSQL and Oracle again <code>CREATE OR REPLACE VIEW</code> update without deleting the image. SQLite doesn't have this: instead <code>DROP VIEW IF EXISTS nom;</code> and then a new <code>CREATE VIEW</code> And that's the pair we're going to be doing in this class.</p></div>
+  <div class="callout info"><span class="ct">In other DBMSs</span><p>MySQL, PostgreSQL and Oracle also have <code>CREATE OR REPLACE VIEW</code>, which updates a view without dropping it. SQLite does not have it: instead you write <code>DROP VIEW IF EXISTS nom;</code> and then <code>CREATE VIEW</code> again. In this lesson we practise exactly this pair.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
   [{"s":"When the image is created, rows in the master table are copied to it.","a":false,"e":"Only the SELECT query text is saved. The rows are retrieved from the main table in each query."},
    {"s":"From the imagination <code>SELECT … WHERE … ORDER BY</code> You can read it like a table.","a":true,"e":"To the user, the image looks like a simple graph."},
@@ -694,59 +694,59 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="See also" data-sub="8.1 , and">
-  <h2>See also</h2>
-  <p class="lead-p">Think of the cashier's window in a bank, where you can see the cashier and all the money but not the safe. <b>window opened in the desired section</b>The database administrator (DBA) or developer determines who, where and how to open the window.</p>
-  <div class="callout def"><span class="ct">Definition</span><p><strong>View (VIEW)</strong> Based on one or more master tables (or other imagery) <code>SELECT</code> identified by the query, has a name <b>virtual table</b>. UNCTAD stores only its description (text of the query) in the system catalog; the result is recalculated at each request .</p></div>
+<section class="sec" data-toc="View" data-sub="Practical exercise 8.1">
+  <h2>View</h2>
+  <p class="lead-p">Think of a cashier's window in a bank: you see the cashier and the money in front of them, but not the safe. A view is just like that: <b>a window opened onto the needed part</b> of the database. Who gets a window, where and in what form is decided by the database administrator (DBA) or the developer.</p>
+  <div class="callout def"><span class="ct">Definition</span><p>A <strong>view (VIEW)</strong> is a named <b>virtual table</b> defined by a <code>SELECT</code> query over one or more base tables (or other views). The DBMS stores only its definition (the query text) in the system catalogue; the result is computed anew on every access.</p></div>
 
-  <h3>ANSI/SPARC: image outer surface of the</h3>
-  <p>In 1975 the ANSI/SPARC committee published a <b>three-layer</b> He described architecture as internal (physical storage), conceptual (all the tables and links) and external (the "look" of each user group).</p>
+  <h3>ANSI/SPARC: a view is the external level</h3>
+  <p>In 1975 the ANSI/SPARC committee described a database as a <b>three-level</b> architecture: internal (physical storage), conceptual (all tables and relationships) and external (the “view” of each user group). Views implement exactly the external level.</p>
   <figure class="fig">
-    <svg viewBox="0 0 680 300" role="img" aria-label="ANSI/SPARC three-layer architecture and vision">
+    <svg viewBox="0 0 680 300" role="img" aria-label="ANSI/SPARC three-level architecture and views">
       <g font-family="Fira Code, monospace" font-size="13">
         <text x="20" y="28" fill="#F2C14E" font-size="12">EXTERNAL LEVEL</text>
         <rect x="20" y="40" width="190" height="56" rx="10" fill="rgba(242,193,78,.10)" stroke="#F2C14E" stroke-dasharray="5 4"/>
-        <text x="115" y="64" fill="#F3EAD8" text-anchor="middle">v_tergov</text><text x="115" y="84" fill="#C9BBA0" text-anchor="middle" font-size="11">examined by the investigator</text>
+        <text x="115" y="64" fill="#F3EAD8" text-anchor="middle">v_tergov</text><text x="115" y="84" fill="#C9BBA0" text-anchor="middle" font-size="11">what the detective sees</text>
         <rect x="245" y="40" width="190" height="56" rx="10" fill="rgba(242,193,78,.10)" stroke="#F2C14E" stroke-dasharray="5 4"/>
-        <text x="340" y="64" fill="#F3EAD8" text-anchor="middle">v_kuryer_yuk</text><text x="340" y="84" fill="#C9BBA0" text-anchor="middle" font-size="11">see logist</text>
+        <text x="340" y="64" fill="#F3EAD8" text-anchor="middle">v_kuryer_yuk</text><text x="340" y="84" fill="#C9BBA0" text-anchor="middle" font-size="11">what the logistician sees</text>
         <rect x="470" y="40" width="190" height="56" rx="10" fill="rgba(242,193,78,.10)" stroke="#F2C14E" stroke-dasharray="5 4"/>
-        <text x="565" y="64" fill="#F3EAD8" text-anchor="middle">v_shahar_savdo</text><text x="565" y="84" fill="#C9BBA0" text-anchor="middle" font-size="11">the head shall see</text>
+        <text x="565" y="64" fill="#F3EAD8" text-anchor="middle">v_shahar_savdo</text><text x="565" y="84" fill="#C9BBA0" text-anchor="middle" font-size="11">what the manager sees</text>
         <path d="M115 96 L300 140 M340 96 L340 140 M565 96 L380 140" stroke="#8F826C" stroke-width="1.5" fill="none"/>
-        <text x="20" y="134" fill="#E2554F" font-size="12">The concept of the language</text>
+        <text x="20" y="134" fill="#E2554F" font-size="12">CONCEPTUAL LEVEL</text>
         <rect x="140" y="142" width="400" height="60" rx="10" fill="rgba(226,85,79,.10)" stroke="#E2554F"/>
-        <text x="340" y="168" fill="#F3EAD8" text-anchor="middle">customers · couriers · orders</text><text x="340" y="188" fill="#C9BBA0" text-anchor="middle" font-size="11">all tables, keys, and constraints</text>
+        <text x="340" y="168" fill="#F3EAD8" text-anchor="middle">mijozlar · kuryerlar · buyurtmalar</text><text x="340" y="188" fill="#C9BBA0" text-anchor="middle" font-size="11">all tables, keys, constraints</text>
         <path d="M340 202 L340 232" stroke="#8F826C" stroke-width="1.5"/>
-        <text x="20" y="228" fill="#60A5FA" font-size="12">ICHKI SATH is the</text>
+        <text x="20" y="228" fill="#60A5FA" font-size="12">INTERNAL LEVEL</text>
         <rect x="190" y="234" width="300" height="50" rx="10" fill="rgba(96,165,250,.10)" stroke="#60A5FA"/>
         <text x="340" y="256" fill="#F3EAD8" text-anchor="middle">the uzum.db file, pages, B-tree</text><text x="340" y="274" fill="#C9BBA0" text-anchor="middle" font-size="11">bytes on disk</text>
       </g>
     </svg>
-    <figcaption><b>Figure 8.1 is shown below.</b> A three-tiered architecture: each role looks at one common conceptual schema through its own imagination</figcaption>
+    <figcaption><b>Figure 8.1.</b> Three-level architecture: each role looks at one common conceptual schema through its own view</figcaption>
   </figure>
 
-  <h3>What does the imagination give us?</h3>
+  <h3>What does a view give you?</h3>
   <div class="grid c3">
-    <div class="feature"><div class="ic">🔒</div><h4>Security</h4><p>Private columns (card, passport, salary) and foreign rows are not visible.</p></div>
-    <div class="feature"><div class="ic">🧩</div><h4>Simplicity</h4><p>Long JOIN and GROUP BY are written once, then <code>SELECT * FROM v</code> That's enough.</p></div>
-    <div class="feature"><div class="ic">🔁</div><h4>The independence</h4><p>If the table structure changes, only the image is rewritten The records are not corrupted.</p></div>
+    <div class="feature"><div class="ic">🔒</div><h4>Security</h4><p>Confidential columns (card, passport, salary) and other people's rows are not visible.</p></div>
+    <div class="feature"><div class="ic">🧩</div><h4>Simplicity</h4><p>A long JOIN and GROUP BY are written once; after that <code>SELECT * FROM v</code> is enough.</p></div>
+    <div class="feature"><div class="ic">🔁</div><h4>Independence</h4><p>If the table structure changes, only the view is rewritten; reports do not break.</p></div>
   </div>
-  <div class="table-wrap"><div class="cap">Table 8.2 Difference between table and image</div>
-  <table><thead><tr><th>Indicator</th><th>Primary table</th><th>See also</th></tr></thead><tbody>
+  <div class="table-wrap"><div class="cap">Table 8.2. How a table differs from a view</div>
+  <table><thead><tr><th>Indicator</th><th>Base table</th><th>View</th></tr></thead><tbody>
     <tr><td>Does it store data?</td><td>Yes, on disk</td><td>No, only the query text</td></tr>
-    <tr><td>Created</td><td><code>CREATE TABLE</code></td><td><code>CREATE VIEW … AS SELECT</code></td></tr>
-    <tr><td>Read</td><td><code>SELECT</code></td><td><code>SELECT</code> the same</td></tr>
-    <tr><td>Writing (INSERT/UPDATE)</td><td>Free</td><td>Directly enabled in SQLite (only via INSTEAD OF trigger operation 9)</td></tr>
-    <tr><td>Turn off</td><td><code>DROP TABLE</code> data is lost</td><td><code>DROP VIEW</code> in the data location</td></tr>
+    <tr><td>How it is created</td><td><code>CREATE TABLE</code></td><td><code>CREATE VIEW … AS SELECT</code></td></tr>
+    <tr><td>Read</td><td><code>SELECT</code></td><td><code>SELECT</code> is the same</td></tr>
+    <tr><td>Writing (INSERT/UPDATE)</td><td>Free</td><td>Not possible directly in SQLite (only through an INSTEAD OF trigger, in Practical class 9)</td></tr>
+    <tr><td>Turn off</td><td><code>DROP TABLE</code>: the data is lost</td><td><code>DROP VIEW</code>: the data stays in place</td></tr>
   </tbody></table></div>
 
-  <h3>Sample assignment 1 . First window: missing orders</h3>
+  <h3>Sample assignment 1. The first window: “vanished” orders</h3>
   <ol class="steps">
-    <li><div class="st-title">Write a simple SELECT first</div><p>The golden rule is to test the query in it before creating an image. <code>SELECT id, mahsulot, narx FROM buyurtmalar WHERE holat = 'g‘oyib';</code></p></li>
-    <li><div class="st-title">Is the result correct?</div><p>There should be three rows: 104, 106, and 109.</p></li>
-    <li><div class="st-title">Add the following: CREATE VIEW ... AS</div><p>Before the query <code>CREATE VIEW v_goyib AS</code> is written as . <code>v_</code> An agreement (optional, but useful) that separates imagination from table.</p></li>
-    <li><div class="st-title">Look in the window</div><p><code>SELECT * FROM v_goyib;</code> Now this short query gives you the right arguments every time.</p></li>
+    <li><div class="st-title">First write an ordinary SELECT</div><p>Testing the query inside a view on its own before creating the view is a golden rule. <code>SELECT id, mahsulot, narx FROM buyurtmalar WHERE holat = 'g‘oyib';</code></p></li>
+    <li><div class="st-title">Is the result correct?</div><p>3 rows should come out: 104, 106, 109. Checked; now we “seal” the query.</p></li>
+    <li><div class="st-title">Add CREATE VIEW … AS</div><p>Write <code>CREATE VIEW v_goyib AS</code> before the query. The <code>v_</code> in front of the name is a convention that distinguishes a view from a table (not mandatory, but useful).</p></li>
+    <li><div class="st-title">Look through the window</div><p><code>SELECT * FROM v_goyib;</code>: now this short query gives the right evidence every time.</p></li>
   </ol>
-  <div class="w-sql" data-title="Example 1: hide" data-desc="Run. Then SELECT * FROM the last row and hide v_where value &gt; Try replacing it with 200000;" data-rows="7">
+  <div class="w-sql" data-title="Example 1: v_goyib" data-desc="Run it. Then try replacing the last line with SELECT * FROM v_goyib WHERE narx &gt; 200000;." data-rows="7">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
 INSERT INTO mijozlar VALUES
@@ -780,8 +780,8 @@ WHERE holat = 'g‘oyib';
 SELECT * FROM v_goyib;
   </script></div>
 
-  <h3>Laboratory: Constructor of a one-sided window</h3>
-  <p>In the following constructor, you can use your mouse to assemble an image: which columns should be displayed in a window and which rows should pass. <b>in the main table</b> Change the status bar The window will instantly refresh because it's not a copy.</p>
+  <h3>Lab: the “one-way window” builder</h3>
+  <p>In the builder below, assemble a view with the mouse: which columns are visible through the window, which rows get through. The SQL is written automatically underneath. Then click a status cell in the <b>base table</b> to change it: the window (view) updates at once, because it is not a copy.</p>
   <div class="card" id="a08-oyna">
     <style>
       #a08-oyna{border:1px dashed var(--line-2);position:relative}
@@ -802,17 +802,17 @@ SELECT * FROM v_goyib;
       @keyframes a08f{from{background:rgba(242,193,78,.45)}to{background:transparent}}
     </style>
     <span class="a08-stamp">CONFIDENTIAL</span>
-    <h4 style="margin-top:0">VIEW constructor: <code>v_tergov</code></h4>
+    <h4 style="margin-top:0">🪟 VIEW builder: <code>v_tergov</code></h4>
     <div class="a08-row a08-cols"></div>
     <div class="a08-row">
-      <span>The state:</span><select class="a08-hol"><option value="">(all)</option><option>yetkazildi</option><option value="yo‘lda">in transit</option><option value="g‘oyib">missing</option></select>
-      <span>price ≥</span><input class="a08-min" type="number" value="0" step="50000" min="0" style="width:110px">
+      <span>Status:</span><select class="a08-hol"><option value="">(all)</option><option>yetkazildi</option><option value="yo‘lda">in transit</option><option value="g‘oyib">missing</option></select>
+      <span>narx ≥</span><input class="a08-min" type="number" value="0" step="50000" min="0" style="width:110px">
     </div>
     <pre class="code a08-sql"></pre>
     <div class="a08-warn"></div>
     <div class="a08-g">
-      <div><b>Main table: orders customers</b> <small>(Click on to change the state)</small><div class="table-wrap"><table class="a08-base"></table></div></div>
-      <div><b>The window is SELECT * FROM v_tergov</b><div class="table-wrap"><table class="a08-view"></table></div><small class="a08-n"></small></div>
+      <div><b>Base table: buyurtmalar ⨝ mijozlar</b> <small>(click a status to change it)</small><div class="table-wrap"><table class="a08-base"></table></div></div>
+      <div><b>Window: SELECT * FROM v_tergov</b><div class="table-wrap"><table class="a08-view"></table></div><small class="a08-n"></small></div>
     </div>
   </div>
   <script>
@@ -844,13 +844,13 @@ SELECT * FROM v_goyib;
   </script>
 
   <h3>Test cases: predict first, then check</h3>
-  <div class="w-trials" data-title="What's behind the glass?"><script type="application/json">
+  <div class="w-trials" data-title="What is behind the window?"><script type="application/json">
   [{"t":"Replica or window?","task":"<pre class=\"code\">CREATE VIEW v_goyib AS SELECT id, mahsulot FROM buyurtmalar WHERE holat = 'g‘oyib';\nUPDATE buyurtmalar SET holat = 'g‘oyib' WHERE id = 103;\nSELECT COUNT(*) FROM v_goyib;</pre>","predict":{"q":"Since the creation of Imagine VIEW, KEY 103 command has disappeared.","o":["3","4","0","Error"],"a":1},"result":"<code>4</code>","why":"It doesn't capture the state at time of creation. SELECT is run again on each request and also takes into account 103.","more":"Check in the Laboratory window below."},
    {"t":"Ustun nomi","task":"<pre class=\"code\">CREATE VIEW v_k AS SELECT ism AS mijoz, shahar FROM mijozlar;\nSELECT ism FROM v_k;</pre>","predict":{"q":"Nima bo‘ladi?","o":["6 names will appear","Error: no such column","Bo‘sh natija","NULL’lar chiqadi"],"a":1},"result":"<b>The error</b>: no such column: name","why":"The column in the imagination is now <code>mijoz</code> The user doesn't know the real name, and they don't need to.","more":"To‘g‘risi: <code>SELECT mijoz FROM v_k;</code>"},
    {"t":"Is the DROP VIEW safe?","task":"<pre class=\"code\">CREATE VIEW v_hamma AS SELECT * FROM buyurtmalar;\nDROP VIEW v_hamma;\nSELECT COUNT(*) FROM buyurtmalar;</pre>","predict":{"q":"Natija?","o":["0","10","Error: no such table","NULL"],"a":1},"result":"<code>10</code>","why":"DROP VIEW will only take a screenshot."},
    {"t":"Same name","task":"<pre class=\"code\">CREATE VIEW buyurtmalar AS SELECT * FROM mijozlar;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Tasavvur yaratiladi","Error: table orders already exists","Jadval almashinadi","A warning appears, but it works"],"a":1},"result":"<b>The error</b>Table: orders already exists","why":"The table and the image are in the same namespace they can't have the same name. <code>v_</code> prefix is convenient."}]
   </script></div>
-  <div class="w-sql" data-title="Lab: do the tests here" data-desc="Move the queries from the above tests here and check your prediction." data-rows="6">
+  <div class="w-sql" data-title="Lab: do the tests here" data-desc="Copy the queries from the trials above here and check your prediction." data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
 INSERT INTO mijozlar VALUES
@@ -882,19 +882,19 @@ SELECT COUNT(*) FROM v_goyib;
   </script></div>
 </section>
 
-<section class="sec" data-toc="Creating a VIEW" data-sub="8.2 practice">
+<section class="sec" data-toc="Creating a VIEW" data-sub="Practical exercise 8.2">
   <h2>Create and use VIEW</h2>
-  <p class="lead-p">Now, the main part of the investigation: building visualizations for different uses hiding secret columns, connecting tables and reporting. <b>first try SELECT, then roll to VIEW</b>.</p>
+  <p class="lead-p">Now the main part of the investigation: building views for various needs, ones that hide confidential columns, join tables and produce reports. In each, <b>test the SELECT first, then wrap it in a VIEW</b>.</p>
 
-  <h3>Example assignment 2: Vision on a JOIN</h3>
-  <p><b>Condition:</b> the investigator should see the customer name, courier name and status for each order in a single table.</p>
+  <h3>Sample assignment 2. A view over a JOIN</h3>
+  <p><b>Task:</b> for each order, the detective needs to see the customer's name, the courier's name and the status in one table. The order with no courier assigned (106) must not get lost either.</p>
   <ol class="steps">
-    <li><div class="st-title">What tables do you need?</div><p>orders (centre), customers (name), couriers (name of the courier).</p></li>
-    <li><div class="st-title">Type of JOIN</div><p>Each order has a client → <code>JOIN mijozlar</code>. May not be a courier → <code>LEFT JOIN kuryerlar</code>, otherwise 106 is lost.</p></li>
-    <li><div class="st-title">Clear name for columns</div><p><code>m.ism AS mijoz</code>, <code>k.ism AS kuryer</code> If there are two ism in the image, it's a confusion (SQLite doesn't recognize them). <code>ism</code> and <code>ism:1</code> He calls it " the kingdom of God .</p></li>
-    <li><div class="st-title">Close NULL with COALESCE</div><p><code>COALESCE(k.ism, 'tayinlanmagan')</code> NULL instead of plain text.</p></li>
+    <li><div class="st-title">Which tables are needed?</div><p>buyurtmalar (the centre), mijozlar (name), kuryerlar (courier name).</p></li>
+    <li><div class="st-title">JOIN type</div><p>Every order has a customer → <code>JOIN mijozlar</code>. A courier may be missing → <code>LEFT JOIN kuryerlar</code>, otherwise 106 “disappears”.</p></li>
+    <li><div class="st-title">Clear names for the columns</div><p><code>m.ism AS mijoz</code>, <code>k.ism AS kuryer</code>: two columns called “ism” in a view cause confusion (SQLite names them <code>ism</code> and <code>ism:1</code>).</p></li>
+    <li><div class="st-title">Cover NULL with COALESCE</div><p><code>COALESCE(k.ism, 'tayinlanmagan')</code> puts readable text in place of NULL.</p></li>
   </ol>
-  <div class="w-sql" data-title="Example 2: v_order_full" data-desc="Then replace the LEFT JOIN with a simple JOIN and see which order is lost." data-rows="11">
+  <div class="w-sql" data-title="Example 2: v_buyurtma_toliq" data-desc="Run it. Then replace LEFT JOIN with a plain JOIN and watch which order disappears." data-rows="11">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
 INSERT INTO mijozlar VALUES
@@ -932,9 +932,9 @@ LEFT JOIN kuryerlar k ON k.id = b.kuryer_id;
 SELECT * FROM v_buyurtma_toliq WHERE holat = 'g‘oyib';
   </script></div>
 
-  <h3>Model assignment 3 . Reporting and visualization (GROUP BY)</h3>
-  <p>The manager needs the number and amount of orders for each city. The second way is to put column names in parentheses after the imaginary name:</p>
-  <div class="w-sql" data-title="Example 3: v_city_report" data-desc="Column names are given in parentheses. The number of columns in SELECT must be equal to the number of names in parentheses." data-rows="9">
+  <h3>Sample assignment 3. A report view (GROUP BY)</h3>
+  <p>The manager needs the number and total of orders for each city. The second way is to give the column names in parentheses after the view name:</p>
+  <div class="w-sql" data-title="Example 3: v_shahar_hisobot" data-desc="The column names are given in parentheses. The number of columns in the SELECT must equal the number of names in the parentheses." data-rows="9">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
 INSERT INTO mijozlar VALUES
@@ -967,9 +967,9 @@ GROUP BY m.shahar;
 
 SELECT * FROM v_shahar_hisobot ORDER BY jami_summa DESC;
   </script></div>
-  <div class="callout tip"><span class="ct">Tip</span><p>Definition of the image <code>ORDER BY</code> not necessary: order from window <b>looking at</b> the query operation. Most MBBTs (such as SQL Server) either prohibit or ignore ORDER BY in an instance altogether.</p></div>
+  <div class="callout tip"><span class="ct">Tip</span><p>There is no need to put <code>ORDER BY</code> into a view definition: ordering is the job of the query that <b>looks</b> through the window. Many DBMSs (for example, SQL Server) forbid ORDER BY inside a view altogether or ignore it.</p></div>
 
-  <h3>Manage the images: list, delete and reconstruct</h3>
+  <h3>Managing views: listing, dropping, rebuilding</h3>
   <pre class="code"><span class="code-cap">SQLite</span><span class="tk">SELECT</span> name, sql <span class="tk">FROM</span> sqlite_master <span class="tk">WHERE</span> type = <span class="ts">'view'</span>;   <span class="tc">-- all of the imagery</span>
 <span class="tk">DROP VIEW IF EXISTS is not supported</span> v_goyib;                                 <span class="tc">-- deletes if it exists, doesn't give an error</span>
 <span class="tk">CREATE VIEW IF not exists</span> v_goyib <span class="tk">AS</span> …;                       <span class="tc">-- creates if not present</span></pre>
@@ -977,10 +977,10 @@ SELECT * FROM v_shahar_hisobot ORDER BY jami_summa DESC;
 <span class="tc">-- MySQL: tasavvurlar ro‘yxati</span>
 <span class="tk">SHOW FULL TABLES WHERE</span> Table_type = <span class="ts">'VIEW'</span>;
 <span class="tk">SHOW CREATE VIEW</span> v_goyib;</pre>
-  <div class="callout note"><span class="ct">Closest match in SQLite</span><p><code>CREATE OR REPLACE VIEW</code> → <code>DROP VIEW IF EXISTS v; CREATE VIEW v AS …;</code> · <code>SHOW CREATE VIEW</code> → <code>SELECT sql FROM sqlite_master WHERE name = 'v';</code></p></div>
+  <div class="callout note"><span class="ct">The closest equivalent in SQLite</span><p><code>CREATE OR REPLACE VIEW</code> → <code>DROP VIEW IF EXISTS v; CREATE VIEW v AS …;</code> · <code>SHOW CREATE VIEW</code> → <code>SELECT sql FROM sqlite_master WHERE name = 'v';</code></p></div>
 
   <h3>Test cases</h3>
-  <div class="w-trials" data-title="Control commands"><script type="application/json">
+  <div class="w-trials" data-title="Management commands"><script type="application/json">
   [{"t":"CREATE two times","task":"<pre class=\"code\">CREATE VIEW v1 AS SELECT * FROM kuryerlar;\nCREATE VIEW v1 AS SELECT * FROM kuryerlar;</pre>","predict":{"q":"What does the second commandment do?","o":["Tasavvurni yangilaydi","Error: view v1 already exists","Hech narsa","Creates a second copy"],"a":1},"result":"<b>The error</b>: view v1 already exists","why":"There is no second image with the same name. <code>IF NOT EXISTS</code> There is no error, the existing image remains unchanged."},
    {"t":"Jadvalni o‘chirsak","task":"<pre class=\"code\">CREATE VIEW v_k AS SELECT ism FROM kuryerlar;\nDROP TABLE kuryerlar;\nSELECT * FROM v_k;</pre>","predict":{"q":"What is the final SELECT result?","o":["4 ta ism","Bo‘sh jadval","Xato: no such table: main.kuryerlar","Eski nusxa"],"a":2},"result":"<b>Error</b>: no such table: main.kuryerlar","why":"The imagination lives, but there is no table behind it -- the window has been turned to the wall.","more":"Therefore , before you delete or rename a table , check the image (sqlite_master) associated with it ."},
    {"t":"Tasavvurga INSERT","task":"<pre class=\"code\">CREATE VIEW v_k AS SELECT id, ism FROM kuryerlar;\nINSERT INTO v_k VALUES (5, 'Ilyos');</pre>","predict":{"q":"What happens in SQLite?","o":["Kuryer qo‘shiladi","Error: cannot modify v_k because it is a view","Added to imagination only","Ends with a warning"],"a":1},"result":"<b>The error</b>: cannot modify v_k because it is a view","why":"In SQLite, the representations are read-only. To write, you need an INSTEAD OF trigger that's a topic in Action 9. MySQL and PostgreSQL allow writing to simple (single table) representations."}]
@@ -989,9 +989,9 @@ SELECT * FROM v_shahar_hisobot ORDER BY jami_summa DESC;
 
 <section class="sec" data-toc="Independent tasks" data-sub="Practice">
   <h2>Independent tasks</h2>
-  <p class="lead-p">The 8 tasks are easy → hard. <b>the name and columns are exactly as stated</b> Let The test reads the image and compares it to the expected result.</p>
+  <p class="lead-p">8 tasks, from easy to hard. In the view creation tasks, the <b>name and columns must be exactly as in the task</b>: 🧪 Check reads from the view and compares with the expected result.</p>
 
-  <div class="w-sql" data-title="1 . Freight on the road" data-desc="Create an image named v_on: id, product, date columns of orders with status on the way." data-rows="5" data-tekshir="SELECT id, mahsulot, sana FROM v_yolda ORDER BY id">
+  <div class="w-sql" data-title="1. Cargo on the way" data-desc="Create a view named v_yolda: the id, mahsulot and sana columns of orders with the status “yo‘lda”." data-rows="5" data-tekshir="SELECT id, mahsulot, sana FROM v_yolda ORDER BY id">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
 INSERT INTO mijozlar VALUES
@@ -1024,7 +1024,7 @@ CREATE VIEW v_yolda AS
 SELECT id, mahsulot, sana FROM buyurtmalar WHERE holat = 'yo‘lda';
   </script></div>
 
-  <div class="w-sql" data-title="2 . List of customers without a card" data-desc="Create a v_customer_contact view: columns customer (name), city, phone. Don't have a map column!" data-rows="5" data-tekshir="SELECT mijoz, shahar, telefon FROM v_mijoz_kontakt ORDER BY mijoz">
+  <div class="w-sql" data-title="2. List of customers without cards" data-desc="Create the view v_mijoz_kontakt with the columns mijoz (name), shahar, telefon. There must be no card column!" data-rows="5" data-tekshir="SELECT mijoz, shahar, telefon FROM v_mijoz_kontakt ORDER BY mijoz">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
 INSERT INTO mijozlar VALUES
@@ -1058,7 +1058,7 @@ CREATE VIEW v_mijoz_kontakt AS
 SELECT ism AS mijoz, shahar, telefon FROM mijozlar;
   </script></div>
 
-  <div class="w-sql" data-title="3 . View from the window" data-desc="Sometimes you have a complete picture of the order (id, customer, courier, product, price, state) and use that to figure out the products and prices in descending order for all orders shipped by Otabek." data-rows="4">
+  <div class="w-sql" data-title="3. Looking through the window" data-desc="The view v_buyurtma_toliq is ready in the database (id, mijoz, kuryer, mahsulot, narx, holat). Using only this view, output the product and price of the orders carried by Otabek, in descending order of price." data-rows="4">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
 INSERT INTO mijozlar VALUES
@@ -1093,7 +1093,7 @@ SELECT * FROM v_buyurtma_toliq;
 SELECT mahsulot, narx FROM v_buyurtma_toliq WHERE kuryer = 'Otabek' ORDER BY narx DESC;
   </script></div>
 
-  <div class="w-sql" data-title="4 . The folder of evidence (JOIN)" data-desc="Create an image of the hidden folder: id for hidden orders, customer (customer name), city, product, price." data-rows="7" data-tekshir="SELECT id, mijoz, shahar, mahsulot, narx FROM v_goyib_papka ORDER BY id">
+  <div class="w-sql" data-title="4. The evidence folder (JOIN)" data-desc="Create the view v_goyib_papka: for vanished orders, id, mijoz (customer name), shahar, mahsulot, narx." data-rows="7" data-tekshir="SELECT id, mijoz, shahar, mahsulot, narx FROM v_goyib_papka ORDER BY id">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
 INSERT INTO mijozlar VALUES
@@ -1128,7 +1128,7 @@ FROM buyurtmalar b JOIN mijozlar m ON m.id = b.mijoz_id
 WHERE b.holat = 'g‘oyib';
   </script></div>
 
-  <div class="w-sql" data-title="5 . Courier shipments" data-desc="v_courier_load image: courier (name) and number (number of orders attached to it). Couriers with no orders should also output 0 ." data-rows="7" data-tekshir="SELECT kuryer, soni FROM v_kuryer_yuk ORDER BY kuryer">
+  <div class="w-sql" data-title="5. Courier workload" data-desc="The view v_kuryer_yuk: kuryer (name) and soni (the number of orders assigned to them). A courier with no orders must also appear with 0." data-rows="7" data-tekshir="SELECT kuryer, soni FROM v_kuryer_yuk ORDER BY kuryer">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
 INSERT INTO mijozlar VALUES
@@ -1163,7 +1163,7 @@ FROM kuryerlar k LEFT JOIN buyurtmalar b ON b.kuryer_id = k.id
 GROUP BY k.id, k.ism;
   </script></div>
 
-  <div class="w-sql" data-title="6 . Statistics of cases" data-desc="State of the art: state, quantity, total. Put column names in parentheses after the image name." data-rows="6" data-tekshir="SELECT holat, soni, jami FROM v_holat_stat ORDER BY holat">
+  <div class="w-sql" data-title="6. Status statistics" data-desc="The view v_holat_stat: holat, soni, jami (the sum of prices). Give the column names in parentheses after the view name." data-rows="6" data-tekshir="SELECT holat, soni, jami FROM v_holat_stat ORDER BY holat">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
 INSERT INTO mijozlar VALUES
@@ -1196,7 +1196,7 @@ CREATE VIEW v_holat_stat (holat, soni, jami) AS
 SELECT holat, COUNT(*), SUM(narx) FROM buyurtmalar GROUP BY holat;
   </script></div>
 
-  <div class="w-sql" data-title="7 . Mirror is live: proof updated" data-desc="Occasionally there is a hidden image. Note: Order 109 found and delivered, 107 missing. Update the table of orders with UPDATE (don't re-create the image!), then SELECT * FROM in the ORDER BY id; window." data-rows="6">
+  <div class="w-sql" data-title="7. The window is live: the evidence has been updated" data-desc="The database has a view called v_goyib. New information: order 109 was found and delivered, while 107 went missing. Update the buyurtmalar table with UPDATE (do not recreate the view!), then look through the window with SELECT * FROM v_goyib ORDER BY id;" data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
 INSERT INTO mijozlar VALUES
@@ -1233,7 +1233,7 @@ UPDATE buyurtmalar SET holat = 'g‘oyib' WHERE id = 107;
 SELECT * FROM v_goyib ORDER BY id;
   </script></div>
 
-  <div class="w-sql" data-title="8 Reconstruct the window" data-desc="Sometimes you have an old v_missing (id, product) delete it and re-create with the same name: id, product, price, date only missing orders over 100,000." data-rows="6" data-tekshir="SELECT * FROM v_goyib ORDER BY id">
+  <div class="w-sql" data-title="8. Rebuilding the window" data-desc="The database has an old view v_goyib (id, mahsulot). Drop it and recreate it under exactly the same name: id, mahsulot, narx, sana, containing only missing orders priced above 100 000." data-rows="6" data-tekshir="SELECT * FROM v_goyib ORDER BY id">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
 INSERT INTO mijozlar VALUES
@@ -1273,14 +1273,14 @@ WHERE holat = 'g‘oyib' AND narx > 100000;
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td><code>CREATE VIEW v SELECT …</code></td><td>syntax error <code>AS</code> dropped</td><td><code>CREATE VIEW v AS SELECT …</code></td></tr>
-    <tr><td><code>CREATE OR REPLACE VIEW</code> In SQLite</td><td>the syntax error</td><td><code>DROP VIEW IF EXISTS v;</code> + <code>CREATE VIEW</code></td></tr>
-    <tr><td><code>CREATE VIEW v(a, b) AS SELECT x, y, z …</code></td><td>SQLite creates the visualization, but in the first call: <i>expected 2 columns for ' v ' but got 3</i></td><td>Number of names in brackets = number of SELECT columns</td></tr>
-    <tr><td>Two in JOIN <code>ism</code> without nickname</td><td>in the imagination <code>ism</code> and <code>ism:1</code> confusing names</td><td><code>m.ism AS mijoz, k.ism AS kuryer</code></td></tr>
-    <tr><td><code>DROP TABLE v_goyib</code></td><td>use DROP VIEW to delete the view</td><td><code>DROP VIEW v_goyib</code></td></tr>
-    <tr><td><code>SELECT *</code> create a column in the table and then add it to the table</td><td>image columns may remain in the list at the time of definition (according to MBBT)</td><td>Count columns exactly</td></tr>
+    <tr><td><code>CREATE VIEW v SELECT …</code></td><td>syntax error: <code>AS</code> is missing</td><td><code>CREATE VIEW v AS SELECT …</code></td></tr>
+    <tr><td><code>CREATE OR REPLACE VIEW</code> in SQLite</td><td>syntax error</td><td><code>DROP VIEW IF EXISTS v;</code> + <code>CREATE VIEW</code></td></tr>
+    <tr><td><code>CREATE VIEW v(a, b) AS SELECT x, y, z …</code></td><td>SQLite creates the view, but on the first query you get: <i>expected 2 columns for 'v' but got 3</i></td><td>Number of names in parentheses = number of SELECT columns</td></tr>
+    <tr><td>Two <code>ism</code> columns in a JOIN without aliases</td><td>the view ends up with <code>ism</code> and <code>ism:1</code>, which are confusing names</td><td><code>m.ism AS mijoz, k.ism AS kuryer</code></td></tr>
+    <tr><td><code>DROP TABLE v_goyib</code></td><td>use DROP VIEW to delete view v_goyib</td><td><code>DROP VIEW v_goyib</code></td></tr>
+    <tr><td>Creating a view with <code>SELECT *</code> and then adding a column to the table</td><td>the view's columns may stay as they were at definition time (depending on the DBMS)</td><td>List the columns explicitly</td></tr>
   </tbody></table></div>
-  <div class="w-sql" data-bug data-title="Bug hunt : corrupted window" data-desc="The investigator wanted to create a v_contact image with the columns customer, city (Andyjon customers only)." data-rows="5" data-tekshir="SELECT mijoz, shahar FROM v_kontakt ORDER BY mijoz">
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: the broken window" data-desc="The detective wanted to create the view v_kontakt with the columns mijoz and shahar (Andijan customers only). The code has 3 errors: fix them and press 🧪 Check." data-rows="5" data-tekshir="SELECT mijoz, shahar FROM v_kontakt ORDER BY mijoz">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
 INSERT INTO mijozlar VALUES
@@ -1320,10 +1320,10 @@ WHERE shahar = 'Andijon';
 <section class="sec" data-toc="Boss level" data-sub="Project">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Boss level: main window for investigation</h3>
-    <p>One image will be submitted to the prosecutor ' s office for closure <code>v_ish_a08</code>Then . <b>more than 100,000 soums</b> and condition <code>yetkazildi</code> <b>not</b> The columns are exactly like this: <code>id</code>, <code>mijoz</code>, <code>shahar</code>, <code>kuryer</code> (if there is no courier <code>tayinlanmagan</code>), <code>mahsulot</code>, <code>narx</code>, <code>holat</code>. Card and telephone <b>not visible</b> condition. <span class="xp">+ 50 of XP</span></p>
-    <p><b>Suggestion:</b> first write and check SELECT (5 rows should be output), then rewrite it <code>CREATE VIEW … AS</code> Wrap it up.</p>
-    <div class="w-sql" data-title="The boss: v_ish_a08" data-rows="12" data-tekshir="SELECT id, mijoz, shahar, kuryer, mahsulot, narx, holat FROM v_ish_a08 ORDER BY id">
+    <h3>Boss level: the main window for the investigation</h3>
+    <p>To close the case, one view must be handed to the prosecutor's office: <code>v_ish_a08</code>. It must contain the orders <b>priced above 100 000 soum</b> whose status is <b>not</b> <code>yetkazildi</code>. The columns must be exactly these: <code>id</code>, <code>mijoz</code>, <code>shahar</code>, <code>kuryer</code> (if there is no courier: <code>tayinlanmagan</code>), <code>mahsulot</code>, <code>narx</code>, <code>holat</code>. Card and phone numbers <b>must not be visible</b>. <span class="xp">+50 XP</span></p>
+    <p><b>Tip:</b> first write and test the SELECT (it should return 5 rows), then wrap it in <code>CREATE VIEW … AS</code>.</p>
+    <div class="w-sql" data-title="Boss: v_ish_a08" data-rows="12" data-tekshir="SELECT id, mijoz, shahar, kuryer, mahsulot, narx, holat FROM v_ish_a08 ORDER BY id">
     <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, telefon TEXT, shahar TEXT, karta TEXT);
 INSERT INTO mijozlar VALUES
@@ -1379,20 +1379,20 @@ WHERE b.narx > 100000 AND b.holat <> 'yetkazildi';
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>What is a VIEW, and how does it differ from the master table?</summary><p>A virtual table defined by a SELECT query. It doesn't store data itself, only the definition; the result is counted from the master tables in each query.</p></details>
-    <details class="qa"><summary>Name three main advantages of using visualization.</summary><p>Security (hiding confidential columns/rows), simplicity (writing a complex query once), logical independence (when the table changes, user requests don't change).</p></details>
-    <details class="qa"><summary>Explain the three-level architecture of ANSI/SPARC, which level is imaging?</summary><p>The inner (physical storage), the conceptual (general scheme), and the outer (user appearances).</p></details>
-    <details class="qa"><summary>What are two ways to name imaginary columns?</summary><p><code>SELECT ism AS mijoz …</code> (taxallus) or <code>CREATE VIEW v(mijoz, shahar) AS SELECT ism, shahar …</code> (listed below).</p></details>
-    <details class="qa"><summary>Why are hypotheses important in JOIN-based visualization?</summary><p>Different tables may have columns with the same name (name, id); unnamed view columns are called confusingly or give an error in the MBBT.</p></details>
-    <details class="qa"><summary>How do you change the visualization in SQLite?</summary><p>SQLite: <code>DROP VIEW IF EXISTS v; CREATE VIEW v AS …</code>. MySQL/PostgreSQL/Oracle: <code>CREATE OR REPLACE VIEW</code> (In the MySQL <code>ALTER VIEW</code> and so on).</p></details>
-    <details class="qa"><summary>How do you get a list of all the database images in SQLite?</summary><p><code>SELECT name, sql FROM sqlite_master WHERE type = 'view';</code></p></details>
-    <details class="qa"><summary>If the master table is deleted, what happens to the associated visualization?</summary><p>SQLite retains the image definition, but accessing it returns a no such table error.</p></details>
+    <details class="qa"><summary>What is a view (VIEW), and how does it differ from a base table?</summary><p>A virtual table defined by a SELECT query. It does not store data itself, only its definition is stored; the result is computed from the base tables on every access.</p></details>
+    <details class="qa"><summary>Name the three main advantages of using views.</summary><p>Security (hiding confidential columns and rows), simplicity (writing a complex query once), logical independence (when a table changes, users' queries stay the same).</p></details>
+    <details class="qa"><summary>Explain the ANSI/SPARC three-level architecture. At which level is a view?</summary><p>Internal (physical storage), conceptual (the overall schema) and external (user views). Views belong to the external level.</p></details>
+    <details class="qa"><summary>Show two ways of naming a view's columns.</summary><p><code>SELECT ism AS mijoz …</code> (taxallus) or <code>CREATE VIEW v(mijoz, shahar) AS SELECT ism, shahar …</code> (listed below).</p></details>
+    <details class="qa"><summary>Why are aliases important in a view based on a JOIN?</summary><p>Different tables may have columns with the same name (ism, id); without aliases the view's columns get confusing names or the DBMS raises an error.</p></details>
+    <details class="qa"><summary>How do you change a view in SQLite? And in MySQL?</summary><p>SQLite: <code>DROP VIEW IF EXISTS v; CREATE VIEW v AS …</code>. MySQL/PostgreSQL/Oracle: <code>CREATE OR REPLACE VIEW</code> (In the MySQL <code>ALTER VIEW</code> and so on).</p></details>
+    <details class="qa"><summary>How do you get a list of all views in a database in SQLite?</summary><p><code>SELECT name, sql FROM sqlite_master WHERE type = 'view';</code></p></details>
+    <details class="qa"><summary>What happens to a dependent view if its base table is dropped?</summary><p>In SQLite the view definition remains, but querying it raises a “no such table” error. That is why dependencies must be checked beforehand.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Building the architecture of a database system</b> (6 hours) Design a sub-base for your industry and its <b>three-tier architecture</b> construct: conceptual level 34 tables (CREATE TABLE + 810 row data); outer level 3 visualizations for at least 3 different roles (one to hide the private column, one based on JOIN, and one based on GROUP BY); inner level Briefly describe which file/MBBT will be used. Draw an ANSI/SPARC schema (like Figure 8.1).</p>
+  <p>Independent study topic from the course syllabus: <b>“Building the architecture of a database system”</b> (6 hours). Design a small database for the subject area in your variant and build its <b>three-level architecture</b>: conceptual level: 3–4 tables (CREATE TABLE plus 8–10 rows of data); external level: at least 3 views for 3 different roles (one hides a confidential column, one is based on a JOIN, one on GROUP BY); internal level: briefly describe which file or DBMS is used. Draw an ANSI/SPARC diagram (like Figure 8.1).</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["University library: books, students, rentals (images for the librarian, student and director)",
    "Polyclinic: patients, doctors and receptions (registry, physician and chief surgeon)",
@@ -1409,23 +1409,23 @@ WHERE b.narx > 100000 AND b.holat <> 'yetkazildi';
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>Conceptual level: tables are correctly created with keys, data is entered</td><td>1</td></tr>
-    <tr><td>Outer layer: 3 images that work flawlessly and fit their role</td><td>2</td></tr>
-    <tr><td>Hidden columns, named by the user</td><td>1</td></tr>
-    <tr><td>Three-tiered schematic drawn and explained</td><td>1</td></tr>
+    <tr><td>Conceptual level: tables are correctly created with keys and filled with data</td><td>1</td></tr>
+    <tr><td>External level: 3 views run without errors and match their roles</td><td>2</td></tr>
+    <tr><td>Confidential columns are hidden and columns have clear names</td><td>1</td></tr>
+    <tr><td>The three-level diagram is drawn and explained</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>See also</b>Saved SELECT is a virtual table; the data remains in the main table.</div>
-    <div><b>Outer surface</b>In ANSI/SPARC, each role looks at the database through its own imagination.</div>
-    <div><b>CREATE VIEW is</b><code>CREATE VIEW nom [(ustunlar)] AS SELECT …;</code> Try SELECT first</div>
-    <div><b>Nicknames</b>Give the columns with the same name in JOIN a specific name, AS.</div>
-    <div><b>A live window</b>When the master table changes, so does the outcome of the visualization.</div>
-    <div><b>Management of the</b>DROP VIEW IF EXISTS, CREATE VIEW IF NOT EXISTS, sqlite_master is the name of the file that contains this command.</div>
-    <div><b>SQLite restriction</b>There is no CREATE OR REPLACE; you can't write directly to the imagination We will solve in method 9.</div>
+    <div><b>View</b>A saved SELECT, a virtual table; the data stays in the base table.</div>
+    <div><b>External level</b>In ANSI/SPARC each role looks at the database through its own view.</div>
+    <div><b>CREATE VIEW</b><code>CREATE VIEW nom [(ustunlar)] AS SELECT …;</code>: test the SELECT first.</div>
+    <div><b>Aliases</b>Give clear names with AS to same-named columns in a JOIN.</div>
+    <div><b>A live window</b>When the base table changes, the view's result changes too.</div>
+    <div><b>Management</b>DROP VIEW IF EXISTS, CREATE VIEW IF NOT EXISTS, sqlite_master.</div>
+    <div><b>SQLite limitation</b>There is no CREATE OR REPLACE, and you cannot write to a view directly; we will solve this in Practical class 9.</div>
   </div>
 </section>
 <section class="final" id="natija">

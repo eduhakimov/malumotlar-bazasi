@@ -648,12 +648,12 @@ code{color:var(--accent)}
     <span class="chip">:ik-kitob: <b>Практическое занятие 11</b></span>
     <span class="chip">⏱ <b>2 академических часа (80 минут)</b></span>
     <span class="chip">🔎 <b>SQL</b> · SQLite в браузере</span>
-    <span class="chip">⚡ Найди быстро, оставь след</span>
+    <span class="chip">⚡ Находи быстро, оставляй след</span>
   </div>
   <div class="num">11</div>
 </header>
-<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Вы можете прочитать результат EXPLAIN QUERY PLAN и определить, выполняется ли запрос SCAN или SEARCH</li><li>Вы можете создавать одноколончные, композитные, уникальные, частичные и экспрессионные индексы</li><li>Вы можете использовать строку столбцов и chap prefixs в структурном индексе</li><li>вы можете предсказать, когда индекс не поможет (LIKE '%...', функция, подтаблица)</li><li>сможете писать сложные триггеры с WHEN … IS NOT, RAISE(IGNORE) и условиями, обращающимися к другой таблице</li><li>Используя индексы и триггеры вместе, вы можете полностью спроектировать малую систему (босса).</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Создание индекса SQL</li><li>Создание триггеров в SQL</li></ol></div></div><div class="pyto"><p>Сегодняшний метод поиска: каждый запрос предварительно отслеживается перед запуском <code>EXPLAIN QUERY PLAN</code> Запиши. <b>SCAN</b> Я просматриваю весь архив. <b>SEARCH ... USING INDEX (поиск по запросу)</b> каталог перешел прямо в приложение. После создания индекса, спросите о плане снова.</p></div></section>
-<div class="hook"><b class="q">Дело No А11: Непосредственный архив и утраченное доказательство</b><p>В городском архиве обращений более 200 000 записей. Поиск по паспорту занимает 3 секунды, очередь операторов затянулась. Кроме того, одна запись из камеры доказательств исчезла без следа - неизвестно кто, когда и почему. Сегодня мы закрываем два дела: <b>индексы</b> Мы используем поисковую систему Google, чтобы увеличить скорость поиска в каталоге. <b>триггеры</b> Мы создаём систему, в которой доказательства не исчезают без следа.</p></div>
+<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Вы можете прочитать результат EXPLAIN QUERY PLAN и определить, выполняется ли запрос SCAN или SEARCH</li><li>Вы можете создавать одноколончные, композитные, уникальные, частичные и экспрессионные индексы</li><li>Вы можете использовать строку столбцов и chap prefixs в структурном индексе</li><li>вы можете предсказать, когда индекс не поможет (LIKE '%...', функция, подтаблица)</li><li>сможете писать сложные триггеры с WHEN … IS NOT, RAISE(IGNORE) и условиями, обращающимися к другой таблице</li><li>Используя индексы и триггеры вместе, вы можете полностью спроектировать малую систему (босса).</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Создание индекса SQL</li><li>Создание триггеров в SQL</li></ol></div></div><div class="pyto"><p>Метод расследования на сегодня: перед запуском каждого запроса пишите перед ним <code>EXPLAIN QUERY PLAN</code>. <b>SCAN</b> — «перелистываю весь архив», <b>SEARCH … USING INDEX</b> — «по каталогу прошёл прямо к нужной полке». Создав индекс, допросите план снова.</p></div></section>
+<div class="hook"><b class="q">Дело № A11: «Медленный архив и пропавшая улика»</b><p>В городском архиве обращений больше 200 тысяч записей. Поиск по паспорту гражданина «думает» 3 секунды, очередь у операторов растянулась. Вдобавок из комнаты улик бесследно исчезла одна запись — кто, когда и почему, неизвестно. Сегодня закрываем два дела: <b>индексами</b> разгоним поиск до скорости «каталога», а <b>триггерами</b> построим систему, где ни одна улика не пропадёт бесследно.</p></div>
 
 <section class="sec" data-toc="Ключевые понятия" data-sub="Глоссарий">
   <h2>Ключевые понятия</h2>
@@ -673,13 +673,13 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Теоретическая справка" data-sub="Повторение">
   <h2>Теоретическая справка</h2>
-  <div class="table-wrap"><div class="cap">Типы индексов (синтаксис SQLite)</div>
+  <div class="table-wrap"><div class="cap">Таблица 11.1. Виды индексов (синтаксис SQLite)</div>
   <table><thead><tr><th>Тип</th><th>Синтаксис</th><th>Когда?</th></tr></thead><tbody>
     <tr><td>Простой</td><td><code>CREATE INDEX idx_t_a ON t(a);</code></td><td><code>WHERE a = ?</code>, <code>JOIN … ON t.a</code>, <code>ORDER BY a</code></td></tr>
-    <tr><td>Композиционный</td><td><code>CREATE INDEX idx_t_ab ON t(a, b);</code></td><td><code>WHERE a = ? AND b = ?</code> или только <code>a = ?</code></td></tr>
-    <tr><td>Уникальный</td><td><code>CREATE UNIQUE INDEX ux_t_a ON t(a);</code></td><td>запрет повторения + быстрый поиск</td></tr>
-    <tr><td>Частично</td><td><code>CREATE INDEX … ON t(a) WHERE b = 'x';</code></td><td>если запросы всегда работают с подразделом</td></tr>
-    <tr><td>Полезное</td><td><code>CREATE INDEX … ON t(lower(a));</code></td><td>если поиск в запросе осуществляется функцией</td></tr>
+    <tr><td>Составной</td><td><code>CREATE INDEX idx_t_ab ON t(a, b);</code></td><td><code>WHERE a = ? AND b = ?</code> или только <code>a = ?</code></td></tr>
+    <tr><td>Уникальный</td><td><code>CREATE UNIQUE INDEX ux_t_a ON t(a);</code></td><td>запрет повторов + быстрый поиск</td></tr>
+    <tr><td>Частично</td><td><code>CREATE INDEX … ON t(a) WHERE b = 'x';</code></td><td>если запросы всегда работают с небольшой частью</td></tr>
+    <tr><td>На выражении</td><td><code>CREATE INDEX … ON t(lower(a));</code></td><td>если в запросе поиск идёт через функцию</td></tr>
     <tr><td>Удаление</td><td><code>DROP INDEX IF EXISTS idx_t_a;</code></td><td>неиспользуемый индекс замедляет INSERT/UPDATE</td></tr>
   </tbody></table></div>
   <pre class="code"><span class="code-cap">полная форма шаблона триггера</span><span class="tk">CREATE TRIGGER</span> tg_nom { <span class="tk">BEFORE</span> | <span class="tk">AFTER</span> | <span class="tk">INSTEAD OF</span> } { <span class="tk">INSERT</span> | <span class="tk">DELETE</span> | <span class="tk">UPDATE OF</span> ustun }
@@ -696,12 +696,12 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Создать INDEX" data-sub="Практика No 11.1">
+<section class="sec" data-toc="Создание INDEX" data-sub="Практика 11.1">
   <h2>Создание индекса SQL</h2>
-  <p class="lead-p">Сначала мы увидим, как работает индекс внутри , затем узнаем, как запросить план и выполним шесть задач.</p>
+  <p class="lead-p">Сначала посмотрим, как индекс работает «изнутри», затем научимся допрашивать план и выполним шесть заданий.</p>
 
-  <h3>Лаборатория: полный обзор и B-дерево</h3>
-  <p>Слева неиндексированный поиск: база исследует строки по одному. Справа B-tree: каждое узло имеет границы, и поиск спускается от корня до листа в 3 шага. Введите клавишу и нажмите Поиск. Нижний слайдер изменяет размер таблицы с 1000 до 1 миллиарда посмотрите как растет разница.</p>
+  <h3>Лаборатория: полный просмотр и B-дерево</h3>
+  <p>Слева — поиск без индекса: база проверяет строки по одной. Справа — B-дерево: в каждом узле есть границы, поиск спускается от корня к листу за 3 шага. Введите ключ и нажмите «Найти». Ползунок внизу меняет размер таблицы от 1 000 до 1 миллиарда — посмотрите, как растёт разница.</p>
   <div class="card" id="a11-bt">
     <style>
       #a11-bt .a11-g{display:grid;grid-template-columns:1fr 1.25fr;gap:14px}
@@ -722,14 +722,14 @@ code{color:var(--accent)}
       #a11-bt .a11-big div{background:var(--surface-2);border-radius:12px;padding:10px;text-align:center}
       #a11-bt .a11-big b{display:block;font:700 1.3rem var(--f-mono)}
     </style>
-    <h4 style="margin-top:0">Поиск в архиве: SCAN и SEARCH</h4>
-    <div class="a11-row"><span>Ключ для поиска паспорта (164):</span><input type="number" class="a11-k" min="1" max="64" value="35"><button class="btn sm primary a11-go" type="button">▶ Поиск</button></div>
+    <h4 style="margin-top:0">🔎 Поиск в архиве: SCAN и SEARCH</h4>
+    <div class="a11-row"><span>Искомый ключ паспорта (1–64):</span><input type="number" class="a11-k" min="1" max="64" value="35"><button class="btn sm primary a11-go" type="button">▶ Найти</button></div>
     <div class="a11-g">
-      <div><b>Без индекса SCAN</b><div class="a11-scan"></div><div class="a11-cnt a11-c1">проверено: 0</div></div>
-      <div><b>Индекс B-дерева SEARCH</b><div class="a11-tree"></div><div class="a11-cnt a11-c2">прочитанные узлы: 0</div></div>
+      <div><b>Без индекса — SCAN</b><div class="a11-scan"></div><div class="a11-cnt a11-c1">проверено: 0</div></div>
+      <div><b>Индекс B-дерево — SEARCH</b><div class="a11-tree"></div><div class="a11-cnt a11-c2">прочитано узлов: 0</div></div>
     </div>
-    <div style="margin-top:12px"><b>Размер таблицы: <span class="a11-n">1 000 000</span> строка</b><input type="range" class="a11-sl" min="3" max="9" step="1" value="6" aria-label="объём">
-      <div class="a11-big"><div>SCAN (в среднем)<b class="a11-s1"></b>строка проверяется</div><div>B-дерево (разветвление ≈ 200)<b class="a11-s2"></b>страница будет прочитана</div></div></div>
+    <div style="margin-top:12px"><b>Размер таблицы: <span class="a11-n">1 000 000</span> строк</b><input type="range" class="a11-sl" min="3" max="9" step="1" value="6" aria-label="объём">
+      <div class="a11-big"><div>SCAN (в среднем)<b class="a11-s1"></b>строк проверяется</div><div>B-дерево (ветвление ≈ 200)<b class="a11-s2"></b>страниц читается</div></div></div>
   </div>
   <script>
   (function(){
@@ -757,14 +757,14 @@ code{color:var(--accent)}
   })();
   </script>
 
-  <h3>Типовое задание: спросим план</h3>
+  <h3>Образец задания: допрашиваем план</h3>
   <ol class="steps">
-    <li><div class="st-title">Найти медленный запрос</div><p>Наиболее часто используемые операторами: <code>SELECT * FROM murojaat WHERE pasport = 'AB1234567';</code></p></li>
-    <li><div class="st-title">Посмотреть план</div><p>Впереди <code>EXPLAIN QUERY PLAN</code> Результат: <code>SCAN murojaat</code> Все 5000 строк проверяются.</p></li>
-    <li><div class="st-title">Создать индекс</div><p><code>CREATE INDEX idx_murojaat_pasport ON murojaat(pasport);</code> — правило имён: <code>idx_jadval_ustun</code>.</p></li>
-    <li><div class="st-title">Повторно запросить план</div><p>Теперь: <code>SEARCH murojaat USING INDEX idx_murojaat_pasport (pasport=?)</code>Дело закрыто.</p></li>
+    <li><div class="st-title">Найдите медленный запрос</div><p>Запрос, который операторы используют чаще всего: <code>SELECT * FROM murojaat WHERE pasport = 'AB1234567';</code></p></li>
+    <li><div class="st-title">Посмотрите план</div><p>Напишите перед ним <code>EXPLAIN QUERY PLAN</code>. Результат: <code>SCAN murojaat</code> — проверяются все 5000 строк.</p></li>
+    <li><div class="st-title">Создайте индекс</div><p><code>CREATE INDEX idx_murojaat_pasport ON murojaat(pasport);</code> — правило имён: <code>idx_jadval_ustun</code>.</p></li>
+    <li><div class="st-title">Допросите план снова</div><p>Теперь: <code>SEARCH murojaat USING INDEX idx_murojaat_pasport (pasport=?)</code>Дело закрыто.</p></li>
   </ol>
-  <div class="w-sql" data-title="Образец: SCAN → SEARCH" data-rows="8" data-desc="Запустите: первый план SCAN. затем убрать -- в начале строки CREATE INDEX и запустить снова.">
+  <div class="w-sql" data-title="Пример: SCAN → SEARCH" data-rows="8" data-desc="Запустите: первый план — SCAN. Затем уберите -- в начале строки CREATE INDEX и выполните снова.">
   <script type="text/plain" class="baza">
 CREATE TABLE murojaat (id INTEGER PRIMARY KEY, pasport TEXT, fuqaro TEXT, tuman TEXT, holat TEXT, sana TEXT);
 WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 5000)
@@ -782,7 +782,7 @@ EXPLAIN QUERY PLAN
 SELECT * FROM murojaat WHERE pasport = 'AB1000700';
   </script></div>
 
-  <div class="w-trials" data-title="Испытания: работает ли индекс?"><script type="application/json">
+  <div class="w-trials" data-title="Проверочные задания: работает ли индекс?"><script type="application/json">
   [{"t":"Chap prefiks","task":"<p>Indeks bor: <code>CREATE INDEX idx_th ON murojaat(tuman, holat);</code><br>So‘rov: <code>SELECT * FROM murojaat WHERE holat = 'ochiq';</code></p>","predict":{"q":"Что показывает EXPLAIN QUERY PLAN?","o":["SEARCH … USING INDEX idx_th (holat=?)","SCAN murojaat","SEARCH … (tuman=? AND holat=?)","Ошибка"],"a":1},"result":"<code>SCAN murojaat</code>","why":"Структура индекса похожа на телефонную книгу: в ней упорядочены по фамилии, внутри - по имени.","more":"Решение: <code>(holat)</code> настроить отдельный индекс или порядок столбцов для запросов."},
    {"t":"Boshidagi foiz","task":"<p>Indeks: <code>ON foydalanuvchi(email)</code>. So‘rov: <code>WHERE email LIKE '%@mail.uz'</code></p>","predict":{"q":"Indeks ishlatiladimi?","o":["Ha, SEARCH","Yo‘q, SCAN","Только для ORDER BY","Xato beradi"],"a":1},"result":"<code>SCAN foydalanuvchi</code>","why":"Tartiblangan ro‘yxatda «oxiri …mail.uz bilan tugaydigan» so‘zlarni topish uchun baribir hammasini ko‘rish kerak. Boshidagi <code>%</code> indeksni «o‘ldiradi».","more":"Даже <code>LIKE 'ali%'</code> В SQLite также используется SCAN по умолчанию: LIKE не распознает большие и малые буквы, а обычный индекс - нет. <code>COLLATE NOCASE</code> Индекс."},
    {"t":"Строка внутри функции","task":"<p>Indeks: <code>ON foydalanuvchi(email)</code>. So‘rov: <code>WHERE lower(email) = 'aziz@mail.uz'</code></p>","predict":{"q":"Natija?","o":["Индекс поискового запроса","SCAN","Индекс USING COVERING","Ошибка"],"a":1},"result":"<code>SCAN</code>","why":"Indeksda <code>email</code> qiymatlari saqlangan, <code>lower(email)</code> emas. Baza har bir qatorda funksiyani hisoblashga majbur.","more":"Yechim — ifodali indeks: <code>CREATE INDEX … ON foydalanuvchi(lower(email));</code> (5-topshiriq)."},
@@ -790,8 +790,8 @@ SELECT * FROM murojaat WHERE pasport = 'AB1000700';
   </script></div>
 
   <h3>Самостоятельные задания: индексы</h3>
-  <p class="lead-p">Имя индекса в каждом задании <b>именно</b> как показано выше, проверяет структуру индекса (название, столбцы, тип) или сопоставляет схему запроса.</p>
-  <div class="w-sql" data-title="1 . Простой индекс" data-desc="Операторы часто фильтруют по району. создайте индекс в столбце района таблицы обращения под названием idx_обращение_район ." data-rows="3" data-tekshir="SELECT il.name, il.[unique], il.partial, ii.seqno, ii.name FROM pragma_index_list('murojaat') il JOIN pragma_index_info(il.name) ii WHERE il.origin = 'c' ORDER BY il.name, ii.seqno">
+  <p class="lead-p">В каждом задании пишите имя индекса <b>точно</b> как указано — проверка сравнивает структуру индекса (имя, столбцы, тип) или план запроса.</p>
+  <div class="w-sql" data-title="1. Обычный индекс" data-desc="Операторы часто фильтруют по району. Создайте на столбце tuman таблицы murojaat индекс idx_murojaat_tuman." data-rows="3" data-tekshir="SELECT il.name, il.[unique], il.partial, ii.seqno, ii.name FROM pragma_index_list('murojaat') il JOIN pragma_index_info(il.name) ii WHERE il.origin = 'c' ORDER BY il.name, ii.seqno">
   <script type="text/plain" class="baza">
 CREATE TABLE murojaat (id INTEGER PRIMARY KEY, pasport TEXT, fuqaro TEXT, tuman TEXT, holat TEXT, sana TEXT);
 INSERT INTO murojaat (pasport, fuqaro, tuman, holat, sana) VALUES ('AB1000007','Aziz','Asaka','ochiq','2025-03-01'),('AB1000014','Malika','Andijon','yopiq','2025-03-02'),('AB1000021','Jasur','Xonobod','ochiq','2025-03-05');
@@ -804,7 +804,7 @@ INSERT INTO murojaat (pasport, fuqaro, tuman, holat, sana) VALUES ('AB1000007','
 CREATE INDEX idx_murojaat_tuman ON murojaat(tuman);
   </script></div>
 
-  <div class="w-sql" data-title="2 . Структурный индекс и порядок столбцов" data-desc="Наиболее часто используемый запрос: WHERE район = ? AND состояние = ? ORDER BY дата . Создайте для этого запроса структурный индекс idx_район_состояние_дата: сначала строки , отсортированные по равенству (район, состояние), а затем сопоставленные (дата)." data-rows="3" data-tekshir="SELECT il.name, ii.seqno, ii.name FROM pragma_index_list('murojaat') il JOIN pragma_index_info(il.name) ii WHERE il.origin = 'c' ORDER BY il.name, ii.seqno">
+  <div class="w-sql" data-title="2. Составной индекс и порядок столбцов" data-desc="Самый частый запрос: WHERE tuman = ? AND holat = ? ORDER BY sana. Создайте для него составной индекс idx_tuman_holat_sana: сначала столбцы с фильтром по равенству (tuman, holat), в конце — столбец сортировки (sana)." data-rows="3" data-tekshir="SELECT il.name, ii.seqno, ii.name FROM pragma_index_list('murojaat') il JOIN pragma_index_info(il.name) ii WHERE il.origin = 'c' ORDER BY il.name, ii.seqno">
   <script type="text/plain" class="baza">
 CREATE TABLE murojaat (id INTEGER PRIMARY KEY, pasport TEXT, fuqaro TEXT, tuman TEXT, holat TEXT, sana TEXT);
 INSERT INTO murojaat (pasport, fuqaro, tuman, holat, sana) VALUES ('AB1000007','Aziz','Asaka','ochiq','2025-03-01'),('AB1000014','Malika','Andijon','yopiq','2025-03-02');
@@ -821,9 +821,9 @@ CREATE INDEX idx_tuman_holat_sana ON murojaat(tuman, holat, sana);
 EXPLAIN QUERY PLAN
 SELECT * FROM murojaat WHERE tuman = 'Asaka' AND holat = 'ochiq' ORDER BY sana;
   </script></div>
-  <div class="callout tip"><span class="ct">Почему именно такой порядок?</span><p>Индекс первым <code>tuman</code>, в том числе <code>holat</code>, в том числе <code>sana</code> Если район и состояние равны, то соответствующие строки в индексе <b>уже в порядке по дате</b> составляет плановый <code>USE TEMP B-TREE FOR ORDER BY</code> (подсортировка) исчезнет. <code>(sana, tuman, holat)</code> И если мы будем искать ответ на этот вопрос, то последовательность ответов не поможет нам.</p></div>
+  <div class="callout tip"><span class="ct">Почему именно такой порядок?</span><p>Индекс отсортирован сначала по <code>tuman</code>, внутри него по <code>holat</code>, а внутри него по <code>sana</code>. Когда район и статус заданы равенством, подходящие строки в индексе <b>уже стоят по порядку дат</b> — из плана исчезает <code>USE TEMP B-TREE FOR ORDER BY</code> (дополнительная сортировка). А порядок <code>(sana, tuman, holat)</code> этому запросу почти не помогает.</p></div>
 
-  <div class="w-sql" data-title="3 . Уникальный индекс: сначала очистите дубликаты" data-desc="паспорта в таблице гражданского дублируется (ошибка импорта). (1) Удалить все остальные дублирования, оставив наименьшую строку ID для каждого паспорта; (2) создать UNIQUE индекс под названием sleep_civil_passport." data-rows="6" data-tekshir="SELECT (SELECT group_concat(id) FROM (SELECT id FROM fuqaro ORDER BY id)), il.name, il.[unique] FROM pragma_index_list('fuqaro') il WHERE il.origin = 'c'">
+  <div class="w-sql" data-title="3. Уникальный индекс: сначала уберите повторы" data-desc="В таблице fuqaro паспорта повторяются (ошибка импорта). (1) Для каждого паспорта оставьте строку с наименьшим id и удалите остальные повторы; (2) создайте индекс UNIQUE с именем ux_fuqaro_pasport." data-rows="6" data-tekshir="SELECT (SELECT group_concat(id) FROM (SELECT id FROM fuqaro ORDER BY id)), il.name, il.[unique] FROM pragma_index_list('fuqaro') il WHERE il.origin = 'c'">
   <script type="text/plain" class="baza">
 CREATE TABLE fuqaro (id INTEGER PRIMARY KEY, pasport TEXT, fio TEXT);
 INSERT INTO fuqaro VALUES (1,'AB1234567','Aziz Karimov'),(2,'AC7654321','Malika Tursunova'),(3,'AB1234567','Aziz Karimov'),(4,'AD1112223','Jasur Aliyev'),(5,'AC7654321','Malika T.'),(6,'AB1234567','A. Karimov');
@@ -842,7 +842,7 @@ CREATE UNIQUE INDEX ux_fuqaro_pasport ON fuqaro(pasport);
 SELECT * FROM fuqaro;
   </script></div>
 
-  <div class="w-sql" data-title="4 . Частичный индекс" data-desc="Только ~14% из 5000 обращений в архиве являются открытыми, а операторы работают только по датам с пробелами. Для строк состояния = &quot;открыто&quot; создайте частичный индекс колонки дат idx_open_date." data-rows="3" data-tekshir="SELECT il.name, il.partial, ii.name, (SELECT sql LIKE '%WHERE%ochiq%' FROM sqlite_master WHERE name = il.name) FROM pragma_index_list('murojaat') il JOIN pragma_index_info(il.name) ii WHERE il.origin = 'c'">
+  <div class="w-sql" data-title="4. Частичный индекс" data-desc="Из 5000 обращений в архиве только около 14% «ochiq», а операторы работают только с открытыми по дате. Создайте частичный индекс idx_ochiq_sana по столбцу sana только для строк с holat = 'ochiq'." data-rows="3" data-tekshir="SELECT il.name, il.partial, ii.name, (SELECT sql LIKE '%WHERE%ochiq%' FROM sqlite_master WHERE name = il.name) FROM pragma_index_list('murojaat') il JOIN pragma_index_info(il.name) ii WHERE il.origin = 'c'">
   <script type="text/plain" class="baza">
 CREATE TABLE murojaat (id INTEGER PRIMARY KEY, pasport TEXT, fuqaro TEXT, tuman TEXT, holat TEXT, sana TEXT);
 INSERT INTO murojaat (pasport, fuqaro, tuman, holat, sana) VALUES ('AB1000007','Aziz','Asaka','ochiq','2025-03-01'),('AB1000014','Malika','Andijon','yopiq','2025-03-02');
@@ -859,7 +859,7 @@ EXPLAIN QUERY PLAN
 SELECT * FROM murojaat WHERE holat = 'ochiq' AND sana >= '2025-01-01';
   </script></div>
 
-  <div class="w-sql" data-title="5 . Индекс полезности" data-desc="Входная страница будет искать электронную почту без учета больших и малых букв: WHERE lower(email) = ?. Создайте экспрессионный индекс idx_email_lower для выполнения этого запроса в SEARCH. Проверка сравнивает схему запроса." data-rows="3" data-tekshir="EXPLAIN QUERY PLAN SELECT id FROM foydalanuvchi WHERE lower(email) = 'aziz@mail.uz'">
+  <div class="w-sql" data-title="5. Индекс на выражении" data-desc="Страница входа ищет email без учёта регистра: WHERE lower(email) = ?. Создайте индекс на выражении idx_email_lower, чтобы этот запрос выполнялся через SEARCH. Проверка сравнивает план запроса." data-rows="3" data-tekshir="EXPLAIN QUERY PLAN SELECT id FROM foydalanuvchi WHERE lower(email) = 'aziz@mail.uz'">
   <script type="text/plain" class="baza">
 CREATE TABLE foydalanuvchi (id INTEGER PRIMARY KEY, email TEXT, ism TEXT);
 INSERT INTO foydalanuvchi VALUES (1,'Aziz@Mail.uz','Aziz'),(2,'malika@inbox.uz','Malika'),(3,'JASUR@gmail.com','Jasur');
@@ -876,20 +876,20 @@ CREATE INDEX idx_email_lower ON foydalanuvchi(lower(email));
 EXPLAIN QUERY PLAN
 SELECT id FROM foydalanuvchi WHERE lower(email) = 'aziz@mail.uz';
   </script></div>
-  <div class="callout info"><span class="ct">В других СНБО</span><p>MySQL 8.0.13+ и PostgreSQL поддерживают индексы по выражению (в MySQL выражение берётся в двойные скобки: <code>CREATE INDEX i ON t ((lower(email)));</code>). Частичный индекс есть в PostgreSQL и SQL Server (<i>filtered index</i>), в MySQL его нет. В Oracle — «function-based index». Просмотр плана: MySQL — <code>EXPLAIN SELECT …</code> (<code>type: ALL</code> = полный просмотр, <code>ref</code>/<code>range</code> = индекс), PostgreSQL — <code>EXPLAIN ANALYZE</code> (<code>Seq Scan</code> / <code>Index Scan</code>).</p></div>
+  <div class="callout info"><span class="ct">В других СУБД</span><p>MySQL 8.0.13+ и PostgreSQL поддерживают индексы по выражению (в MySQL выражение берётся в двойные скобки: <code>CREATE INDEX i ON t ((lower(email)));</code>). Частичный индекс есть в PostgreSQL и SQL Server (<i>filtered index</i>), в MySQL его нет. В Oracle — «function-based index». Просмотр плана: MySQL — <code>EXPLAIN SELECT …</code> (<code>type: ALL</code> = полный просмотр, <code>ref</code>/<code>range</code> = индекс), PostgreSQL — <code>EXPLAIN ANALYZE</code> (<code>Seq Scan</code> / <code>Index Scan</code>).</p></div>
 </section>
 
-<section class="sec" data-toc="Создание триггеров" data-sub="Практика No 11.2">
+<section class="sec" data-toc="Создание триггеров" data-sub="Практика 11.2">
   <h2>Создание триггеров в SQL</h2>
-  <p class="lead-p">Второй ish доказательная комната. в отличие от обычных триггеров на практике 10, сегодня триггеры <b>просматривает другие таблицы</b>, <b>Учитывает NULL</b> и <b>изменяет значение действия</b> (Вставить знак DELETE →).</p>
+  <p class="lead-p">Теперь второе «дело» — комната улик. В отличие от простых триггеров практического занятия 10, сегодняшние триггеры <b>смотрят в другие таблицы</b>, <b>учитывают NULL</b> и <b>меняют смысл действия</b> (DELETE → установка пометки).</p>
 
-  <h3>Типовое задание: История ценообразования , устойчивая к NULL</h3>
+  <h3>Образец задания: история цен, устойчивая к NULL</h3>
   <ol class="steps">
-    <li><div class="st-title">Проблема</div><p><code>WHEN OLD.narx &lt;&gt; NEW.narx</code> Если одностороннее значение NULL, то результат NULL (неправда) изменение цены от нет до борт не будет зарегистрировано.</p></li>
-    <li><div class="st-title">Решение: IS NOT</div><p>В SQLite <code>IS NOT</code> Сравнивает NULL как обычное значение: <code>NULL IS NOT 5</code> → истинно <code>NULL IS NOT NULL</code> → false (в стандартном SQL <code>IS DISTINCT FROM</code>.)</p></li>
-    <li><div class="st-title">Только необходимые столбцы</div><p><code>AFTER UPDATE OF narx</code> триггер вообще не активируется при изменении другого столбца (например, имени).</p></li>
+    <li><div class="st-title">Проблема</div><p>Если в условии <code>WHEN OLD.narx &lt;&gt; NEW.narx</code> одна сторона равна NULL, результат — NULL (не истина): изменение цены из «нет» в «есть» не попадёт в журнал.</p></li>
+    <li><div class="st-title">Решение: IS NOT</div><p>В SQLite <code>IS NOT</code> сравнивает NULL как обычное значение: <code>NULL IS NOT 5</code> → истина, <code>NULL IS NOT NULL</code> → ложь. (В стандартном SQL — <code>IS DISTINCT FROM</code>.)</p></li>
+    <li><div class="st-title">Только нужный столбец</div><p><code>AFTER UPDATE OF narx</code> — при изменении другого столбца (например, названия) триггер вообще не просыпается.</p></li>
   </ol>
-  <div class="w-sql" data-title="Образец: дата цены (с IS NOT)" data-rows="14">
+  <div class="w-sql" data-title="Пример: история цен (с IS NOT)" data-rows="14">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulot (id INTEGER PRIMARY KEY, nom TEXT, narx INTEGER);
 INSERT INTO mahsulot VALUES (1,'Non',4000),(2,'Sut',NULL),(3,'Choy',18000);
@@ -911,15 +911,15 @@ UPDATE mahsulot SET nom = 'Qora choy' WHERE id = 3; -- narx emas: trigger uxlayd
 SELECT * FROM narx_tarixi;
   </script></div>
 
-  <div class="w-trials" data-title="Испытательные работы: триггеры"><script type="application/json">
+  <div class="w-trials" data-title="Проверочные задания: триггеры"><script type="application/json">
   [{"t":"NULL va &lt;&gt;","task":"<p>Trigger sharti: <code>WHEN OLD.narx &lt;&gt; NEW.narx</code>. Bajariladi: <code>UPDATE mahsulot SET narx = 12000 WHERE id = 2;</code> (eski narx NULL edi)</p>","predict":{"q":"Будет ли это историей?","o":["Ha","Yo‘q","Xato chiqadi","Ikki yozuv"],"a":1},"result":"<b>Yo‘q</b>","why":"<code>NULL &lt;&gt; 12000</code> результат NULL WHEN принимает его как не верный.","more":"Поэтому в примере <code>IS NOT</code> используется."},
    {"t":"Rekursiya","task":"<pre class=\"code\">CREATE TRIGGER t AFTER UPDATE ON mahsulot\nBEGIN\n  UPDATE mahsulot SET narx = narx + 1 WHERE id = NEW.id;\nEND;\nUPDATE mahsulot SET narx = 100 WHERE id = 1;</pre>","predict":{"q":"Сколько будет стоить в SQLite (в настройках подсказки)?","o":["101","Cheksiz sikl","100","Ошибка"],"a":0},"result":"<b>101</b>","why":"<code>PRAGMA recursive_triggers</code> Открыто по умолчанию: UPDATE в триггере не вызовет триггер.","more":"Если рекурсия включена, SQLite достигнет предела глубины и даст ошибку, поскольку нет ограничения (например, WHEN)."},
    {"t":"IGNORE и предыдущие действия","task":"<pre class=\"code\">CREATE TRIGGER t BEFORE DELETE ON dalil\nBEGIN\n  UPDATE dalil SET ochirilgan = 1 WHERE id = OLD.id;\n  SELECT RAISE(IGNORE);\nEND;\nDELETE FROM dalil WHERE id = 1;</pre>","predict":{"q":"Что будет с аргументом 1?","o":["O‘chiriladi","Jadvalda qoladi, ochirilgan = 1","Остается в таблице, не меняется","Ошибка"],"a":1},"result":"qator joyida, <code>ochirilgan = 1</code>","why":"RAISE(IGNORE) DELETE’ni bekor qiladi, ammo undan oldingi UPDATE saqlanib qoladi. Bu — yumshoq o‘chirish (9-topshiriq)."}]
   </script></div>
 
   <h3>Самостоятельные задания: триггеры</h3>
-  <p class="lead-p">Не удаляйте тестовые строки Проверка сравнивает состояние таблицы с последующими.</p>
-  <div class="w-sql" data-title="6 . История цен" data-desc="Запишите триггер tg_price_date: записывайте ценовую дату (product_id, old, new) при изменении цены продукта (работает правильно и с NULL). Не пишите , если цена не изменилась или изменился другой столбец." data-rows="14" data-tekshir="SELECT mahsulot_id, eski, yangi FROM narx_tarixi ORDER BY id">
+  <p class="lead-p">Не удаляйте проверочные строки — проверка сравнивает состояние таблиц после них.</p>
+  <div class="w-sql" data-title="6. История цен" data-desc="Напишите триггер tg_narx_tarixi: при изменении цены товара (должно правильно работать и с NULL) пусть в narx_tarixi записывается (mahsulot_id, eski, yangi). Если цена не меняется или меняется другой столбец — записи быть не должно." data-rows="14" data-tekshir="SELECT mahsulot_id, eski, yangi FROM narx_tarixi ORDER BY id">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulot (id INTEGER PRIMARY KEY, nom TEXT, narx INTEGER);
 INSERT INTO mahsulot VALUES (1,'Quloqchin',250000),(2,'Powerbank',NULL),(3,'Chexol',45000),(4,'Kabel',30000);
@@ -952,7 +952,7 @@ UPDATE mahsulot SET narx = NULL WHERE id = 4;
 SELECT * FROM narx_tarixi;
   </script></div>
 
-  <div class="w-sql" data-title="7 . Нормирование электронной почты" data-desc="Пользователи вводят адрес электронной почты как Aziz@Mail. UZ . Введите триггер AFTER INSERT tg_email_norm: сделать адрес электронной почты для новой строки lower(trim(...)) (в SQLite нельзя изменить NEW UPDATE ... WHERE id = NEW.id)." data-rows="12" data-tekshir="SELECT id, email FROM foydalanuvchi ORDER BY id">
+  <div class="w-sql" data-title="7. Нормализация email" data-desc="Пользователи вводят email вроде «  Aziz@Mail.UZ ». Напишите триггер AFTER INSERT tg_email_norm: пусть он приводит email новой строки к виду lower(trim(…)) (в SQLite NEW изменить нельзя — используйте UPDATE … WHERE id = NEW.id)." data-rows="12" data-tekshir="SELECT id, email FROM foydalanuvchi ORDER BY id">
   <script type="text/plain" class="baza">
 CREATE TABLE foydalanuvchi (id INTEGER PRIMARY KEY, email TEXT, ism TEXT);
   </script>
@@ -978,7 +978,7 @@ INSERT INTO foydalanuvchi (email, ism) VALUES ('JASUR@GMAIL.COM  ', 'Jasur');
 SELECT * FROM foydalanuvchi;
   </script></div>
 
-  <div class="w-sql" data-title="8 . Спальня: контроль емкости" data-desc="Каждая комната в студенческом общежитии имеет определенную емкость. BEFORE INSERT триггер tg_sigim: если в комнате уже есть ученик с такой же емкостью, то новое размещение будет молчаливо отклонено (RAISE(IGNORE)). Совет: WHEN (SELECT COUNT(*) ...) &gt;= (SELECT емкость ...)." data-rows="14" data-tekshir="SELECT talaba, xona_id FROM joylashuv ORDER BY id">
+  <div class="w-sql" data-title="8. Общежитие: контроль вместимости" data-desc="В общежитии у каждой комнаты есть вместимость. Напишите триггер BEFORE INSERT tg_sigim: если в комнате уже столько студентов, сколько позволяет вместимость, пусть новое заселение молча отклоняется (RAISE(IGNORE)). Подсказка: WHEN (SELECT COUNT(*) …) &gt;= (SELECT sigim …)." data-rows="14" data-tekshir="SELECT talaba, xona_id FROM joylashuv ORDER BY id">
   <script type="text/plain" class="baza">
 CREATE TABLE xona (id INTEGER PRIMARY KEY, raqam TEXT, sigim INTEGER);
 INSERT INTO xona VALUES (1,'101',2),(2,'102',3);
@@ -1012,7 +1012,7 @@ INSERT INTO joylashuv (talaba, xona_id) VALUES ('Otabek', 1);
 SELECT * FROM joylashuv;
   </script></div>
 
-  <div class="w-sql" data-title="9 . Не удается удалить доказательство (мягкое удаление)" data-desc="Никогда не удаляйте доказательства физически . Перед тем , как отключить триггер BEFORE DELETE , введите tg_argument_protection: в строке , которую вы хотите удалить , укажите открыто = 1 и отмените DELETE (RAISE(IGNORE))." data-rows="12" data-tekshir="SELECT id, nom, ochirilgan FROM dalil ORDER BY id">
+  <div class="w-sql" data-title="9. Улику удалить нельзя (мягкое удаление)" data-desc="Улики никогда не должны удаляться физически. Напишите триггер BEFORE DELETE tg_dalil_himoya: пусть в удаляемой строке ставится ochirilgan = 1, а DELETE отменяется (RAISE(IGNORE))." data-rows="12" data-tekshir="SELECT id, nom, ochirilgan FROM dalil ORDER BY id">
   <script type="text/plain" class="baza">
 CREATE TABLE dalil (id INTEGER PRIMARY KEY, nom TEXT, ochirilgan INTEGER DEFAULT 0);
 INSERT INTO dalil (nom) VALUES ('Barmoq izi №4'),('Videoyozuv 02:14'),('Chek №5518'),('Telefon');
@@ -1042,14 +1042,14 @@ SELECT * FROM dalil;
 <section class="sec" data-toc="Частые ошибки" data-sub="Предупреждение">
   <h2>Частые ошибки</h2>
   <div class="table-wrap"><table><thead><tr><th>Ошибка</th><th>Последствие</th><th>Правильный ответ</th></tr></thead><tbody>
-    <tr><td>индекс для каждого столбца</td><td>INSERT/UPDATE медленный, диск заполнен</td><td>только для действительных запросов (EXPLAIN)</td></tr>
-    <tr><td><code>(sana, tuman)</code> с индексом <code>WHERE tuman = ?</code></td><td>SCAN без левого префикса</td><td><code>(tuman, sana)</code></td></tr>
-    <tr><td>Индекс UNIQUE колонки с дубликатами</td><td><code>UNIQUE constraint failed</code> индекс не создается</td><td>сначала очистить дубликаты (GROUP BY + MIN(id))</td></tr>
-    <tr><td>Индекс для подтаблицы (строка 50)</td><td>бесполезно сканирование все равно быстро</td><td>индексы в большие и часто исследуемые таблицы</td></tr>
-    <tr><td><code>WHEN OLD.x &lt;&gt; NEW.x</code> (возможно NULL)</td><td>Пропустить переход от / к NULL</td><td><code>WHEN OLD.x IS NOT NEW.x</code></td></tr>
-    <tr><td>В SQLite <code>SET NEW.x = …</code></td><td>синтаксическая ошибка</td><td>INSERT после + <code>UPDATE … WHERE id = NEW.id</code></td></tr>
+    <tr><td>Индекс на каждый столбец «на всякий случай»</td><td>INSERT/UPDATE медленные, диск заполняется</td><td>только под реальные запросы (EXPLAIN)</td></tr>
+    <tr><td><code>(sana, tuman)</code> с индексом <code>WHERE tuman = ?</code></td><td>SCAN — нет левого префикса</td><td><code>(tuman, sana)</code></td></tr>
+    <tr><td>Индекс UNIQUE на столбце с повторами</td><td><code>UNIQUE constraint failed</code> — индекс не создаётся</td><td>сначала уберите повторы (GROUP BY + MIN(id))</td></tr>
+    <tr><td>Индекс для маленькой таблицы (50 строк)</td><td>пользы нет — скан и так быстрый</td><td>индексы — на большие и часто запрашиваемые таблицы</td></tr>
+    <tr><td><code>WHEN OLD.x &lt;&gt; NEW.x</code> (возможен NULL)</td><td>изменение из NULL или в NULL пропускается</td><td><code>WHEN OLD.x IS NOT NEW.x</code></td></tr>
+    <tr><td><code>SET NEW.x = …</code> в SQLite</td><td>синтаксическая ошибка</td><td>AFTER INSERT + <code>UPDATE … WHERE id = NEW.id</code></td></tr>
   </tbody></table></div>
-  <div class="w-sql" data-bug data-title="Bug hunt : ни индекс, ни триггер не работают" data-rows="12" data-desc="Три ошибки: (1) индекс не соответствует запросу план должен быть SEARCH; (2) триггер не учитывает NULL; (3) в журнале записывается неверное значение." data-tekshir="SELECT (SELECT group_concat(name) FROM (SELECT name FROM pragma_index_info('idx_kat_narx') ORDER BY seqno)), (SELECT group_concat(ifnull(eski, 'NULL') || ':' || yangi) FROM (SELECT eski, yangi FROM narx_tarixi ORDER BY id))">
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: не работают ни индекс, ни триггер" data-rows="12" data-desc="Три ошибки: (1) индекс не подходит под запрос — план должен быть SEARCH; (2) триггер не учитывает NULL; (3) в журнал пишется неверное значение. Исправьте." data-tekshir="SELECT (SELECT group_concat(name) FROM (SELECT name FROM pragma_index_info('idx_kat_narx') ORDER BY seqno)), (SELECT group_concat(ifnull(eski, 'NULL') || ':' || yangi) FROM (SELECT eski, yangi FROM narx_tarixi ORDER BY id))">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulot (id INTEGER PRIMARY KEY, nom TEXT, kategoriya TEXT, narx INTEGER);
 INSERT INTO mahsulot VALUES (1,'Non','oziq',4000),(2,'Sut','oziq',NULL),(3,'Kabel','texnika',30000);
@@ -1087,15 +1087,15 @@ SELECT * FROM narx_tarixi;
 <section class="sec" data-toc="Boss level" data-sub="Проект">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Boss: Система Зала аргументов</h3>
+    <h3>Boss: система «Комната улик»</h3>
     <p>Таблицы: <code>ish(id, nom, dalillar_soni)</code>, <code>dalil(id, ish_id, nom, holat, ochirilgan)</code>, <code>dalil_log(dalil_id, eski, yangi)</code>. Создать: <span class="xp">+ 60 ОК</span></p>
     <ol>
-      <li><code>idx_dalil_ish</code> — <code>dalil(ish_id)</code> по индексу (доказательства по делу часто ищут);</li>
-      <li><code>tg_dalil_qoshildi</code> при приобщении доказательства <code>dalillar_soni</code> превысить 1;</li>
-      <li><code>tg_dalil_ochirish</code> DELETE вместо <code>ochirilgan = 1</code> пункта 1 статьи 4 <code>dalillar_soni</code> уменьшить на 1, а строку оставить в таблице;</li>
-      <li><code>tg_dalil_holat</code> — <code>holat</code> действительно изменилось <code>dalil_log</code> Записать (доказательство_ид, старое, новое)</li>
+      <li><code>idx_dalil_ish</code> — индекс по <code>dalil(ish_id)</code> (улики часто ищут по делу);</li>
+      <li><code>tg_dalil_qoshildi</code> — при добавлении улики <code>dalillar_soni</code> соответствующего дела должно увеличиваться на 1;</li>
+      <li><code>tg_dalil_ochirish</code> — вместо DELETE ставится <code>ochirilgan = 1</code>, <code>dalillar_soni</code> дела уменьшается на 1, а строка остаётся в таблице;</li>
+      <li><code>tg_dalil_holat</code> — когда <code>holat</code> действительно меняется, в <code>dalil_log</code> записывается (dalil_id, eski, yangi).</li>
     </ol>
-    <div class="w-sql" data-title="Босс: комната доказательств" data-rows="20" data-tekshir="SELECT 'ish', id, dalillar_soni, NULL FROM ish UNION ALL SELECT 'dalil', id, ochirilgan, holat FROM dalil UNION ALL SELECT 'log', dalil_id, eski, yangi FROM dalil_log UNION ALL SELECT 'idx', name, NULL, NULL FROM pragma_index_info('idx_dalil_ish') ORDER BY 1, 2, 4">
+    <div class="w-sql" data-title="Boss: комната улик" data-rows="20" data-tekshir="SELECT 'ish', id, dalillar_soni, NULL FROM ish UNION ALL SELECT 'dalil', id, ochirilgan, holat FROM dalil UNION ALL SELECT 'log', dalil_id, eski, yangi FROM dalil_log UNION ALL SELECT 'idx', name, NULL, NULL FROM pragma_index_info('idx_dalil_ish') ORDER BY 1, 2, 4">
     <script type="text/plain" class="baza">
 CREATE TABLE ish (id INTEGER PRIMARY KEY, nom TEXT, dalillar_soni INTEGER DEFAULT 0);
 INSERT INTO ish (id, nom) VALUES (1,'Tungi baholar'),(2,'Sekin arxiv');
@@ -1147,7 +1147,7 @@ UPDATE dalil SET holat = 'sudda' WHERE id = 3;
 DELETE FROM dalil WHERE id = 4;
 SELECT * FROM ish;
     </script></div>
-    <p><small>Примечание: <code>tg_dalil_ochirish</code> ichidagi <code>UPDATE dalil SET ochirilgan = 1</code> <code>holat</code> не касается колонки, поэтому <code>tg_dalil_holat</code> не просыпается <code>UPDATE OF holat</code> Именно поэтому.</small></p>
+    <p><small>Внимание: <code>tg_dalil_ochirish</code> выполняет <code>UPDATE dalil SET ochirilgan = 1</code>, который не затрагивает столбец <code>holat</code>, поэтому <code>tg_dalil_holat</code> не срабатывает — именно для этого и нужен <code>UPDATE OF holat</code>.</small></p>
   </div>
 </section>
 
@@ -1165,47 +1165,47 @@ SELECT * FROM ish;
 <section class="sec" data-toc="Контрольные вопросы" data-sub="Вопросы и ответы">
   <h2>Контрольные вопросы</h2>
   <div class="qa-list">
-    <details class="qa"><summary>Как работает индекс и почему он ускоряет поиск?</summary><p>Обычно B-дерево: ключи упорядочены, каждый узел разделен на множество ветвей. Поиск от корня до листа занимает несколько шагов (логин N), а полное сканирование показывает N строк.</p></details>
-    <details class="qa"><summary>Какова цена индекса?</summary><p>Дополнительное дисковое пространство и время обновления индекса при каждом INSERT/UPDATE/DELETE.</p></details>
-    <details class="qa"><summary>Объясните правило левого префикса в структурном индексе.</summary><p>(a, b, c) работает при поиске по индексу a; a+b; a+b+c, но обычно не используется только для b или c.</p></details>
-    <details class="qa"><summary>Разница между частичным и выраженным индексами?</summary><p>Частично индексирует только строки, соответствующие условию WHERE; экспрессионный вместо столбца индексирует значение выражения (lower(email)).</p></details>
-    <details class="qa"><summary>Когда индекс не помогает?</summary><p>LIKE с % в начале, если столбец находится внутри функции (без полезного индекса), отсутствует левый префикс, таблица слишком мала или запрос возвращает большую часть строк.</p></details>
-    <details class="qa"><summary>Что такое охватывающий индекс?</summary><p>Если все необходимые для запроса столбцы имеются в индексе, база не обращается к таблице USING COVERING INDEX.</p></details>
-    <details class="qa"><summary>Как сделать мягкое отключение с помощью триггера?</summary><p>В триггере BEFORE DELETE мы отмечаем строку (UPDATE ... SET open = 1) и отменяем DELETE с помощью RAISE(IGNORE).</p></details>
-    <details class="qa"><summary>Приведите пример триггера, который проверяет по другой таблице.</summary><p>Общежитие: отказ в новом размещении, если текущее количество студентов в комнате достигло предельной емкости (WHEN (SELECT COUNT...) &gt;= (SELECT емкость ...)</p></details>
+    <details class="qa"><summary>На какой структуре основан индекс и почему он ускоряет поиск?</summary><p>Обычно это B-дерево: ключи упорядочены, каждый узел разветвляется на много веток. Поиск доходит от корня до листа за несколько шагов (log N), а полный скан просматривает N строк.</p></details>
+    <details class="qa"><summary>Какова «цена» индекса?</summary><p>Дополнительное место на диске и время на обновление индекса при каждом INSERT/UPDATE/DELETE.</p></details>
+    <details class="qa"><summary>Объясните правило левого префикса в составном индексе.</summary><p>Индекс (a, b, c) работает при поиске по a; a+b; a+b+c, но только по b или c — как правило, нет.</p></details>
+    <details class="qa"><summary>Чем различаются частичные индексы и индексы на выражении?</summary><p>Частичный индексирует только строки, подходящие под условие WHERE; индекс на выражении индексирует не столбец, а значение выражения (lower(email)).</p></details>
+    <details class="qa"><summary>Когда индекс не помогает?</summary><p>При LIKE с % в начале, если столбец внутри функции (и нет индекса на выражении), если нет левого префикса, если таблица очень мала или запрос возвращает большую часть строк.</p></details>
+    <details class="qa"><summary>Что такое покрывающий индекс?</summary><p>Если все нужные запросу столбцы есть в индексе, база не обращается к таблице — в плане USING COVERING INDEX.</p></details>
+    <details class="qa"><summary>Как сделать мягкое удаление с помощью триггера?</summary><p>В триггере BEFORE DELETE помечаем строку (UPDATE … SET ochirilgan = 1) и отменяем DELETE через RAISE(IGNORE).</p></details>
+    <details class="qa"><summary>Приведите пример триггера, который проверяет по другой таблице.</summary><p>Общежитие: отклонять новое заселение, если число студентов в комнате достигло вместимости (WHEN (SELECT COUNT…) &gt;= (SELECT sigim…)).</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Самостоятельная работа" data-sub="Задание">
   <h2>Самостоятельная работа</h2>
-  <p>Тема самостоятельного образования в программе предмета: <b>Создание модели данных при создании базы данных на практике</b> (6 часов). Модель данных не ограничивается логической схемой: в физической модели <b>индексы</b> (какие запросы должны быть быстрыми) и <b>триггеры</b> (какие правила должны выполняться автоматически) проектируется.</p>
+  <p>Тема самостоятельной работы из программы дисциплины: <b>«Создание модели данных при построении баз данных на практике»</b> (6 часов). Модель данных не заканчивается логической схемой: в физической модели проектируются <b>индексы</b> (какие запросы должны быть быстрыми) и <b>триггеры</b> (какие правила должны выполняться автоматически).</p>
   <ol class="num-list">
-    <li>Постройте модель с 45 таблицами по вашему варианту (скрипт SQLite) и не менее 1000 пробных строк на каждую таблицу <code>WITH RECURSIVE</code> Создавайте с помощью.</li>
-    <li>Напишите 5 наиболее важных запросов системы; для каждого из них используйте индекс <b>перед этим</b> и <b>после</b> <code>EXPLAIN QUERY PLAN</code> результаты в таблице (не менее 1 структурного и 1 частичного или экспрессионного индекса).</li>
-    <li>Запишите три триггера: история/аудит, проверка в другой таблице, производное или мягкое удаление.</li>
-    <li>В отчете: индекс колонки <b>вы не вставили</b> и объясните, почему.</li>
+    <li>По своему варианту постройте модель из 4–5 таблиц (скрипт SQLite) и создайте в каждой таблице не менее 1000 тестовых строк с помощью <code>WITH RECURSIVE</code>.</li>
+    <li>Напишите 5 самых важных запросов системы; для каждого покажите в таблице результат <code>EXPLAIN QUERY PLAN</code> <b>до</b> и <b>после</b> индексации (не менее 1 составного и 1 частичного или на выражении).</li>
+    <li>Напишите 3 триггера: история/аудит, проверка с обращением к другой таблице, производное значение или мягкое удаление.</li>
+    <li>В отчёте обоснуйте и то, на какой столбец вы <b>не поставили</b> индекс и почему.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
   ["Городской архив обращений: гражданин, обращение, раздел, ответ.","Онлайн-библиотека: книга, автор, читатель, аренда.","Интернет-магазин: продукт, категория, заказ, покупатель.","Поликлиника: пациент, врач, прием, диагностика.","Такси-сервис: водитель, автомобиль, поездка, рейтинг.","Университет: студент, группа, предмет, оценка.","Отельная сеть: филиал, комната, клиент, бронирование.","Служба музыки: исполнитель, альбом, трек, прослушивание.","Банк: клиент, счет, карта, транзакция.","Логистика: склад, товар, отгрузка, курьер.","Кинотеатр: фильм, зал, сеанс, билет.","Спортивная лига: команда, игрок, игра, гол."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
-    <tr><td>Создание модели и данных испытаний (без ошибок скрипта)</td><td>1</td></tr>
-    <tr><td>EXPLAIN перед/после для 5 запросов, индексы основаны</td><td>2</td></tr>
-    <tr><td>3 триггера работают , как показано тестом</td><td>1</td></tr>
-    <tr><td>Обоснованный вывод по неиндексированным столбцам</td><td>1</td></tr>
+    <tr><td>Модель и тестовые данные созданы (скрипт без ошибок)</td><td>1</td></tr>
+    <tr><td>EXPLAIN до/после для 5 запросов, индексы обоснованы</td><td>2</td></tr>
+    <tr><td>3 триггера работают и показаны тестами</td><td>1</td></tr>
+    <tr><td>Обоснованный вывод о столбцах без индекса</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Итоги" data-sub="Завершение">
   <h2>Итоги</h2>
   <div class="takeaways">
-    <div><b>Запросить план</b>EXPLAIN QUERY PLAN: SCAN медленно, SEARCH USING INDEX быстро.</div>
-    <div><b>Индекс структуры</b>Сначала колонка равенства, затем - колонка порядка; левое правило префиксов.</div>
-    <div><b>UNIQUE</b>Запрещает повторение сначала очистите существующие дубликаты.</div>
-    <div><b>Частично и выраженно</b>Маленький индекс с WHERE; индекс по выражению lower(email).</div>
-    <div><b>Цена индекса</b>Каждый индекс замедляет запись только для нужных запросов.</div>
-    <div><b>Триггер , устойчивый к NULL</b>Когда OLD.x IS NOT NEW.x; столбец UPDATE OF</div>
+    <div><b>Допросите план</b>EXPLAIN QUERY PLAN: SCAN — медленно, SEARCH USING INDEX — быстро.</div>
+    <div><b>Составной индекс</b>Сначала столбцы равенства, в конце столбец сортировки; правило левого префикса.</div>
+    <div><b>UNIQUE</b>Запрещает повторы — сначала уберите уже имеющиеся.</div>
+    <div><b>Частичный и на выражении</b>Маленький индекс с WHERE; индекс по выражению вроде lower(email).</div>
+    <div><b>Цена индекса</b>Каждый индекс замедляет запись — только для нужных запросов.</div>
+    <div><b>Триггер, устойчивый к NULL</b>WHEN OLD.x IS NOT NEW.x; UPDATE OF столбец.</div>
     <div><b>Приёмы SQLite</b>Изменение NEW — AFTER + UPDATE; отклонение — RAISE(IGNORE/ABORT); мягкое удаление.</div>
   </div>
 </section>

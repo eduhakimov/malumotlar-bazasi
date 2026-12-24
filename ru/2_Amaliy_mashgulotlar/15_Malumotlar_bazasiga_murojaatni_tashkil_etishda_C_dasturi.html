@@ -652,8 +652,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">15</div>
 </header>
-<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Вы можете подключить библиотеку SQLite к проекту C++ и компилировать приложение</li><li>Вы можете использовать sqlite3_open, sqlite3_exec, sqlite3_prepare_v2, sqlite3_bind_*, sqlite3_step, sqlite3_column_,* sqlite3_finalize, sqlite3_close в последовательности</li><li>Вы можете эффективно добавить много записей, переработав запрос с помощью sqlite3_reset</li><li>вы можете определить ошибки с помощью кодов возвращения (SQLITE_OK, SQLITE_ROW, SQLITE_DONE...) и sqlite3_errmsg</li><li>Вы можете записать эквивалент каждого шага в C++ в Python sqlite3 и автоматически проверить результат.</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Программа на C++ для организации обращения к базе данных</li></ol></div></div><div class="pyto"><p>Принцип поведения: каждый <code>sqlite3_prepare_v2</code> двойная <code>sqlite3_finalize</code>, каждый <code>sqlite3_open</code> двойная <code>sqlite3_close</code>. Первый подозреваемый в утечке памяти свидетель , который не нашел свою пару.</p></div></section>
-<div class="hook"><b class="q">Что, если вам не нужны ни сервер, ни драйверы?</b><p>Telegram на вашем телефоне, история вашего браузера и сохраняемые данные большинства мобильных игр - всё это хранится во внутренней базе данных SQLite. <b>библиотека</b>: приложение открывает базу данных как обычный файл. SQLite является программой публичного домена (public domain) и наиболее распространенным в мире MBBT. Сегодня мы перейдем к C++ программе ручно, увидев и поняв каждый вызов функции.</p></div>
+<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Вы можете подключить библиотеку SQLite к проекту C++ и компилировать приложение</li><li>Вы можете использовать sqlite3_open, sqlite3_exec, sqlite3_prepare_v2, sqlite3_bind_*, sqlite3_step, sqlite3_column_,* sqlite3_finalize, sqlite3_close в последовательности</li><li>Вы можете эффективно добавить много записей, переработав запрос с помощью sqlite3_reset</li><li>вы можете определить ошибки с помощью кодов возвращения (SQLITE_OK, SQLITE_ROW, SQLITE_DONE...) и sqlite3_errmsg</li><li>Вы можете записать эквивалент каждого шага в C++ в Python sqlite3 и автоматически проверить результат.</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Программа на C++ для организации обращения к базе данных</li></ol></div></div><div class="pyto"><p>Правило занятия: каждому <code>sqlite3_prepare_v2</code> — парный <code>sqlite3_finalize</code>, каждому <code>sqlite3_open</code> — парный <code>sqlite3_close</code>. «Свидетель», не нашедший пару, — первый подозреваемый в утечке памяти.</p></div></section>
+<div class="hook"><b class="q">А если не нужны ни сервер, ни драйвер?</b><p>Telegram в вашем телефоне, история браузера, сохранения многих мобильных игр — всё это лежит во встроенной базе SQLite. Это не сервер, а <b>библиотека</b>: программа открывает базу как обычный файл. SQLite — программа в общественном достоянии (public domain) и считается самой распространённой СУБД в мире. Сегодня подключим её к программе на C++ «вручную» — видя и понимая каждый вызов функции.</p></div>
 
 <section class="sec" data-toc="Ключевые понятия" data-sub="Глоссарий">
   <h2>Ключевые понятия</h2>
@@ -673,29 +673,29 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Теоретическая справка" data-sub="Повторение">
   <h2>Теоретическая справка</h2>
-  <p>API SQLite C очень похож на ODBC: объект соединения (DBC в ODBC ≈ <code>sqlite3*</code>), объект оператора (STMT ≈ <code>sqlite3_stmt*</code>), параметровое соединение, строковое выделение. Разница в том, что нет драйвера и сервера - всё внутри программы.</p>
-  <div class="table-wrap"><div class="cap">Таблица 15.1 Совместимость API в отчетах и SQLite C API</div>
+  <p>SQLite C API очень похож на ODBC: объект соединения (DBC в ODBC ≈ <code>sqlite3*</code>), объект оператора (STMT ≈ <code>sqlite3_stmt*</code>), привязка параметров, построчное получение. Отличие — нет ни драйвера, ни сервера, всё внутри программы.</p>
+  <div class="table-wrap"><div class="cap">Таблица 15.1. Соответствие API из лекций и SQLite C API</div>
   <table><thead><tr><th>Операция</th><th>ODBC (лекция 14)</th><th>SQLite C API</th><th>Python sqlite3</th></tr></thead><tbody>
     <tr><td>Подключение</td><td><code>SQLDriverConnect</code></td><td><code>sqlite3_open</code></td><td><code>sqlite3.connect</code></td></tr>
-    <tr><td>Подготовка</td><td><code>SQLPrepare</code></td><td><code>sqlite3_prepare_v2</code></td><td>(внутри, <code>execute</code> da)</td></tr>
+    <tr><td>Подготовка</td><td><code>SQLPrepare</code></td><td><code>sqlite3_prepare_v2</code></td><td>(внутри, в <code>execute</code>)</td></tr>
     <tr><td>Параметр</td><td><code>SQLBindParameter</code></td><td><code>sqlite3_bind_text/int</code></td><td><code>execute(sql, (a, b))</code></td></tr>
-    <tr><td>Выполнить / получить строку</td><td><code>SQLExecute</code> + <code>SQLFetch</code></td><td><code>sqlite3_step</code> (ROW/DONE)</td><td><code>fetchone()</code> / <code>for r in cur</code></td></tr>
+    <tr><td>Выполнение / получение строки</td><td><code>SQLExecute</code> + <code>SQLFetch</code></td><td><code>sqlite3_step</code> (ROW/DONE)</td><td><code>fetchone()</code> / <code>for r in cur</code></td></tr>
     <tr><td>Значение столбца</td><td><code>SQLBindCol</code> / <code>SQLGetData</code></td><td><code>sqlite3_column_*</code></td><td><code>r[0]</code></td></tr>
     <tr><td>Затронутые строки</td><td><code>SQLRowCount</code></td><td><code>sqlite3_changes</code></td><td><code>cur.rowcount</code></td></tr>
     <tr><td>Последний id</td><td>—</td><td><code>sqlite3_last_insert_rowid</code></td><td><code>cur.lastrowid</code></td></tr>
     <tr><td>Ошибка</td><td><code>SQLGetDiagRec</code></td><td><code>sqlite3_errmsg</code></td><td><code>except sqlite3.Error as e</code></td></tr>
-    <tr><td>Закрыть</td><td><code>SQLFreeHandle</code></td><td><code>sqlite3_finalize</code>, <code>sqlite3_close</code></td><td><code>con.close()</code></td></tr>
+    <tr><td>Закрытие</td><td><code>SQLFreeHandle</code></td><td><code>sqlite3_finalize</code>, <code>sqlite3_close</code></td><td><code>con.close()</code></td></tr>
   </tbody></table></div>
-  <div class="table-wrap"><div class="cap">Таблица 15.2 . Основные коды возврата</div>
+  <div class="table-wrap"><div class="cap">Таблица 15.2. Основные коды возврата</div>
   <table><thead><tr><th>Константа</th><th>Значение</th><th>Значение</th></tr></thead><tbody>
     <tr><td><code>SQLITE_OK</code></td><td>0</td><td>Успех</td></tr>
-    <tr><td><code>SQLITE_ERROR</code></td><td>1</td><td>Общая ошибка (нет синтаксиса, таблицы...)</td></tr>
-    <tr><td><code>SQLITE_BUSY</code></td><td>5</td><td>База занята (другой процесс записывает) или не может быть закрыта</td></tr>
-    <tr><td><code>SQLITE_CONSTRAINT</code></td><td>19</td><td>Ограничение нарушено: UNIQUE, NOT NULL, CHECK, FOREIGN KEY</td></tr>
-    <tr><td><code>SQLITE_MISUSE</code></td><td>21</td><td>Неправильное использование API</td></tr>
-    <tr><td><code>SQLITE_RANGE</code></td><td>25</td><td>индекс bind вне границы</td></tr>
-    <tr><td><code>SQLITE_ROW</code></td><td>100</td><td><code>sqlite3_step</code>: еще один ряд готов</td></tr>
-    <tr><td><code>SQLITE_DONE</code></td><td>101</td><td><code>sqlite3_step</code>: выполнено, строки закончены</td></tr>
+    <tr><td><code>SQLITE_ERROR</code></td><td>1</td><td>Общая ошибка (синтаксис, нет таблицы…)</td></tr>
+    <tr><td><code>SQLITE_BUSY</code></td><td>5</td><td>База занята (другой процесс пишет) или её нельзя закрыть</td></tr>
+    <tr><td><code>SQLITE_CONSTRAINT</code></td><td>19</td><td>Нарушено ограничение: UNIQUE, NOT NULL, CHECK, FOREIGN KEY</td></tr>
+    <tr><td><code>SQLITE_MISUSE</code></td><td>21</td><td>API использован неправильно</td></tr>
+    <tr><td><code>SQLITE_RANGE</code></td><td>25</td><td>индекс bind вне диапазона</td></tr>
+    <tr><td><code>SQLITE_ROW</code></td><td>100</td><td><code>sqlite3_step</code>: готова ещё одна строка</td></tr>
+    <tr><td><code>SQLITE_DONE</code></td><td>101</td><td><code>sqlite3_step</code>: выполнено, строки кончились</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
   [{"s":"<code>sqlite3_bind_*</code> Индекс параметра начинается с 0.","a":false,"e":"Параметры с 1 по: первое <code>?</code> 1 , а столбцы (<code>sqlite3_column_*</code>) от 0."},
@@ -705,21 +705,21 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Программа C++" data-sub="Практическое занятие 15">
+<section class="sec" data-toc="Программа на C++" data-sub="Практическое занятие 15">
   <h2>Программа на C++ для организации обращения к базе данных</h2>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0">🎯 Цель работы</h4><p style="margin:0">Организация доступа к базе данных из консольной программы на C++ с помощью API SQLite C: создание таблиц, добавление параметров, поиск, обработка ошибок и правильное закрытие ресурсов.</p></div>
-    <div class="card"><h4 style="margin-top:0">🧰 Оборудование и программы</h4><ul class="clean"><li>Компьютер с Windows/Linux, g++ (MinGW-w64 или MSYS2) или Visual Studio</li><li>SQLite amalgamation (sqlite.org/download.html → <code>sqlite-amalgamation-*.zip</code>)</li><li>Необязательно: DB Browser for SQLite для визуальной проверки базы данных</li><li>Эта страница для проверки Python- близнецов</li></ul></div>
+    <div class="card"><h4 style="margin-top:0">🎯 Цель работы</h4><p style="margin:0">Организация обращения к базе данных из консольной программы на C++ с помощью SQLite C API: создание таблицы, параметрическая вставка, поиск, обработка ошибок и правильное закрытие ресурсов.</p></div>
+    <div class="card"><h4 style="margin-top:0">🧰 Оборудование и программы</h4><ul class="clean"><li>Компьютер с Windows/Linux, g++ (MinGW-w64 или MSYS2) или Visual Studio</li><li>SQLite amalgamation (sqlite.org/download.html → <code>sqlite-amalgamation-*.zip</code>)</li><li>По желанию: DB Browser for SQLite — чтобы проверить базу глазами</li><li>Эта страница — для проверки Python-близнецов</li></ul></div>
   </div>
 
-  <h3>Типовое задание: kartoteka.cpp</h3>
-  <p><b>Условие:</b> программа <code>agentlik.db</code> откроет файл (если нет , создаст ), <code>gumonlanuvchilar</code> создает таблицу, соединяет три записи с одним готовым INSERT и выполняет поиск по данному району.</p>
+  <h3>Образец задания: «kartoteka.cpp»</h3>
+  <p><b>Условие:</b> программа открывает файл <code>agentlik.db</code> (если его нет — создаёт), создаёт таблицу <code>gumonlanuvchilar</code>, добавляет три записи одним подготовленным INSERT и ищет по заданному району.</p>
   <ol class="steps">
-    <li><div class="st-title">Добавить библиотеку в проект</div><p>Из архива <code>sqlite3.c</code> и <code>sqlite3.h</code> (порядок введения <code>kartoteka.cpp</code> Переместите его в сторону. <code>sqlite3.c</code> Файл C, так что <b>gcc (после</b> с компиляцией в отдельный объектный файл (не как C++).</p></li>
-    <li><div class="st-title">Открыть базу данных и создать таблицу</div><p><code>sqlite3_open</code> → проверить результат. Сокращение для команд без параметров (CREATE) <code>sqlite3_exec</code>; он должен указать текст ошибки <code>char* err</code> и затем <code>sqlite3_free(err)</code>.</p></li>
-    <li><div class="st-title">ОДНАЯ INSERT Много записей</div><p>INSERT создается один раз . Для каждой записи: <code>bind</code> → <code>step</code> (DONE) → <code>reset</code>Это намного быстрее , чем переанализировать SQL каждый раз. <code>BEGIN … COMMIT</code> И если вы поднимете его вниз, он ускорится.</p></li>
-    <li><div class="st-title">Поиск: цикл step</div><p><code>while (sqlite3_step(st) == SQLITE_ROW)</code> за каждый оборот <code>sqlite3_column_text(st, 0)</code>, <code>sqlite3_column_int(st, 1)</code>. Если текст NULL, <code>column_text</code> <b>nullptr</b> возвращает проверьте!</p></li>
-    <li><div class="st-title">Закрыть все</div><p><code>sqlite3_finalize</code> для каждого оператора, в конце <code>sqlite3_close</code>. Если остался незавершенный оператор, <code>sqlite3_close</code> Возвращает SQLITE_BUSY.</p></li>
+    <li><div class="st-title">Подключите библиотеку к проекту</div><p>Скопируйте из архива <code>sqlite3.c</code> и <code>sqlite3.h</code> рядом с <code>kartoteka.cpp</code>. <code>sqlite3.c</code> — это файл на C, поэтому компилируем его отдельно в объектный файл с помощью <b>gcc</b> (а не как C++).</p></li>
+    <li><div class="st-title">Откройте базу и создайте таблицу</div><p><code>sqlite3_open</code> → проверьте результат. Для команд без параметров (CREATE) есть короткий путь — <code>sqlite3_exec</code>; текст ошибки он пишет в <code>char* err</code>, затем <code>sqlite3_free(err)</code>.</p></li>
+    <li><div class="st-title">Один INSERT — много записей</div><p>INSERT подготавливается один раз. Для каждой записи: <code>bind</code> → <code>step</code> (DONE) → <code>reset</code>. Это гораздо быстрее, чем каждый раз заново разбирать SQL. Если заключить всё в <code>BEGIN … COMMIT</code>, будет ещё быстрее.</p></li>
+    <li><div class="st-title">Поиск: цикл step</div><p><code>while (sqlite3_step(st) == SQLITE_ROW)</code> — на каждом проходе <code>sqlite3_column_text(st, 0)</code>, <code>sqlite3_column_int(st, 1)</code>. Если текстовый столбец NULL, <code>column_text</code> вернёт <b>nullptr</b> — проверяйте!</p></li>
+    <li><div class="st-title">Всё закройте</div><p><code>sqlite3_finalize</code> для каждого оператора, в конце <code>sqlite3_close</code>. Если остался незавершённый оператор, <code>sqlite3_close</code> вернёт SQLITE_BUSY.</p></li>
   </ol>
   <pre class="code"><span class="code-cap">kartoteka.cpp · SQLite C API</span><span class="tk">#include</span> <span class="ts">"sqlite3.h"</span>
 <span class="tk">#include</span> &lt;iostream&gt;
@@ -786,7 +786,7 @@ Aziz Karimov (34)
 Jasur Qodirov (38)</pre></div>
 
   <h3>Лаборатория: жизненный цикл оператора</h3>
-  <p>Проведите пошаговый поиск в симуляторе. <b>Состояние оператора</b>, код возвращения и консоль. <code>sqlite3_reset</code> с Кнопочкой обратной связи <b>использовать тот же оператор</b> Попробуйте еще раз в другом районе. В режиме "Ошибка названия таблицы" обратите внимание на ошибку при подготовке.</p>
+  <p>Пройдите в симуляторе по шагам часть поиска, приведённую выше. Следите за <b>состоянием оператора</b>, кодом возврата и консолью. Когда строки кончатся, после <code>sqlite3_reset</code> кнопкой «🔁 Привязать заново» повторно используйте <b>тот же оператор</b> с другим районом. А в режиме «ошибка в имени таблицы» посмотрите на ошибку на этапе prepare.</p>
   <div class="card" id="a15-api">
     <style>
       #a15-api .a15-g{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
@@ -804,15 +804,15 @@ Jasur Qodirov (38)</pre></div>
     </style>
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
       <label style="font-size:.88rem">Район: <select class="a15-t"><option>Asaka</option><option>Xonobod</option><option value="Andijon">Андижан</option><option>Paxtaobod</option></select></label>
-      <label style="font-size:.88rem"><input type="checkbox" class="a15-bad"> Имя таблицы неверно</label>
+      <label style="font-size:.88rem"><input type="checkbox" class="a15-bad"> Неверное имя таблицы</label>
       <button class="btn sm primary a15-nx" type="button">▶ Следующий шаг</button>
-      <button class="btn sm a15-rb" type="button" disabled>Ссылка назад</button>
+      <button class="btn sm a15-rb" type="button" disabled>🔁 Привязать заново</button>
       <button class="btn sm a15-rs" type="button">⟲ Заново</button>
     </div>
     <div class="a15-g">
       <div class="a15-code"></div>
       <div>
-        <div class="a15-st"><span data-s="yo‘q">нет stmt</span><span data-s="tayyor">подготовленный</span><span data-s="bog‘langan">привязанная</span><span data-s="ishlamoqda">в рабочем состоянии</span><span data-s="tugagan">законченные</span><span data-s="yakunlangan">завершенные</span></div>
+        <div class="a15-st"><span data-s="yo‘q">нет stmt</span><span data-s="tayyor">подготовлен</span><span data-s="bog‘langan">привязан</span><span data-s="ishlamoqda">выполняется</span><span data-s="tugagan">закончен</span><span data-s="yakunlangan">финализирован</span></div>
         <div class="a15-rc">rc =</div>
         <div class="a15-iz"></div>
         <div class="a15-con"></div>
@@ -861,9 +861,9 @@ Jasur Qodirov (38)</pre></div>
   })();
   </script>
 
-  <h3>Близнец Python: пример задания</h3>
-  <p>Теперь мы выполним те же самые шаги, что и в C++, на Python. <code>executemany</code> prepare один раз, bind/step/reset много раз готовый вид цикла.</p>
-  <div class="w-py" id="py-1" data-title="Образец: картотека (близнец Python)" data-stdin="Asaka" data-desc="Введите окружность. 1) CREATE, 2) BEGIN + INSERT×3 + COMMIT в C++, 3) Следуйте за ходом поиска.">
+  <h3>Python-близнец: образец задания</h3>
+  <p>Теперь выполним в Python ровно те же шаги, что и в программе на C++ выше. <code>executemany</code> — готовая форма цикла «prepare один раз, bind/step/reset много раз».</p>
+  <div class="w-py" id="py-1" data-title="Пример: картотека (Python-близнец)" data-stdin="Asaka" data-desc="Введите район. Проследите шаги из C++: 1) CREATE, 2) BEGIN + INSERT×3 + COMMIT, 3) поиск.">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")                       # sqlite3_open (fayl o‘rniga xotira)
@@ -890,9 +890,9 @@ db.close()                                             # finalize + close
 
 <section class="sec" data-toc="Самостоятельные задания" data-sub="Практика">
   <h2>Самостоятельные задания</h2>
-  <p class="lead-p">Для каждой задачи сначала запишите последовательность в C++ (какие функции sqlite3_*), затем напишите здесь двойника Python и проверьте с помощью . <code>input()</code> Используйте его.</p>
+  <p class="lead-p">В каждом задании сначала запишите в тетради последовательность из C++ (какие функции sqlite3_*), затем напишите здесь Python-близнец и проверьте кнопкой 🧪. Используйте <code>input()</code> без текста приглашения.</p>
 
-  <div class="w-sql" data-title="1 . Создать таблицу доказательств" data-desc="Создайте таблицу аргументов: id INTEGER PRIMARY KEY; ish_id INTEGER NOT NULL; тип TEXT NOT NULL; описание TEXT; найденный TEXT. Проверка сравнивает названия столбцов, типы, NOT NULL и ключ." data-tekshir="SELECT name, type, [notnull], pk FROM pragma_table_info('dalillar') ORDER BY cid">
+  <div class="w-sql" data-title="1. Таблица улик (CREATE TABLE)" data-desc="Создайте таблицу dalillar: id INTEGER PRIMARY KEY; ish_id INTEGER NOT NULL; turi TEXT NOT NULL; tavsif TEXT; topilgan TEXT. Проверка сравнивает имена и типы столбцов, NOT NULL и ключ." data-tekshir="SELECT name, type, [notnull], pk FROM pragma_table_info('dalillar') ORDER BY cid">
   <script type="text/plain" class="baza">
 CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL);
   </script>
@@ -914,7 +914,7 @@ CREATE TABLE dalillar(
 SELECT name, type, [notnull], pk FROM pragma_table_info('dalillar');
   </script></div>
 
-  <div class="w-py" id="py-2" data-title="2 , Массовое введение (prepare + bind/step/reset)" data-desc="В первом ряду N, затем N строк: имя;район;годовая дата. Соберите их все в один готовый INSERT (executemany или цикл) и получите K записей в таблице (все записи в таблице K , из которых 2 находятся в начале)." data-stdin="3\nSardor Valiyev;Marhamat;31\nNodira Aliyeva;Asaka;27\nOtabek Yo‘ldoshev;Andijon;45">
+  <div class="w-py" id="py-2" data-title="2. Массовая вставка (prepare + bind/step/reset)" data-desc="В первой строке N, затем N строк: ism;tuman;yosh. Добавьте все одним подготовленным INSERT (executemany или цикл) и выведите «Jadvalda K ta yozuv» (K — всего записей в таблице, изначально их 2)." data-stdin="3\nSardor Valiyev;Marhamat;31\nNodira Aliyeva;Asaka;27\nOtabek Yo‘ldoshev;Andijon;45">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -939,7 +939,7 @@ k = db.execute("SELECT COUNT(*) FROM gumonlanuvchilar").fetchone()[0]
 print(f"Jadvalda {k} ta yozuv")
   </script></div>
 
-  <div class="w-py" id="py-3" data-title="3 , Поиск по возрастным группам" data-desc="Введите две цифры: min и max. Возраст всех, кто находится в этом промежутке (включая обе границы), выберите в возрастающем порядке как ism, age; никто не найден; пусть оба значения будут параметрами (?)." data-stdin="30\n40">
+  <div class="w-py" id="py-3" data-title="3. Поиск по диапазону возраста" data-desc="Вводятся два числа: min и max. Выведите тех, чей возраст в этом диапазоне (обе границы включаются), в порядке возрастания возраста в виде «ism, yosh»; если никого нет — «Topilmadi». Оба значения должны быть параметрами (?)." data-stdin="30\n40">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -969,7 +969,7 @@ for ism, yosh in rows:
     print(f"{ism}, {yosh}")
   </script></div>
 
-  <div class="w-py" id="py-4" data-title="4 . Вывести в виде таблицы (setw / printf)" data-desc="Повторить форматирование в C++ с помощью std::setw или printf. Введите район (все пустые строки ). Заголовок: ID. ISM YOSH, затем каждый ряд id 3 символа влево, Code , имя 17 символов слева, Code 4 символы справа (см. тестный образец); в порядке id." data-stdin="Asaka">
+  <div class="w-py" id="py-4" data-title="4. Вывод в виде таблицы (setw / printf)" data-desc="Повторите форматирование, которое в C++ делают через std::setw или printf. Вводится район (пустая строка — все). Заголовок: «ID | ISM              | YOSH», затем в каждой строке id по левому краю на 3 символа, «| », имя по левому краю на 17 символов, «| », возраст по правому краю на 4 символа (см. образец в тесте); в порядке id." data-stdin="Asaka">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1000,7 +1000,7 @@ for gid, ism, yosh in rows:
     print(f"{gid:<3}| {ism:<17}| {yosh:>4}")
   </script></div>
 
-  <div class="w-py" id="py-5" data-title="5 . Статистика районов" data-desc="Ничего не вводите. Выведите число подозреваемых для каждого района в виде Район: N: если больше, то равное количество и выберите название района по алфавиту. Если район NULL, считайте его Неизвестным.">
+  <div class="w-py" id="py-5" data-title="5. Статистика по районам" data-desc="Ничего не вводится. Для каждого района выведите число подозреваемых в виде «Tuman: N»: сначала с большим числом, при равенстве — по алфавиту названия района. Тех, у кого район NULL, считайте как «Noma’lum».">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1028,7 +1028,7 @@ for t, n in db.execute(sql):
     print(f"{t}: {n}")
   </script></div>
 
-  <div class="w-py" id="py-6" data-title="6 . Поймать ошибку (близнец skelite3_errmsg)" data-desc="Попытайтесь добавить каждую из них: если удастся - OK id, а если ограничение будет нарушено - Error message (sqlite3.IntegrityError text). В таблице уже есть id = 1." data-stdin="2;Sardor Valiyev\n1;Ali Valiyev\n3;\nEND">
+  <div class="w-py" id="py-6" data-title="6. Перехват ошибки (близнец sqlite3_errmsg)" data-desc="Строки вида id;ism идут до END (ism может быть пустым — тогда передайте NULL). Попробуйте добавить каждую: при успехе «OK id», при нарушении ограничения «Xato: xabar» (текст sqlite3.IntegrityError). Запись с id = 1 в таблице уже есть." data-stdin="2;Sardor Valiyev\n1;Ali Valiyev\n3;\nEND">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1059,7 +1059,7 @@ while True:
         print("Xato:", e)
   </script></div>
 
-  <div class="w-py" id="py-7" data-title="Близнец sqlite3_changes" data-desc="Две строки: старый район и новый район. Замените все записи в старом районе на новые и выделите Изменено: N (rowcount ≈ sqlite3_changes); затем выделите общее количество записей в новом районе как Теперь Район: K" data-stdin="Asaka\nBaliqchi">
+  <div class="w-py" id="py-7" data-title="7. Близнец sqlite3_changes" data-desc="Две строки: старый и новый район. Измените все записи старого района на новый и выведите «O‘zgardi: N» (rowcount ≈ sqlite3_changes); затем выведите общее число записей в новом районе как «Endi TUMAN: K»." data-stdin="Asaka\nBaliqchi">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1093,29 +1093,29 @@ print(f"Endi {yangi}: {k}")
 <section class="sec" data-toc="Частые ошибки" data-sub="Предупреждение">
   <h2>Частые ошибки</h2>
   <div class="table-wrap"><table><thead><tr><th>Ошибка</th><th>Последствие</th><th>Правильный ответ</th></tr></thead><tbody>
-    <tr><td><code>g++ kartoteka.cpp sqlite3.c</code> (Файл C как C++)</td><td>Ошибка компиляции сотен (в C++ она более жесткая , чем в C)</td><td><code>gcc -c sqlite3.c</code>, далее <code>g++ … sqlite3.o</code></td></tr>
-    <tr><td><code>undefined reference to `sqlite3_open'</code></td><td>Библиотека не подключена</td><td><code>sqlite3.o</code> либо <code>-lsqlite3</code> добавить</td></tr>
-    <tr><td><code>bind_text(st, 0, …)</code></td><td>SQLITE_RANGE (25)</td><td>Параметры от 1</td></tr>
-    <tr><td><code>column_text(st, 1)</code> для первой графы</td><td>Неверный столбец или пустое значение</td><td>Столбцы от 0</td></tr>
-    <tr><td>Каждый INSERT в отдельной транзакции (без BEGIN)</td><td>Запись тысяч записей слишком медленна</td><td><code>BEGIN</code> … <code>COMMIT</code> внутри</td></tr>
-    <tr><td><code>sqlite3_finalize</code> забыты</td><td>Утечка памяти, close → SQLITE_BUSY</td><td>Finalize для каждой подготовки</td></tr>
-    <tr><td>SQL собран в строку через <code>+ ism +</code></td><td>Ошибки ввода и апострофа</td><td><code>?</code> и <code>sqlite3_bind_text</code></td></tr>
+    <tr><td><code>g++ kartoteka.cpp sqlite3.c</code> (файл на C как C++)</td><td>Сотни ошибок компиляции (C++ строже C)</td><td><code>gcc -c sqlite3.c</code>, далее <code>g++ … sqlite3.o</code></td></tr>
+    <tr><td><code>undefined reference to `sqlite3_open'</code></td><td>Библиотека не подключена</td><td>добавьте <code>sqlite3.o</code> или <code>-lsqlite3</code></td></tr>
+    <tr><td><code>bind_text(st, 0, …)</code></td><td>SQLITE_RANGE (25)</td><td>Параметры — с 1</td></tr>
+    <tr><td><code>column_text(st, 1)</code> для первого столбца</td><td>Не тот столбец или пустое значение</td><td>Столбцы — с 0</td></tr>
+    <tr><td>Каждый INSERT в отдельной транзакции (без BEGIN)</td><td>Тысячи записей пишутся очень медленно</td><td>внутри <code>BEGIN</code> … <code>COMMIT</code></td></tr>
+    <tr><td>Забыт <code>sqlite3_finalize</code></td><td>Утечка памяти, close → SQLITE_BUSY</td><td>К каждому prepare — парный finalize</td></tr>
+    <tr><td>SQL собран в строку через <code>+ ism +</code></td><td>Инъекции и ошибки с апострофом</td><td><code>?</code> и <code>sqlite3_bind_text</code></td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Boss level" data-sub="Проект">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Уровень босса: свернуть папку</h3>
-    <p>Три таблицы: <code>ishlar</code>, <code>dalillar</code> и соединитель <code>ish_gumon</code> (в каком деле кто подозреваемый) Введите номер дела . Пусть программа выводит следующий отчет <span class="xp">+ 50 очко</span></p>
+    <h3>Boss level: собрать папку дела</h3>
+    <p>Три таблицы: <code>ishlar</code>, <code>dalillar</code> и связующая <code>ish_gumon</code> (кто подозреваемый в каком деле). Вводится номер дела. Программа должна вывести следующий отчёт <span class="xp">+50 XP</span></p>
     <pre class="code">ISH #1: Bozordagi o‘g‘rilik (Asaka) [ochiq]
 Dalillar: 3
  - video: Kamera yozuvi 21:40
  - barmoq izi: Kassa qutisida
  - guvoh: Sotuvchi ko‘rsatmasi
 Gumonlanuvchilar: Aziz Karimov, Jasur Qodirov</pre>
-    <p>Правила: доказательства в порядке id; подозреваемые в алфавитном порядке по имени, с запятой и пробелом; при отсутствии доказательств только <code>Dalillar: 0</code>; если подозреваемого нет <code>Gumonlanuvchilar: yo‘q</code>; при отсутствии работы только <code>Ish topilmadi</code>. Пусть все запросы будут параметрическими (в C++ - три готовых оператора).</p>
-    <div class="w-py" id="py-8" data-title="Папка рабочего стола" data-stdin="1" data-rows="16">
+    <p>Правила: улики в порядке id; подозреваемые по алфавиту имён, через запятую и пробел; если улик нет — только <code>Dalillar: 0</code>; если нет подозреваемых — <code>Gumonlanuvchilar: yo‘q</code>; если дело не найдено — только <code>Ish topilmadi</code>. Все запросы должны быть параметрическими (в C++ — три подготовленных оператора).</p>
+    <div class="w-py" id="py-8" data-title="Папка дела" data-stdin="1" data-rows="16">
     <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1178,51 +1178,51 @@ else:
 <section class="sec" data-toc="Контрольные вопросы" data-sub="Вопросы и ответы">
   <h2>Контрольные вопросы</h2>
   <div class="qa-list">
-    <details class="qa"><summary>В чем основная разница между SQLite и MySQL?</summary><p>SQLite internal MBBT: нет серверных процессов, библиотека работает внутри приложения, база данных в одном файле.</p></details>
-    <details class="qa"><summary>Как подключить SQLite к проекту на C++?</summary><p>Соединить sqlite3.c с gcc в файле объекта и связать его с приложением (или установленной библиотекой: -lsqlite3); #include sqlite3.h.</p></details>
-    <details class="qa"><summary>Когда используются sqlite3_exec и sqlite3_prepare_v2?</summary><p>exec без параметров, команды с нежелательным результатом (CREATE, BEGIN). prepare_v2 для запросов с параметрами и чтения результата строка за строкой.</p></details>
-    <details class="qa"><summary>Опишите жизненный цикл готового оператора.</summary><p>prepare → bind → step (ROW... DONE) → (reset → bind → step ...) → finalize.</p></details>
-    <details class="qa"><summary>В чем разница между SQLITE_ROW и SQLITE_DONE?</summary><p>ROW готовит очередной ряд результатов; DONE полностью выполнен, строки не осталось.</p></details>
-    <details class="qa"><summary>Как определить значение NULL в C API?</summary><p><code>sqlite3_column_type(st, i) == SQLITE_NULL</code> либо <code>sqlite3_column_text</code> Проверьте, возвращает ли nullptr.</p></details>
-    <details class="qa"><summary>Почему sqlite3_close не может вернуть SQLITE_BUSY?</summary><p>В подключении есть операторы, которые еще не завершены.</p></details>
-    <details class="qa"><summary>Что означает SQLITE_TRANSIENT?</summary><p>SQLite получает собственную копию связанного текста приложение может свободно изменять свой буфер позже.</p></details>
+    <details class="qa"><summary>В чём главное отличие SQLite от MySQL и SQL Server?</summary><p>SQLite — встраиваемая СУБД: нет серверного процесса, библиотека работает внутри программы, база — в одном файле.</p></details>
+    <details class="qa"><summary>Как подключить SQLite к проекту на C++?</summary><p>Собрать sqlite3.c из amalgamation в объектный файл с помощью gcc и связать с программой (или установленная библиотека: -lsqlite3); сделать #include sqlite3.h.</p></details>
+    <details class="qa"><summary>Когда используют sqlite3_exec и sqlite3_prepare_v2?</summary><p>exec — для команд без параметров, результат которых не нужен (CREATE, BEGIN). prepare_v2 — для параметрических запросов и построчного чтения результата.</p></details>
+    <details class="qa"><summary>Назовите жизненный цикл подготовленного оператора.</summary><p>prepare → bind → step (ROW… DONE) → (reset → bind → step …) → finalize.</p></details>
+    <details class="qa"><summary>В чём разница между SQLITE_ROW и SQLITE_DONE?</summary><p>ROW — готова ещё одна строка результата; DONE — оператор выполнен полностью, строк не осталось.</p></details>
+    <details class="qa"><summary>Как определить значение NULL в C API?</summary><p><code>sqlite3_column_type(st, i) == SQLITE_NULL</code> или проверить, вернула ли <code>sqlite3_column_text</code> nullptr.</p></details>
+    <details class="qa"><summary>Почему sqlite3_close может вернуть SQLITE_BUSY?</summary><p>На соединении остались ещё не завершённые (не финализированные) операторы.</p></details>
+    <details class="qa"><summary>Что означает SQLITE_TRANSIENT?</summary><p>SQLite делает собственную копию привязанного текста — программа затем может спокойно менять свой буфер.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Самостоятельная работа" data-sub="Задание">
   <h2>Самостоятельная работа</h2>
-  <p>Тема самостоятельного образования в программе предмета: <b>Программное обеспечение C++ для обращения к базам данных</b> (6 часов). Напишите консольную программу на C++, использующую API SQLite C по вашему варианту: создание таблиц, ввод не менее 8 записей с одним готовым INSERT, двоичный поиск параметров, запрос статистики и обработка ошибок.</p>
+  <p>Тема самостоятельной работы из программы дисциплины: <b>«Программа на C++ для организации обращения к базе данных»</b> (6 часов). По своему варианту напишите консольную программу на C++ с использованием SQLite C API: создание таблицы, ввод не менее 8 записей одним подготовленным INSERT, два разных параметрических поиска, статистический запрос и обработка ошибок.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
   ["Kutubxona: kitoblar(id, nom, muallif, yil). Qidiruv: muallif bo‘yicha; yillar oralig‘i bo‘yicha. Statistika: har muallifning kitoblari soni.","Poliklinika: bemorlar(id, fio, tuman, tugilgan_yil). Qidiruv: tuman; yosh oralig‘i. Statistika: tumanlar bo‘yicha bemorlar.","Avtoturargoh: avtomobillar(id, raqam, model, rang). Qidiruv: rang; raqam qismi (LIKE ?). Statistika: modellar bo‘yicha.","Talabalar: talabalar(id, fio, guruh, gpa). Qidiruv: guruh; GPA oralig‘i. Statistika: guruhlar bo‘yicha o‘rtacha GPA.","Ombor: mahsulotlar(id, nom, toifa, qoldiq). Qidiruv: toifa; qoldiq chegarasi. Statistika: toifalar bo‘yicha jami qoldiq.","Kinoteatr: filmlar(id, nom, janr, davomiylik). Qidiruv: janr; davomiylik oralig‘i. Statistika: janrlar bo‘yicha.","Sport klubi: azolar(id, ism, abonement, yosh). Qidiruv: abonement turi; yosh oralig‘i. Statistika: abonementlar bo‘yicha.","Pochta: posilkalar(id, kimga, shahar, vazn). Qidiruv: shahar; vazn oralig‘i. Statistika: shaharlar bo‘yicha jami vazn.","Mehmonxona: xonalar(id, raqam, turi, narx). Qidiruv: turi; narx oralig‘i. Statistika: turlar bo‘yicha o‘rtacha narx.","Avtobus parki: reyslar(id, yonalish, haydovchi, masofa). Qidiruv: haydovchi; masofa oralig‘i. Statistika: yo‘nalishlar bo‘yicha.","Detektiv agentligi: dalillar(id, ish_id, turi, topilgan). Qidiruv: turi; ish raqami. Statistika: turlar bo‘yicha dalillar.","Kafe: taomlar(id, nom, toifa, narx). Qidiruv: toifa; narx oralig‘i. Statistika: toifalar bo‘yicha taomlar soni."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
-    <tr><td>Программа компилируется и запускается (команда сборки в отчете)</td><td>1</td></tr>
-    <tr><td>С одним готовым INSERT bind/step/reset, внутри транзакции</td><td>1</td></tr>
-    <tr><td>Правильный запрос для двухпараметрового поиска и статистики</td><td>1</td></tr>
-    <tr><td>Ошибки обработаны с помощью кодов возвращения и sqlite3_errmsg, учитывая NULL</td><td>1</td></tr>
-    <tr><td>параметры finalize/close, комментарии кода, скриншоты</td><td>1</td></tr>
+    <tr><td>Программа компилируется и работает (команда сборки в отчёте)</td><td>1</td></tr>
+    <tr><td>Один подготовленный INSERT с bind/step/reset внутри транзакции</td><td>1</td></tr>
+    <tr><td>Поиск с двумя параметрами и статистический запрос верны</td><td>1</td></tr>
+    <tr><td>Ошибки обработаны по кодам возврата и sqlite3_errmsg, учтён NULL</td><td>1</td></tr>
+    <tr><td>Пары finalize/close, комментарии в коде, скриншоты</td><td>1</td></tr>
   </tbody></table></div>
   <h3>Форма отчёта</h3>
   <ul class="checklist">
-    <li data-pts="1">Название: предмет, номер и тема практической занятости, Ф.И.О., группа</li>
-    <li data-pts="2">Таблица используемых функций sqlite3_*: что она делает, какое значение возвращает</li>
-    <li data-pts="3">Код C++ (с примечанием), команда сборки и скриншоты результатов обработки</li>
-    <li data-pts="2">На этой странице показаны результаты 7 самостоятельных заданий и уровня Boss (все тесты зеленые)</li>
-    <li data-pts="2">Резюме: какую ошибку вы обнаружили (с кодом возврата) и как ее нашли</li>
+    <li data-pts="1">Титульный лист: дисциплина, номер и тема практического занятия, Ф.И.О., группа</li>
+    <li data-pts="2">Таблица использованных функций sqlite3_*: что делает, какое значение возвращает</li>
+    <li data-pts="3">Код на C++ (с комментариями), команда сборки и скриншоты результата работы</li>
+    <li data-pts="2">Результаты 🧪 для 7 самостоятельных заданий и Boss level на этой странице (все тесты зелёные)</li>
+    <li data-pts="2">Выводы: с какой ошибкой вы столкнулись (с кодом возврата) и как её нашли</li>
   </ul>
 </section>
 
 <section class="sec" data-toc="Итоги" data-sub="Завершение">
   <h2>Итоги</h2>
   <div class="takeaways">
-    <div><b>Внутренние СБД</b>SQLite нет сервера, один файл; подключается к C++ через sqlite3.c + sqlite3.h.</div>
-    <div><b>Складывать</b>gcc -c sqlite3.c → g++ программа.cpp sqlite3.o (или -lsqlite3).</div>
+    <div><b>Встраиваемая СУБД</b>SQLite — нет сервера, один файл; в C++ подключается через sqlite3.c + sqlite3.h.</div>
+    <div><b>Сборка</b>gcc -c sqlite3.c → g++ dastur.cpp sqlite3.o (или -lsqlite3).</div>
     <div><b>Жизненный цикл</b>prepare → bind → step → reset → finalize; соединение: open → close.</div>
-    <div><b>Индексы</b>bind от 1, column от 0.</div>
-    <div><b>Коды</b>SQLITE_OK 0, ROW 100, DONE 101, CONSTRAINT 19, BUSY 5 проверьте каждый из них.</div>
-    <div><b>Скорость</b>Один готовый INSERT + BEGIN/COMMIT.</div>
-    <div><b>Безопасность</b>Только ? параметры; проверка nullptr на NULL</div>
+    <div><b>Нумерация</b>bind — с 1, column — с 0.</div>
+    <div><b>Коды</b>SQLITE_OK 0, ROW 100, DONE 101, CONSTRAINT 19, BUSY 5 — проверяйте каждый.</div>
+    <div><b>Скорость</b>Один подготовленный INSERT + BEGIN/COMMIT.</div>
+    <div><b>Безопасность</b>Только параметры ?; для NULL — проверка на nullptr.</div>
   </div>
 </section>
 <section class="final" id="natija">

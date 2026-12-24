@@ -652,8 +652,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">09</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>Explain the concept of transaction and properties of ACIDs (such as atomicity, continuity, isolation, resilience) with real-life examples</li><li>You can manage transactions with the commands BEGIN, COMMIT, ROLLBACK, SAVEPOINT and ROLLBACK TO</li><li>You can write multi-step operations such as money transfers in secure (atomic) SQL script form</li><li>You can detect anomalies in parallel transactions (flush read, non-repeating read, phantom, missing update) and the levels of isolation</li><li>You are familiar with locking (SELECT ... FOR UPDATE) in MySQL / PostgreSQL and the alternatives to SQLite</li><li>you can explain the steps of query processing (analysis, verification, optimization, execution) and the resulting EXPLAIN QUERY PLAN</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Concept of a transaction in SQL</li><li>Manage transactions in SQL</li><li>Create and process queries</li></ol></div></div><div class="pyto"><p>The proof today, intern, is money. <code>SELECT SUM(balans) FROM hisoblar;</code> check with: if the transfers are correct, total <b>27 050 000</b> This is our inverse of the law that if you lose money, it's gone.</p></div></section>
-<div class="hook"><b class="q">ISH No 09 500 thousand left on the road</b><p>Transferring money is not a single action, <b>two</b>What if the first one is done and the server goes down before the second, or there's an error, or it's a wrong card number? <b>the transaction</b>Today, you're going to see how the transaction works based on evidence and give Aziz his money back.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>Explain the concept of transaction and properties of ACIDs (such as atomicity, continuity, isolation, resilience) with real-life examples</li><li>You can manage transactions with the commands BEGIN, COMMIT, ROLLBACK, SAVEPOINT and ROLLBACK TO</li><li>You can write multi-step operations such as money transfers in secure (atomic) SQL script form</li><li>You can detect anomalies in parallel transactions (flush read, non-repeating read, phantom, missing update) and the levels of isolation</li><li>You are familiar with locking (SELECT ... FOR UPDATE) in MySQL / PostgreSQL and the alternatives to SQLite</li><li>you can explain the steps of query processing (analysis, verification, optimization, execution) and the resulting EXPLAIN QUERY PLAN</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Concept of a transaction in SQL</li><li>Manage transactions in SQL</li><li>Create and process queries</li></ol></div></div><div class="pyto"><p>Intern, today’s evidence is money. After every experiment, check with <code>SELECT SUM(balans) FROM hisoblar;</code>: if the transfers are correct, the total never changes from <b>27,050,000</b> soum. This is our “law” (invariant). If the total has dropped, money has gone missing.</p></div></section>
+<div class="hook"><b class="q">📁 CASE No. 09 — “500 thousand stuck halfway”</b><p>A money transfer is not one operation but <b>two</b>: withdrawing from one account and adding to another. What if the first is done, and before the second the server goes down, an error occurs or the card number is wrong? The money is left “hanging in the air”. Payme, Click and every bank solve this problem thousands of times every second — and the name of the solution is <b>the transaction</b>. Today you will see from the evidence how a transaction works and get Aziz’s money back.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -675,8 +675,8 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="The concept of a transaction" data-sub="Topic 9.1">
   <h2>Concept of a transaction in SQL</h2>
-  <p class="lead-p">Let's look at the evidence first: a journal of accounts and transfers. <b>to account No 6</b> There's no such account.</p>
-  <div class="w-sql" data-title="Proofs: accounts and transfers" data-desc="Then instead of the second query, SELECT SUM ((balance) FROM counts; write it down and remember the total." data-rows="3">
+  <p class="lead-p">First let’s look at the evidence: the accounts and the transfer log. Pay attention to transfer 4 — it was sent to <b>account 6</b>. There is no such account at all.</p>
+  <div class="w-sql" data-title="Evidence: accounts and transfers" data-desc="Run it. Then replace the second query with SELECT SUM(balans) FROM hisoblar; and remember the total." data-rows="3">
   <script type="text/plain" class="baza">
 CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
   balans INTEGER NOT NULL CHECK (balans >= 0));
@@ -700,8 +700,8 @@ INSERT INTO otkazmalar VALUES
 SELECT * FROM hisoblar;
 SELECT * FROM otkazmalar;
   </script></div>
-  <p>Widget only <b>the last</b> SELECT results Delete the second line to see the first. Now, we'll make Aziz's transfer look like a banking app <b>without transaction</b> We repeat:</p>
-  <div class="w-sql" data-title="Experiment: transfer without transaction" data-desc="Perform: the first UPDATE changes 1 row, the second 0 (no 6th account!) The total is reduced by 500,000: money lost." data-rows="6">
+  <p>The widget shows only the result of the <b>last</b> SELECT — to see the first one, delete the second line. Now let’s repeat Aziz’s transfer just as the bank’s program did it, <b>without a transaction</b>:</p>
+  <div class="w-sql" data-title="Experiment: a transfer without a transaction" data-desc="Run it: the first UPDATE changes 1 row, the second changes 0 (there is no account 6!). The total has dropped by 500,000: the money is lost." data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
   balans INTEGER NOT NULL CHECK (balans >= 0));
@@ -727,27 +727,27 @@ UPDATE hisoblar SET balans = balans + 500000 WHERE id = 6;   -- ... hech kimga q
 SELECT SUM(balans) AS jami FROM hisoblar;                    -- 27 050 000 edi
   </script></div>
 
-  <div class="callout def"><span class="ct">Definition</span><p><strong>The transaction</strong> converts a database from one sequential state to another, <b>not divisible</b> The transaction is either fully confirmed (<code>COMMIT</code>), or completely (<code>ROLLBACK</code>) half done never comes out.</p></div>
+  <div class="callout def"><span class="ct">Definition</span><p>A <strong>transaction</strong> is a sequence of operations, treated as <b>indivisible</b>, that takes a database from one consistent state to another consistent state. A transaction is either committed in full (<code>COMMIT</code>) or cancelled in full (<code>ROLLBACK</code>) — a “half-done” state is never visible outside.</p></div>
 
-  <h3>ACID: the four pillars of a secure transaction</h3>
-  <div class="table-wrap"><div class="cap">Table 9.1: Properties of the ACID</div>
-  <table><thead><tr><th>Property</th><th>Meaning</th><th>Example of a Payment</th><th>Who Provides</th></tr></thead><tbody>
-    <tr><td><b>A</b>tomicity</td><td>all or none</td><td>subtraction and addition both or neither</td><td>ROLLBACK, undo-journal</td></tr>
-    <tr><td><b>C</b>onsistency</td><td>the transaction only converts the database to a valid state</td><td>the balance is not negative, and the total amount is preserved</td><td>restrictions (CHECK, FK) + program logic</td></tr>
-    <tr><td><b>I</b>solation</td><td>parallel transactions do not interfere with each other</td><td>two payments at the same time do not break the same balance</td><td>locks and versions (MVCC)</td></tr>
-    <tr><td><b>D. Other</b>urability resilience</td><td>No data will be lost after COMMIT</td><td>After the message Payment completed , money has been received even if the account is deleted</td><td>log (WAL, redo-log), write to disk</td></tr>
+  <h3>ACID: the four pillars of a reliable transaction</h3>
+  <div class="table-wrap"><div class="cap">Table 9.1. ACID properties</div>
+  <table><thead><tr><th>Property</th><th>Meaning</th><th>In the Payme example</th><th>Who ensures it</th></tr></thead><tbody>
+    <tr><td><b>A</b>tomicity</td><td>all or nothing</td><td>withdrawal and deposit — both together or neither</td><td>ROLLBACK, undo log</td></tr>
+    <tr><td><b>C</b>onsistency</td><td>a transaction moves the database only to a valid state</td><td>a balance never goes negative, the total is preserved</td><td>constraints (CHECK, FK) + program logic</td></tr>
+    <tr><td><b>I</b>solation</td><td>concurrent transactions do not interfere with each other</td><td>two payments at the same moment do not “corrupt” the same balance</td><td>locks, versions (MVCC)</td></tr>
+    <tr><td><b>D</b>urability</td><td>after COMMIT the data is not lost</td><td>after the “Payment successful” message, the money has gone through even if the power fails</td><td>log (WAL, redo log), writing to disk</td></tr>
   </tbody></table></div>
 
   <figure class="fig">
-    <svg viewBox="0 0 660 200" role="img" aria-label="Diagram of the transaction states">
+    <svg viewBox="0 0 660 200" role="img" aria-label="Transaction state diagram">
       <defs><marker id="m09ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C9BBA0"/></marker></defs>
       <g font-family="Fira Code, monospace" font-size="13" text-anchor="middle">
         <rect x="10" y="80" width="110" height="44" rx="10" fill="none" stroke="#F2C14E" stroke-width="2"/><text x="65" y="107" fill="#F2C14E">BEGIN</text>
         <rect x="170" y="80" width="130" height="44" rx="10" fill="none" stroke="#60A5FA" stroke-width="2"/><text x="235" y="101" fill="#60A5FA">active</text><text x="235" y="117" fill="#8F826C" font-size="11">UPDATE, INSERT…</text>
         <rect x="350" y="20" width="140" height="44" rx="10" fill="none" stroke="#60A5FA" stroke-dasharray="5 3"/><text x="420" y="41" fill="#C9BBA0">partially</text><text x="420" y="56" fill="#8F826C" font-size="11">tasdiqlangan</text>
         <rect x="350" y="140" width="140" height="44" rx="10" fill="none" stroke="#FB7185" stroke-dasharray="5 3"/><text x="420" y="167" fill="#FB7185">error</text>
-        <rect x="530" y="20" width="120" height="44" rx="10" fill="rgba(52,211,153,.12)" stroke="#34D399" stroke-width="2"/><text x="590" y="47" fill="#34D399">It is a COMMIT</text>
-        <rect x="530" y="140" width="120" height="44" rx="10" fill="rgba(251,113,133,.12)" stroke="#FB7185" stroke-width="2"/><text x="590" y="167" fill="#FB7185">ROLLBACK is</text>
+        <rect x="530" y="20" width="120" height="44" rx="10" fill="rgba(52,211,153,.12)" stroke="#34D399" stroke-width="2"/><text x="590" y="47" fill="#34D399">COMMIT ✓</text>
+        <rect x="530" y="140" width="120" height="44" rx="10" fill="rgba(251,113,133,.12)" stroke="#FB7185" stroke-width="2"/><text x="590" y="167" fill="#FB7185">ROLLBACK ↺</text>
         <path d="M120 102 H166" stroke="#C9BBA0" stroke-width="2" marker-end="url(#m09ar)"/>
         <path d="M300 92 L346 50" stroke="#C9BBA0" stroke-width="2" marker-end="url(#m09ar)"/>
         <path d="M300 112 L346 155" stroke="#C9BBA0" stroke-width="2" marker-end="url(#m09ar)"/>
@@ -756,33 +756,33 @@ SELECT SUM(balans) AS jami FROM hisoblar;                    -- 27 050 000 edi
         <path d="M420 64 L560 138" stroke="#8F826C" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#m09ar)"/>
       </g>
     </svg>
-    <figcaption><b>Figure 9.1 is shown below.</b> Transaction lifecycle: active → partially confirmed → COMMIT, or error/cancellation → ROLLBACK (if there is a write-to disk error in addition to the partial confirmation ROLLBACK)</figcaption>
+    <figcaption><b>Figure 9.1.</b> The life cycle of a transaction: active → partially committed → COMMIT, or error/cancel → ROLLBACK (also from partially committed, if writing to disk fails — ROLLBACK)</figcaption>
   </figure>
 
-  <h3>Autocommit: invisible transactions are not allowed</h3>
-  <p>We didn't write ANYTHING above so there was no transaction? <b>the committee</b> Each individual command is a small transaction of itself, and it's immediately validated. Atomicity is maintained within one UPDATE (for example, if half of the 1000-line UPDATE is an error, not a single line changes), but <b>between two UPDATE</b> There's no protection, and it opens up a specific transaction to merge two commands into one work unit.</p>
-  <div class="callout info"><span class="ct">Oracle exception</span><p>Open by default in Oracle: the first DML command automatically initiates a transaction , and you <code>COMMIT</code> Unless you write it, your changes won't be visible to other sessions. Exit from SQL*Plus without COMMIT causes the classic why didn't my data get saved? question</p></div>
+  <h3>Autocommit: invisible transactions</h3>
+  <p>We didn’t write BEGIN above — so was there no transaction? In fact there was: SQLite, MySQL and PostgreSQL work in <b>autocommit</b> mode — each separate command is its own little transaction and is committed at once. Atomicity holds within a single UPDATE (for example, if a 1000-row UPDATE fails halfway, not one row changes), but there is no protection <b>between two UPDATEs</b>. To join two commands into one unit of work, you open an explicit transaction.</p>
+  <div class="callout info"><span class="ct">Oracle is the exception</span><p>In Oracle autocommit is off by default: the first DML command starts a transaction by itself, and until you write <code>COMMIT</code> the changes are invisible to other sessions. Leaving SQL*Plus without COMMIT is the cause behind the classic question “why wasn’t my data saved?”</p></div>
 
   <div class="w-match" data-title="Find the ACID property"><script type="application/json">
   [["Sweat went out after the payment, but money still came through","Durability — chidamlilik"],["Solved, but not added so there should be none","Atomicity — atomarlik"],["Balans CHECK (balans &gt;= 0) tufayli manfiy bo‘la olmaydi","Consistency — izchillik"],["The result is true even if two cashiers change the same account at the same time","Isolation — izolyatsiya"]]
   </script></div>
 </section>
 
-<section class="sec" data-toc="Manage your transactions" data-sub="Topic 9.2">
+<section class="sec" data-toc="Controlling transactions" data-sub="Topic 9.2">
   <h2>Manage transactions in SQL</h2>
-  <p class="lead-p">Transaction Control Language (TCL) commands are used to control the transaction, and they're present in all MBBT except for a slightly different spelling.</p>
-  <div class="table-wrap"><div class="cap">Table 9.2 Transaction management commands</div>
-  <table><thead><tr><th>Task</th><th>SQLite</th><th>MySQL</th><th>PostgreSQL and Oracle</th></tr></thead><tbody>
-    <tr><td>Start</td><td><code>BEGIN [DEFERRED|IMMEDIATE|EXCLUSIVE];</code></td><td><code>START TRANSACTION;</code> or <code>BEGIN;</code></td><td><code>BEGIN;</code> / Automatically in Oracle</td></tr>
+  <p class="lead-p">TCL (Transaction Control Language) commands are used to control transactions. Every DBMS has them; only the spelling differs slightly.</p>
+  <div class="table-wrap"><div class="cap">Table 9.2. Transaction control commands</div>
+  <table><thead><tr><th>Task</th><th>SQLite</th><th>MySQL</th><th>PostgreSQL / Oracle</th></tr></thead><tbody>
+    <tr><td>Start</td><td><code>BEGIN [DEFERRED|IMMEDIATE|EXCLUSIVE];</code></td><td><code>START TRANSACTION;</code> or <code>BEGIN;</code></td><td><code>BEGIN;</code> / automatic in Oracle</td></tr>
     <tr><td>Confirmation</td><td colspan="3"><code>COMMIT;</code></td></tr>
     <tr><td>Cancel</td><td colspan="3"><code>ROLLBACK;</code></td></tr>
-    <tr><td>Saving point</td><td colspan="3"><code>SAVEPOINT nom;</code> → <code>ROLLBACK TO [SAVEPOINT] nom;</code> → <code>RELEASE [SAVEPOINT] nom;</code></td></tr>
-    <tr><td>Delete the autocommit</td><td>no (BEGIN is used)</td><td><code>SET autocommit = 0;</code></td><td>client configuration</td></tr>
+    <tr><td>Savepoint</td><td colspan="3"><code>SAVEPOINT nom;</code> → <code>ROLLBACK TO [SAVEPOINT] nom;</code> → <code>RELEASE [SAVEPOINT] nom;</code></td></tr>
+    <tr><td>Turning autocommit off</td><td>none (BEGIN is used)</td><td><code>SET autocommit = 0;</code></td><td>a client setting</td></tr>
   </tbody></table></div>
 
-  <h3>ROLLBACK: rewind the time</h3>
-  <p>Now we're going to repeat the same error transfer within a transaction. <code>changes()</code> function tells you how many lines the last command changed: 0 no recipient, cancel transaction.</p>
-  <div class="w-sql" data-title="Test: ROLLBACK is saved" data-desc="Run: SELECT changes ((() 0 and ROLLBACK will run, leaving the total at 27,050,000. Then replace ROLLBACK with COMMIT to see the difference." data-rows="8">
+  <h3>ROLLBACK: turning back time</h3>
+  <p>Now let’s repeat that faulty transfer inside a transaction. After the second UPDATE, SQLite’s <code>changes()</code> function says how many rows the last command changed: if it is 0, the recipient was not found, and we cancel the transaction.</p>
+  <div class="w-sql" data-title="Experiment: ROLLBACK saves the day" data-desc="Run it: if SELECT changes() shows 0, ROLLBACK is executed and the total stays 27,050,000. Then replace ROLLBACK with COMMIT and see the difference." data-rows="8">
   <script type="text/plain" class="baza">
 CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
   balans INTEGER NOT NULL CHECK (balans >= 0));
@@ -811,11 +811,11 @@ ROLLBACK;                  -- hammasini bekor qilamiz
 SELECT SUM(balans) AS jami FROM hisoblar;
   </script></div>
 
-  <div class="callout warn"><span class="ct">About SQLite in the browser</span><p>The SQL environment in the exercises executes commands one at a time. <code>BEGIN</code> of the script <b>at the beginning of</b> (or after the previous transaction has been closed with COMMIT/ROLLBACK): If INSERT/UPDATE is performed first and then BEGIN is written, cannot start a transaction within a transaction error occurs.</p></div>
+  <div class="callout warn"><span class="ct">About SQLite in the browser</span><p>The SQL environment in the exercises runs commands one at a time. So <code>BEGIN</code> must be at the <b>beginning</b> of the script (or after the previous transaction has been closed with COMMIT/ROLLBACK): if an INSERT/UPDATE runs first and BEGIN comes afterwards, you get the error “cannot start a transaction within a transaction”. Real DBMSs don’t allow nested BEGIN either — that is what SAVEPOINT is for.</p></div>
 
-  <h3>Restriction continuity guard</h3>
-  <p>Jasur has 150,000 soums on his balance sheet. He wants to transfer 300,000 soums. <code>CHECK (balans &gt;= 0)</code> the limit refuses UPDATE this <b>consistency</b> The transaction that was stopped by an error must be ROLLBACKed by the program.</p>
-  <div class="w-sql" data-bug data-title="Experiment: CHECK stops when" data-desc="Run: The UPDATE CHECK constraint in the second line returns a failed error and stops the script." data-rows="5">
+  <h3>A constraint as the guard of consistency</h3>
+  <p>Jasur has 150,000 soum on his balance. He wants to transfer 300,000 soum. The <code>CHECK (balans &gt;= 0)</code> constraint rejects the UPDATE — this is <b>consistency</b> (C) at work. A program must ROLLBACK a transaction that stopped with an error.</p>
+  <div class="w-sql" data-bug data-title="Experiment: CHECK stops it" data-desc="Run it: the UPDATE on the second line gives the error “CHECK constraint failed” and the script stops. In a real program, ROLLBACK is called at this point." data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
   balans INTEGER NOT NULL CHECK (balans >= 0));
@@ -842,7 +842,7 @@ UPDATE hisoblar SET balans = balans + 300000 WHERE id = 4;
 COMMIT;
   </script></div>
 
-  <div class="w-sql" data-title="Task 1: right-handed" data-tekshir="SELECT 'h' AS jadval, id, balans AS qiymat, NULL AS izoh FROM hisoblar UNION ALL SELECT 'o', id, summa, kimdan || '→' || kimga || ' ' || holat FROM otkazmalar ORDER BY 1, 2" data-desc="In one transaction: transfer 200 000 soums to Aziz (1) and Malika (2) with an entry in the journal of transfers: id 7, from whom 1, to whom 2, sum 200000, date '2026-11-05', condition 'ok'." data-rows="7">
+  <div class="w-sql" data-title="Task 1: a correct transfer" data-tekshir="SELECT 'h' AS jadval, id, balans AS qiymat, NULL AS izoh FROM hisoblar UNION ALL SELECT 'o', id, summa, kimdan || '→' || kimga || ' ' || holat FROM otkazmalar ORDER BY 1, 2" data-desc="In one transaction: Aziz (1) transfers 200,000 soum to Malika (2), and a record is added to the transfer log: id 7, kimdan 1, kimga 2, summa 200000, sana '2026-11-05', holat 'ok'. Finish with COMMIT." data-rows="7">
   <script type="text/plain" class="baza">
 CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
   balans INTEGER NOT NULL CHECK (balans >= 0));
@@ -878,7 +878,7 @@ VALUES (7, 1, 2, 200000, '2026-11-05', 'ok');
 COMMIT;
   </script></div>
 
-  <div class="w-sql" data-title="Task 2: Return the money to Aziz" data-tekshir="SELECT 'h' AS jadval, id, balans AS qiymat, NULL AS izoh FROM hisoblar UNION ALL SELECT 'o', id, summa, holat FROM otkazmalar ORDER BY 1, 2" data-desc="Investigation conclusion: Transfer 4 went to an account that does not exist. In one transaction, return 500 000 soums to Aziz's (1) balance and change the status of transfer 4 to 'restored'." data-rows="6">
+  <div class="w-sql" data-title="Task 2: get Aziz’s money back" data-tekshir="SELECT 'h' AS jadval, id, balans AS qiymat, NULL AS izoh FROM hisoblar UNION ALL SELECT 'o', id, summa, holat FROM otkazmalar ORDER BY 1, 2" data-desc="Conclusion of the investigation: transfer 4 went to a non-existent account. In one transaction, return 500,000 soum to Aziz’s (1) balance and change the status of transfer 4 to 'qaytarildi'." data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
   balans INTEGER NOT NULL CHECK (balans >= 0));
@@ -910,16 +910,16 @@ UPDATE otkazmalar SET holat = 'qaytarildi' WHERE id = 4;
 COMMIT;
   </script></div>
 
-  <h3>SAVEPOINT: saving within a transaction</h3>
-  <p>Remember the "checkpoint" in games: if you lose, instead of playing the whole game, you start from where you last saved. <code>SAVEPOINT</code> So you put a point in the long transaction, and if it's wrong, you just go back to that point. <code>COMMIT</code> or <code>ROLLBACK</code> I need to.</p>
-  <pre class="code"><span class="code-cap">diagram</span><span class="tk">BEGIN</span>;
-  <span class="tc">-- Part A (right)</span>
+  <h3>SAVEPOINT: “saving” inside a transaction</h3>
+  <p>Think of a “checkpoint” in games: if you lose, you start not from the very beginning but from the last saved point. <code>SAVEPOINT</code> is the same: you set a point inside a long transaction, and if something goes wrong you go back only to that point — the earlier work is kept. At the end you still need <code>COMMIT</code> or <code>ROLLBACK</code>.</p>
+  <pre class="code"><span class="code-cap">outline</span><span class="tk">BEGIN</span>;
+  <span class="tc">-- part A (correct)</span>
   <span class="tk">SAVEPOINT</span> s1;
-  <span class="tc">-- Part B (there was an error)</span>
-  <span class="tk">ROLLBACK to</span> s1;     <span class="tc">-- B is null, A is preserved</span>
-<span class="tk">COMMIT</span>;              <span class="tc">-- only A is verified</span></pre>
+  <span class="tc">-- part B (turned out to be wrong)</span>
+  <span class="tk">ROLLBACK TO</span> s1;     <span class="tc">-- B is cancelled, A is kept</span>
+<span class="tk">COMMIT</span>;              <span class="tc">-- only A is committed</span></pre>
 
-  <div class="w-sql" data-title="Task 3: Payment of scholarships" data-tekshir="SELECT id, balans FROM hisoblar ORDER BY id" data-desc="The scholarship fund (5) will pay out 600,000 soums to three students: Aziz (1), Malika (2), Jasur (3). put a SAVEPOINT before the payment to Jasur. Then it became known: Jasur won't receive a scholarship this month just cancel his payment with ROLLBACK TO and COMMIT the rest." data-rows="10">
+  <div class="w-sql" data-title="Task 3: paying scholarships" data-tekshir="SELECT id, balans FROM hisoblar ORDER BY id" data-desc="The scholarship fund (5) pays three students 600,000 soum each: Aziz (1), Malika (2), Jasur (3). Set a SAVEPOINT before the payment to Jasur. Then it turns out that Jasur gets no scholarship this month — cancel only his payment with ROLLBACK TO and COMMIT the rest." data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
   balans INTEGER NOT NULL CHECK (balans >= 0));
@@ -962,22 +962,22 @@ ROLLBACK TO jasur;
 COMMIT;
   </script></div>
 
-  <h3>Parallel transactions and levels of isolation</h3>
-  <p>The Payme server handles thousands of transactions at the same time. <b>unfinished</b> changes or updates the same row at the same time, strange results <b>the anomalies</b> The SQL standard defines four levels of isolation: the higher the level, the less anomaly there is, but the lower the parallelism.</p>
-  <div class="table-wrap"><div class="cap">Table 9.3 - Levels of isolation and anomalies (according to the SQL standard; ✓ may be an anomaly)</div>
-  <table><thead><tr><th>Degree</th><th>Dirty read</th><th>Non-repeatable read</th><th>Fantasy rows</th></tr></thead><tbody>
+  <h3>Concurrent transactions and isolation levels</h3>
+  <p>Thousands of transactions run on the Payme server at the same time. If they see each other’s <b>unfinished</b> changes or update the same row at once, strange results — <b>anomalies</b> — appear. The SQL standard defines four isolation levels: the higher the level, the fewer the anomalies, but concurrency (speed) drops too.</p>
+  <div class="table-wrap"><div class="cap">Table 9.3. Isolation levels and anomalies (per the SQL standard; “✓” means the anomaly is possible)</div>
+  <table><thead><tr><th>Degree</th><th>Dirty read</th><th>Non-repeatable read</th><th>Phantom rows</th></tr></thead><tbody>
     <tr><td><code>READ UNCOMMITTED</code></td><td>✓</td><td>✓</td><td>✓</td></tr>
-    <tr><td><code>READ COMMITTED</code> This is the PostgreSQL, Oracle, SQL Server suite.</td><td>—</td><td>✓</td><td>✓</td></tr>
-    <tr><td><code>REPEATABLE READ</code> (MySQL InnoDB is included)</td><td>—</td><td>—</td><td>✓ (InnoDB actually prevents this in most cases)</td></tr>
+    <tr><td><code>READ COMMITTED</code> (default in PostgreSQL, Oracle, SQL Server)</td><td>—</td><td>✓</td><td>✓</td></tr>
+    <tr><td><code>REPEATABLE READ</code> (default in MySQL InnoDB)</td><td>—</td><td>—</td><td>✓ (in InnoDB it is prevented in practice in many cases)</td></tr>
     <tr><td><code>SERIALIZABLE</code></td><td>—</td><td>—</td><td>—</td></tr>
   </tbody></table></div>
   <ul>
-    <li><b>Dirty reading</b> Read the change of another transaction that has not yet been COMMITED (or is likely to be ROLLBACK).</li>
-    <li><b>Do not repeat read</b> Getting a different value when reading the same line twice in the same transaction (where someone else COMMITs).</li>
-    <li><b>The Phantom</b> When is queried twice with the same condition, new rows will be paid.</li>
-    <li><b>The missing update</b> (lost update) two transactions read a value and each writes its own account; the change in one is overwritten by the other.</li>
+    <li>A <b>dirty read</b> is reading another transaction’s change that has not yet been committed (and may even be rolled back).</li>
+    <li>A <b>non-repeatable read</b> is getting different values when reading the same row twice within one transaction (someone else committed in between).</li>
+    <li>A <b>phantom</b> is new rows “appearing” when the same condition is queried twice.</li>
+    <li>A <b>lost update</b> happens when two transactions read the same value and each writes its own calculation; one’s change is overwritten by the other.</li>
   </ul>
-  <p>Two cassiers in the simulator below <b>T1</b> and <b>T2</b> Choose a scenario and the level of isolation, then go step by step.</p>
+  <p>In the simulator below, two “cashiers” — <b>T1</b> and <b>T2</b> — work with one account. Choose a scenario and an isolation level, then go step by step.</p>
 
   <div class="card" id="m09-sim">
     <style>
@@ -999,17 +999,17 @@ COMMIT;
       #m09-sim .m09-xul{margin-top:12px;padding:10px 14px;border-radius:10px;background:var(--surface-2)}
       #m09-sim .m09-xul.bad{border:1px solid var(--bad)} #m09-sim .m09-xul.ok{border:1px solid var(--ok)}
     </style>
-    <h4 style="margin-top:0">Two cashier simulators: the insulation levels</h4>
+    <h4 style="margin-top:0">⚖ Two-cashier simulator: isolation levels</h4>
     <div class="m09-top">
       <label>Scenario: <select class="m09-s" aria-label="ssenariy"><option value="lost">Lost update</option><option value="dirty">Dirty read</option><option value="nonrep">Non-repeatable read</option></select></label>
-      <label>The level: <select class="m09-l" aria-label="degree of insulation"><option value="0">READ UNCOMMITTED</option><option value="1" selected>READ COMMITTED</option><option value="2">REPEATABLE READ</option><option value="3">SERIALIZABLE</option></select></label>
+      <label>Level: <select class="m09-l" aria-label="isolation level"><option value="0">READ UNCOMMITTED</option><option value="1" selected>READ COMMITTED</option><option value="2">REPEATABLE READ</option><option value="3">SERIALIZABLE</option></select></label>
     </div>
     <div class="m09-g">
       <div class="m09-col m09-t1"><h5>T1</h5><div class="m09-l1"></div></div>
-      <div class="m09-db"><small>(confirmed) balance in the base</small><b class="m09-bal">1 000 000</b><small class="m09-unc"></small></div>
+      <div class="m09-db"><small>balance in the database (committed)</small><b class="m09-bal">1,000,000</b><small class="m09-unc"></small></div>
       <div class="m09-col m09-t2"><h5>T2</h5><div class="m09-l2"></div></div>
     </div>
-    <div class="m09-xul">Select the scenario and level, then click Next.</div>
+    <div class="m09-xul">Choose a scenario and a level, then press “Next step”.</div>
     <div class="row" style="margin-top:10px"><button class="btn sm primary m09-next" type="button">Next step →</button> <button class="btn sm m09-all" type="button">⏩ To the end</button> <button class="btn sm m09-reset" type="button">↺ Again</button></div>
   </div>
   <script>
@@ -1053,17 +1053,17 @@ COMMIT;
   })();
   </script>
 
-  <h3>Locks: SELECT ... FOR UPDATE and SQLite are compatible with each other</h3>
-  <p>In server MBBTs, you can pre-lock the row for the scenario of I've read Now I'll change. If another transaction wants to change this row, it will ensure that the first one ends <b>waiting</b>:</p>
+  <h3>Locks: SELECT … FOR UPDATE and the SQLite equivalent</h3>
+  <p>In server DBMSs, for the “I have read it — now I will change it” scenario you can lock the row in advance. If another transaction wants to change that row, it <b>waits</b> until the first one finishes:</p>
   <pre class="code"><span class="code-cap">MySQL / PostgreSQL</span><span class="tk">SET TRANSACTION ISOLATION LEVEL</span> READ COMMITTED;   <span class="tc">-- keyingi tranzaksiya uchun daraja</span>
 <span class="tk">START TRANSACTION</span>;
 <span class="tk">SELECT</span> balans <span class="tk">FROM</span> hisoblar <span class="tk">WHERE</span> id = <span class="tn">1</span> <span class="tk">FOR UPDATE</span>;   <span class="tc">-- satr qulflandi</span>
 <span class="tk">UPDATE</span> hisoblar <span class="tk">SET</span> balans = balans - <span class="tn">200000</span> <span class="tk">WHERE</span> id = <span class="tn">1</span>;
 <span class="tk">COMMIT</span>;                                                  <span class="tc">-- qulf ochildi</span></pre>
-  <div class="callout warn"><span class="ct">Closest match in SQLite</span><p>SQLite uses row-level locks and <code>SET TRANSACTION ISOLATION LEVEL</code> no: it can only be used once <b>one writer</b>And they're not going to be able to do that. <b>SERIALIZABLE</b> (as if executed sequentially). To pre-activate the write lock <code>BEGIN IMMEDIATE;</code> is written this <code>FOR UPDATE</code> This is the closest equivalent of WAL mode (<code>PRAGMA journal_mode = WAL;</code>In browser exercises, there's only one connection, so we saw the parallelism in the simulator above.</p></div>
-  <div class="callout tip"><span class="ct">This is the investigator ' s advice: atomic UPDATE</span><p>In most cases , it is also unlocked: calculate the value in a program (<code>SET balans = 1300000</code>) instead, submit the account to a database: <code>SET balans = balans + 500000</code>. There will be no update without one UPDATE command atomic . Check here for sufficiency: <code>WHERE id = 3 AND balans &gt;= 300000</code>.</p></div>
+  <div class="callout warn"><span class="ct">The closest equivalent in SQLite</span><p>SQLite has no row-level locks and no <code>SET TRANSACTION ISOLATION LEVEL</code>: it allows only <b>one writer</b> at a time, and its transactions are <b>SERIALIZABLE</b> by default (as if executed one after another). To take the write lock in advance, write <code>BEGIN IMMEDIATE;</code> — the closest equivalent of <code>FOR UPDATE</code>. In WAL mode (<code>PRAGMA journal_mode = WAL;</code>) readers do not wait for the writer. The browser exercises have only one connection, so we saw concurrency in the simulator above.</p></div>
+  <div class="callout tip"><span class="ct">Detective’s tip: atomic UPDATE</span><p>Often you can do without locks: instead of calculating the value in the program and writing it (<code>SET balans = 1300000</code>), leave the calculation to the database: <code>SET balans = balans + 500000</code>. A single UPDATE command is atomic, so there is no lost update. Check for sufficient funds here too: <code>WHERE id = 3 AND balans &gt;= 300000</code>.</p></div>
 
-  <div class="w-sql" data-title="Task 4: conditional transfer (changes)" data-tekshir="SELECT id, balans FROM hisoblar ORDER BY id" data-desc="Two payments in one transaction: Jack (3) → Grape (4) 300 000 and Malika (2) → Grape (4) 300 000. Do not settle if there is no balance AND do not add. You should avoid making a mistake (don't hit the CHECK!). Tip: When solving WHERE ... AND balance &gt;= 300000, where ... AND changes (() = 1" data-rows="9">
+  <div class="w-sql" data-title="Task 4: a conditional transfer (changes())" data-tekshir="SELECT id, balans FROM hisoblar ORDER BY id" data-desc="Two payments in one transaction: Jasur (3) → Uzum (4) 300,000 and Malika (2) → Uzum (4) 300,000. If the balance is insufficient, nothing must be withdrawn AND nothing added. No error must occur (don’t run into CHECK!). Hint: when withdrawing, WHERE … AND balans &gt;= 300000; when adding, WHERE … AND changes() = 1." data-rows="9">
   <script type="text/plain" class="baza">
 CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
   balans INTEGER NOT NULL CHECK (balans >= 0));
@@ -1101,15 +1101,15 @@ COMMIT;
   </script></div>
 </section>
 
-<section class="sec" data-toc="Processing of requests" data-sub="Topic 9.3">
+<section class="sec" data-toc="Query processing" data-sub="Topic 9.3">
   <h2>Create and process queries</h2>
-  <p class="lead-p">You <code>SELECT …</code> When you type and press Enter, it runs a little "factory" inside the database that reads the query, checks it, selects the fastest way to execute it, and then accesses the data.</p>
+  <p class="lead-p">When you type <code>SELECT …</code> and press Enter, a small “factory” starts up inside the database. It reads the query, checks it, chooses the fastest way to execute it and only then touches the data. Knowing this process is the key to speeding up slow queries.</p>
   <ol class="steps">
-    <li><div class="st-title">Parsing</div><p>The text is broken down into tokens and checked for grammar. <code>SELEC * FORM t</code> The result is a query tree.</p></li>
-    <li><div class="st-title">Semantic check</div><p>Do tables and columns exist, are types compatible, does the user have permissions? no such column, permission denied errors here.</p></li>
-    <li><div class="st-title">Rewrite</div><p>VIEWs are replaced by their definitions, and expressions are simplified (<code>WHERE 1=1 AND …</code>).</p></li>
-    <li><div class="st-title">Optimize the</div><p>The optimizer creates several plans (a complete overview or index, order of combining tables) and selects the most cost-effective one according to statistics.</p></li>
-    <li><div class="st-title">Execution</div><p>The plan is executed: In SQLite, it's converted to VDBE (virtual machine) bytecode and the result is returned line-by-line.</p></li>
+    <li><div class="st-title">Parsing</div><p>The text is split into tokens and the grammar is checked. <code>SELEC * FORM t</code> stops at this stage with a “syntax error”. The result is a query tree.</p></li>
+    <li><div class="st-title">Semantic check</div><p>Do the tables and columns exist, do the types match, does the user have permission? The errors “no such column” and “permission denied” arise here.</p></li>
+    <li><div class="st-title">Rewriting</div><p>VIEWs are replaced with their definitions and expressions are simplified (<code>WHERE 1=1 AND …</code>).</p></li>
+    <li><div class="st-title">Optimization</div><p>The optimizer builds several plans (full scan or index, join order of tables) and, based on statistics, picks the cheapest.</p></li>
+    <li><div class="st-title">Execution</div><p>The plan is executed: in SQLite it is turned into VDBE (virtual machine) bytecode and the result is returned row by row. Inside a transaction, the locks and the journal are at work too.</p></li>
   </ol>
 
   <div class="card" id="m09-qp">
@@ -1121,10 +1121,10 @@ COMMIT;
       #m09-qp .m09-q{font:.9rem var(--f-mono);background:var(--code-bg);color:#E5E7EB;padding:8px 12px;border-radius:10px;white-space:pre-wrap}
       #m09-qp .m09-m{padding:10px 14px;border-radius:10px;background:var(--surface-2)}
     </style>
-    <h4 style="margin-top:0">Poll Factory: At what point does it stop?</h4>
-    <div class="row"><button class="btn sm" type="button" data-i="0">SELEC * FROM accounts</button> <button class="btn sm" type="button" data-i="1">SELECT money from accounts</button> <button class="btn sm" type="button" data-i="2">DELETE FROM accounts (with read right)</button> <button class="btn sm" type="button" data-i="3">SELECT * FROM accounts WHERE id = 3</button></div>
-    <div class="m09-q" style="margin-top:10px">← Select the query</div>
-    <div class="m09-st"><span>1 . Analysis of the</span><span>2 . Examination</span><span>3 . Rewrite</span><span>4 . Optimizing</span><span>5 . Performance</span></div>
+    <h4 style="margin-top:0">🏭 Query factory: at which stage does it stop?</h4>
+    <div class="row"><button class="btn sm" type="button" data-i="0">SELEC * FROM hisoblar</button> <button class="btn sm" type="button" data-i="1">SELECT pul FROM hisoblar</button> <button class="btn sm" type="button" data-i="2">DELETE FROM hisoblar (with read permission only)</button> <button class="btn sm" type="button" data-i="3">SELECT * FROM hisoblar WHERE id = 3</button></div>
+    <div class="m09-q" style="margin-top:10px">← choose a query</div>
+    <div class="m09-st"><span>1. Parsing</span><span>2. Checking</span><span>3. Rewriting</span><span>4. Optimization</span><span>5. Execution</span></div>
     <div class="m09-m">…</div>
   </div>
   <script>
@@ -1141,9 +1141,9 @@ COMMIT;
   })();
   </script>
 
-  <h3>EXPLAIN QUERY PLAN: looking at the optimizer decision</h3>
-  <p>Before the query in SQLite <code>EXPLAIN QUERY PLAN</code> if written, the selected plan will be displayed instead of data. <code>SCAN</code> view the entire table from top to bottom, <code>SEARCH … USING INDEX</code> Quick search by index (like the contents of a book). In MySQL and PostgreSQL , this is called <code>EXPLAIN</code> / <code>EXPLAIN ANALYZE</code> That's right.</p>
-  <div class="w-sql" data-title="Plan: without index and with index" data-desc="Run: plan SCAN flushes all rows are viewed. Then delete the -- in the CREATE INDEX row and run again: plan SEARCH ... changes to USING INDEX." data-rows="5">
+  <h3>EXPLAIN QUERY PLAN: looking at the optimizer’s decision</h3>
+  <p>In SQLite, if you put <code>EXPLAIN QUERY PLAN</code> before a query, it shows the chosen plan instead of data. <code>SCAN</code> means going through the whole table from start to end; <code>SEARCH … USING INDEX</code> means a fast search by index (like a book’s table of contents). In MySQL and PostgreSQL the counterpart is <code>EXPLAIN</code> / <code>EXPLAIN ANALYZE</code>.</p>
+  <div class="w-sql" data-title="Plan: without and with an index" data-desc="Run it: the plan says “SCAN otkazmalar” — all rows are examined. Then delete the “--” on the CREATE INDEX line and run again: the plan changes to SEARCH … USING INDEX." data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
   balans INTEGER NOT NULL CHECK (balans >= 0));
@@ -1168,11 +1168,11 @@ INSERT INTO otkazmalar VALUES
 EXPLAIN QUERY PLAN
 SELECT * FROM otkazmalar WHERE kimdan = 1;
   </script></div>
-  <p>The indexes are explored in more detail in practice 10×11.The important thing is that queries with the same result can be executed at different speeds, and the optimizer chooses a path based on existing indices. This is especially important for transactions: long query long transaction long held locks other customers waiting in line.</p>
+  <p>Indexes are studied in detail in Practical classes 10–11. What matters now: queries giving the same result can run at different speeds, and the optimizer chooses its route based on the available indexes. This is especially important for transactions: a long query means a long transaction, locks held for a long time and other customers waiting in a queue.</p>
 
-  <h3>Investigation requests: ready to be processed</h3>
-  <p>Now we're going to write audit requests on the transaction data, which will help us verify that transactions are working correctly.</p>
-  <div class="w-sql" data-title="Task 5: who sent how many?" data-desc="Subtract the number (s) of transfers for each sender (from whom) and the total amount (total) on successful ('failed') transactions only; the total is in descending order." data-rows="6">
+  <h3>Investigation queries: ready for processing</h3>
+  <p>Now let’s write audit queries on the transfer data. They help to check that transactions have worked correctly.</p>
+  <div class="w-sql" data-title="Task 5: who sent how much?" data-desc="For successful ('ok') transfers only, output for each sender (kimdan) the number of transfers (soni) and the total amount (jami), ordered by jami in descending order." data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
   balans INTEGER NOT NULL CHECK (balans >= 0));
@@ -1204,7 +1204,7 @@ GROUP BY kimdan
 ORDER BY jami DESC;
   </script></div>
 
-  <div class="w-sql" data-title="Task 6: Above average accounts" data-desc="Subtract the owner and balance of all accounts whose balances are greater than the average balance for all accounts (in descending order of balance). Calculate the mean by fractional query." data-rows="5">
+  <div class="w-sql" data-title="Task 6: accounts richer than average" data-desc="Output the owner and balance of the accounts whose balance is greater than the average balance of all accounts (ordered by balance in descending order). Calculate the average with a subquery." data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
   balans INTEGER NOT NULL CHECK (balans >= 0));
@@ -1237,8 +1237,8 @@ ORDER BY balans DESC;
   </script></div>
 
   <div class="boss">
-    <h3>Boss level: yetim audits of transfers</h3>
-    <p>Outcome: Find the transcripts in the journal that are identical to those of <b>receiver</b> (to whom) is not present in the table of accounts. id, from whom, to whom and sum columns are omitted. <code>NOT IN</code> or <code>NOT EXISTS</code> If this query was automatically triggered every night, Aziz's status could be determined in a day. <span class="xp">+ 50 of XP</span></p>
+    <h3>Boss level: an audit of “orphan” transfers</h3>
+    <p>The finale of the investigation: find the transfers in the log whose <b>recipient</b> (kimga) does not exist in the accounts table. Output the columns id, kimdan, kimga and summa. Use a subquery with <code>NOT IN</code> or <code>NOT EXISTS</code>. If a query like this ran automatically every night, Aziz’s case would have been detected within a day. <span class="xp">+50 XP</span></p>
     <div class="w-sql" data-title="Boss: orphan transfers" data-rows="5">
     <script type="text/plain" class="baza">
 CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
@@ -1269,26 +1269,26 @@ SELECT id, kimdan, kimga, summa
 FROM otkazmalar
 WHERE kimga NOT IN (SELECT id FROM hisoblar);
     </script></div>
-    <p style="margin-bottom:0">In fact , such yetim writings should not have appeared at all: <code>kimga INTEGER REFERENCES hisoblar(id)</code> The FOREIGN KEY constraint does not allow this (in SQLite <code>PRAGMA foreign_keys = ON;</code> Consistency (C) with constraints, atomicity (A) with transactions.</p>
+    <p style="margin-bottom:0">In fact, such “orphan” records should never have appeared at all: <code>kimga INTEGER REFERENCES hisoblar(id)</code> — a foreign key (FOREIGN KEY) constraint does not allow it (in SQLite with <code>PRAGMA foreign_keys = ON;</code>). Consistency (C) comes from constraints, atomicity (A) from transactions.</p>
   </div>
 </section>
 
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td>Write related updates without BEGIN</td><td>in the middle of an error half a transaction loses money</td><td><code>BEGIN; … COMMIT;</code></td></tr>
-    <tr><td>Forget about COMMIT</td><td>changes are void when the connection is closed, locks last longer</td><td>closes with every BEGIN COMMIT or ROLLBACK</td></tr>
-    <tr><td>Waiting for the user in a transaction (Do you want to confirm?)</td><td>locks are held tightly, others in a queue</td><td>first gather information, then open a short transaction</td></tr>
-    <tr><td>Calculate the balance in a program: <code>SET balans = 1300000</code></td><td>The update that was lost in parallel transactions</td><td><code>SET balans = balans + 500000</code> or FOR UPDATE</td></tr>
-    <tr><td>In-house <code>BEGIN</code></td><td>can not start a transaction within a transaction</td><td>for the inner part <code>SAVEPOINT</code></td></tr>
-    <tr><td>Trust to return DDL with ROLLBACK</td><td>CREATE/DROP is automatically COMMIT in MySQL and Oracle</td><td>Run the DDL with a separate, backup copy (DDL transaction in SQLite and PostgreSQL)</td></tr>
+    <tr><td>Writing related UPDATEs without BEGIN</td><td>an error in between leaves a “half” transfer — money is lost</td><td><code>BEGIN; … COMMIT;</code></td></tr>
+    <tr><td>Forgetting COMMIT</td><td>the changes are lost when the connection closes, and locks are held for a long time</td><td>every BEGIN is closed with COMMIT or ROLLBACK</td></tr>
+    <tr><td>Waiting for the user inside a transaction (“Do you confirm?”)</td><td>locks are held for minutes while others queue up</td><td>collect the data first, then open a short transaction</td></tr>
+    <tr><td>Calculating the balance in the program and writing it: <code>SET balans = 1300000</code></td><td>a lost update in concurrent transactions</td><td><code>SET balans = balans + 500000</code> or FOR UPDATE</td></tr>
+    <tr><td>Nested <code>BEGIN</code></td><td>“cannot start a transaction within a transaction”</td><td><code>SAVEPOINT</code> for the inner part</td></tr>
+    <tr><td>Counting on ROLLBACK to undo DDL</td><td>in MySQL and Oracle, CREATE/DROP commit automatically</td><td>run DDL separately, with a backup (in SQLite and PostgreSQL DDL is transactional)</td></tr>
   </tbody></table></div>
   <div class="w-trials" data-title="Predict, then check"><script type="application/json">
   [{"t":"After ROLLBACK TO","task":"<pre class=\"code\">BEGIN;\nUPDATE hisoblar SET balans = 0 WHERE id = 1;\nSAVEPOINT a;\nUPDATE hisoblar SET balans = 0 WHERE id = 2;\nROLLBACK TO a;\nCOMMIT;\nSELECT id, balans FROM hisoblar WHERE id &lt;= 2;</pre>","predict":{"q":"So what are the balances of accounts 1 and 2?","o":["0 va 400 000","0 va 0","1 500 000 va 400 000","1 500 000 va 0"],"a":0},"result":"<code>1 | 0</code>, <code>2 | 400000</code>","why":"ROLLBACK TO a only reversed the change after SAVEPOINT, and the first UPDATE was confirmed by COMMIT.","more":"Try it in the lab downstairs."},
    {"t":"Delete and ROLLBACK","task":"<pre class=\"code\">BEGIN;\nDELETE FROM otkazmalar;\nROLLBACK;\nSELECT COUNT(*) FROM otkazmalar;</pre>","predict":{"q":"How many lines are left?","o":["0","6","Error","3"],"a":1},"result":"<code>6</code>","why":"DELETE was in the transaction ROLLBACK completely reversed it. Transactions are the best insurance against error DELETE.","more":"In autocommit mode (without BEGIN), this DELETE would have been instantaneous and irreversible."},
    {"t":"Error and atomicity","task":"<pre class=\"code\">UPDATE hisoblar SET balans = balans - 200000;\nSELECT SUM(balans) FROM hisoblar;</pre>","predict":{"q":"There's 150,000 on the board, and one UPDATE is going to take 200,000 out of all five accounts.","o":["Xato; hech bir hisob o‘zgarmaydi","4 accounts change, but not Jason's","Brave has a balance of 0","It's all going to change, Bold in the negative"],"a":0},"result":"<b>CHECK constraint failed</b>, the total amount remains unchanged","why":"A single SQL command is atomic: breaking a constraint in one line will invalidate the entire command.","more":"Test the second row separately in the lab."}]
   </script></div>
-  <div class="w-sql" data-bug data-title="Laboratory: for test work" data-desc="Run the tests here. The database is created from scratch each time." data-rows="7">
+  <div class="w-sql" data-bug data-title="Lab: for experiments" data-desc="Run your experiments here. The database is created anew each time." data-rows="7">
   <script type="text/plain" class="baza">
 CREATE TABLE hisoblar (id INTEGER PRIMARY KEY, egasi TEXT NOT NULL, karta TEXT UNIQUE,
   balans INTEGER NOT NULL CHECK (balans >= 0));
@@ -1322,17 +1322,17 @@ SELECT id, balans FROM hisoblar WHERE id <= 2;
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="minut"><h4>// REMEMBER IN 1 MINUTE</h4><ol>
-    <li>Transaction All or none: <code>BEGIN … COMMIT</code> or <code>ROLLBACK</code>.</li>
-    <li>ACID: atomicity, consistency, isolation and resilience.</li>
-    <li>Autocommit: Without BEGIN, each command is confirmed separately.</li>
-    <li><code>SAVEPOINT</code> + <code>ROLLBACK TO</code> partial cancellation; no drinks or BEGIN.</li>
-    <li>Read uncommitted &lt; Read committed &lt; Read and write &lt; SERIALIZABLE; SQLite is serializable, <code>BEGIN IMMEDIATE</code>.</li>
-    <li>The query path is analyze → verify → rewrite → optimize → execute <code>EXPLAIN QUERY PLAN</code>.</li>
+    <li>A transaction is “all or nothing”: <code>BEGIN … COMMIT</code> or <code>ROLLBACK</code>.</li>
+    <li>ACID: Atomicity, Consistency, Isolation, Durability.</li>
+    <li>Autocommit: without BEGIN, every command is committed separately.</li>
+    <li><code>SAVEPOINT</code> + <code>ROLLBACK TO</code> — partial cancellation; there is no nested BEGIN.</li>
+    <li>Isolation: READ UNCOMMITTED &lt; READ COMMITTED &lt; REPEATABLE READ &lt; SERIALIZABLE; SQLite — serializable, <code>BEGIN IMMEDIATE</code>.</li>
+    <li>The path of a query: parsing → checking → rewriting → optimization → execution; <code>EXPLAIN QUERY PLAN</code>.</li>
   </ol></div>
   <div class="hayot">
-    <div><span class="e">💳</span><b>Payment by Click</b>Each transaction is a subtraction + addition + journal entry.</div>
-    <div><span class="e">🎟</span><b>Cinema and train tickets</b>Insulation and locks prevent two people from buying a seat at the same time.</div>
-    <div><span class="e">🛒</span><b>Grape seed oil</b>Placing an order: reduce inventory + create an order + pay if there is one, then there are none.</div>
+    <div><span class="e">💳</span><b>Payme / Click</b>Every transfer is a transaction: withdrawal + deposit + log entry.</div>
+    <div><span class="e">🎟</span><b>Cinema and train tickets</b>Two people must not buy the same seat at the same time — isolation and locks.</div>
+    <div><span class="e">🛒</span><b>Uzum cart</b>Placing an order: reducing warehouse stock + creating the order + payment — if one is missing, none happens.</div>
   </div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
   [{"s":"ROLLBACK can also undo COMMIT changes.","a":false,"e":"The change after COMMIT is a constant, which can only be corrected by a new reverse transaction."},
@@ -1362,53 +1362,53 @@ SELECT id, balans FROM hisoblar WHERE id <= 2;
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>What is a transaction?</summary><p>The sequence of operations that are considered indivisible: transferring money subtracting, adding and joining together or none at all.</p></details>
-    <details class="qa"><summary>List the properties of ACID, and explain each one.</summary><p>Atomicity all or nothing; Consistency no restrictions are broken; Isolation no parallel transactions are interfered with; Endurance no data is lost after COMMIT.</p></details>
-    <details class="qa"><summary>What's the difference between COMMIT and ROLLBACK?</summary><p>COMMIT keeps changes permanent and shows others; ROLLBACK reverts all changes made since the beginning of a transaction.</p></details>
-    <details class="qa"><summary>WHEN do you need a counselor?</summary><p>To cancel only the portion of a long transaction that is incorrect: <code>ROLLBACK TO nom</code> It keeps the old stuff.</p></details>
-    <details class="qa"><summary>What is autocommit mode?</summary><p>If BEGIN is not written, each command will be automatically executed as a separate transaction and immediately validated.</p></details>
-    <details class="qa"><summary>What are the four levels of insulation, and what anomalies do they prevent?</summary><p>Read uncommitted , read committed , repeatable read , serializable .</p></details>
-    <details class="qa"><summary>How does lost regeneration occur, and how can it be prevented?</summary><p>Two transactions read one value and write another based on the old value. <code>SELECT … FOR UPDATE</code>, higher insulation or <code>SET balans = balans + x</code> This is the atomic UPDATE.</p></details>
-    <details class="qa"><summary>How are transactions and locks organized in SQLite?</summary><p>One writer at a time, transactions are serializable. <code>BEGIN DEFERRED/IMMEDIATE/EXCLUSIVE</code> determines when to pick up the lock; in WAL mode, readers don't wait for a writer.</p></details>
-    <details class="qa"><summary>What are the stages in which a request is processed?</summary><p>Syntactic analysis → semantic checking (objects, rights) → rewriting (VIEWs) → optimization (selecting a plan) → execution</p></details>
-    <details class="qa"><summary>What is the meaning of SCAN and SEARCH in EXPLAIN QUERY PLAN?</summary><p>SCAN Browse the entire table; SEARCH ... USING INDEX Find only the rows you need by indexing (faster).</p></details>
+    <details class="qa"><summary>What is a transaction? Give a real-life example.</summary><p>A sequence of operations treated as indivisible: in a money transfer, the withdrawal, the deposit and the log entry are performed together, or none of them is.</p></details>
+    <details class="qa"><summary>List the ACID properties and explain each one.</summary><p>Atomicity — all or nothing; Consistency — constraints are not broken; Isolation — concurrent transactions do not interfere; Durability — data is not lost after COMMIT.</p></details>
+    <details class="qa"><summary>What is the difference between COMMIT and ROLLBACK?</summary><p>COMMIT makes the changes permanent and visible to others; ROLLBACK cancels all changes made since the start of the transaction.</p></details>
+    <details class="qa"><summary>When is SAVEPOINT needed?</summary><p>To cancel only the faulty part of a long transaction: <code>ROLLBACK TO nom</code> keeps the earlier work.</p></details>
+    <details class="qa"><summary>What is autocommit mode?</summary><p>If BEGIN is not written, each command automatically runs as a separate transaction and is committed at once. In Oracle it is off by default.</p></details>
+    <details class="qa"><summary>What are the four isolation levels and which anomalies do they prevent?</summary><p>READ UNCOMMITTED (none), READ COMMITTED (dirty read), REPEATABLE READ (+ non-repeatable read), SERIALIZABLE (+ phantoms).</p></details>
+    <details class="qa"><summary>How does a lost update arise and how is it prevented?</summary><p>Two transactions read the same value and each writes based on the old value. Prevention: <code>SELECT … FOR UPDATE</code>, a higher isolation level or an atomic UPDATE such as <code>SET balans = balans + x</code>.</p></details>
+    <details class="qa"><summary>How are transactions and locking organized in SQLite?</summary><p>One writer at a time; transactions are serializable. <code>BEGIN DEFERRED/IMMEDIATE/EXCLUSIVE</code> determines when the lock is taken; in WAL mode readers do not wait for the writer.</p></details>
+    <details class="qa"><summary>Through which stages is a query processed?</summary><p>Syntax analysis → semantic check (objects, privileges) → rewriting (VIEWs) → optimization (choosing a plan) → execution.</p></details>
+    <details class="qa"><summary>What do SCAN and SEARCH mean in the output of EXPLAIN QUERY PLAN?</summary><p>SCAN — a full pass through the table; SEARCH … USING INDEX — finding only the needed rows with the help of an index (faster).</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Using SQL queries to manage transactions</b> (6 hours)</p>
+  <p>Independent study topic from the course syllabus: <b>“Using SQL queries to manage transactions”</b> (6 hours).</p>
   <ol class="num-list">
-    <li>Create a 2×3 table sub-database for the subject area of your option (with CHECK and other constraints), with at least 10 initial entries.</li>
-    <li>Multi-step action in the variant <b>the transaction</b> write as: separate scripts for COMMIT and ROLLBACK.</li>
-    <li>Show at least one partial cancellation scenario with SAVEPOINT.</li>
-    <li>Type SELECT, which checks for an invariant (such as a total or stock balance), and enter the result before/after each script.</li>
-    <li>In the report: determine what level of isolation your action needs and which anomaly is dangerous; in MySQL <code>SELECT … FOR UPDATE</code> Show me how to write with.</li>
+    <li>For the subject domain in your variant, build a small database of 2–3 tables (with CHECK and other constraints) and enter at least 10 initial records.</li>
+    <li>Write the multi-step operation in your variant as a <b>transaction</b>: separate scripts for the success case (COMMIT) and the error case (ROLLBACK).</li>
+    <li>Show at least one “partial cancellation” scenario with SAVEPOINT.</li>
+    <li>Write a SELECT that checks an invariant (for example, the total amount or warehouse stock) and give its result before and after each script.</li>
+    <li>In the report: justify which isolation level your operation needs and which anomaly is dangerous for it; show how it would be written in MySQL with <code>SELECT … FOR UPDATE</code>.</li>
   </ol>
-  <div class="w-variant" data-title="Individual assignment (scenario of the transaction)"><script type="application/json">
+  <div class="w-variant" data-title="Individual assignment (transaction scenario)"><script type="application/json">
   ["Bank o‘tkazmasi: ikki hisob orasida pul o‘tkazish + jurnal; balans manfiy bo‘lmasin.","Uzum buyurtmasi: ombor qoldig‘ini kamaytirish + buyurtma yaratish; qoldiq yetmasa — ROLLBACK.","Kinoteatr: o‘rinni band qilish + chipta yaratish; bir o‘rin ikki marta sotilmasin.","Temir yo‘l chiptasi: vagon joyi + yo‘lovchi + to‘lov yozuvi; to‘lov rad etilsa — joy bo‘shatiladi.","Stipendiya: fonddan 10 ta talabaga to‘lov; fond yetmay qolsa — SAVEPOINT bilan oxirgi to‘lovlarni bekor qilish.","Kutubxona: kitobni berish (nusxa −1) + formuga yozuv; nusxa qolmagan bo‘lsa — rad.","Mehmonxona: xonani band qilish + avans to‘lovi; xona band bo‘lsa — ROLLBACK.","Dorixona: retsept bo‘yicha 3 xil dori sotish; bittasi qolmagan bo‘lsa — butun savdo bekor.","Ombor ko‘chirish: mahsulotni A ombordan B omborga o‘tkazish; umumiy qoldiq o‘zgarmasin.","Imtihon natijalari: baho qo‘yish + reytingni yangilash + qayd yozuvi; baho 0–100 oralig‘ida bo‘lsin.","Mobile operator: purchase of the package unbalance + activation of the package + SMS log.","Taksi: safar yakuni — yo‘lovchidan yechish, haydovchiga 80%, kompaniyaga 20%; summa saqlanishini tekshiring."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>Base and constraints correct, initial data entered</td><td>1</td></tr>
-    <tr><td>COMMIT and ROLLBACK scenarios work correctly, invariant is preserved</td><td>2</td></tr>
-    <tr><td>Screenshots of the SAVEPOINT scenario and results</td><td>1</td></tr>
-    <tr><td>Level of isolation and anomaly analysis, a variant of MySQL</td><td>1</td></tr>
+    <tr><td>The database and constraints are correct and the initial data is entered</td><td>1</td></tr>
+    <tr><td>The COMMIT and ROLLBACK scenarios work correctly and the invariant is preserved</td><td>2</td></tr>
+    <tr><td>The SAVEPOINT scenario and screenshots of the results</td><td>1</td></tr>
+    <tr><td>Analysis of the isolation level and anomalies, MySQL version</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
-  <p>📁 <b>ISH No 09 was closed.</b> You've gotten the money back in a single atomic transaction, you've written an audit request that finds "orphan" transactions, and you know what it takes to prevent this from happening again: transactions, restrictions, and proper insulation. In the following work (Lecture 10) the base itself becomes observer <b>triggers</b>.</p>
+  <p>📁 <b>Case No. 09 is closed.</b> The 500 thousand had not “disappeared” — it got stuck halfway because of code written without a transaction. You returned the money in one atomic transaction, wrote an audit query that finds “orphan” transfers, and you know what is needed so that this never happens again: transactions, constraints and the right isolation. In the next case (Lecture 10) the database itself becomes the “watcher” — <b>triggers</b>.</p>
   <div class="takeaways">
-    <div><b>The transaction</b>The indivisible unit of work is BEGIN ... COMMIT / ROLLBACK.</div>
-    <div><b>ACID</b>It's called atomicity, consistency, insulation and resilience.</div>
-    <div><b>Autocommitted</b>Without BEGIN, each command is validated separately linked commands are not protected.</div>
-    <div><b>SAVEPOINT</b>Partial undo: name ROLLBACK TO; still COMMIT at the end.</div>
-    <div><b>Anomalies are</b>Dirty reading, non-repetitive reading, phantom reading, lost renewal.</div>
-    <div><b>Isolation</b>RU &lt; RC &lt; RR &lt; SQLite serializable, followed by IMMEDIATE.</div>
-    <div><b>files in this folder .</b>balance = balance + x and WHERE is the balance &gt;= x safe without a lock.</div>
-    <div><b>The path of the query</b>Analyze → verify → rewrite → optimize → execute; EXPLAIN QUERY PLAN.</div>
+    <div><b>Transaction</b>An indivisible unit of work: BEGIN … COMMIT / ROLLBACK.</div>
+    <div><b>ACID</b>Atomicity, consistency, isolation, durability.</div>
+    <div><b>Autocommit</b>Without BEGIN each command is committed separately — related commands are unprotected.</div>
+    <div><b>SAVEPOINT</b>Partial cancellation: ROLLBACK TO nom; COMMIT is still needed at the end.</div>
+    <div><b>Anomalies</b>Dirty read, non-repeatable read, phantom, lost update.</div>
+    <div><b>Isolation</b>RU &lt; RC &lt; RR &lt; SERIALIZABLE; SQLite — serializable, BEGIN IMMEDIATE.</div>
+    <div><b>Atomic UPDATE</b>balans = balans + x and WHERE balans &gt;= x — safe even without locks.</div>
+    <div><b>The path of a query</b>Parsing → checking → rewriting → optimization → execution; EXPLAIN QUERY PLAN.</div>
   </div>
 </section>
 <section class="final" id="natija">

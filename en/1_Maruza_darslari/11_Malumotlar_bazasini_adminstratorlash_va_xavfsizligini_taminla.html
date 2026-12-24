@@ -648,12 +648,12 @@ code{color:var(--accent)}
     <span class="chip">:ik-kitob: <b>Lecture 11</b></span>
     <span class="chip">⏱ <b>2 academic hours (80 minutes)</b></span>
     <span class="chip">🔎 <b>SQL</b> · SQLite in the browser</span>
-    <span class="chip">⚡ Four-layer protection</span>
+    <span class="chip">⚡ Four layers of protection</span>
   </div>
   <div class="num">11</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>you will be able to distinguish SQL’s main data types (integer, decimal, real, string, date, boolean, binary) and choose the right one for each field</li><li>you will be able to explain SQLite’s dynamic typing (type affinity) and the risk it creates</li><li>you will be able to manage tables with CREATE TABLE, ALTER TABLE, DROP TABLE and CREATE TABLE … AS SELECT</li><li>you will be able to ensure data integrity with NOT NULL, UNIQUE, PRIMARY KEY, FOREIGN KEY, CHECK and DEFAULT constraints</li><li>you will be able to follow a safe procedure for INSERT, UPDATE, DELETE and UPSERT operations</li><li>you will be able to explain GRANT / REVOKE, the principle of least privilege and the idea of protection against SQL injection</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Data types in SQL</li><li>Working with tables</li><li>Table constraints</li><li>Inserting, deleting and modifying field values</li></ol></div></div><div class="pyto"><p>The golden rule of DBA is: <b>Don ' t trust anyone in the database not even yourself</b>. A table with no type, boundary, privilege, or backup is a safe that has an open door. In every SQL window today, first repeat the crime and then set up security.</p></div></section>
-<div class="hook"><b class="q">Case #11: "Insider". Who broke the base?</b><p>A new employee arrived at the clinic's enrollment department. <b>1)</b> the text " free " appeared in the table of services instead of " price " and the cashier ' s program was downloaded; <b>2)</b> two patients have one phone number SMS messages went to a stranger; <b>3)</b> <code>UPDATE bemor SET shifokor_id = 7;</code> — <code>WHERE</code> So, the patient was forgotten and 3,412 patients were all assigned to one doctor. <b>allowed everything</b>Today, we're going to build a four-tiered fence.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>you will be able to distinguish SQL’s main data types (integer, decimal, real, string, date, boolean, binary) and choose the right one for each field</li><li>you will be able to explain SQLite’s dynamic typing (type affinity) and the risk it creates</li><li>you will be able to manage tables with CREATE TABLE, ALTER TABLE, DROP TABLE and CREATE TABLE … AS SELECT</li><li>you will be able to ensure data integrity with NOT NULL, UNIQUE, PRIMARY KEY, FOREIGN KEY, CHECK and DEFAULT constraints</li><li>you will be able to follow a safe procedure for INSERT, UPDATE, DELETE and UPSERT operations</li><li>you will be able to explain GRANT / REVOKE, the principle of least privilege and the idea of protection against SQL injection</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Data types in SQL</li><li>Working with tables</li><li>Table constraints</li><li>Inserting, deleting and modifying field values</li></ol></div></div><div class="pyto"><p>The DBA's golden rule: <b>trust no one with your database — not even yourself</b>. A table without a data type, constraints, permissions and a backup is a safe with its door left open. In every SQL window today, first reproduce the crime, then put up the defence.</p></div></section>
+<div class="hook"><b class="q">Case No. 11: “The insider”. Who broke the database?</b><p>A new employee started work at the registration desk of the “Shifo” clinic. Within three days: <b>1)</b> the text “bepul” (free) appeared instead of a price in the services table and the cash register program crashed; <b>2)</b> one phone number was entered for two patients — SMS reminders went to a stranger; <b>3)</b> <code>UPDATE bemor SET shifokor_id = 7;</code> — the <code>WHERE</code> was forgotten and all 3,412 patients ended up “assigned” to one doctor. The employee was not malicious — the database simply <b>allowed them to do anything</b>. Today we will build protection in four layers.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -672,28 +672,28 @@ code{color:var(--accent)}
   ]
   </script></div>
   <div class="grid c3">
-    <div class="feature"><div class="ic">🛡</div><h4>Layer 1: type</h4><p>It is incorrect <b>in accordance with</b> Do not enter a value: price number, date date.</p></div>
-    <div class="feature"><div class="ic">🧱</div><h4>Layer 23: table and restriction</h4><p>It is incorrect <b>mazmundagi</b> Do not include value: repeat call, negative age, non-existent doctor.</p></div>
-    <div class="feature"><div class="ic">🔐</div><h4>Layer 4: Right and Safe DML</h4><p>Who can change what, and how safely it is done.</p></div>
+    <div class="feature"><div class="ic">🛡</div><h4>Layer 1: data type</h4><p>Keep out values of the wrong <b>shape</b>: a price must be a number, a date must be a date.</p></div>
+    <div class="feature"><div class="ic">🧱</div><h4>Layers 2–3: table and constraint</h4><p>Keep out values with the wrong <b>meaning</b>: a duplicate phone number, a negative age, a doctor who does not exist.</p></div>
+    <div class="feature"><div class="ic">🔐</div><h4>Layer 4: permissions and safe DML</h4><p>Who may change what, and how a change is carried out safely.</p></div>
   </div>
 </section>
 
 <section class="sec" data-toc="Data types" data-sub="Topic 11.1">
   <h2>Data types in SQL</h2>
-  <p class="lead-p">Would you trust an app if it showed that your balance was 45 000,50 instead of 45000.499999? <b>what form</b> Specifies how the value is written and what actions are performed with it.</p>
-  <div class="callout def"><span class="ct">Definition</span><p><strong>Type of data</strong> (data type) The set of values stored in column , their memory location and the attributes that define what operations are allowed on them. When creating a sort table, it is displayed for each column: <code>narx DECIMAL(12,2)</code>.</p></div>
-  <div class="table-wrap"><div class="cap">Table 11.1 - Types of SQL and how they appear in the CCDs</div>
-  <table><thead><tr><th>Group</th><th>SQL standard</th><th>MySQL</th><th>PostgreSQL</th><th>The Oracle</th><th>When?</th></tr></thead><tbody>
-    <tr><td>Integer</td><td><code>SMALLINT</code>, <code>INTEGER</code>, <code>BIGINT</code></td><td><code>TINYINT</code>…<code>BIGINT</code></td><td><code>smallint</code>, <code>integer</code>, <code>bigint</code></td><td><code>NUMBER(10)</code></td><td>id, age, number, course</td></tr>
-    <tr><td>Exact decimal</td><td><code>DECIMAL(p,s)</code>, <code>NUMERIC</code></td><td><code>DECIMAL(12,2)</code></td><td><code>numeric(12,2)</code></td><td><code>NUMBER(12,2)</code></td><td><b>money</b>, course, GPA</td></tr>
-    <tr><td>Approximate number</td><td><code>REAL</code>, <code>FLOAT</code>, <code>DOUBLE PRECISION</code></td><td><code>FLOAT</code>, <code>DOUBLE</code></td><td><code>real</code>, <code>double precision</code></td><td><code>BINARY_DOUBLE</code></td><td>measurements, coordinates and temperature</td></tr>
-    <tr><td>String</td><td><code>CHAR(n)</code>, <code>VARCHAR(n)</code></td><td><code>VARCHAR(n)</code>, <code>TEXT</code></td><td><code>varchar(n)</code>, <code>text</code></td><td><code>VARCHAR2(n)</code>, <code>CLOB</code></td><td>name, phone number, passport series</td></tr>
-    <tr><td>Date and time</td><td><code>DATE</code>, <code>TIME</code>, <code>TIMESTAMP</code></td><td><code>DATE</code>, <code>DATETIME</code>, <code>TIMESTAMP</code></td><td><code>date</code>, <code>timestamp</code>, <code>timestamptz</code></td><td><code>DATE</code>, <code>TIMESTAMP</code></td><td>date of birth, time of admission</td></tr>
-    <tr><td>Logical</td><td><code>BOOLEAN</code></td><td><code>BOOLEAN</code> (= <code>TINYINT(1)</code>)</td><td><code>boolean</code></td><td>Not yet 23, usually <code>NUMBER(1)</code></td><td>active or full</td></tr>
-    <tr><td>Binary</td><td><code>BLOB</code>, <code>BINARY</code></td><td><code>BLOB</code>, <code>VARBINARY</code></td><td><code>bytea</code></td><td><code>BLOB</code>, <code>RAW</code></td><td>image, PDF, encrypted password hash</td></tr>
+  <p class="lead-p">If your balance in the Payme app showed “45000.499999” instead of “45 000,50”, would you trust the app? The data type is the first layer of protection: it defines <b>what shape of</b> value a column accepts and which operations can be performed on it.</p>
+  <div class="callout def"><span class="ct">Definition</span><p><strong>Data type</strong> — a property that defines the set of values stored in a column, the memory they take and the operations allowed on them. The type is given for every column when the table is created: <code>narx DECIMAL(12,2)</code>.</p></div>
+  <div class="table-wrap"><div class="cap">Table 11.1. Main SQL types and how they look in different DBMSs</div>
+  <table><thead><tr><th>Group</th><th>Standard SQL</th><th>MySQL</th><th>PostgreSQL</th><th>Oracle</th><th>When?</th></tr></thead><tbody>
+    <tr><td>Integer</td><td><code>SMALLINT</code>, <code>INTEGER</code>, <code>BIGINT</code></td><td><code>TINYINT</code>…<code>BIGINT</code></td><td><code>smallint</code>, <code>integer</code>, <code>bigint</code></td><td><code>NUMBER(10)</code></td><td>id, age, quantity, course year</td></tr>
+    <tr><td>Exact decimal</td><td><code>DECIMAL(p,s)</code>, <code>NUMERIC</code></td><td><code>DECIMAL(12,2)</code></td><td><code>numeric(12,2)</code></td><td><code>NUMBER(12,2)</code></td><td><b>money</b>, exchange rate, GPA</td></tr>
+    <tr><td>Approximate number</td><td><code>REAL</code>, <code>FLOAT</code>, <code>DOUBLE PRECISION</code></td><td><code>FLOAT</code>, <code>DOUBLE</code></td><td><code>real</code>, <code>double precision</code></td><td><code>BINARY_DOUBLE</code></td><td>measurements, coordinates, temperature</td></tr>
+    <tr><td>String</td><td><code>CHAR(n)</code>, <code>VARCHAR(n)</code></td><td><code>VARCHAR(n)</code>, <code>TEXT</code></td><td><code>varchar(n)</code>, <code>text</code></td><td><code>VARCHAR2(n)</code>, <code>CLOB</code></td><td>name, phone, passport series</td></tr>
+    <tr><td>Date/time</td><td><code>DATE</code>, <code>TIME</code>, <code>TIMESTAMP</code></td><td><code>DATE</code>, <code>DATETIME</code>, <code>TIMESTAMP</code></td><td><code>date</code>, <code>timestamp</code>, <code>timestamptz</code></td><td><code>DATE</code>, <code>TIMESTAMP</code></td><td>date of birth, appointment time</td></tr>
+    <tr><td>Logical</td><td><code>BOOLEAN</code></td><td><code>BOOLEAN</code> (= <code>TINYINT(1)</code>)</td><td><code>boolean</code></td><td>not available before 23ai, usually <code>NUMBER(1)</code></td><td>is it active, has it been paid</td></tr>
+    <tr><td>Binary</td><td><code>BLOB</code>, <code>BINARY</code></td><td><code>BLOB</code>, <code>VARBINARY</code></td><td><code>bytea</code></td><td><code>BLOB</code>, <code>RAW</code></td><td>picture, PDF, encrypted password hash</td></tr>
   </tbody></table></div>
-  <div class="callout warn"><span class="ct">Attention: money is never stored in FLOAT</span><p>The computer stores the real numbers in binary fraction form and cannot accurately represent 0.1. <code>0.1 + 0.2</code> Not 0.3! In thousands and thousands of transactions, these coins are converted into dollars. <code>DECIMAL</code> or keep the sum (subtraction) as an integer.</p></div>
-  <div class="w-sql" data-title="The proof is 0.1 + 0.2 = ?" data-rows="4">
+  <div class="callout warn"><span class="ct">Attention: money is never stored as FLOAT</span><p>A computer stores real numbers as binary fractions and cannot represent 0.1 exactly. As a result, <code>0.1 + 0.2</code> is not 0.3! Over thousands and thousands of transactions these “tiyins” turn into soums. For money use <code>DECIMAL</code>, or store the amount in soums (tiyins) as an integer.</p></div>
+  <div class="w-sql" data-title="Evidence: 0.1 + 0.2 = ?" data-rows="4">
   <script type="text/plain" class="baza"></script>
   <script type="text/plain" class="kod">
 SELECT 0.1 + 0.2 AS float_natija,
@@ -701,15 +701,15 @@ SELECT 0.1 + 0.2 AS float_natija,
        (10 + 20) / 100.0 AS tiyinlarda_hisob;
   </script></div>
 
-  <h3>Isn't the phone number a number?</h3>
-  <p>The classic trap: A phone number is just numbers, so it's INTEGER. <code>+998</code> +, the leading zeros (<code>0712…</code>), length (1213 rooms) and most importantly <b>no arithmetic operation is performed with the phone</b>It doesn ' t make sense to connect two phones. <b>what counts number, identifier row</b>. Passport series, JSHSHIR, postal code, card number are all rows.</p>
-  <div class="w-match" data-title="Field most appropriate type"><script type="application/json">
+  <h3>Isn't a phone number a number?</h3>
+  <p>A classic trap: “a phone number has only digits, so it is INTEGER”. But there is the “+” in <code>+998</code>, leading zeros (<code>0712…</code>), the length (12–13 digits) and, most importantly, <b>no arithmetic is done with a phone number</b>. Adding two phone numbers is meaningless. The rule: <b>what you calculate with is a number, an identifier is a string</b>. Passport series, personal ID number (PINFL), postcode, card number — all of them are strings.</p>
+  <div class="w-match" data-title="Field ↔ most suitable type"><script type="application/json">
   [["Xizmat narxi (so‘m, tiyin bilan)","DECIMAL(12,2)"],["Telefon raqami +998 90 123 45 67","VARCHAR(13)"],["Bemorning tug‘ilgan sanasi","DATE"],["Qabulga kelgan aniq vaqt","TIMESTAMP"],["Sug‘urtasi bormi (ha/yo‘q)","BOOLEAN"],["Rentgen surati","BLOB"],["Tana harorati (36.6)","REAL / FLOAT"]]
   </script></div>
 
-  <h3>SQLite peculiarity: type this tip</h3>
-  <p>Most of the MBBTs (MySQL in hard mode, PostgreSQL, Oracle) <code>INTEGER</code> If you try to type text into the column, it will give an error. <b>dynamic rounding</b> (type affinity) applies: the value falls into one of 5 storage classes <code>NULL</code>, <code>INTEGER</code>, <code>REAL</code>, <code>TEXT</code>, <code>BLOB</code> The column type is the only class that prefers. <code>'120000'</code> text is written as a number in the INTEGER column, but <code>'bepul'</code>And that's exactly how the clinic box collapsed. <code>typeof()</code> function returns the actual class of each value:</p>
-  <div class="w-sql" data-title="Crime # 1: Free on the price column" data-rows="6">
+  <h3>SQLite's peculiarity: “the type is only advice”</h3>
+  <p>Most DBMSs (MySQL in strict mode, PostgreSQL, Oracle) raise an error if you try to write text into an <code>INTEGER</code> column. SQLite, however, uses <b>dynamic typing</b> (type affinity): a value falls into one of 5 storage classes — <code>NULL</code>, <code>INTEGER</code>, <code>REAL</code>, <code>TEXT</code>, <code>BLOB</code> — and the column type is only the “preferred” class. The text <code>'120000'</code> is written into an INTEGER column as a number, but <code>'bepul'</code>… is written too! That is exactly how the clinic's cash register crashed. The <code>typeof()</code> function shows the real class of each value:</p>
+  <div class="w-sql" data-title="Crime No. 1: “bepul” in the price column" data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE xizmat (id INTEGER PRIMARY KEY, nom TEXT, narx INTEGER);
 INSERT INTO xizmat VALUES (1,'Terapevt ko‘rigi',120000),(2,'UZI',180000),(3,'Qon tahlili','85000'),(4,'Konsultatsiya','bepul'),(5,'EKG',95000.5);
@@ -718,8 +718,8 @@ INSERT INTO xizmat VALUES (1,'Terapevt ko‘rigi',120000),(2,'UZI',180000),(3,'Q
 SELECT id, nom, narx, typeof(narx) AS haqiqiy_tur
 FROM xizmat;
   </script></div>
-  <p>Line 3 is amended as follows: <code>'85000'</code> text automatically converted to a whole number (affinity worked), row 5 <code>95000.5</code> is not a whole number , and <code>real</code> becomes, row 4 <code>'bepul'</code> cannot be numbered , and <code>text</code> Now you work as an investigator:</p>
-  <div class="w-sql" data-title="Task: Find the rows in iflos" data-desc="Remove the id, name and price columns of rows whose value is not an integer from the service table." data-rows="4">
+  <p>The text <code>'85000'</code> in row 3 was automatically converted to an integer (affinity worked), <code>95000.5</code> in row 5 is not converted to an integer and stays <code>real</code>, and <code>'bepul'</code> in row 4 cannot become a number and stayed <code>text</code>. Now work as the investigator:</p>
+  <div class="w-sql" data-title="Task: find the “dirty” rows" data-desc="From the xizmat table, output the id, nom and narx columns of the rows whose price is not an integer (integer)." data-rows="4">
   <script type="text/plain" class="baza">
 CREATE TABLE xizmat (id INTEGER PRIMARY KEY, nom TEXT, narx INTEGER);
 INSERT INTO xizmat VALUES (1,'Terapevt ko‘rigi',120000),(2,'UZI',180000),(3,'Qon tahlili','85000'),(4,'Konsultatsiya','bepul'),(5,'EKG',95000.5),(6,'Massaj',NULL),(7,'Stomatolog','150 000');
@@ -734,24 +734,24 @@ SELECT id, nom, narx
 FROM xizmat
 WHERE typeof(narx) <> 'integer';
   </script></div>
-  <div class="callout info"><span class="ct">Did you know?</span><p>Starting with SQLite 3.37 (2021) <code>CREATE TABLE … STRICT</code> It's a very strict species control system, just like the other UN systems. <code>CHECK (typeof(narx) = 'integer')</code> We're going to do this in Chapter 11.3.</p></div>
+  <div class="callout info"><span class="ct">Did you know?</span><p>Since SQLite 3.37 (2021) there is the <code>CREATE TABLE … STRICT</code> mode: types are checked strictly, just as in other DBMSs. In older versions we get the same protection with a <code>CHECK (typeof(narx) = 'integer')</code> constraint — in topic 11.3.</p></div>
 </section>
 
 <section class="sec" data-toc="Working with tables" data-sub="Topic 11.2">
   <h2>Working with tables</h2>
-  <p class="lead-p">Tables are created by the DBA, modified, copied and deleted. <b>who can enter the room</b> These commands are part of the Data Definition Language (DDL) and the Data Control Language (DCL).</p>
-  <div class="table-wrap"><div class="cap">Table 11.2 - Basic commands on the tables</div>
+  <p class="lead-p">A table is a “room” of the database. The DBA creates tables, changes their structure, copies them, drops the unneeded ones and, most importantly, decides <b>who may enter the room</b>. These commands belong to the DDL (Data Definition Language) and DCL (Data Control Language) groups.</p>
+  <div class="table-wrap"><div class="cap">Table 11.2. The main commands for tables</div>
   <table><thead><tr><th>Command</th><th>Purpose</th><th>Example</th></tr></thead><tbody>
     <tr><td><code>CREATE TABLE</code></td><td>new table</td><td><code>CREATE TABLE IF NOT EXISTS bemor (…);</code></td></tr>
-    <tr><td><code>CREATE TABLE … AS SELECT</code></td><td>table (copy) of the query result</td><td><code>CREATE TABLE bemor_2025 AS SELECT * FROM bemor;</code></td></tr>
+    <tr><td><code>CREATE TABLE … AS SELECT</code></td><td>a table from a query result (copy)</td><td><code>CREATE TABLE bemor_2025 AS SELECT * FROM bemor;</code></td></tr>
     <tr><td><code>ALTER TABLE … ADD COLUMN</code></td><td>add column</td><td><code>ALTER TABLE bemor ADD COLUMN email TEXT;</code></td></tr>
-    <tr><td><code>ALTER TABLE … RENAME</code></td><td>rename table or column</td><td><code>ALTER TABLE bemor RENAME COLUMN tel TO telefon;</code></td></tr>
-    <tr><td><code>ALTER TABLE … DROP COLUMN</code></td><td>Delete the column (SQLite 3.35+)</td><td><code>ALTER TABLE bemor DROP COLUMN faks;</code></td></tr>
-    <tr><td><code>DROP TABLE</code></td><td>Delete the table permanently</td><td><code>DROP TABLE IF EXISTS vaqtincha;</code></td></tr>
-    <tr><td><code>TRUNCATE TABLE</code></td><td>to quickly delete all the rows (MySQL, PostgreSQL, Oracle)</td><td>In SQLite: <code>DELETE FROM jadval;</code></td></tr>
+    <tr><td><code>ALTER TABLE … RENAME</code></td><td>renaming a table or column</td><td><code>ALTER TABLE bemor RENAME COLUMN tel TO telefon;</code></td></tr>
+    <tr><td><code>ALTER TABLE … DROP COLUMN</code></td><td>dropping a column (SQLite 3.35+)</td><td><code>ALTER TABLE bemor DROP COLUMN faks;</code></td></tr>
+    <tr><td><code>DROP TABLE</code></td><td>dropping the whole table</td><td><code>DROP TABLE IF EXISTS vaqtincha;</code></td></tr>
+    <tr><td><code>TRUNCATE TABLE</code></td><td>quickly deleting all rows (MySQL, PostgreSQL, Oracle)</td><td>in SQLite: <code>DELETE FROM jadval;</code></td></tr>
   </tbody></table></div>
-  <p>The administrator does not modify the database blindly by learning its structure first. <code>sqlite_master</code> Table 1 and <code>PRAGMA table_info</code> exists (in MySQL <code>SHOW TABLES</code>, <code>DESCRIBE bemor</code>; in PostgreSQL <code>\dt</code>, <code>\d bemor</code>).</p>
-  <div class="w-sql" data-title="Through the eyes of DBA: studying and modifying structure" data-rows="10">
+  <p>An administrator does not change a database “blindly” — first they study its structure. SQLite has the <code>sqlite_master</code> table and <code>PRAGMA table_info</code> for this (MySQL has <code>SHOW TABLES</code> and <code>DESCRIBE bemor</code>; PostgreSQL has <code>\dt</code> and <code>\d bemor</code>).</p>
+  <div class="w-sql" data-title="Through the DBA's eyes: studying and changing the structure" data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT, tel TEXT, tug_sana TEXT, shifokor_id INTEGER);
 INSERT INTO bemor VALUES (1,'Aziz Karimov','+998901112233','2004-03-12',1),(2,'Malika Tursunova','+998935556677','1999-11-02',2),(3,'Jasur Aliyev','+998974448899','2006-07-21',1);
@@ -762,7 +762,7 @@ ALTER TABLE bemor RENAME COLUMN tel TO telefon;
 CREATE TABLE bemor_zaxira AS SELECT * FROM bemor;
 SELECT name, sql FROM sqlite_master WHERE type = 'table';
   </script></div>
-  <div class="w-sql" data-title="Assignment: backup" data-desc="The DBA takes a copy before making a risky change . Save the full copy of patients with doctor_id = 1 to a new table named patient_s1 (CREATE TABLE ... AS SELECT)." data-rows="4" data-tekshir="SELECT id, fio, shifokor_id FROM bemor_s1 ORDER BY id">
+  <div class="w-sql" data-title="Task: a backup copy" data-desc="Before a risky change a DBA makes a copy. Save a full copy of the patients with shifokor_id = 1 into a new table named bemor_s1 (CREATE TABLE … AS SELECT)." data-rows="4" data-tekshir="SELECT id, fio, shifokor_id FROM bemor_s1 ORDER BY id">
   <script type="text/plain" class="baza">
 CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT, tel TEXT, shifokor_id INTEGER);
 INSERT INTO bemor VALUES (1,'Aziz Karimov','+998901112233',1),(2,'Malika Tursunova','+998935556677',2),(3,'Jasur Aliyev','+998974448899',1),(4,'Nodira Qodirova','+998991234567',3),(5,'Bekzod Sobirov','+998900001122',1);
@@ -775,8 +775,8 @@ INSERT INTO bemor VALUES (1,'Aziz Karimov','+998901112233',1),(2,'Malika Tursuno
 CREATE TABLE bemor_s1 AS SELECT * FROM bemor WHERE shifokor_id = 1;
   </script></div>
 
-  <h3>Who can access the table? GRANT and REVOKE</h3>
-  <p>In multi-user MBBTs (MySQL, PostgreSQL, Oracle, SQL Server) each connection is known <b>user name</b> and it will only be used for <b>rights granted</b> The problem for the new employee at the clinic is that he doesn't have a lot of time to think about it. <code>ALL PRIVILEGES</code> It's the principle of least privilege. <code>bemor</code> You don't have to delete or look at the diagnoses.</p>
+  <h3>Who can access a table? GRANT and REVOKE</h3>
+  <p>In multi-user DBMSs (MySQL, PostgreSQL, Oracle, SQL Server) every connection is made under a particular <b>user</b>, who can work only within <b>the permissions granted</b> to them. The problem with the new clinic employee was that they had been given <code>ALL PRIVILEGES</code>. By the principle of least privilege, it is enough for a registrar to read, insert and edit the <code>bemor</code> table — deleting and viewing diagnoses are not needed.</p>
   <pre class="code"><span class="code-cap">MySQL 8 — user, role and privileges (on a computer)</span><span class="tk">CREATE USER</span> <span class="ts">'registrator'</span>@<span class="ts">'%'</span> <span class="tk">IDENTIFIED BY</span> <span class="ts">'Kuchli#Parol2026'</span>;
 <span class="tk">CREATE ROLE</span> r_qabulxona;
 <span class="tk">GRANT SELECT</span>, <span class="tk">INSERT</span>, <span class="tk">UPDATE ON</span> klinika.bemor <span class="tk">TO</span> r_qabulxona;
@@ -785,7 +785,7 @@ CREATE TABLE bemor_s1 AS SELECT * FROM bemor WHERE shifokor_id = 1;
 
 <span class="tk">REVOKE UPDATE ON</span> klinika.bemor <span class="tk">FROM</span> r_qabulxona;   <span class="tc">-- huquqni qaytarib olish</span>
 <span class="tk">SHOW GRANTS FOR</span> <span class="ts">'registrator'</span>@<span class="ts">'%'</span>;            <span class="tc">-- kimda nima bor?</span></pre>
-  <p>The simulator below works much like a MySQL server. Try running queries on behalf of different users first Some <code>ERROR 1142</code> And then you have <b>and root</b> You will be required to complete the Work Assignment by GRANT/REVOKE.</p>
+  <p>The simulator below behaves like a MySQL server. First try running queries as different users — some of them get <code>ERROR 1142</code>. Then, as <b>root</b>, use GRANT/REVOKE to complete the “Work assignment”.</p>
   <div class="card" id="m11-grant">
     <style>
       #m11-grant .m11-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
@@ -800,17 +800,17 @@ CREATE TABLE bemor_s1 AS SELECT * FROM bemor WHERE shifokor_id = 1;
       @media (max-width:760px){#m11-grant .m11-g{grid-template-columns:1fr}}
       #m11-grant .m11-task{border:1px dashed var(--accent);border-radius:12px;padding:8px 12px;margin-top:10px;font-size:.9rem}
     </style>
-    <h4 style="margin-top:0">MySQL rights simulator Clinical database is also available</h4>
+    <h4 style="margin-top:0">🔐 MySQL permissions simulator — clinic database</h4>
     <div class="m11-g">
       <div>
-        <b>1) Request on behalf of the user</b>
+        <b>1) Query as a user</b>
         <div class="m11-row">
           <select class="m11-u"></select>
           <select class="m11-op"><option>SELECT</option><option>INSERT</option><option>UPDATE</option><option>DELETE</option></select>
           <select class="m11-t"><option>bemor</option><option value="tashxis">diagnosis</option><option>tolov</option></select>
           <button class="btn sm primary m11-run" type="button">▶ Execute</button>
         </div>
-        <b>2) Give / take root rights</b>
+        <b>2) Grant / revoke permissions as root</b>
         <div class="m11-row">
           <select class="m11-gp"><option>SELECT</option><option>INSERT</option><option>UPDATE</option><option>DELETE</option></select>
           <span>ON</span><select class="m11-gt"><option>bemor</option><option value="tashxis">diagnosis</option><option>tolov</option></select>
@@ -820,9 +820,9 @@ CREATE TABLE bemor_s1 AS SELECT * FROM bemor WHERE shifokor_id = 1;
         <div class="m11-con"><span class="p">mysql&gt;</span> -- konsol</div>
       </div>
       <div>
-        <b>The matrix of rights (SHOW GRANTS)</b>
+        <b>Permission matrix (SHOW GRANTS)</b>
         <div class="m11-mx"></div>
-        <div class="m11-task"><b>️ The task:</b> student intern <code>amaliyotchi</code> And there's nothing he can do about it now. <b>only</b> <code>tashxis</code> give the table a read-only access. <code>bemor</code> in the table <code>DELETE</code> Get the right one (it's redundant!). <div class="m11-row"><button class="btn sm primary m11-chk" type="button">🧪 Check</button><span class="m11-res"></span></div></div>
+        <div class="m11-task"><b>🕵️ Work assignment:</b> the intern student <code>amaliyotchi</code> can do nothing at the moment. Grant them <b>only</b> the right to read the <code>tashxis</code> table. And revoke the registrar's <code>DELETE</code> permission on the <code>bemor</code> table (it is unnecessary!). <div class="m11-row"><button class="btn sm primary m11-chk" type="button">🧪 Check</button><span class="m11-res"></span></div></div>
       </div>
     </div>
   </div>
@@ -872,9 +872,9 @@ CREATE TABLE bemor_s1 AS SELECT * FROM bemor WHERE shifokor_id = 1;
   })();
   </script>
 
-  <h3>SQLite doesn't have permissions So what do we do?</h3>
-  <p>SQLite is an embedded database in a single file: it contains the server, users and <code>GRANT</code> no. The application that reads the file reads everything. Therefore, SQLite is protected by operating system file permissions, encryption (such as the SQLCipher extension), and application-level checks. The nearest equivalent of hiding columns is <b>View (VIEW)</b>: the application does not refer to a table, but rather to VIEW which only lists allowed columns. In larger UNIX systems this same method is used in conjunction with GRANT: <code>GRANT SELECT ON v_bemor_ommaviy TO talaba;</code></p>
-  <div class="w-sql" data-title="Task: View without private columns" data-desc="Create a v_patient_mass view for student-practitioners: only id, surname and year of birth (first 4 characters of the date of birth, column name year). No phone or passport. Finally SELECT * FROM v_patient_massive;" data-rows="7">
+  <h3>SQLite has no permissions — so what do we do?</h3>
+  <p>SQLite is an “embedded” database inside a single file: it has no server, no users and no <code>GRANT</code>. A program that can read the file reads everything. So SQLite is protected by the operating system's file permissions, encryption (for example, the SQLCipher extension) and application-level checks. The closest equivalent for hiding columns is a <b>view (VIEW)</b>: the program queries not the table but a VIEW that shows only the permitted columns. Large DBMSs use the same technique together with GRANT: <code>GRANT SELECT ON v_bemor_ommaviy TO talaba;</code></p>
+  <div class="w-sql" data-title="Task: a view without confidential columns" data-desc="Create a view v_bemor_ommaviy for student interns: only id, fio and the year of birth (the first 4 characters of tug_sana, column name yil). The phone and passport must not be visible. At the end: SELECT * FROM v_bemor_ommaviy;" data-rows="7">
   <script type="text/plain" class="baza">
 CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT, telefon TEXT, pasport TEXT, tug_sana TEXT);
 INSERT INTO bemor VALUES (1,'Aziz Karimov','+998901112233','AB1234567','2004-03-12'),(2,'Malika Tursunova','+998935556677','AC7654321','1999-11-02'),(3,'Jasur Aliyev','+998974448899','AD1112223','2006-07-21');
@@ -893,21 +893,21 @@ FROM bemor;
 
 SELECT * FROM v_bemor_ommaviy;
   </script></div>
-  <div class="callout note"><span class="ct">Backup Insurance of the DBA</span><p>In MySQL: <code>mysqldump -u root -p klinika &gt; klinika_2026-11-28.sql</code>, recovery: <code>mysql -u root -p klinika &lt; klinika_2026-11-28.sql</code>. In PostgreSQL: <code>pg_dump</code> / <code>pg_restore</code>. In SQLite: <code>VACUUM INTO 'zaxira.db';</code> or on the console <code>.backup zaxira.db</code>. Rule 3-2-1 is amended as follows: <b>3</b> the copy, <b>2</b> on a different carrier <b>1</b> And most importantly, try to recover from backups on a regular basis.</p></div>
+  <div class="callout note"><span class="ct">A backup is the DBA's insurance</span><p>In MySQL: <code>mysqldump -u root -p klinika &gt; klinika_2026-11-28.sql</code>, restore: <code>mysql -u root -p klinika &lt; klinika_2026-11-28.sql</code>. In PostgreSQL: <code>pg_dump</code> / <code>pg_restore</code>. In SQLite: <code>VACUUM INTO 'zaxira.db';</code> or <code>.backup zaxira.db</code> in the console. The “3-2-1” rule: <b>3</b> copies, on <b>2</b> different kinds of media, <b>1</b> of them in another building (or in the cloud). And most importantly, regularly test restoring from the backup.</p></div>
 </section>
 
-<section class="sec" data-toc="Table restrictions" data-sub="Topic 11.3">
+<section class="sec" data-toc="Table constraints" data-sub="Topic 11.3">
   <h2>Table constraints</h2>
-  <p class="lead-p">The type of value <b>the following table</b> and the restriction <b>the content of</b>Restrictions are part of the structure of a schedule - no program, no employee can bypass them.</p>
-  <div class="callout def"><span class="ct">Definition</span><p><strong>Restriction</strong> (constraint) An integrity rule that is inserted into a table or column and automatically checked by the MBBT at each INSERT and UPDATE. If the rule is violated, the action will not be performed and an error will be returned.</p></div>
-  <div class="table-wrap"><div class="cap">Table 11.3 - The six main limitations</div>
-  <table><thead><tr><th>Restriction</th><th>Guarantee of what?</th><th>Example</th></tr></thead><tbody>
-    <tr><td><code>NOT NULL</code></td><td>value cannot be empty</td><td><code>fio TEXT NOT NULL</code></td></tr>
-    <tr><td><code>UNIQUE</code></td><td>No duplicates in column</td><td><code>telefon TEXT UNIQUE</code></td></tr>
-    <tr><td><code>PRIMARY KEY</code></td><td>the unique ID of each row (UNIQUE + NOT NULL)</td><td><code>id INTEGER PRIMARY KEY</code></td></tr>
-    <tr><td><code>FOREIGN KEY</code></td><td>value exists in another table (reference integrity)</td><td><code>REFERENCES shifokor(id) ON DELETE RESTRICT</code></td></tr>
-    <tr><td><code>CHECK</code></td><td>optional logical condition</td><td><code>CHECK (yosh BETWEEN 0 AND 120)</code></td></tr>
-    <tr><td><code>DEFAULT</code></td><td>value is not given Value by silence</td><td><code>holat TEXT DEFAULT 'faol'</code></td></tr>
+  <p class="lead-p">A type checks the <b>shape</b> of a value, while a constraint checks its <b>meaning</b>: age must not be below 0, a phone number must not repeat, a patient must not be assigned to a doctor who does not exist. Constraints are part of the table structure — no program and no employee can get around them.</p>
+  <div class="callout def"><span class="ct">Definition</span><p><strong>Constraint</strong> — an integrity rule placed on a table or column that the DBMS checks automatically on every INSERT and UPDATE. If the rule is broken, the operation is not performed and an error is returned.</p></div>
+  <div class="table-wrap"><div class="cap">Table 11.3. The six main constraints</div>
+  <table><thead><tr><th>Limitation</th><th>What does it guarantee?</th><th>Example</th></tr></thead><tbody>
+    <tr><td><code>NOT NULL</code></td><td>the value is not empty</td><td><code>fio TEXT NOT NULL</code></td></tr>
+    <tr><td><code>UNIQUE</code></td><td>no duplicates in the column</td><td><code>telefon TEXT UNIQUE</code></td></tr>
+    <tr><td><code>PRIMARY KEY</code></td><td>a unique identifier of each row (UNIQUE + NOT NULL)</td><td><code>id INTEGER PRIMARY KEY</code></td></tr>
+    <tr><td><code>FOREIGN KEY</code></td><td>the value exists in another table (referential integrity)</td><td><code>REFERENCES shifokor(id) ON DELETE RESTRICT</code></td></tr>
+    <tr><td><code>CHECK</code></td><td>any logical condition</td><td><code>CHECK (yosh BETWEEN 0 AND 120)</code></td></tr>
+    <tr><td><code>DEFAULT</code></td><td>if no value is given, the default value is used</td><td><code>holat TEXT DEFAULT 'faol'</code></td></tr>
   </tbody></table></div>
   <pre class="code"><span class="code-cap">column-level and table-level constraints</span><span class="tk">CREATE TABLE</span> bemor (
   id          <span class="tk">INTEGER PRIMARY KEY</span>,
@@ -918,9 +918,9 @@ SELECT * FROM v_bemor_ommaviy;
   holat       <span class="tk">TEXT DEFAULT</span> <span class="ts">'faol'</span>,
   <span class="tk">CONSTRAINT</span> ck_holat <span class="tk">CHECK</span> (holat <span class="tk">IN</span> (<span class="ts">'faol'</span>, <span class="ts">'arxiv'</span>))   <span class="tc">-- nomli, jadval darajasida</span>
 );</pre>
-  <p>Multi-column rules only <b>at table level</b> is written: <code>PRIMARY KEY (talaba_id, fan_id)</code>, <code>UNIQUE (shifokor_id, qabul_vaqti)</code> Do not take two prescriptions from the same doctor at a time. <code>CONSTRAINT nom</code> The error message will tell you exactly which rule was violated.</p>
-  <p>Below is the clinic's secure database. Try each INSERT in turn (the others are <code>--</code> and find out which constraint was reached in the error message.</p>
-  <div class="w-sql" data-bug data-title="A test of protection: restrictions catch the criminal" data-rows="12">
+  <p>Multi-column rules can be written only <b>at table level</b>: <code>PRIMARY KEY (talaba_id, fan_id)</code>, <code>UNIQUE (shifokor_id, qabul_vaqti)</code> — so that one doctor does not have two appointments at the same time. If you name a constraint with <code>CONSTRAINT nom</code>, the error message shows exactly which rule was broken.</p>
+  <p>Below is the protected database of the clinic. Run the INSERT statements one by one (comment out the rest with <code>--</code>) and find out from the error message which constraint “caught” each one.</p>
+  <div class="w-sql" data-bug data-title="Testing the defence: constraints catch the “culprit”" data-rows="12">
   <script type="text/plain" class="baza">
 PRAGMA foreign_keys = ON;
 CREATE TABLE shifokor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL);
@@ -936,19 +936,19 @@ INSERT INTO bemor (fio, telefon, yosh, shifokor_id) VALUES ('Malika', '+99890111
 -- INSERT INTO bemor (fio, telefon, yosh, shifokor_id) VALUES ('Bekzod', '+998900001122', 19, 2);
 SELECT * FROM bemor;
   </script></div>
-  <div class="callout warn"><span class="ct">SQLite trap: FOREIGN KEY is open!</span><p>Checking external keys in SQLite for backward compatibility on silent <b>deleted</b>. At each connection <code>PRAGMA foreign_keys = ON;</code> In this example, we're going to do the same thing in MySQL (InnoDB), PostgreSQL and Oracle.</p></div>
+  <div class="callout warn"><span class="ct">SQLite trap: FOREIGN KEY is switched off!</span><p>For backward compatibility, foreign key checking in SQLite is <b>turned off</b> by default. <code>PRAGMA foreign_keys = ON;</code> must be run on every connection (we did that in the database above). In MySQL (InnoDB), PostgreSQL and Oracle FKs always work.</p></div>
 
-  <h3>ON DELETE: What happens if the first row is deleted?</h3>
-  <div class="table-wrap"><div class="cap">Table 11.4 External key movements</div>
-  <table><thead><tr><th>Action</th><th>If a doctor is eliminated, his patients...</th><th>When is it right?</th></tr></thead><tbody>
-    <tr><td><code>RESTRICT</code> / <code>NO ACTION</code></td><td>not allowed to delete (error)</td><td>important correlation: first refer patients to another doctor</td></tr>
-    <tr><td><code>CASCADE</code></td><td>will also disappear</td><td>parts entries: if the order is deleted its rows</td></tr>
-    <tr><td><code>SET NULL</code></td><td>physician_id = becomes NULL</td><td>if the dependency is optional</td></tr>
-    <tr><td><code>SET DEFAULT</code></td><td>goes to value by silence</td><td>Attachment to the duty doctor</td></tr>
+  <h3>ON DELETE: what happens if the “parent” row is deleted?</h3>
+  <div class="table-wrap"><div class="cap">Table 11.4. Foreign key actions</div>
+  <table><thead><tr><th>Action</th><th>When a doctor is deleted, their patients…</th><th>When is it right?</th></tr></thead><tbody>
+    <tr><td><code>RESTRICT</code> / <code>NO ACTION</code></td><td>deletion is not allowed (error)</td><td>an important link: first move the patients to another doctor</td></tr>
+    <tr><td><code>CASCADE</code></td><td>are deleted too</td><td>“part” records: deleting an order deletes its items</td></tr>
+    <tr><td><code>SET NULL</code></td><td>shifokor_id becomes NULL</td><td>if the link is optional</td></tr>
+    <tr><td><code>SET DEFAULT</code></td><td>switches to the default value</td><td>assigning to the “duty doctor”</td></tr>
   </tbody></table></div>
 
-  <p>Now build your own defense. <code>INSERT OR IGNORE</code> is written as: without the string error that violates the constraint <b>is discarded</b>If the constraints are true, only halol rows remain in the table.</p>
-  <div class="w-sql" data-title="Task: Protect the service schedule" data-rows="14" data-desc="service ((id, name, price, duration) create a table: id INTEGER PRIMARY KEY; name must be non-empty and non-repeating; cost is integer (typeof) and positive; duration (minute) 5 to 240." data-tekshir="SELECT id, nom, narx, davomiylik FROM xizmat ORDER BY id">
+  <p>Now build the defence yourself. The test rows are written with <code>INSERT OR IGNORE</code>: a row that breaks a constraint is <b>discarded</b> without an error, the rest are inserted. If the constraints are correct, only the “honest” rows remain in the table.</p>
+  <div class="w-sql" data-title="Task: protect the xizmat table" data-rows="14" data-desc="Create the table xizmat(id, nom, narx, davomiylik): id — INTEGER PRIMARY KEY; nom — not empty and not repeated; narx — an integer (typeof) and positive; davomiylik (minutes) — from 5 to 240. Do not delete the test rows." data-tekshir="SELECT id, nom, narx, davomiylik FROM xizmat ORDER BY id">
   <script type="text/plain" class="baza"></script>
   <script type="text/plain" class="kod">
 CREATE TABLE xizmat (
@@ -984,7 +984,7 @@ INSERT OR IGNORE INTO xizmat VALUES (6, 'MRT', 650000, 300);
 INSERT OR IGNORE INTO xizmat VALUES (7, 'UZI', 180000, 30);
 SELECT * FROM xizmat;
   </script></div>
-  <div class="w-tf" data-title="Quick check: restrictions"><script type="application/json">
+  <div class="w-tf" data-title="Quick check: constraints"><script type="application/json">
   [{"s":"PRIMARY KEY ustunida NULL va takror qiymat bo‘lishi mumkin emas.","a":true,"e":"PRIMARY KEY = UNIQUE + NOT NULL (SQLite’da faqat INTEGER PRIMARY KEY uchun NULL avtomatik raqamga aylanadi)."},
    {"s":"UNIQUE ustunda bir nechta NULL qiymat bo‘lishi mumkin.","a":true,"e":"SQL standartida NULL «noma’lum» — ikki NULL teng hisoblanmaydi. SQLite, PostgreSQL, MySQL shunday ishlaydi (SQL Server’da esa faqat bitta NULL)."},
    {"s":"SQLite’da FOREIGN KEY har doim avtomatik tekshiriladi.","a":false,"e":"PRAGMA foreign_keys = ON yoqilishi kerak."},
@@ -992,27 +992,27 @@ SELECT * FROM xizmat;
   </script></div>
 </section>
 
-<section class="sec" data-toc="Add, delete and change" data-sub="Topic 11.4">
+<section class="sec" data-toc="Inserting, deleting, updating" data-sub="Topic 11.4">
   <h2>Inserting, deleting and modifying field values</h2>
-  <p class="lead-p">DML (Data Manipulation Language) commands <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> The most dangerous commands in the database: a single letter error can break thousands of lines. <b>safe</b> We're going to learn how to do it.</p>
-  <div class="table-wrap"><div class="cap">Table 11.5 . DML commands and their forms</div>
+  <p class="lead-p">The DML (Data Manipulation Language) commands — <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> — are the most dangerous commands in a database: a one-letter mistake ruins thousands of rows. The third part of the clinic crime happened exactly here. Let's review these commands and learn how to carry them out <b>safely</b>.</p>
+  <div class="table-wrap"><div class="cap">Table 11.5. DML commands and their forms</div>
   <table><thead><tr><th>Operation</th><th>Syntax</th><th>Note</th></tr></thead><tbody>
-    <tr><td>One row</td><td><code>INSERT INTO bemor (fio, telefon) VALUES ('Aziz', '+998…');</code></td><td>Always write a list of columns</td></tr>
-    <tr><td>Multiple rows</td><td><code>INSERT INTO t (a, b) VALUES (1, 'x'), (2, 'y');</code></td><td>one command faster</td></tr>
-    <tr><td>From the query</td><td><code>INSERT INTO arxiv SELECT * FROM bemor WHERE holat = 'arxiv';</code></td><td>move, copy</td></tr>
-    <tr><td>UPSERT</td><td><code>INSERT … ON CONFLICT (telefon) DO UPDATE SET fio = excluded.fio;</code></td><td>update if it exists, add if not (MySQL: <code>ON DUPLICATE KEY UPDATE</code>)</td></tr>
-    <tr><td>Modify</td><td><code>UPDATE xizmat SET narx = narx * 1.1 WHERE bo‘lim = 'UZI';</code></td><td><b>WHERE required habit</b></td></tr>
-    <tr><td>Turn off</td><td><code>DELETE FROM qabul WHERE sana &lt; '2024-01-01';</code></td><td>Empty the entire table without WHERE</td></tr>
+    <tr><td>A single row</td><td><code>INSERT INTO bemor (fio, telefon) VALUES ('Aziz', '+998…');</code></td><td>always write the list of columns</td></tr>
+    <tr><td>Several rows</td><td><code>INSERT INTO t (a, b) VALUES (1, 'x'), (2, 'y');</code></td><td>one command is faster</td></tr>
+    <tr><td>From a query</td><td><code>INSERT INTO arxiv SELECT * FROM bemor WHERE holat = 'arxiv';</code></td><td>moving, copying</td></tr>
+    <tr><td>UPSERT</td><td><code>INSERT … ON CONFLICT (telefon) DO UPDATE SET fio = excluded.fio;</code></td><td>update if it exists, insert if not (MySQL: <code>ON DUPLICATE KEY UPDATE</code>)</td></tr>
+    <tr><td>Modify</td><td><code>UPDATE xizmat SET narx = narx * 1.1 WHERE bo‘lim = 'UZI';</code></td><td><b>WHERE is a mandatory habit</b></td></tr>
+    <tr><td>Turn off</td><td><code>DELETE FROM qabul WHERE sana &lt; '2024-01-01';</code></td><td>without WHERE the whole table is emptied</td></tr>
   </tbody></table></div>
 
-  <h3>4 Steps to Safe Switching</h3>
+  <h3>The 4 steps of a safe change</h3>
   <ol class="steps">
-    <li><div class="st-title">SELECT first</div><p>Change the rows you want to change <code>WHERE</code> with the <code>SELECT</code> How many rows did it get?</p></li>
-    <li><div class="st-title">Open the transaction</div><p><code>BEGIN;</code> even if you make a mistake <code>ROLLBACK;</code> You can get back to the 9th lecture .</p></li>
-    <li><div class="st-title">select</div><p>The query <code>SELECT … FROM</code> and <code>UPDATE … SET</code> replace with <b>Do not touch WHERE</b>Let N rows change be the same as in step 1.</p></li>
-    <li><div class="st-title">Verify and COMMIT</div><p>Test the result again with SELECT, if true <code>COMMIT;</code>. Additional protection in MySQL: <code>SET SQL_SAFE_UPDATES = 1;</code> Prevents UPDATE/DELETE when the key column is not WHERE (or LIMIT).</p></li>
+    <li><div class="st-title">SELECT first</div><p>Run a <code>SELECT</code> with exactly the same <code>WHERE</code> on the rows you want to change. How many rows came out? Is that what you expected?</p></li>
+    <li><div class="st-title">Open a transaction</div><p><code>BEGIN;</code> — now even if you make a mistake, you can undo it with <code>ROLLBACK;</code> (Lecture 9).</p></li>
+    <li><div class="st-title">SELECT → UPDATE/DELETE</div><p>Replace the <code>SELECT … FROM</code> part of the query with <code>UPDATE … SET</code> and <b>do not touch the WHERE part</b>. The “N rows changed” number should match step 1.</p></li>
+    <li><div class="st-title">Check and COMMIT</div><p>Look at the result again with SELECT; if it is correct, <code>COMMIT;</code>. Extra protection in MySQL: <code>SET SQL_SAFE_UPDATES = 1;</code> forbids UPDATE/DELETE without a WHERE on a key column (or a LIMIT).</p></li>
   </ol>
-  <div class="w-sql" data-title="We re-enact the crime: a transaction saves" data-rows="9" data-desc="Run: UPDATE without WHERE will break everything, but ROLLBACK will undo it. Then try deleting the ROLLBACK line and see if you can find a way to do this.">
+  <div class="w-sql" data-title="Restaging the crime: a transaction saves the day" data-rows="9" data-desc="Run it: an UPDATE without WHERE ruins everything, but ROLLBACK cancels it. Then try removing the ROLLBACK line.">
   <script type="text/plain" class="baza">
 CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT, shifokor_id INTEGER);
 INSERT INTO bemor VALUES (1,'Aziz Karimov',1),(2,'Malika Tursunova',2),(3,'Jasur Aliyev',3),(4,'Nodira Qodirova',2);
@@ -1024,8 +1024,8 @@ SELECT * FROM bemor;                       -- dahshat: hammasi 7
 ROLLBACK;                                  -- qutqaruv
 SELECT * FROM bemor;
   </script></div>
-  <p>Here are three valid DML tasks for the clinic. <b>the final status of</b> It's called comparison.</p>
-  <div class="w-sql" data-title="Task: indexing of prices" data-desc="Increase the price of services in only the Diagnosis section by 10% (round to whole number: CAST ((price * 1.1 AS INTEGER) or price * 11 / 10)." data-rows="4" data-tekshir="SELECT id, narx FROM xizmat ORDER BY id">
+  <p>Now three proper DML tasks for the “Shifo” clinic. In each one the check compares the <b>final state</b> of the table.</p>
+  <div class="w-sql" data-title="Task: price indexation" data-desc="Raise the price of services in the “Diagnostika” department only by 10% (round to whole soums: CAST(narx * 1.1 AS INTEGER) or narx * 11 / 10). Do not touch other departments." data-rows="4" data-tekshir="SELECT id, narx FROM xizmat ORDER BY id">
   <script type="text/plain" class="baza">
 CREATE TABLE xizmat (id INTEGER PRIMARY KEY, nom TEXT, bolim TEXT, narx INTEGER);
 INSERT INTO xizmat VALUES (1,'Terapevt ko‘rigi','Ko‘rik',120000),(2,'UZI','Diagnostika',180000),(3,'EKG','Diagnostika',95000),(4,'Massaj','Davolash',70000),(5,'MRT','Diagnostika',650000);
@@ -1040,7 +1040,7 @@ UPDATE xizmat
 SET narx = narx * 11 / 10
 WHERE bolim = 'Diagnostika';
   </script></div>
-  <div class="w-sql" data-title="Task: Clean up old receptions" data-desc="before 2024 ( &lt; '2024-01-01') and the status is 'disabled'." data-rows="4" data-tekshir="SELECT id FROM qabul ORDER BY id">
+  <div class="w-sql" data-title="Task: clearing old appointments" data-desc="Delete the appointments before 2024 (sana &lt; '2024-01-01') whose status is 'bekor' (cancelled). Completed appointments must stay!" data-rows="4" data-tekshir="SELECT id FROM qabul ORDER BY id">
   <script type="text/plain" class="baza">
 CREATE TABLE qabul (id INTEGER PRIMARY KEY, bemor_id INTEGER, sana TEXT, holat TEXT);
 INSERT INTO qabul VALUES (1,1,'2023-05-14','bajarildi'),(2,2,'2023-08-01','bekor'),(3,1,'2023-12-30','bekor'),(4,3,'2024-01-05','bekor'),(5,2,'2024-02-11','bajarildi'),(6,4,'2022-10-10','bekor');
@@ -1053,7 +1053,7 @@ WHERE ...;
 DELETE FROM qabul
 WHERE sana < '2024-01-01' AND holat = 'bekor';
   </script></div>
-  <div class="w-sql" data-title="Assignment: UPSERT by phone" data-desc="The registry returned two entries. If the phone is in the database, please update it or add a new patient. One INSERT ... ON CONFLICT ((telephone) with the DO UPDATE command: ('Malika Tursunova (Karimova) ', '+998935556677') and ('Sardor Usmonov', '+998977770000')." data-rows="6" data-tekshir="SELECT fio, telefon FROM bemor ORDER BY telefon">
+  <div class="w-sql" data-title="Task: UPSERT by phone number" data-desc="The registration desk brought two records. If the phone number is in the database, update fio; if not, add a new patient. With one INSERT … ON CONFLICT(telefon) DO UPDATE statement: ('Malika Tursunova (Karimova)', '+998935556677') and ('Sardor Usmonov', '+998977770000')." data-rows="6" data-tekshir="SELECT fio, telefon FROM bemor ORDER BY telefon">
   <script type="text/plain" class="baza">
 CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, telefon TEXT NOT NULL UNIQUE);
 INSERT INTO bemor VALUES (1,'Aziz Karimov','+998901112233'),(2,'Malika Tursunova','+998935556677');
@@ -1071,8 +1071,8 @@ INSERT INTO bemor (fio, telefon) VALUES
 ON CONFLICT (telefon) DO UPDATE SET fio = excluded.fio;
   </script></div>
 
-  <h3>SQL injection: the most popular attack</h3>
-  <p>If the application is using user-entered text in a SQL query <b>simple connect</b> In the login window at the bottom, you can enter a password field in the text that contains SQL code. <code>' OR '1'='1</code> Write it down, and then turn on the protection.</p>
+  <h3>SQL injection: the most famous attack</h3>
+  <p>If a program adds user input to an SQL query by <b>simple concatenation</b>, an attacker can “hide” SQL code inside the text. Try typing <code>' OR '1'='1</code> into the password field of the login form below, then turn on the protection.</p>
   <div class="card" id="m11-inj">
     <style>
       #m11-inj .m11i-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
@@ -1082,10 +1082,10 @@ ON CONFLICT (telefon) DO UPDATE SET fio = excluded.fio;
       #m11-inj .hl{background:rgba(251,113,133,.3);border-radius:4px}
       #m11-inj .pm{background:rgba(52,211,153,.25);border-radius:4px}
     </style>
-    <h4 style="margin-top:0">Personal office of the clinic entrance</h4>
-    <div class="m11i-row"><span>Log in to:</span><input type="text" class="m11i-l" value="admin" aria-label="login"></div>
-    <div class="m11i-row"><span>The password:</span><input type="text" class="m11i-p" value="" placeholder="you don't know the password..." aria-label="password"></div>
-    <div class="m11i-row"><label><input type="checkbox" class="m11i-safe"> Use a prepared statement</label><button class="btn sm primary m11i-go" type="button">Introduction</button><button class="btn sm m11i-ex" type="button">Inserting the attack pattern</button></div>
+    <h4 style="margin-top:0">💉 Clinic personal account — sign in</h4>
+    <div class="m11i-row"><span>Login:</span><input type="text" class="m11i-l" value="admin" aria-label="login"></div>
+    <div class="m11i-row"><span>Password:</span><input type="text" class="m11i-p" value="" placeholder="you don't know the password…" aria-label="password"></div>
+    <div class="m11i-row"><label><input type="checkbox" class="m11i-safe"> 🛡 Use a parameterised query (prepared statement)</label><button class="btn sm primary m11i-go" type="button">Introduction</button><button class="btn sm m11i-ex" type="button">Insert a sample attack</button></div>
     <pre class="code m11i-sql">…</pre>
     <div class="m11i-res"></div>
   </div>
@@ -1115,21 +1115,21 @@ ON CONFLICT (telefon) DO UPDATE SET fio = excluded.fio;
     go();
   })();
   </script>
-  <div class="callout tip"><span class="ct">Protection rules</span><p><b>1)</b> Always query with parameters: <code>cursor.execute("… WHERE login = ?", (login,))</code> In C++/ODBC in the 14th operation <code>SQLBindParameter</code> And then we do the same thing with the human brain. <b>2)</b> Save the password as a hash, not open. <b>3)</b> Upload the application to a database <code>root</code> Use a user with minimal privileges instead of injection to limit the damage.</p></div>
+  <div class="callout tip"><span class="ct">Protection rules</span><p><b>1)</b> Always use a parameterised query: <code>cursor.execute("… WHERE login = ?", (login,))</code> — in Practical class 14 we do exactly the same in C++/ODBC with <code>SQLBindParameter</code>. <b>2)</b> Store passwords not in plain text but as a hash. <b>3)</b> The program should connect to the database not as <code>root</code> but as a user with minimal rights — then even a successful injection does limited damage.</p></div>
 </section>
 
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td><code>narx FLOAT</code></td><td>rounding errors, the tiins disappear</td><td><code>DECIMAL(12,2)</code> or on the <code>INTEGER</code></td></tr>
-    <tr><td><code>telefon INTEGER</code></td><td>+ and the leading zero disappears</td><td><code>VARCHAR(13)</code> / <code>TEXT</code> + Check</td></tr>
-    <tr><td><code>UPDATE … SET …;</code> (without WHERE)</td><td>changes all rows</td><td>ROLLBACK/COMMIT is used to select, BEGIN ...</td></tr>
-    <tr><td>In SQLite, <code>PRAGMA foreign_keys</code> is not enabled</td><td>a patient is prescribed to an absent doctor</td><td>on every connection <code>PRAGMA foreign_keys = ON;</code></td></tr>
-    <tr><td><code>INSERT INTO bemor VALUES (…)</code> without columns</td><td>the query will be broken when a new column is added</td><td><code>INSERT INTO bemor (fio, telefon) VALUES …</code></td></tr>
-    <tr><td>Upload the application to a database <code>root</code> connects to</td><td>injection or error The entire server is at risk</td><td>separate user with minimal rights</td></tr>
-    <tr><td>Group the query by rows</td><td>SQL injection</td><td>with parametric query (<code>?</code>)</td></tr>
+    <tr><td><code>narx FLOAT</code></td><td>rounding errors, tiyins “disappear”</td><td><code>DECIMAL(12,2)</code> or <code>INTEGER</code> in tiyins</td></tr>
+    <tr><td><code>telefon INTEGER</code></td><td>the “+” and the leading zero are lost</td><td><code>VARCHAR(13)</code> / <code>TEXT</code> + CHECK</td></tr>
+    <tr><td><code>UPDATE … SET …;</code> (without WHERE)</td><td>all rows change</td><td>SELECT first, BEGIN … ROLLBACK/COMMIT</td></tr>
+    <tr><td><code>PRAGMA foreign_keys</code> is not enabled in SQLite</td><td>a patient gets assigned to a doctor who does not exist</td><td>on every connection <code>PRAGMA foreign_keys = ON;</code></td></tr>
+    <tr><td><code>INSERT INTO bemor VALUES (…)</code> without columns</td><td>the query breaks after a new column is added</td><td><code>INSERT INTO bemor (fio, telefon) VALUES …</code></td></tr>
+    <tr><td>The program connects to the database as <code>root</code></td><td>an injection or a mistake puts the whole server at risk</td><td>a separate user with minimal rights</td></tr>
+    <tr><td>Building a query by concatenating strings</td><td>SQL injection</td><td>a parameterised query (<code>?</code>)</td></tr>
   </tbody></table></div>
-  <div class="w-sql" data-bug data-title="Bug hunt : cannot create table" data-rows="10" data-desc="There are 3 errors in the table definition (vertical, constraint syntax, DEFAULT value). The last INSERT of the layout should also work and state 'active'." data-tekshir="SELECT id, fio, telefon, holat FROM bemor ORDER BY id">
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: the table is not being created" data-rows="10" data-desc="The table definition has 3 errors (a comma, the constraint syntax, the DEFAULT value). Fix them — the last INSERT must work too and the status must be 'faol'." data-tekshir="SELECT id, fio, telefon, holat FROM bemor ORDER BY id">
   <script type="text/plain" class="baza"></script>
   <script type="text/plain" class="kod">
 CREATE TABLE bemor (
@@ -1158,16 +1158,16 @@ SELECT * FROM bemor;
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="minut"><h4>// REMEMBER IN 1 MINUTE</h4><ol>
-    <li>Money DECIMAL; ID (phone, passport) line; what counts is a number.</li>
-    <li>In SQLite type advice; protection: <code>CHECK (typeof(x) = 'integer')</code> or STRICT.</li>
-    <li>DDL: CREATE / ALTER / DROP; DCL: GRANT / REVOKE; copy: CREATE TABLE ... AS SELECT .  a table has been copied from an existing table .</li>
-    <li>6 constraints: NOT NULL, UNIQUE, PRIMARY KEY, FOREIGN KEY, CHECK, DEFAULT; PRAGMA is used for the FK in SQLite. This is a list of all the restrictions that apply to this key.</li>
-    <li>Safe DML: SELECT → BEGIN → UPDATE/DELETE → verify → COMMIT; parameterized queries are also used.</li>
+    <li>Money — DECIMAL; an identifier (phone, passport) — a string; what you calculate with — a number.</li>
+    <li>In SQLite a type is “advice”; protection: <code>CHECK (typeof(x) = 'integer')</code> or STRICT.</li>
+    <li>DDL: CREATE / ALTER / DROP; DCL: GRANT / REVOKE; copy: CREATE TABLE … AS SELECT.</li>
+    <li>6 constraints: NOT NULL, UNIQUE, PRIMARY KEY, FOREIGN KEY, CHECK, DEFAULT; SQLite needs a PRAGMA for FKs.</li>
+    <li>Safe DML: SELECT → BEGIN → UPDATE/DELETE → check → COMMIT; parameterised queries.</li>
   </ol></div>
   <div class="hayot">
-    <div><span class="e">🏦</span><b>The Bank</b>Balance DECIMAL, card number line, the cashier only has access to their branch accounts.</div>
-    <div><span class="e">🛂</span><b>my.gov.uz is</b>JSHSHIR UNIQUE row of 14 characters; each department sees only the columns it needs (VIEW + GRANT).</div>
-    <div><span class="e">🛒</span><b>Market of Uzum</b>Deleting a product will delete its images (CASCADE), but it will retain the orders (RESTRICT).</div>
+    <div><span class="e">🏦</span><b>Bank</b>Balance is DECIMAL, card number is a string, a cashier may see only the accounts of their own branch.</div>
+    <div><span class="e">🛂</span><b>my.gov.uz</b>PINFL is a 14-character UNIQUE string; each agency sees only the columns it needs (VIEW + GRANT).</div>
+    <div><span class="e">🛒</span><b>Uzum Market</b>When a product is deleted, its pictures are deleted too (CASCADE), but its orders remain (RESTRICT).</div>
   </div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
   [{"s":"SQLite’da INTEGER ustunga 'bepul' matnini yozib bo‘lmaydi.","a":false,"e":"Type affinity tufayli yoziladi — CHECK yoki STRICT kerak."},
@@ -1197,51 +1197,51 @@ SELECT * FROM bemor;
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>List the main responsibilities of a MB administrator.</summary><p>Install and configure UNIX, manage users and rights, backup and restore, monitor performance and optimize, control security (audit, encryption), change the structure.</p></details>
-    <details class="qa"><summary>What's the difference between DECIMAL and FLOAT?</summary><p>DECIMAL stores the value accurately with decimal digits; FLOAT keeps it approximate as a binary fraction (0.1 + 0.2 ≠ 0.3).</p></details>
-    <details class="qa"><summary>What is type affinity in SQLite, and how does it pose a threat?</summary><p>The column type is not static, but a preferred storage class. text can be written to the resulting INTEGER column. Protection: CHECK (typeof(x) = '...') or STRICT tables.</p></details>
-    <details class="qa"><summary>What commands are included in the DDL, DML and DCL groups?</summary><p>It is also possible to change the name of a file, such as DDL CREATE, ALTER, DROP, TRUNCATE.</p></details>
-    <details class="qa"><summary>Give an example of the principle of least privilege.</summary><p>The cashier only has the ability to read and add up tables of payments; he can't see diagnoses, can't delete anything.</p></details>
-    <details class="qa"><summary>If SQLite doesn't have GRANT, how does it protect data?</summary><p>OS permissions at the file level, encryption (SQLCipher), program-level checks, and VIEWs that hide secret columns.</p></details>
-    <details class="qa"><summary>What's the difference between a PRIMARY KEY and a UNIQUE?</summary><p>A table has one PRIMARY KEY, and that does not accept NULL; a UNIQUE may have several, and (in most MBBTs) accepts NULL.</p></details>
-    <details class="qa"><summary>When are ON DELETE CASCADE, RESTRICT and SET NULL used?</summary><p>CASCADE when the associated record is a part (command-line); RESTRICT prohibit deleting while there are associated records; SET NULL when the association is optional.</p></details>
-    <details class="qa"><summary>How to protect against UPDATE without WHERE?</summary><p>Verify with SELECT first, execute within the transaction, SQL_SAFE_UPDATES in MySQL, minimal permissions, regularly back up.</p></details>
-    <details class="qa"><summary>How does SQL injection work, and how do we protect against it?</summary><p>The text you enter is linked to the query and changes its logic (for example, <code>' OR '1'='1</code>Protected parameterized queries, input verification, connection with minimal rights.</p></details>
+    <details class="qa"><summary>List the main duties of a database administrator.</summary><p>Installing and configuring the DBMS, managing users and permissions, backing up and restoring, monitoring and optimising performance, security (audit, encryption), controlling structural changes.</p></details>
+    <details class="qa"><summary>What is the difference between the DECIMAL and FLOAT types?</summary><p>DECIMAL stores a value exactly in decimal digits; FLOAT stores it approximately as a binary fraction (0.1 + 0.2 ≠ 0.3). Use DECIMAL for money and exact calculations.</p></details>
+    <details class="qa"><summary>What is type affinity in SQLite and what danger does it create?</summary><p>A column type is not strict but a “preferred” storage class. As a result, text can be written into an INTEGER column. Protection: CHECK (typeof(x) = '…') or STRICT tables.</p></details>
+    <details class="qa"><summary>Which commands belong to the DDL, DML and DCL groups?</summary><p>DDL — CREATE, ALTER, DROP, TRUNCATE; DML — SELECT, INSERT, UPDATE, DELETE; DCL — GRANT, REVOKE.</p></details>
+    <details class="qa"><summary>Explain the principle of least privilege with an example.</summary><p>A cashier has the right only to read and add to the payments table; they cannot see diagnoses or delete anything. Even if the account is compromised, the damage is minimal.</p></details>
+    <details class="qa"><summary>How is data protected when SQLite has no GRANT?</summary><p>OS-level file permissions, encryption (SQLCipher), application-level checks, and views that hide confidential columns.</p></details>
+    <details class="qa"><summary>What is the difference between PRIMARY KEY and UNIQUE?</summary><p>A table has one PRIMARY KEY and it does not accept NULL; there can be several UNIQUE constraints, and (in most DBMSs) they accept NULL.</p></details>
+    <details class="qa"><summary>When do you use ON DELETE CASCADE, RESTRICT and SET NULL?</summary><p>CASCADE — when the related record is a “part” (order items); RESTRICT — forbid deletion while related records exist; SET NULL — when the link is optional.</p></details>
+    <details class="qa"><summary>How can you protect yourself from an UPDATE without WHERE?</summary><p>Check with SELECT first, run it inside a transaction, use SQL_SAFE_UPDATES in MySQL, grant minimal rights, make regular backups.</p></details>
+    <details class="qa"><summary>How does SQL injection work and how do we protect against it?</summary><p>The entered text is joined into the query and changes its logic (for example, <code>' OR '1'='1</code>). Protection: parameterised queries, input validation, a connection with minimal rights.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Administrating and designing database security</b> (6 hours) Create a small "security project" for your organization.</p>
+  <p>Independent work topic from the course syllabus: <b>“Designing database administration and security”</b> (6 hours). Prepare a small “security project” for the organisation of your variant.</p>
   <ol class="num-list">
-    <li>Make at least 4 tables: justify the type for each column (in table form: column type why).</li>
-    <li>Set the appropriate constraints for each table (at least: 2 CHECKs, 1 UNIQUE, 2 FOREIGN KEYs and a base ON DELETE action)</li>
-    <li>Identify 3 × 4 roles and <b>matrix of rights</b> This is a list of all the files that can be accessed from MySQL. <code>CREATE ROLE</code> / <code>GRANT</code> Write with commands.</li>
-    <li>Create at least 1 VIEW that hides private columns; write a backup plan (when, where, who tries to restore).</li>
+    <li>Create at least 4 tables: justify the type of every column (as a table: column — type — why).</li>
+    <li>Put suitable constraints on each table (at least 2 CHECK, 1 UNIQUE, 2 FOREIGN KEY, and justify the ON DELETE action).</li>
+    <li>Define 3–4 roles and build a <b>permission matrix</b> (role × table × SELECT/INSERT/UPDATE/DELETE). Write it with MySQL's <code>CREATE ROLE</code> / <code>GRANT</code> commands.</li>
+    <li>Create at least 1 VIEW that hides confidential columns; write a backup plan (when, where to, who tests the restore).</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Xususiy klinika: bemor, shifokor, qabul, to‘lov; rollar — registrator, shifokor, kassir, bosh shifokor.","Maktab elektron kundaligi: o‘quvchi, o‘qituvchi, fan, baho; rollar — o‘qituvchi, sinf rahbari, ota-ona, direktor.","Onlayn do‘kon: mijoz, mahsulot, buyurtma, to‘lov; rollar — operator, omborchi, buxgalter, marketolog.","Bank filiali: mijoz, hisob, karta, tranzaksiya; rollar — operator, kassir, auditor, filial boshlig‘i.","Universitet dekanati: talaba, guruh, fan, baho; rollar — dekan, tyutor, o‘qituvchi, talaba.","Kutubxona: kitob, kitobxon, ijara, jarima; rollar — kutubxonachi, direktor, kitobxon (o‘zini ko‘rish).","Avtosalon: avtomobil, mijoz, shartnoma, test-drayv; rollar — sotuvchi, menejer, buxgalter.","Mehmonxona: xona, mehmon, bron, xizmat; rollar — resepshn, xonadon xizmati, menejer.","Fitnes klub: a’zo, murabbiy, abonement, tashrif; rollar — administrator, murabbiy, kassir.","Yetkazib berish xizmati: buyurtma, kuryer, manzil, to‘lov; rollar — dispetcher, kuryer, buxgalter.","Dorixona tarmog‘i: dori, filial, qoldiq, sotuv; rollar — farmatsevt, omborchi, tarmoq menejeri.","Ijtimoiy tarmoq (mini): foydalanuvchi, post, izoh, shikoyat; rollar — oddiy foydalanuvchi, moderator, administrator."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>Species correctly selected and justified</td><td>1</td></tr>
-    <tr><td>Restrictions complete and error-free (with SQL script running)</td><td>1</td></tr>
-    <tr><td>The rights matrix is consistent with the principle of least privilege, GRANT commands are true</td><td>2</td></tr>
-    <tr><td>VIEW and backup plan are valid</td><td>1</td></tr>
+    <tr><td>The types are correctly chosen and justified</td><td>1</td></tr>
+    <tr><td>The constraints are complete and error-free (the SQL script runs)</td><td>1</td></tr>
+    <tr><td>The permission matrix follows the principle of least privilege and the GRANT commands are correct</td><td>2</td></tr>
+    <tr><td>The VIEW and the backup plan are well founded</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>Type Layer 1</b>Currency DECIMAL, ID line, date DATE; FLOAT is not for currency.</div>
-    <div><b>SQLite affinity</b>Type advice; protection: CHECK (typeof(...)) or STRICT.</div>
+    <div><b>Type — layer 1</b>Money is DECIMAL, an identifier is a string, a date is DATE; FLOAT is not for money.</div>
+    <div><b>SQLite affinity</b>A type is advice; protection: CHECK (typeof(…)) or STRICT.</div>
     <div><b>Table management</b>CREATE, ALTER (ADD/RENAME/DROP COLUMN), DROP, CREATE TABLE … AS SELECT.</div>
-    <div><b>Restrictions</b>NOT NULL, UNIQUE, PK, FK (+ON DELETE), CHECK, DEFAULT are the rules that cannot be bypassed.</div>
-    <div><b>Rights</b>GRANT/REVOKE, roles, least privilege; in SQLite OS rights and VIEW.</div>
-    <div><b>Secure DML</b>SELECT → BEGIN → UPDATE/DELETE → check → COMMIT; UPSERT; INSERT with the list of columns that are currently in use.</div>
-    <div><b>Injection</b>Do not link the query Use a parameterized query.</div>
-    <div><b>Backed up</b>The 3-2-1 rule and the systematic testing of recovery.</div>
+    <div><b>Constraints</b>NOT NULL, UNIQUE, PK, FK (+ON DELETE), CHECK, DEFAULT — rules that cannot be bypassed.</div>
+    <div><b>Permissions</b>GRANT/REVOKE, roles, least privilege; in SQLite — OS permissions and VIEW.</div>
+    <div><b>Safe DML</b>SELECT → BEGIN → UPDATE/DELETE → check → COMMIT; UPSERT; INSERT with a column list.</div>
+    <div><b>Injection</b>Do not build queries by concatenation — use a parameterised query.</div>
+    <div><b>Backup</b>The 3-2-1 rule and regular restore testing.</div>
   </div>
 </section>
 <section class="final" id="natija">

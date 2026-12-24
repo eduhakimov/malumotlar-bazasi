@@ -652,8 +652,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">05</div>
 </header>
-<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Вы можете использовать агрегатные функции COUNT, SUM, AVG, MIN, MAX с GROUP BY</li><li>Понимая разницу между WHERE и HAVING, вы можете фильтровать группы по условиям</li><li>Вы можете объяснить , как группировать по нескольким столбцам и выполнять SELECT</li><li>Узнав разницу между UNION и UNION ALL, вы сможете объединить результаты двух запросов.</li><li>Вы можете найти общие и различные строки с помощью INTERSECT и MINUS (EXCEPT в SQLite)</li><li>Вы можете учитывать синтаксические различия в различных СУБД (Oracle, MySQL, SQLite)</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Создание запроса с использованием стандартных слов GROUP BY и HAVING</li><li>Стандарты UNION, INTERSECT и MINUS</li></ol></div></div><div class="pyto"><p>Золотое правило: <b>WHERE строки, HAVING группы</b> Это правило позволяет избежать половины ошибок, если является функцией (COUNT, SUM...) HAVING или WHERE.</p></div></section>
-<div class="hook"><b class="q">Работа No А5: 900 тыс. на такси</b><p>В отдел безопасности Пайме поступил сигнал о том, что в апреле один клиент заплатил за такси необычайно высокую плату. <i>Сколько всего было заплачено за каждую услугу? Кто потратил на такси более 100 тысяч сумов? Кто был замечен обеими камерами?</i> Для первых вопросов <b>GROUP BY и HAVING</b>, для последнего <b>действия набора</b>.</p></div>
+<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Вы можете использовать агрегатные функции COUNT, SUM, AVG, MIN, MAX с GROUP BY</li><li>Понимая разницу между WHERE и HAVING, вы можете фильтровать группы по условиям</li><li>Вы можете объяснить , как группировать по нескольким столбцам и выполнять SELECT</li><li>Узнав разницу между UNION и UNION ALL, вы сможете объединить результаты двух запросов.</li><li>Вы можете найти общие и различные строки с помощью INTERSECT и MINUS (EXCEPT в SQLite)</li><li>Вы можете учитывать синтаксические различия в различных СУБД (Oracle, MySQL, SQLite)</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Создание запроса с использованием стандартных слов GROUP BY и HAVING</li><li>Стандарты UNION, INTERSECT и MINUS</li></ol></div></div><div class="pyto"><p>Золотое правило: <b>WHERE фильтрует строки, HAVING — группы</b>. «Есть агрегатная функция (COUNT, SUM…) — HAVING, нет — WHERE». Одно это правило спасает от половины ошибок.</p></div></section>
+<div class="hook"><b class="q">Дело №A5: «900 тысяч на такси»</b><p>В службу безопасности Payme поступил сигнал: в апреле один клиент сделал необычно крупный платёж за такси. В эти дни камеры городского рынка и вокзала зафиксировали нескольких человек. Вопросы следователя: <i>«Сколько всего заплачено за каждую услугу? Кто потратил на такси больше 100 тысяч сум? Кто попал на обе камеры?»</i> Для первых вопросов нужны <b>GROUP BY и HAVING</b>, для последнего — <b>операции над множествами</b>.</p></div>
 
 <section class="sec" data-toc="Ключевые понятия" data-sub="Глоссарий">
   <h2>Ключевые понятия</h2>
@@ -673,41 +673,41 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Теоретическая справка" data-sub="Повторение">
   <h2>Теоретическая справка</h2>
-  <p>Наша база по первой работе Апрельские платежи в Пэйме (16 строк):</p>
-  <div class="table-wrap"><div class="cap">контактные данные (ID, клиент, услуга, сумма, город, дата)</div>
+  <p>База по первому делу — апрельские платежи в Payme (16 строк):</p>
+  <div class="table-wrap"><div class="cap">tolovlar (id, mijoz, xizmat, summa, shahar, sana)</div>
   <table><thead><tr><th>id</th><th>mijoz</th><th>услуга</th><th>сумма</th><th>город</th><th>id</th><th>mijoz</th><th>услуга</th><th>сумма</th><th>город</th></tr></thead><tbody>
-    <tr><td>1</td><td>Aziz</td><td>Мобильная связь</td><td>50 000</td><td>Андижан</td><td>9</td><td>Sardor</td><td>Такси</td><td>38 000</td><td>Андижан</td></tr>
-    <tr><td>2</td><td>Aziz</td><td>Коммунальные</td><td>180 000</td><td>Андижан</td><td>10</td><td>Aziz</td><td>Интернет</td><td>99 000</td><td>Андижан</td></tr>
-    <tr><td>3</td><td>Малика</td><td>Интернет</td><td>120 000</td><td>Ташкент</td><td>11</td><td>Малика</td><td>Мобильная связь</td><td>70 000</td><td>Ташкент</td></tr>
-    <tr><td>4</td><td>Sardor</td><td>Такси</td><td>35 000</td><td>Андижан</td><td>12</td><td>Нечасто</td><td>Коммунальные</td><td>140 000</td><td>Наманган</td></tr>
-    <tr><td>5</td><td>Малика</td><td>Такси</td><td>60 000</td><td>Ташкент</td><td>13</td><td>Sardor</td><td>Такси</td><td>51 000</td><td>Андижан</td></tr>
-    <tr><td>6</td><td>Нечасто</td><td>Мобильная связь</td><td>30 000</td><td>Наманган</td><td>14</td><td>Безопасный</td><td>Интернет</td><td>110 000</td><td>Фергана</td></tr>
-    <tr><td>7</td><td>Sardor</td><td>Такси</td><td>42 000</td><td>Андижан</td><td>15</td><td>Лайло</td><td>Такси</td><td>900 000</td><td>Ташкент</td></tr>
-    <tr><td>8</td><td>Безопасный</td><td>Коммунальные</td><td>250 000</td><td>Фергана</td><td>16</td><td>Малика</td><td>Интернет</td><td>120 000</td><td>Ташкент</td></tr>
+    <tr><td>1</td><td>Aziz</td><td>Мобильная связь</td><td>50 000</td><td>Андижан</td><td>9</td><td>Sardor</td><td>Taksi</td><td>38 000</td><td>Андижан</td></tr>
+    <tr><td>2</td><td>Aziz</td><td>Kommunal</td><td>180 000</td><td>Андижан</td><td>10</td><td>Aziz</td><td>Интернет</td><td>99 000</td><td>Андижан</td></tr>
+    <tr><td>3</td><td>Malika</td><td>Интернет</td><td>120 000</td><td>Ташкент</td><td>11</td><td>Malika</td><td>Мобильная связь</td><td>70 000</td><td>Ташкент</td></tr>
+    <tr><td>4</td><td>Sardor</td><td>Taksi</td><td>35 000</td><td>Андижан</td><td>12</td><td>Nodira</td><td>Kommunal</td><td>140 000</td><td>Наманган</td></tr>
+    <tr><td>5</td><td>Malika</td><td>Taksi</td><td>60 000</td><td>Ташкент</td><td>13</td><td>Sardor</td><td>Taksi</td><td>51 000</td><td>Андижан</td></tr>
+    <tr><td>6</td><td>Nodira</td><td>Мобильная связь</td><td>30 000</td><td>Наманган</td><td>14</td><td>Bekzod</td><td>Интернет</td><td>110 000</td><td>Фергана</td></tr>
+    <tr><td>7</td><td>Sardor</td><td>Taksi</td><td>42 000</td><td>Андижан</td><td>15</td><td>Laylo</td><td>Taksi</td><td>900 000</td><td>Ташкент</td></tr>
+    <tr><td>8</td><td>Bekzod</td><td>Kommunal</td><td>250 000</td><td>Фергана</td><td>16</td><td>Malika</td><td>Интернет</td><td>120 000</td><td>Ташкент</td></tr>
   </tbody></table></div>
 
-  <div class="table-wrap"><div class="cap">Таблица 5.1 . Агрегатные функции</div>
-  <table><thead><tr><th>Функция</th><th>Что рассчитывает</th><th>С NULL</th></tr></thead><tbody>
-    <tr><td><code>COUNT(*)</code></td><td>Количество строк</td><td>Считать и строки NULL</td></tr>
-    <tr><td><code>COUNT(ustun)</code></td><td>Количество не NULL значений</td><td>Исключить NULL</td></tr>
-    <tr><td><code>COUNT(DISTINCT ustun)</code></td><td>количество различных значений</td><td>Исключить NULL</td></tr>
-    <tr><td><code>SUM</code>, <code>AVG</code></td><td>суммарно, в среднем</td><td>Не учитывать NULL</td></tr>
-    <tr><td><code>MIN</code>, <code>MAX</code></td><td>наименьший, наибольший</td><td>Не учитывать NULL</td></tr>
+  <div class="table-wrap"><div class="cap">Таблица 5.1. Агрегатные функции</div>
+  <table><thead><tr><th>Функция</th><th>Что вычисляет</th><th>С NULL</th></tr></thead><tbody>
+    <tr><td><code>COUNT(*)</code></td><td>число строк</td><td>строки с NULL тоже считаются</td></tr>
+    <tr><td><code>COUNT(ustun)</code></td><td>число значений, не равных NULL</td><td>NULL пропускаются</td></tr>
+    <tr><td><code>COUNT(DISTINCT ustun)</code></td><td>число различных значений</td><td>NULL пропускаются</td></tr>
+    <tr><td><code>SUM</code>, <code>AVG</code></td><td>сумма, среднее</td><td>NULL не учитываются</td></tr>
+    <tr><td><code>MIN</code>, <code>MAX</code></td><td>наименьшее, наибольшее</td><td>NULL не учитываются</td></tr>
   </tbody></table></div>
 
   <h3>В каком порядке выполняется SELECT?</h3>
-  <p>Мы записываем SELECT первыми, но MBBT делает это почти в конце. Знание этого порядка объясняет причину многих ошибок (например, почему нельзя записать агрегат WHERE). <b>bajarilish</b> к настоящему Положению:</p>
-  <div class="w-order" data-title="Порядок логического выполнения запроса"><script type="application/json">
+  <p>Мы пишем SELECT первым, а СУБД выполняет его почти в конце. Знание этого порядка объясняет причину многих ошибок (например, почему агрегат нельзя писать в WHERE). Расположите шаги в правильном порядке <b>выполнения</b>:</p>
+  <div class="w-order" data-title="Логический порядок выполнения запроса"><script type="application/json">
   ["<code>FROM</code> — jadval(lar) olinadi","<code>WHERE</code> фильтровать строки","<code>GROUP BY</code> создаются группы","<code>HAVING</code> фильтровать группы","<code>SELECT</code> считаются столбцы и агрегаты","<code>ORDER BY</code> выделяется","<code>LIMIT</code> ограничивается количеством строк"]
   </script></div>
 </section>
 
 <section class="sec" data-toc="GROUP BY и HAVING" data-sub="Тема 5.1">
   <h2>Создание запроса с использованием стандартных слов GROUP BY и HAVING</h2>
-  <p class="lead-p"><code>GROUP BY</code> помещение доказательств в коробки: по одной коробке на каждую услугу. <code>HAVING</code> и отбрасывает все, что неинтересно.</p>
+  <p class="lead-p"><code>GROUP BY</code> — это раскладывание улик по коробкам: для каждой услуги своя коробка. Потом для каждой коробки задают вопросы «сколько штук?», «на какую сумму?». А <code>HAVING</code> отодвигает неинтересные коробки в сторону.</p>
 
-  <h3>Лаборатория: группировочная машина</h3>
-  <p>Выберите групповой столбец, агрегатную функцию и границу HAVING. Машина распределяет 16 платежей по ящикам, рассчитывает результат для каждого ящика и вычеркивает ящики, которые не соответствуют условию HAVING. Внизу соответствующий запрос SQL.</p>
+  <h3>Лаборатория: машина группировки</h3>
+  <p>Выберите столбец группировки, агрегатную функцию и порог HAVING. Машина разложит 16 платежей по коробкам, вычислит результат для каждой и затемнит коробки, не прошедшие условие HAVING. Внизу — соответствующий SQL-запрос.</p>
   <div class="card" id="a05-gb">
     <style>
       #a05-gb .a05-ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -723,11 +723,11 @@ code{color:var(--accent)}
       #a05-gb .a05-b.off .ag{text-decoration:line-through}
       #a05-gb .a05-info{margin-top:8px;font-size:.92rem;color:var(--text-2)}
     </style>
-    <h4 style="margin-top:0">Сортировка доказательств по ящикам</h4>
+    <h4 style="margin-top:0">📦 Раскладываем улики по коробкам</h4>
     <div class="a05-ctl">
       <label>GROUP BY <select class="a05-g"><option value="2">услуга</option><option value="4">город</option><option value="1">mijoz</option></select></label>
       <label>Агрегат <select class="a05-f"><option>COUNT</option><option>SUM</option><option>AVG</option><option>MAX</option><option>MIN</option></select></label>
-      <label class="a05-wh"><input type="checkbox" class="a05-w"> WHERE сервис = " Такси "</label>
+      <label class="a05-wh"><input type="checkbox" class="a05-w"> WHERE xizmat = 'Taksi'</label>
       <label>HAVING &gt; <input type="number" class="a05-h" value="0" min="0" step="1" style="width:110px"></label>
     </div>
     <div class="a05-sql"></div>
@@ -760,16 +760,16 @@ code{color:var(--accent)}
   })();
   </script>
 
-  <h3>Пример задания: Кто тратит больше на такси?</h3>
-  <p><b>Условие:</b> Составьте сумму расходов каждого клиента только на такси и вычислите все, что превышает 100 000 сумов в убывающем порядке.</p>
+  <h3>Типовое задание. «Кто много тратит на такси?»</h3>
+  <p><b>Условие:</b> посчитайте суммарные расходы каждого клиента только по платежам за такси и выведите тех, у кого сумма превышает 100 000 сум, по убыванию.</p>
   <ol class="steps">
-    <li><div class="st-title">Фильтровать строки (WHERE)</div><p>Только такси: <code>WHERE xizmat = 'Taksi'</code> Это условие не зависит от агрегата, поэтому в WHERE.</p></li>
-    <li><div class="st-title">Группировать (GROUP BY)</div><p><code>GROUP BY mijoz</code> Сардор (4 штуки), Малика (1), Лайло (1).</p></li>
-    <li><div class="st-title">Объединение (SELECT)</div><p><code>SELECT mijoz, SUM(summa) AS jami</code>.</p></li>
-    <li><div class="st-title">Фильтрация групп (HAVING)</div><p><code>HAVING SUM(summa) &gt; 100000</code> является агрегированным условием, поэтому HAVING.</p></li>
-    <li><div class="st-title">Сортировка</div><p><code>ORDER BY jami DESC</code> → Лайло 900 000, Сардор 166 000.</p></li>
+    <li><div class="st-title">Фильтрация строк (WHERE)</div><p>Только такси: <code>WHERE xizmat = 'Taksi'</code> — остаётся 6 строк. Это условие не связано с агрегатом, поэтому оно в WHERE.</p></li>
+    <li><div class="st-title">Группировка (GROUP BY)</div><p><code>GROUP BY mijoz</code> — Sardor (4), Malika (1), Laylo (1).</p></li>
+    <li><div class="st-title">Агрегат (SELECT)</div><p><code>SELECT mijoz, SUM(summa) AS jami</code>.</p></li>
+    <li><div class="st-title">Фильтрация групп (HAVING)</div><p><code>HAVING SUM(summa) &gt; 100000</code> — условие с агрегатом, поэтому оно в HAVING. Malika (60 000) выпадает.</p></li>
+    <li><div class="st-title">Сортировка</div><p><code>ORDER BY jami DESC</code> → Laylo 900 000, Sardor 166 000.</p></li>
   </ol>
-  <div class="w-sql" data-title="Образец: WHERE + GROUP BY + HAVING + ORDER BY" data-rows="7">
+  <div class="w-sql" data-title="Пример: WHERE + GROUP BY + HAVING + ORDER BY" data-rows="7">
   <script type="text/plain" class="baza">
 CREATE TABLE tolovlar(id INTEGER PRIMARY KEY, mijoz TEXT, xizmat TEXT, summa INTEGER, shahar TEXT, sana TEXT);
 INSERT INTO tolovlar VALUES (1,'Aziz','Mobil aloqa',50000,'Andijon','2025-04-01'),(2,'Aziz','Kommunal',180000,'Andijon','2025-04-03'),(3,'Malika','Internet',120000,'Toshkent','2025-04-03'),(4,'Sardor','Taksi',35000,'Andijon','2025-04-04'),(5,'Malika','Taksi',60000,'Toshkent','2025-04-05'),(6,'Nodira','Mobil aloqa',30000,'Namangan','2025-04-05'),(7,'Sardor','Taksi',42000,'Andijon','2025-04-06'),(8,'Bekzod','Kommunal',250000,'Farg‘ona','2025-04-07'),(9,'Sardor','Taksi',38000,'Andijon','2025-04-08'),(10,'Aziz','Internet',99000,'Andijon','2025-04-09'),(11,'Malika','Mobil aloqa',70000,'Toshkent','2025-04-10'),(12,'Nodira','Kommunal',140000,'Namangan','2025-04-11'),(13,'Sardor','Taksi',51000,'Andijon','2025-04-12'),(14,'Bekzod','Internet',110000,'Farg‘ona','2025-04-12'),(15,'Laylo','Taksi',900000,'Toshkent','2025-04-13'),(16,'Malika','Internet',120000,'Toshkent','2025-04-14');
@@ -783,16 +783,16 @@ HAVING SUM(summa) > 100000
 ORDER BY jami DESC;
   </script></div>
 
-  <div class="w-trials" data-title="Тестирование: ловушки GROUP BY"><script type="application/json">
+  <div class="w-trials" data-title="Пробы: ловушки GROUP BY"><script type="application/json">
   [{"t":"Агрегат в WHERE","task":"<pre class=\"code\">SELECT mijoz, COUNT(*) FROM tolovlar\nWHERE COUNT(*) &gt; 3\nGROUP BY mijoz;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Малика и Сардор выходят","Ошибка: агрегат не используется в WHERE","Bo‘sh natija","Barcha mijozlar"],"a":1},"result":"<b>Xato</b>: misuse of aggregate: COUNT()","why":"Группировка WHERE <b>перед этим</b> пока нет ни группы, ни COUNT","more":"To‘g‘ri: <code>GROUP BY mijoz HAVING COUNT(*) &gt; 3</code>."},
    {"t":"В GROUP BY отсутствует столбец","task":"<pre class=\"code\">SELECT mijoz, xizmat, SUM(summa)\nFROM tolovlar\nGROUP BY mijoz;</pre>","predict":{"q":"SQLite’da natija?","o":["Ошибка","Одна строка для каждого клиента, Служба случайные значения в группе","Строка для каждой службы","Bo‘sh"],"a":1},"result":"SQLite работает, но <code>xizmat</code> выводит значение любой строки в группе","why":"Aziz guruhida 3 xil xizmat bor — qaysi birini ko‘rsatish kerak? SQLite «yalang‘och ustun»ga ruxsat beradi, PostgreSQL va MySQL (ONLY_FULL_GROUP_BY rejimida, 5.7 dan sukut bo‘yicha) esa xato beradi.","more":"Правило: Каждый столбец в SELECT должен быть либо в GROUP BY, либо внутри агрегата."},
    {"t":"COUNT(*) va COUNT(ustun)","task":"<p>Jadvalda 10 ta qator bor, ulardan 3 tasida <code>telefon</code> NULL. <code>SELECT COUNT(*), COUNT(telefon) FROM …</code></p>","predict":{"q":"Natija?","o":["10, 10","10, 7","7, 7","7, 10"],"a":1},"result":"10 va 7","why":"COUNT(*) qatorlarni sanaydi, COUNT(ustun) faqat NULL bo‘lmagan qiymatlarni."}]
   </script></div>
 
   <h3>Самостоятельные задания (5.1)</h3>
-  <p class="lead-p">В каждом задании <b>Проверка</b> Если вы хотите отсортировать таблицу, то также имеет значение порядок.</p>
+  <p class="lead-p">В каждом задании <b>🧪 Проверить</b> сравнивает вашу таблицу результата с ожидаемой. Если требуется сортировка, порядок тоже важен.</p>
 
-  <div class="w-sql" data-title="1 . Отчет по услугам" data-desc="Для каждой услуги: название услуги, количество платежей и общая сумма." data-rows="4">
+  <div class="w-sql" data-title="1. Отчёт по услугам" data-desc="Для каждой услуги: название, число платежей и общая сумма." data-rows="4">
   <script type="text/plain" class="baza">
 CREATE TABLE tolovlar(id INTEGER PRIMARY KEY, mijoz TEXT, xizmat TEXT, summa INTEGER, shahar TEXT, sana TEXT);
 INSERT INTO tolovlar VALUES (1,'Aziz','Mobil aloqa',50000,'Andijon','2025-04-01'),(2,'Aziz','Kommunal',180000,'Andijon','2025-04-03'),(3,'Malika','Internet',120000,'Toshkent','2025-04-03'),(4,'Sardor','Taksi',35000,'Andijon','2025-04-04'),(5,'Malika','Taksi',60000,'Toshkent','2025-04-05'),(6,'Nodira','Mobil aloqa',30000,'Namangan','2025-04-05'),(7,'Sardor','Taksi',42000,'Andijon','2025-04-06'),(8,'Bekzod','Kommunal',250000,'Farg‘ona','2025-04-07'),(9,'Sardor','Taksi',38000,'Andijon','2025-04-08'),(10,'Aziz','Internet',99000,'Andijon','2025-04-09'),(11,'Malika','Mobil aloqa',70000,'Toshkent','2025-04-10'),(12,'Nodira','Kommunal',140000,'Namangan','2025-04-11'),(13,'Sardor','Taksi',51000,'Andijon','2025-04-12'),(14,'Bekzod','Internet',110000,'Farg‘ona','2025-04-12'),(15,'Laylo','Taksi',900000,'Toshkent','2025-04-13'),(16,'Malika','Internet',120000,'Toshkent','2025-04-14');
@@ -805,7 +805,7 @@ FROM tolovlar
 SELECT xizmat, COUNT(*), SUM(summa) FROM tolovlar GROUP BY xizmat;
   </script></div>
 
-  <div class="w-sql" data-title="2 . Самые активные города" data-desc="Вычислите сумму платежа по каждому городу и отсортируйте их в порядке убывания." data-rows="4">
+  <div class="w-sql" data-title="2. Самые активные города" data-desc="Выведите общую сумму платежей по каждому городу и отсортируйте по общей сумме по убыванию." data-rows="4">
   <script type="text/plain" class="baza">
 CREATE TABLE tolovlar(id INTEGER PRIMARY KEY, mijoz TEXT, xizmat TEXT, summa INTEGER, shahar TEXT, sana TEXT);
 INSERT INTO tolovlar VALUES (1,'Aziz','Mobil aloqa',50000,'Andijon','2025-04-01'),(2,'Aziz','Kommunal',180000,'Andijon','2025-04-03'),(3,'Malika','Internet',120000,'Toshkent','2025-04-03'),(4,'Sardor','Taksi',35000,'Andijon','2025-04-04'),(5,'Malika','Taksi',60000,'Toshkent','2025-04-05'),(6,'Nodira','Mobil aloqa',30000,'Namangan','2025-04-05'),(7,'Sardor','Taksi',42000,'Andijon','2025-04-06'),(8,'Bekzod','Kommunal',250000,'Farg‘ona','2025-04-07'),(9,'Sardor','Taksi',38000,'Andijon','2025-04-08'),(10,'Aziz','Internet',99000,'Andijon','2025-04-09'),(11,'Malika','Mobil aloqa',70000,'Toshkent','2025-04-10'),(12,'Nodira','Kommunal',140000,'Namangan','2025-04-11'),(13,'Sardor','Taksi',51000,'Andijon','2025-04-12'),(14,'Bekzod','Internet',110000,'Farg‘ona','2025-04-12'),(15,'Laylo','Taksi',900000,'Toshkent','2025-04-13'),(16,'Malika','Internet',120000,'Toshkent','2025-04-14');
@@ -818,7 +818,7 @@ FROM tolovlar
 SELECT shahar, SUM(summa) AS jami FROM tolovlar GROUP BY shahar ORDER BY jami DESC;
   </script></div>
 
-  <div class="w-sql" data-title="3 . Регулярные клиенты (HAVING)" data-desc="Выберите имена клиентов, которые заплатили более 3 раз и вычислите количество платежей." data-rows="4">
+  <div class="w-sql" data-title="3. Постоянные клиенты (HAVING)" data-desc="Выведите имя и число платежей клиентов, сделавших более 3 платежей." data-rows="4">
   <script type="text/plain" class="baza">
 CREATE TABLE tolovlar(id INTEGER PRIMARY KEY, mijoz TEXT, xizmat TEXT, summa INTEGER, shahar TEXT, sana TEXT);
 INSERT INTO tolovlar VALUES (1,'Aziz','Mobil aloqa',50000,'Andijon','2025-04-01'),(2,'Aziz','Kommunal',180000,'Andijon','2025-04-03'),(3,'Malika','Internet',120000,'Toshkent','2025-04-03'),(4,'Sardor','Taksi',35000,'Andijon','2025-04-04'),(5,'Malika','Taksi',60000,'Toshkent','2025-04-05'),(6,'Nodira','Mobil aloqa',30000,'Namangan','2025-04-05'),(7,'Sardor','Taksi',42000,'Andijon','2025-04-06'),(8,'Bekzod','Kommunal',250000,'Farg‘ona','2025-04-07'),(9,'Sardor','Taksi',38000,'Andijon','2025-04-08'),(10,'Aziz','Internet',99000,'Andijon','2025-04-09'),(11,'Malika','Mobil aloqa',70000,'Toshkent','2025-04-10'),(12,'Nodira','Kommunal',140000,'Namangan','2025-04-11'),(13,'Sardor','Taksi',51000,'Andijon','2025-04-12'),(14,'Bekzod','Internet',110000,'Farg‘ona','2025-04-12'),(15,'Laylo','Taksi',900000,'Toshkent','2025-04-13'),(16,'Malika','Internet',120000,'Toshkent','2025-04-14');
@@ -832,7 +832,7 @@ GROUP BY mijoz
 SELECT mijoz, COUNT(*) AS soni FROM tolovlar GROUP BY mijoz HAVING COUNT(*) > 3;
   </script></div>
 
-  <div class="w-sql" data-title="4 . В разрезе города и службы" data-desc="Укажите количество выплат для каждой пары (города, службы)." data-rows="5">
+  <div class="w-sql" data-title="4. В разрезе города и услуги" data-desc="Выведите число платежей для каждой пары (shahar, xizmat). Отсортируйте по алфавиту сначала по городу, затем по услуге." data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE tolovlar(id INTEGER PRIMARY KEY, mijoz TEXT, xizmat TEXT, summa INTEGER, shahar TEXT, sana TEXT);
 INSERT INTO tolovlar VALUES (1,'Aziz','Mobil aloqa',50000,'Andijon','2025-04-01'),(2,'Aziz','Kommunal',180000,'Andijon','2025-04-03'),(3,'Malika','Internet',120000,'Toshkent','2025-04-03'),(4,'Sardor','Taksi',35000,'Andijon','2025-04-04'),(5,'Malika','Taksi',60000,'Toshkent','2025-04-05'),(6,'Nodira','Mobil aloqa',30000,'Namangan','2025-04-05'),(7,'Sardor','Taksi',42000,'Andijon','2025-04-06'),(8,'Bekzod','Kommunal',250000,'Farg‘ona','2025-04-07'),(9,'Sardor','Taksi',38000,'Andijon','2025-04-08'),(10,'Aziz','Internet',99000,'Andijon','2025-04-09'),(11,'Malika','Mobil aloqa',70000,'Toshkent','2025-04-10'),(12,'Nodira','Kommunal',140000,'Namangan','2025-04-11'),(13,'Sardor','Taksi',51000,'Andijon','2025-04-12'),(14,'Bekzod','Internet',110000,'Farg‘ona','2025-04-12'),(15,'Laylo','Taksi',900000,'Toshkent','2025-04-13'),(16,'Malika','Internet',120000,'Toshkent','2025-04-14');
@@ -847,7 +847,7 @@ GROUP BY shahar, xizmat
 ORDER BY shahar, xizmat;
   </script></div>
 
-  <div class="w-sql" data-title="5. сомнительная крупная выплата (MAX + HAVING)" data-desc="Назовите имена клиентов с максимальной суммой выкупа, превышающей 500 000 сумов." data-rows="4">
+  <div class="w-sql" data-title="5. Подозрительный крупный платёж (MAX + HAVING)" data-desc="Выведите имена клиентов, чей самый крупный разовый платёж превышает 500 000 сум, и сам этот платёж." data-rows="4">
   <script type="text/plain" class="baza">
 CREATE TABLE tolovlar(id INTEGER PRIMARY KEY, mijoz TEXT, xizmat TEXT, summa INTEGER, shahar TEXT, sana TEXT);
 INSERT INTO tolovlar VALUES (1,'Aziz','Mobil aloqa',50000,'Andijon','2025-04-01'),(2,'Aziz','Kommunal',180000,'Andijon','2025-04-03'),(3,'Malika','Internet',120000,'Toshkent','2025-04-03'),(4,'Sardor','Taksi',35000,'Andijon','2025-04-04'),(5,'Malika','Taksi',60000,'Toshkent','2025-04-05'),(6,'Nodira','Mobil aloqa',30000,'Namangan','2025-04-05'),(7,'Sardor','Taksi',42000,'Andijon','2025-04-06'),(8,'Bekzod','Kommunal',250000,'Farg‘ona','2025-04-07'),(9,'Sardor','Taksi',38000,'Andijon','2025-04-08'),(10,'Aziz','Internet',99000,'Andijon','2025-04-09'),(11,'Malika','Mobil aloqa',70000,'Toshkent','2025-04-10'),(12,'Nodira','Kommunal',140000,'Namangan','2025-04-11'),(13,'Sardor','Taksi',51000,'Andijon','2025-04-12'),(14,'Bekzod','Internet',110000,'Farg‘ona','2025-04-12'),(15,'Laylo','Taksi',900000,'Toshkent','2025-04-13'),(16,'Malika','Internet',120000,'Toshkent','2025-04-14');
@@ -860,7 +860,7 @@ FROM tolovlar
 SELECT mijoz, MAX(summa) FROM tolovlar GROUP BY mijoz HAVING MAX(summa) > 500000;
   </script></div>
 
-  <div class="w-sql" data-title="6 . Средний чек в Андижане" data-desc="Выберите среднюю сумму за каждую услугу по оплате только в Андижане; оставьте услуги, которые имеют более 60 000 в среднем." data-rows="5">
+  <div class="w-sql" data-title="6. Средний чек в Андижане" data-desc="Только по платежам в городе Андижане выведите среднюю сумму по каждой услуге; оставьте услуги со средним больше 60 000. (Подсказка: нужны и WHERE, и HAVING.)" data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE tolovlar(id INTEGER PRIMARY KEY, mijoz TEXT, xizmat TEXT, summa INTEGER, shahar TEXT, sana TEXT);
 INSERT INTO tolovlar VALUES (1,'Aziz','Mobil aloqa',50000,'Andijon','2025-04-01'),(2,'Aziz','Kommunal',180000,'Andijon','2025-04-03'),(3,'Malika','Internet',120000,'Toshkent','2025-04-03'),(4,'Sardor','Taksi',35000,'Andijon','2025-04-04'),(5,'Malika','Taksi',60000,'Toshkent','2025-04-05'),(6,'Nodira','Mobil aloqa',30000,'Namangan','2025-04-05'),(7,'Sardor','Taksi',42000,'Andijon','2025-04-06'),(8,'Bekzod','Kommunal',250000,'Farg‘ona','2025-04-07'),(9,'Sardor','Taksi',38000,'Andijon','2025-04-08'),(10,'Aziz','Internet',99000,'Andijon','2025-04-09'),(11,'Malika','Mobil aloqa',70000,'Toshkent','2025-04-10'),(12,'Nodira','Kommunal',140000,'Namangan','2025-04-11'),(13,'Sardor','Taksi',51000,'Andijon','2025-04-12'),(14,'Bekzod','Internet',110000,'Farg‘ona','2025-04-12'),(15,'Laylo','Taksi',900000,'Toshkent','2025-04-13'),(16,'Malika','Internet',120000,'Toshkent','2025-04-14');
@@ -877,17 +877,17 @@ HAVING AVG(summa) > 60000;
   </script></div>
 </section>
 
-<section class="sec" data-toc="UNION, INTERSECT, MINUS ( требованиями" data-sub="Тема 5.2">
+<section class="sec" data-toc="UNION, INTERSECT, MINUS" data-sub="Тема 5.2">
   <h2>Стандарты UNION, INTERSECT и MINUS</h2>
-  <p class="lead-p">Второе дело: две камеры рынок и вокзал. Каждый из них дал свой список. <b>результат запроса</b> , , − как это выглядит в SQL из презентации 4.</p>
+  <p class="lead-p">Второе дело: две камеры — на рынке и на вокзале. Каждая дала свой список. Операции над множествами объединяют, пересекают или вычитают два <b>результата запросов</b> как два множества — это SQL-вид операций ∪, ∩, − из 4-й лекции.</p>
   <div class="grid c2">
-    <div class="table-wrap"><div class="cap">рынок_камера (имя , время)</div><table><thead><tr><th>ism</th><th>время</th></tr></thead><tbody>
-      <tr><td>Смелый</td><td>21:05</td></tr><tr><td>Sardor</td><td>21:40</td></tr><tr><td>Лайло</td><td>22:10</td></tr><tr><td>Смелый</td><td>23:30</td></tr><tr><td>Отабекский</td><td>23:45</td></tr></tbody></table></div>
-    <div class="table-wrap"><div class="cap">вокзал_камера (имя, время)</div><table><thead><tr><th>ism</th><th>время</th></tr></thead><tbody>
-      <tr><td>Sardor</td><td>22:50</td></tr><tr><td>Малика</td><td>23:00</td></tr><tr><td>Смелый</td><td>23:55</td></tr><tr><td>Безопасный</td><td>00:20</td></tr></tbody></table></div>
+    <div class="table-wrap"><div class="cap">bozor_kamerasi (ism, vaqt)</div><table><thead><tr><th>ism</th><th>время</th></tr></thead><tbody>
+      <tr><td>Jasur</td><td>21:05</td></tr><tr><td>Sardor</td><td>21:40</td></tr><tr><td>Laylo</td><td>22:10</td></tr><tr><td>Jasur</td><td>23:30</td></tr><tr><td>Otabek</td><td>23:45</td></tr></tbody></table></div>
+    <div class="table-wrap"><div class="cap">vokzal_kamerasi (ism, vaqt)</div><table><thead><tr><th>ism</th><th>время</th></tr></thead><tbody>
+      <tr><td>Sardor</td><td>22:50</td></tr><tr><td>Malika</td><td>23:00</td></tr><tr><td>Jasur</td><td>23:55</td></tr><tr><td>Bekzod</td><td>00:20</td></tr></tbody></table></div>
   </div>
 
-  <h3>Диаграмма Вэна: что такое область?</h3>
+  <h3>Диаграмма Венна: какая область что означает?</h3>
   <div class="card" id="a05-vn">
     <style>
       #a05-vn .a05-vb{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
@@ -901,18 +901,18 @@ HAVING AVG(summa) > 60000;
       #a05-vn .a05-vs{font:500 .88rem var(--f-mono);background:var(--code-bg);color:#E2E8F0;border-radius:10px;padding:8px 12px;white-space:pre-wrap;margin-top:8px}
       #a05-vn .a05-vr{margin-top:8px;font-weight:600}
     </style>
-    <h4 style="margin-top:0">Две камеры Четыре вопроса</h4>
-    <div class="a05-vb"><button type="button" class="btn sm on" data-v="u">UNION</button><button type="button" class="btn sm" data-v="i">INTERSECT</button><button type="button" class="btn sm" data-v="a">рынок EXCEPT вокзал</button><button type="button" class="btn sm" data-v="b">вокзал EXCEPT рынок</button></div>
+    <h4 style="margin-top:0">⭕ Две камеры — четыре вопроса</h4>
+    <div class="a05-vb"><button type="button" class="btn sm on" data-v="u">UNION</button><button type="button" class="btn sm" data-v="i">INTERSECT</button><button type="button" class="btn sm" data-v="a">bozor EXCEPT vokzal</button><button type="button" class="btn sm" data-v="b">vokzal EXCEPT bozor</button></div>
     <svg viewBox="0 0 520 240" role="img" aria-label="Диаграмма Венна">
       <defs><clipPath id="a05cA"><circle cx="190" cy="125" r="100"/></clipPath><clipPath id="a05cB"><circle cx="330" cy="125" r="100"/></clipPath></defs>
       <path class="z a05-zA" d="M0,0H520V240H0Z" clip-path="url(#a05cA)"/>
       <path class="z a05-zB" d="M0,0H520V240H0Z" clip-path="url(#a05cB)"/>
       <g clip-path="url(#a05cA)"><circle class="z a05-zI" cx="330" cy="125" r="100"/></g>
       <circle class="o" cx="190" cy="125" r="100"/><circle class="o" cx="330" cy="125" r="100"/>
-      <text class="tt" x="110" y="20">Рынок</text><text class="tt" x="360" y="20">Вокзал</text>
-      <text x="125" y="115">Лайло</text><text x="125" y="140">Отабекский</text>
-      <text x="232" y="115">Смелый</text><text x="228" y="140">Sardor</text>
-      <text x="345" y="115">Малика</text><text x="345" y="140">Безопасный</text>
+      <text class="tt" x="110" y="20">Bozor</text><text class="tt" x="360" y="20">Vokzal</text>
+      <text x="125" y="115">Laylo</text><text x="125" y="140">Otabek</text>
+      <text x="232" y="115">Jasur</text><text x="228" y="140">Sardor</text>
+      <text x="345" y="115">Malika</text><text x="345" y="140">Bekzod</text>
     </svg>
     <div class="a05-vs"></div>
     <div class="a05-vr"></div>
@@ -934,22 +934,22 @@ HAVING AVG(summa) > 60000;
   })();
   </script>
 
-  <div class="table-wrap"><div class="cap">Таблица 5.2 . Совокупные действия в различных ОСВП</div>
-  <table><thead><tr><th>Операция</th><th>Стандартный SQL</th><th>Оракулл</th><th>MySQL</th><th>SQLite</th></tr></thead><tbody>
+  <div class="table-wrap"><div class="cap">Таблица 5.2. Операции над множествами в разных СУБД</div>
+  <table><thead><tr><th>Операция</th><th>Стандарт SQL</th><th>Oracle</th><th>MySQL</th><th>SQLite</th></tr></thead><tbody>
     <tr><td>Объединение</td><td><code>UNION</code> / <code>UNION ALL</code></td><td>bor</td><td>bor</td><td>bor</td></tr>
-    <tr><td>Пересечение</td><td><code>INTERSECT</code></td><td>bor</td><td>Версия 8.0.31</td><td>bor</td></tr>
-    <tr><td>Разность</td><td><code>EXCEPT</code></td><td><code>MINUS</code> (пункт 21 в редакции <code>EXCEPT</code> (см .</td><td><code>EXCEPT</code> Версия 8.0.31</td><td><code>EXCEPT</code></td></tr>
-    <tr><td>Разрыв / разделение , сохраняющее повторения</td><td><code>INTERSECT ALL</code>, <code>EXCEPT ALL</code></td><td>из 21с</td><td>с 8.0.31</td><td>нет</td></tr>
+    <tr><td>Пересечение</td><td><code>INTERSECT</code></td><td>bor</td><td>с версии 8.0.31</td><td>bor</td></tr>
+    <tr><td>Разность</td><td><code>EXCEPT</code></td><td><code>MINUS</code> (с 21c также <code>EXCEPT</code>)</td><td><code>EXCEPT</code> с версии 8.0.31</td><td><code>EXCEPT</code></td></tr>
+    <tr><td>Пересечение/разность с сохранением дубликатов</td><td><code>INTERSECT ALL</code>, <code>EXCEPT ALL</code></td><td>с 21c</td><td>с 8.0.31</td><td>нет</td></tr>
   </tbody></table></div>
-  <div class="callout warn"><span class="ct">Правила действий набора</span><p>(1) В обоих SELECT <b>равное количество столбцов</b> (2) Названия столбцов результатов <b>части первой</b> получается из запроса. (3) <code>ORDER BY</code> исключительно <b>в самом конце</b>(4) В старых версиях MySQL вместо INTERSECT/EXCEPT <code>IN</code> / <code>NOT IN</code> использовались запросы на части.</p></div>
+  <div class="callout warn"><span class="ct">Правила операций над множествами</span><p>(1) <b>Число столбцов</b> в обоих SELECT должно быть одинаковым, а типы — совместимыми. (2) Имена столбцов результата берутся из <b>первого</b> запроса. (3) <code>ORDER BY</code> пишется только <b>в самом конце</b>, один раз для всего результата. (4) В старых версиях MySQL вместо INTERSECT/EXCEPT использовали подзапросы <code>IN</code> / <code>NOT IN</code>.</p></div>
 
-  <h3>Типовое задание. Бывшие в обоих местах Время от времени</h3>
+  <h3>Типовое задание. «Кто был в обоих местах — со временем»</h3>
   <ol class="steps">
     <li><div class="st-title">Кто?</div><p><code>SELECT ism FROM bozor_kamerasi INTERSECT SELECT ism FROM vokzal_kamerasi</code> → Смелый, Сардор.</p></li>
-    <li><div class="st-title">Когда?</div><p>Все их записи из двух таблиц <code>UNION ALL</code> В качестве дополнительного столбца дадим название места: <code>SELECT ism, vaqt, 'bozor' AS joy …</code>.</p></li>
-    <li><div class="st-title">Слияние</div><p>Ограничим результат второго шага именами первого шага (<code>WHERE ism IN (…)</code>) и сортируем по времени.</p></li>
+    <li><div class="st-title">Когда?</div><p>Собираем все их записи из двух таблиц с помощью <code>UNION ALL</code>, добавляя название места дополнительным столбцом: <code>SELECT ism, vaqt, 'bozor' AS joy …</code>.</p></li>
+    <li><div class="st-title">Слияние</div><p>Результат второго шага ограничиваем именами из первого (<code>WHERE ism IN (…)</code>) и сортируем по времени.</p></li>
   </ol>
-  <div class="w-sql" data-title="Образец: направление подозреваемых" data-rows="9">
+  <div class="w-sql" data-title="Пример: маршрут подозреваемых" data-rows="9">
   <script type="text/plain" class="baza">
 CREATE TABLE bozor_kamerasi(ism TEXT, vaqt TEXT);
 INSERT INTO bozor_kamerasi VALUES ('Jasur','21:05'),('Sardor','21:40'),('Laylo','22:10'),('Jasur','23:30'),('Otabek','23:45');
@@ -965,10 +965,10 @@ SELECT * FROM (
 WHERE ism IN (SELECT ism FROM bozor_kamerasi INTERSECT SELECT ism FROM vokzal_kamerasi)
 ORDER BY ism, vaqt;
   </script></div>
-  <p><small>Примечание: Время на вокзале Бекзода 00:20 , выбранное в качестве текста, превышает 21:05.<code>2025-04-13 00:20</code>) сохраняется .</small></p>
+  <p><small>Внимание: время Бекзода на вокзале — 00:20, и при сортировке как текст оно стоит перед 21:05. В настоящей системе время хранят вместе с датой (<code>2025-04-13 00:20</code>).</small></p>
 
   <h3>Самостоятельные задания (5.2)</h3>
-  <div class="w-sql" data-title="7 . Все зарегистрированные (UNION)" data-desc="Составьте неповторимый список всех лиц, зарегистрированных в обеих камерах, в алфавитном порядке по имени." data-rows="5">
+  <div class="w-sql" data-title="7. Все зафиксированные (UNION)" data-desc="Выведите список без повторов всех людей, зафиксированных обеими камерами (хотя бы одной), по алфавиту имён." data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE bozor_kamerasi(ism TEXT, vaqt TEXT);
 INSERT INTO bozor_kamerasi VALUES ('Jasur','21:05'),('Sardor','21:40'),('Laylo','22:10'),('Jasur','23:30'),('Otabek','23:45');
@@ -985,7 +985,7 @@ SELECT ism FROM vokzal_kamerasi
 ORDER BY ism;
   </script></div>
 
-  <div class="w-sql" data-title="8. В обоих местах (INTERSECT)" data-desc="Лица, зарегистрированные как на рынке, так и на вокзале." data-rows="4">
+  <div class="w-sql" data-title="8. В обоих местах (INTERSECT)" data-desc="Люди, зафиксированные и на рынке, и на вокзале." data-rows="4">
   <script type="text/plain" class="baza">
 CREATE TABLE bozor_kamerasi(ism TEXT, vaqt TEXT);
 INSERT INTO bozor_kamerasi VALUES ('Jasur','21:05'),('Sardor','21:40'),('Laylo','22:10'),('Jasur','23:30'),('Otabek','23:45');
@@ -1001,7 +1001,7 @@ INTERSECT
 SELECT ism FROM vokzal_kamerasi;
   </script></div>
 
-  <div class="w-sql" data-title="9. только на рынке (MINUS → EXCEPT)" data-desc="Лица, зарегистрированные на рынке, но не появляющиеся на вокзале. В Oracle это будет MINUS В SQLite напишите EXCEPT." data-rows="4">
+  <div class="w-sql" data-title="9. Только на рынке (MINUS → EXCEPT)" data-desc="Люди, зафиксированные на рынке, но не замеченные на вокзале. В Oracle это был бы MINUS — в SQLite пишите EXCEPT." data-rows="4">
   <script type="text/plain" class="baza">
 CREATE TABLE bozor_kamerasi(ism TEXT, vaqt TEXT);
 INSERT INTO bozor_kamerasi VALUES ('Jasur','21:05'),('Sardor','21:40'),('Laylo','22:10'),('Jasur','23:30'),('Otabek','23:45');
@@ -1017,7 +1017,7 @@ EXCEPT
 SELECT ism FROM vokzal_kamerasi;
   </script></div>
 
-  <div class="w-sql" data-title="10 . Количество просмотров (UNION ALL + GROUP BY)" data-desc="Объедините все записи с обеих камер с UNION ALL и вычислите имена людей, которые были зарегистрированы как минимум дважды, а также количество записей." data-rows="7">
+  <div class="w-sql" data-title="10. Сколько раз замечен (UNION ALL + GROUP BY)" data-desc="Объединив все записи обеих камер через UNION ALL, выведите имя и число записей людей, зафиксированных не менее 2 раз." data-rows="7">
   <script type="text/plain" class="baza">
 CREATE TABLE bozor_kamerasi(ism TEXT, vaqt TEXT);
 INSERT INTO bozor_kamerasi VALUES ('Jasur','21:05'),('Sardor','21:40'),('Laylo','22:10'),('Jasur','23:30'),('Otabek','23:45');
@@ -1038,7 +1038,7 @@ GROUP BY ism
 HAVING COUNT(*) >= 2;
   </script></div>
 
-  <div class="w-sql" data-title="11. Такси и интернет" data-desc="Найдите клиентов, которые заплатили за Такси и Интернет в платежной базе с INTERSECT." data-rows="4">
+  <div class="w-sql" data-title="11. И такси, и интернет" data-desc="В базе Payme найдите с помощью INTERSECT клиентов, плативших и за «Taksi», и за «Internet»." data-rows="4">
   <script type="text/plain" class="baza">
 CREATE TABLE tolovlar(id INTEGER PRIMARY KEY, mijoz TEXT, xizmat TEXT, summa INTEGER, shahar TEXT, sana TEXT);
 INSERT INTO tolovlar VALUES (1,'Aziz','Mobil aloqa',50000,'Andijon','2025-04-01'),(2,'Aziz','Kommunal',180000,'Andijon','2025-04-03'),(3,'Malika','Internet',120000,'Toshkent','2025-04-03'),(4,'Sardor','Taksi',35000,'Andijon','2025-04-04'),(5,'Malika','Taksi',60000,'Toshkent','2025-04-05'),(6,'Nodira','Mobil aloqa',30000,'Namangan','2025-04-05'),(7,'Sardor','Taksi',42000,'Andijon','2025-04-06'),(8,'Bekzod','Kommunal',250000,'Farg‘ona','2025-04-07'),(9,'Sardor','Taksi',38000,'Andijon','2025-04-08'),(10,'Aziz','Internet',99000,'Andijon','2025-04-09'),(11,'Malika','Mobil aloqa',70000,'Toshkent','2025-04-10'),(12,'Nodira','Kommunal',140000,'Namangan','2025-04-11'),(13,'Sardor','Taksi',51000,'Andijon','2025-04-12'),(14,'Bekzod','Internet',110000,'Farg‘ona','2025-04-12'),(15,'Laylo','Taksi',900000,'Toshkent','2025-04-13'),(16,'Malika','Internet',120000,'Toshkent','2025-04-14');
@@ -1052,7 +1052,7 @@ INTERSECT
 SELECT mijoz FROM tolovlar WHERE xizmat = 'Internet';
   </script></div>
 
-  <div class="w-trials" data-title="Испытательные работы: сборные действия"><script type="application/json">
+  <div class="w-trials" data-title="Пробы: операции над множествами"><script type="application/json">
   [{"t":"UNION или UNION","task":"<pre class=\"code\">SELECT ism FROM bozor_kamerasi\nUNION ALL\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Nechta qator?","o":["6","9","2","5"],"a":1},"result":"9 ta (5 + 4)","why":"UNION ALL не удаляет дубликаты, а UNION возвращает 6 уникальных имен.","more":"Если ясно, что повторений не будет, то UNION ALL не требует быстрой сортировки/сварки ."},
    {"t":"Количество столбцов изменяется","task":"<pre class=\"code\">SELECT ism, vaqt FROM bozor_kamerasi\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Natija?","o":["7 ta qator","Ошибка: не равное количество столбцов","время заполняется NULL","Только рыночные данные"],"a":1},"result":"<b>Ошибка</b>: SELECTs to the left and right of UNION не имеют одинакового количества колонк результатов","why":"Действия набора используются только для результатов, имеющих одинаковый формат.","more":"Заменить недостающий столбец , если это необходимо <code>NULL AS vaqt</code> Запиши."},
    {"t":"ORDER BY посередине","task":"<pre class=\"code\">SELECT ism FROM bozor_kamerasi ORDER BY ism\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Ishlaydi","Синтаксическая ошибка","Отсортировать только первую часть","Natija bo‘sh"],"a":1},"result":"<b>Ошибка</b>Класс ORDER BY должен появиться после UNION , а не раньше","why":"ORDER BY относится ко всему результату комбинации, и только одна в конце."}]
@@ -1062,15 +1062,15 @@ SELECT mijoz FROM tolovlar WHERE xizmat = 'Internet';
 <section class="sec" data-toc="Частые ошибки" data-sub="Предупреждение">
   <h2>Частые ошибки</h2>
   <div class="table-wrap"><table><thead><tr><th>Ошибка</th><th>Результат</th><th>Правильный ответ</th></tr></thead><tbody>
-    <tr><td><code>WHERE COUNT(*) &gt; 3</code></td><td>Ошибка: агрегат WHERE</td><td><code>HAVING COUNT(*) &gt; 3</code></td></tr>
-    <tr><td>Запись не агрегируемого условия в HAVING</td><td>Работает, но медленнее: сначала все группируются</td><td>Условия строки WHERE</td></tr>
-    <tr><td>В GROUP BY в SELECT отсутствует столбец</td><td>Случайное значение в SQLite, ошибка в PostgreSQL/MySQL</td><td>Добавить столбец в GROUP BY или агрегировать</td></tr>
-    <tr><td><code>AVG</code> Считать , что NULL равно нулю</td><td>Неверный вывод</td><td>Оставляет AVG NULL; если необходимо <code>AVG(COALESCE(x,0))</code></td></tr>
-    <tr><td>В UNION количество/порядок столбцов различны</td><td>Ошибка или неточный результат</td><td>Вписывать столбцы в одинаковом порядке</td></tr>
-    <tr><td>В SQLite <code>MINUS</code> запись</td><td>Синтаксическая ошибка</td><td><code>EXCEPT</code></td></tr>
-    <tr><td>Каждая часть отдельно ORDER BY</td><td>Синтаксическая ошибка</td><td>В конце одного ORDER BY</td></tr>
+    <tr><td><code>WHERE COUNT(*) &gt; 3</code></td><td>Ошибка: агрегат в WHERE</td><td><code>HAVING COUNT(*) &gt; 3</code></td></tr>
+    <tr><td>Писать условие без агрегата в HAVING</td><td>Работает, но медленнее: сначала всё группируется</td><td>Условия на строки — в WHERE</td></tr>
+    <tr><td>Столбец в SELECT, которого нет в GROUP BY</td><td>В SQLite — случайное значение, в PostgreSQL/MySQL — ошибка</td><td>Добавьте столбец в GROUP BY или возьмите в агрегат</td></tr>
+    <tr><td>Думать, что <code>AVG</code> считает NULL нулями</td><td>Неверный вывод</td><td>AVG пропускает NULL; при необходимости — <code>AVG(COALESCE(x,0))</code></td></tr>
+    <tr><td>Разное число или порядок столбцов в UNION</td><td>Ошибка или бессмысленный результат</td><td>Пишите столбцы в одном порядке</td></tr>
+    <tr><td>Писать <code>MINUS</code> в SQLite</td><td>Синтаксическая ошибка</td><td><code>EXCEPT</code></td></tr>
+    <tr><td>Отдельный ORDER BY для каждой части</td><td>Синтаксическая ошибка</td><td>Один ORDER BY в конце</td></tr>
   </tbody></table></div>
-  <div class="w-sql" data-bug data-title="Bug hunt : запрос из Oracle" data-desc="Этот запрос работает в Oracle, но возвращает ошибку в SQLite. Сконфигурируйте его с SQLite: результат рынка не на вокзале гостей (Лайло, Отабек)." data-rows="4">
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: запрос, перенесённый из Oracle" data-desc="Этот запрос работал в Oracle, а в SQLite выдаёт ошибку. Адаптируйте его под SQLite: результат — «гости» рынка, которых не было на вокзале (Laylo, Otabek)." data-rows="4">
   <script type="text/plain" class="baza">
 CREATE TABLE bozor_kamerasi(ism TEXT, vaqt TEXT);
 INSERT INTO bozor_kamerasi VALUES ('Jasur','21:05'),('Sardor','21:40'),('Laylo','22:10'),('Jasur','23:30'),('Otabek','23:45');
@@ -1092,9 +1092,9 @@ SELECT ism FROM vokzal_kamerasi;
 <section class="sec" data-toc="Boss level" data-sub="Тест">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Завершается работа: Лицо в камере + Отпечаток в Payme</h3>
-    <p>Подозреваемый лицо, которое: (1) <b>вторые</b> в камере; (2) В Пеймее <b>такси (такси)</b> Найдите его имя в одном запросе: два <code>INTERSECT</code> и один <code>GROUP BY … HAVING</code> Это будет очень полезно. <span class="xp">+ 50 очко</span></p>
-    <div class="w-sql" data-title="Босс: выявить подозреваемого" data-rows="9">
+    <h3>Дело закрывается: «Лицо на камере + след в Payme»</h3>
+    <p>Следователь должен сделать окончательный вывод. Подозреваемый — человек, который: (1) зафиксирован на <b>обеих</b> камерах; (2) в сумме заплатил в Payme за <b>такси</b> больше 100 000 сум. Найдите его имя одним запросом: понадобятся два <code>INTERSECT</code> и один <code>GROUP BY … HAVING</code>. <span class="xp">+50 XP</span></p>
+    <div class="w-sql" data-title="Boss: определить подозреваемого" data-rows="9">
     <script type="text/plain" class="baza">
 CREATE TABLE bozor_kamerasi(ism TEXT, vaqt TEXT);
 INSERT INTO bozor_kamerasi VALUES ('Jasur','21:05'),('Sardor','21:40'),('Laylo','22:10'),('Jasur','23:30'),('Otabek','23:45');
@@ -1123,11 +1123,11 @@ SELECT mijoz FROM tolovlar WHERE xizmat = 'Taksi' GROUP BY mijoz HAVING SUM(summ
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="minut"><h4>// ЗАПОМНИТЕ ЗА 1 МИНУТУ</h4><ol>
-    <li>Порядок: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.Сорт выполняется в следующих параметрах:</li>
-    <li>WHERE строки (без агрегатов), HAVING группы (с агрегатами).</li>
-    <li>Колонка в SELECT: либо GROUP BY, либо внутри агрегата.</li>
-    <li>UNION неоднократный, UNION ALL повторяющийся; INTERSECT общий; EXCEPT (Oracle: MINUS) различие.</li>
-    <li>В совокупности действий количество столбцов одинаково, только ORDER BY в конце.</li>
+    <li>Порядок: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.</li>
+    <li>WHERE — строки (без агрегатов), HAVING — группы (с агрегатами).</li>
+    <li>Столбец в SELECT должен быть либо в GROUP BY, либо внутри агрегата.</li>
+    <li>UNION — без повторов, UNION ALL — с повторами; INTERSECT — общее; EXCEPT (Oracle: MINUS) — разность.</li>
+    <li>В операциях над множествами число столбцов одинаково, а ORDER BY — только в конце.</li>
   </ol></div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
   [{"q":"Qaysi bo‘limda <code>SUM(summa) &gt; 100000</code> sharti yoziladi?","o":["HAVING","WHERE","FROM","ORDER BY"],"a":0,"e":"Совокупное условие для групп."},
@@ -1141,49 +1141,49 @@ SELECT mijoz FROM tolovlar WHERE xizmat = 'Taksi' GROUP BY mijoz HAVING SUM(summ
 <section class="sec" data-toc="Контрольные вопросы" data-sub="Вопросы и ответы">
   <h2>Контрольные вопросы</h2>
   <div class="qa-list">
-    <details class="qa"><summary>Перечислите суммарные функции и приведите пример каждой из них.</summary><p>COUNT Количество выплат, SUM Общая сумма, AVG Средний чек, MIN/MAX Минимальная/Максимальная выплата.</p></details>
-    <details class="qa"><summary>Как работает GROUP BY?</summary><p>Разделяет строки на группы по указанным значениям столбца; каждая группа в конечном итоге становится одной строкой, а агрегаты рассчитываются по группе.</p></details>
-    <details class="qa"><summary>В чем разница между WHERE и HAVING?</summary><p>WHERE отфильтровывает строки перед группировкой, а группы после HAVING; агрегированные условия только в HAVING.</p></details>
-    <details class="qa"><summary>Определите логический порядок выполнения запроса SELECT.</summary><p>FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT.Основные параметры для определения типа файла:</p></details>
-    <details class="qa"><summary>Что дает группировка по нескольким столбцам?</summary><p>Каждая уникальная комбинация столбцов (например, город + услуга) является отдельной группой.</p></details>
-    <details class="qa"><summary>Объясните значение UNION, INTERSECT и EXCEPT/MINUS на диаграмме Венна.</summary><p>UNION - это сумма обоих кругов, INTERSECT - часть, через которую они пересекаются, EXCEPT - часть первого круга, не входящая во второй.</p></details>
-    <details class="qa"><summary>Каковы условия применения функций набора?</summary><p>Количество столбцов одинаковое, типы совпадают; названия колонк в результате от первого запроса; ORDER BY только в конце.</p></details>
-    <details class="qa"><summary>В каких ООН используются MINUS и EXCEPT?</summary><p>MINUS Oracle (включая EXCEPT от 21c); EXCEPT стандартный SQL, SQLite, PostgreSQL, SQL Server, MySQL 8.0.31+.</p></details>
+    <details class="qa"><summary>Перечислите агрегатные функции и приведите пример каждой.</summary><p>COUNT — число платежей, SUM — общая сумма, AVG — средний чек, MIN/MAX — наименьший/наибольший платёж.</p></details>
+    <details class="qa"><summary>Как работает GROUP BY?</summary><p>Разбивает строки на группы по значениям указанного столбца; каждая группа превращается в одну строку результата, агрегаты считаются по группам.</p></details>
+    <details class="qa"><summary>В чём различие между WHERE и HAVING?</summary><p>WHERE фильтрует строки до группировки, HAVING — группы после неё; условия с агрегатами — только в HAVING.</p></details>
+    <details class="qa"><summary>Назовите логический порядок выполнения запроса SELECT.</summary><p>FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT.</p></details>
+    <details class="qa"><summary>Что даёт группировка по нескольким столбцам?</summary><p>Каждое уникальное сочетание столбцов (например, город + услуга) становится отдельной группой.</p></details>
+    <details class="qa"><summary>Объясните результаты UNION, INTERSECT и EXCEPT/MINUS на диаграмме Венна.</summary><p>UNION — всё из обоих кругов, INTERSECT — область пересечения, EXCEPT — часть первого круга, не входящая во второй.</p></details>
+    <details class="qa"><summary>Каковы условия применения операций над множествами?</summary><p>Одинаковое число столбцов и совместимые типы; имена столбцов результата — из первого запроса; ORDER BY только в конце.</p></details>
+    <details class="qa"><summary>В каких СУБД используются MINUS и EXCEPT?</summary><p>MINUS — Oracle (с 21c также EXCEPT); EXCEPT — стандартный SQL, SQLite, PostgreSQL, SQL Server, MySQL 8.0.31+.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Самостоятельная работа" data-sub="Задание">
   <h2>Самостоятельная работа</h2>
-  <p>Тема самостоятельного образования в программе предмета: <b>Код реляционной алгебры. Реляционное вычисление</b> (6 часов).</p>
+  <p>Тема самостоятельной работы из программы дисциплины: <b>«Реляционная алгебра Кодда. Реляционное исчисление»</b> (6 часов).</p>
   <ol class="num-list">
-    <li>Создайте таблицы по своему выбору (не менее 12 строк в каждой) и напишите следующие запросы.</li>
-    <li>Для каждого запроса GROUP BY/HAVING сначала выполните вычисления вручную, а затем сравните их с SQL.</li>
-    <li>Напишите запросы UNION, INTERSECT и EXCEPT также в виде , , − выражений алгебры Кода; попробуйте представить GROUP BY групповой операцией (γ) в расширенной алгебре.</li>
-    <li>Напишите хотя бы один запрос в синтаксисе Oracle (MINUS) и SQLite (EXCEPT), объясните разницу.</li>
+    <li>Создайте таблицы своего варианта (в каждой не менее 12 строк) и напишите следующие запросы.</li>
+    <li>Для каждого запроса с GROUP BY/HAVING сначала посчитайте результат вручную, затем сравните с SQL.</li>
+    <li>Запросы UNION, INTERSECT и EXCEPT запишите также в виде выражений ∪, ∩, − алгебры Кодда; GROUP BY попробуйте выразить операцией группировки (γ) расширенной алгебры.</li>
+    <li>Напишите хотя бы один запрос в синтаксисе Oracle (MINUS) и SQLite (EXCEPT) и объясните различие.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
   ["Universitet: fakultetlar bo‘yicha o‘rtacha GPA (3.5 dan yuqorilar); ham sport, ham IT to‘garagidagi talabalar (INTERSECT).","Kutubxona: janrlar bo‘yicha kitoblar soni (10 dan ko‘p); 2024-yilda olgan, lekin 2025-yilda olmagan kitobxonlar (EXCEPT).","Poliklinika: shifokorlar bo‘yicha qabullar soni; ham terapevt, ham stomatologga borgan bemorlar.","Onlayn do‘kon: toifalar bo‘yicha savdo summasi; Uzum yoki Wildberries’da xarid qilgan barcha mijozlar (UNION).","Taksi: haydovchilar bo‘yicha o‘rtacha reyting (4.8 dan past); kunduzi va kechasi ishlagan haydovchilar.","Futbol: jamoalar bo‘yicha gollar soni; ikkala mavsumda ham o‘ynagan futbolchilar.","Bank: filiallar bo‘yicha kreditlar summasi; depoziti bor, lekin krediti yo‘q mijozlar.","Kinoteatr: filmlar bo‘yicha sotilgan chiptalar (100 dan ko‘p); shanba va yakshanba ham kelgan tomoshabinlar.","Mehmonxona: oylar bo‘yicha band xonalar soni; 2024 va 2025-yillarda ham kelgan mehmonlar.","Telegram bot: kunlar bo‘yicha xabarlar soni; botni ishga tushirgan, lekin to‘lov qilmagan foydalanuvchilar.","Sport zali: trenerlar bo‘yicha mijozlar soni; yoga va fitnesga ham yozilganlar.","Logistika: yo‘nalishlar bo‘yicha yuk og‘irligi; Toshkent yoki Samarqandga yuk jo‘natgan barcha mijozlar."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценки</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
-    <tr><td>Таблицы и данные правильные, адекватные</td><td>1</td></tr>
-    <tr><td>Запросы GROUP BY/HAVING верны, проверены вручную</td><td>2</td></tr>
-    <tr><td>Действия множества и их алгебраические выражения верны</td><td>1</td></tr>
-    <tr><td>Различия в синтаксисе ОБСЕ объяснены</td><td>1</td></tr>
+    <tr><td>Таблицы и данные верны и достаточны</td><td>1</td></tr>
+    <tr><td>Запросы GROUP BY/HAVING верны и проверены вручную</td><td>2</td></tr>
+    <tr><td>Операции над множествами и их алгебраические выражения верны</td><td>1</td></tr>
+    <tr><td>Различия синтаксиса СУБД объяснены</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Итоги" data-sub="Завершение">
   <h2>Итоги</h2>
   <div class="takeaways">
-    <div><b>Агрегаты</b>COUNT, SUM, AVG, MIN, MAX одно из нескольких значений.</div>
-    <div><b>GROUP BY</b>Каждая группа приводит к одной строке.</div>
-    <div><b>HAVING</b>Групповой фильтр; здесь агрегированные условия.</div>
-    <div><b>Порядок исполнения</b>FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY.</div>
-    <div><b>UNION / ALL</b>Объединение: одноразовое или повторяющееся.</div>
-    <div><b>INTERSECT</b>Строки с обоими результатами встречаются в обоих случаях.</div>
-    <div><b>MINUS / EXCEPT</b>Первый есть, второй нет; некоммутативный.</div>
-    <div><b>Диалекты</b>Oracle MINUS, SQLite/PostgreSQL EXCEPT, MySQL 8.0.31+ INTERSECT/EXCEPT.Образование в области информатики и коммуникации</div>
+    <div><b>Агрегаты</b>COUNT, SUM, AVG, MIN, MAX — одно значение из многих строк.</div>
+    <div><b>GROUP BY</b>Каждая группа — одна строка результата.</div>
+    <div><b>HAVING</b>Фильтр групп; условия с агрегатами — здесь.</div>
+    <div><b>Порядок выполнения</b>FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY.</div>
+    <div><b>UNION / ALL</b>Объединение: без повторов или с повторами.</div>
+    <div><b>INTERSECT</b>Строки, есть в обоих результатах, — «замечены в обоих местах».</div>
+    <div><b>MINUS / EXCEPT</b>Есть в первом, нет во втором; не коммутативна.</div>
+    <div><b>Диалекты</b>Oracle — MINUS, SQLite/PostgreSQL — EXCEPT, MySQL 8.0.31+ — INTERSECT/EXCEPT.</div>
   </div>
 </section>
 <section class="final" id="natija">

@@ -652,8 +652,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">04</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can use the AND, OR, NOT, IN, BETWEEN, LIKE, IS NULL operators together depending on their priority</li><li>You can enrich the result with a CASE expression and calculable columns</li><li>You can write scalar, list, and table part queries in the WHERE, SELECT, and FROM parts</li><li>You can explain the difference between IN / NOT IN and EXISTS / NOT EXISTS , as well as the NULL trap</li><li>you can see how a correlated part request is executed step by step</li><li>You can use partial queries in UPDATE and DELETE commands</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Create complex queries</li><li>Working with partition requests</li></ol></div></div><div class="pyto"><p>Always query the partition <b>from inside</b> Start by running an internal query separately, see what it looks like, and then linking that to the external query.</p></div></section>
-<div class="hook"><b class="q">Case No A4: Dead products in the warehouse</b><p>In the warehouse of Uzum Market in Andijan, there is a strange situation: some products are not ordered by anyone for months, while others are canceled frequently. <i>What products are more expensive than the average price, but no one is buying them?</i> Inside each of these questions <b>one more question</b> It takes one tool to open them. <b>part request</b>.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can use the AND, OR, NOT, IN, BETWEEN, LIKE, IS NULL operators together depending on their priority</li><li>You can enrich the result with a CASE expression and calculable columns</li><li>You can write scalar, list, and table part queries in the WHERE, SELECT, and FROM parts</li><li>You can explain the difference between IN / NOT IN and EXISTS / NOT EXISTS , as well as the NULL trap</li><li>you can see how a correlated part request is executed step by step</li><li>You can use partial queries in UPDATE and DELETE commands</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Create complex queries</li><li>Working with partition requests</li></ol></div></div><div class="pyto"><p>Always write a subquery from the <b>inside</b> out: first run the inner query on its own and look at its result, then “plug” it into the outer query. A detective, too, checks the evidence first and draws conclusions afterwards.</p></div></section>
+<div class="hook"><b class="q">Case No. A4: “Ghost products in the warehouse”</b><p>Something strange is happening at Uzum Market's warehouse in Andijan: some products are not ordered by anyone for months, while others are often cancelled. The warehouse manager asks: <i>“Which products cost more than the average price but nobody buys them? Which is the most expensive product in each category? Which customer has never bought anything from us?”</i> Each of these questions hides <b>another question</b> inside it. To open them you need one weapon: the <b>subquery</b>.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -673,23 +673,23 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Theory notes" data-sub="Review">
   <h2>Theory notes</h2>
-  <p>A single database is used by all job tasks. <b>Tables</b> the button indicates its structure.</p>
+  <p>All tasks in this case use the same database. In every SQL field, the <b>📋 Tables</b> button shows its structure.</p>
   <div class="grid c3">
-    <div class="table-wrap"><div class="cap">mahsulotlar</div><table><thead><tr><th>id</th><th>name</th><th>category</th><th>price</th><th>qoldiq</th></tr></thead><tbody>
-      <tr><td>1</td><td>Samsung Galaxy A55</td><td>The electronics</td><td>4 500 000</td><td>12</td></tr>
-      <tr><td>2</td><td>This is the Xiaomi Redmi Note 13</td><td>The electronics</td><td>2 900 000</td><td>0</td></tr>
-      <tr><td>3</td><td>JBL headphones</td><td>The electronics</td><td>650 000</td><td>25</td></tr>
+    <div class="table-wrap"><div class="cap">mahsulotlar</div><table><thead><tr><th>id</th><th>name</th><th>toifa</th><th>narx</th><th>qoldiq</th></tr></thead><tbody>
+      <tr><td>1</td><td>Samsung Galaxy A55</td><td>Elektronika</td><td>4 500 000</td><td>12</td></tr>
+      <tr><td>2</td><td>Xiaomi Redmi Note 13</td><td>Elektronika</td><td>2 900 000</td><td>0</td></tr>
+      <tr><td>3</td><td>JBL headphones</td><td>Elektronika</td><td>650 000</td><td>25</td></tr>
       <tr><td>4</td><td>Artel muzlatkich</td><td>Maishiy texnika</td><td>5 200 000</td><td>4</td></tr>
       <tr><td>5</td><td>Artel changyutgich</td><td>Maishiy texnika</td><td>1 300 000</td><td>9</td></tr>
-      <tr><td>6</td><td>Thermos 1 L</td><td>Household goods</td><td>120 000</td><td>40</td></tr>
+      <tr><td>6</td><td>Termos 1 l</td><td>Household goods</td><td>120 000</td><td>40</td></tr>
       <tr><td>7</td><td>Teapot set</td><td>Household goods</td><td>210 000</td><td>15</td></tr>
-      <tr><td>8</td><td>The backpack</td><td>Accessories included</td><td>340 000</td><td>0</td></tr>
-      <tr><td>9</td><td>Smart watch</td><td>The electronics</td><td>890 000</td><td>7</td></tr>
-      <tr><td>10</td><td>Atir Oud is</td><td>Beauty</td><td>450 000</td><td>18</td></tr>
+      <tr><td>8</td><td>Ryukzak</td><td>Aksessuarlar</td><td>340 000</td><td>0</td></tr>
+      <tr><td>9</td><td>Smart watch</td><td>Elektronika</td><td>890 000</td><td>7</td></tr>
+      <tr><td>10</td><td>Atir Oud</td><td>Beauty</td><td>450 000</td><td>18</td></tr>
     </tbody></table></div>
     <div class="table-wrap"><div class="cap">mijozlar</div><table><thead><tr><th>id</th><th>ism</th><th>city</th></tr></thead><tbody>
-      <tr><td>1</td><td>Aziz</td><td>Andijan</td></tr><tr><td>2</td><td>Malika and</td><td>Tashkent</td></tr><tr><td>3</td><td>Sardor</td><td>Andijan</td></tr>
-      <tr><td>4</td><td>Rarely</td><td>Namangan</td></tr><tr><td>5</td><td>Unallocated</td><td>Fergana</td></tr><tr><td>6</td><td>Layla</td><td>Tashkent</td></tr>
+      <tr><td>1</td><td>Aziz</td><td>Andijan</td></tr><tr><td>2</td><td>Malika</td><td>Tashkent</td></tr><tr><td>3</td><td>Sardor</td><td>Andijan</td></tr>
+      <tr><td>4</td><td>Nodira</td><td>Namangan</td></tr><tr><td>5</td><td>Bekzod</td><td>Fergana</td></tr><tr><td>6</td><td>Laylo</td><td>Tashkent</td></tr>
     </tbody></table></div>
     <div class="table-wrap"><div class="cap">buyurtmalar</div><table><thead><tr><th>id</th><th>mijoz_id</th><th>mahsulot_id</th><th>quantity</th><th>status</th></tr></thead><tbody>
       <tr><td>101</td><td>1</td><td>1</td><td>1</td><td>yetkazildi</td></tr><tr><td>102</td><td>1</td><td>3</td><td>2</td><td>yetkazildi</td></tr>
@@ -699,11 +699,11 @@ code{color:var(--accent)}
       <tr><td>109</td><td>1</td><td>9</td><td>1</td><td>cancel</td></tr><tr><td>110</td><td>3</td><td>3</td><td>1</td><td>in transit</td></tr>
     </tbody></table></div>
   </div>
-  <p><small>in the table of orders <code>sana</code> (March 2025) and is expected to be completed by March 2020 .</small></p>
-  <div class="table-wrap"><div class="cap">Table 4.1 Where and in what form is the partial query</div>
-  <table><thead><tr><th>Location</th><th>Shape</th><th>Example</th></tr></thead><tbody>
+  <p><small>The buyurtmalar table also has a <code>sana</code> column (March 2025).</small></p>
+  <div class="table-wrap"><div class="cap">Table 4.1. Where a subquery can be and in what form</div>
+  <table><thead><tr><th>Position</th><th>Form</th><th>Example</th></tr></thead><tbody>
     <tr><td><code>WHERE</code></td><td>skalyar</td><td><code>WHERE narx &gt; (SELECT AVG(narx) FROM mahsulotlar)</code></td></tr>
-    <tr><td><code>WHERE</code></td><td>list</td><td><code>WHERE id IN (SELECT mahsulot_id FROM buyurtmalar)</code></td></tr>
+    <tr><td><code>WHERE</code></td><td>a list</td><td><code>WHERE id IN (SELECT mahsulot_id FROM buyurtmalar)</code></td></tr>
     <tr><td><code>WHERE</code></td><td>mavjudlik</td><td><code>WHERE EXISTS (SELECT 1 FROM … WHERE …)</code></td></tr>
     <tr><td><code>SELECT</code></td><td>scalar (often correlated)</td><td><code>SELECT ism, (SELECT COUNT(*) FROM buyurtmalar b WHERE b.mijoz_id = m.id)</code></td></tr>
     <tr><td><code>FROM</code></td><td>table</td><td><code>FROM (SELECT …) AS t</code></td></tr>
@@ -716,20 +716,20 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="More complex queries" data-sub="Topic 4.1">
+<section class="sec" data-toc="Complex queries" data-sub="Topic 4.1">
   <h2>Create complex queries</h2>
-  <p class="lead-p">Complicated query A query that uses multiple terms, a calculated column, conditional expression and sort together. It doesn't have to be written in one go: like an interrogator <b>layer by layer</b> I'm going to build it.</p>
+  <p class="lead-p">A “complex query” is one that combines several conditions, a computed column, a conditional expression and sorting. You do not have to write it in one go: like a detective, build it <b>layer by layer</b>.</p>
 
-  <h3>Sample assignment: Cheap electronics Stored goods</h3>
-  <p><b>Condition:</b> Electronic products with a price range of 500,000 to 3,000,000 soums (with limits) and in stock (residual &gt; 0) List the names and prices of products in order of increasing price.</p>
+  <h3>Sample assignment. “Affordable electronics in stock”</h3>
+  <p><b>Task:</b> output the names and prices of products in the Elektronika category priced from 500,000 to 3,000,000 soum (bounds included) and in stock (qoldiq &gt; 0), in ascending order of price.</p>
   <ol class="steps">
-    <li><div class="st-title">Source and columns</div><p><code>SELECT nomi, narx FROM mahsulotlar</code> See it all first.</p></li>
-    <li><div class="st-title">The first condition</div><p><code>WHERE toifa = 'Elektronika'</code> 4 rows left.</p></li>
-    <li><div class="st-title">Range</div><p><code>AND narx BETWEEN 500000 AND 3000000</code> Samsung (4.5 million) is down.</p></li>
-    <li><div class="st-title">Availability</div><p><code>AND qoldiq &gt; 0</code> Redmi (residual 0) is dropped.</p></li>
-    <li><div class="st-title">Sorting</div><p><code>ORDER BY narx</code>The result: JBL earpiece, smart watch.</p></li>
+    <li><div class="st-title">Source and columns</div><p><code>SELECT nomi, narx FROM mahsulotlar</code>: look at everything first.</p></li>
+    <li><div class="st-title">First condition</div><p><code>WHERE toifa = 'Elektronika'</code> leaves 4 rows.</p></li>
+    <li><div class="st-title">Range</div><p><code>AND narx BETWEEN 500000 AND 3000000</code>: Samsung (4.5 million) drops out.</p></li>
+    <li><div class="st-title">Availability</div><p><code>AND qoldiq &gt; 0</code>: Redmi (stock 0) drops out.</p></li>
+    <li><div class="st-title">Sorting</div><p><code>ORDER BY narx</code>. Result: the JBL headphones and the smart watch.</p></li>
   </ol>
-  <div class="w-sql" data-title="Sample: layered query" data-rows="6">
+  <div class="w-sql" data-title="Example: a query built layer by layer" data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
 INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
@@ -743,8 +743,8 @@ WHERE toifa = 'Elektronika'
 ORDER BY narx;
   </script></div>
 
-  <h3>CASE: if within the query</h3>
-  <p><code>CASE</code> It creates a new column that can be calculated, checks the conditions from top to bottom and selects the first one that fits as in Python <code>if…elif…else</code>.</p>
+  <h3>CASE: the “if” inside a query</h3>
+  <p><code>CASE</code> creates a new computed column. The conditions are checked from top to bottom and the first true one is taken, just like <code>if…elif…else</code> in Python.</p>
   <pre class="code"><span class="code-cap">CASE syntax</span>SELECT nomi,
        CASE WHEN qoldiq = 0  THEN 'tugagan'
             WHEN qoldiq &lt; 10 THEN 'kam qoldi'
@@ -753,16 +753,16 @@ ORDER BY narx;
 FROM mahsulotlar;</pre>
 
   <h3>Test cases: predict first, then check</h3>
-  <div class="w-trials" data-title="Traps of complex conditions"><script type="application/json">
+  <div class="w-trials" data-title="Pitfalls of complex conditions"><script type="application/json">
   [{"t":"Qavssiz OR","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE toifa = 'Elektronika' OR toifa = 'Maishiy texnika'\n  AND narx &lt; 1000000;</pre><p>Maqsad: ikki toifadagi 1 mln dan arzon mahsulotlar.</p>","predict":{"q":"How many rows are returned?","o":["2","4","6","0"],"a":1},"result":"There are four of them: Samsung, Redmi, JBL, Smart watch.","why":"AND birinchi bajariladi: <code>toifa='Elektronika' OR (toifa='Maishiy texnika' AND narx&lt;1000000)</code>. Natijada <b>barcha</b> elektronika chiqdi.","more":"It ' s true: <code>WHERE toifa IN ('Elektronika','Maishiy texnika') AND narx &lt; 1000000</code> → 2 (JBL, Smart clock) of the time."},
    {"t":"LOC and uppercase","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar WHERE nomi LIKE 'artel%';</pre>","predict":{"q":"Natija?","o":["Empty Artel with uppercase","2 products of Artel","Error","Barcha mahsulotlar"],"a":1},"result":"2 ta qator","why":"In SQLite <code>LIKE</code> It doesn't distinguish between uppercase and lowercase for the Latin alphabet. MySQL does not differentiate in its default configuration, but PostgreSQL does (where <code>ILIKE</code> See also","more":"<code>%</code> characters of any length, <code>_</code> is exactly one character."},
    {"t":"Comparing with NULL","task":"<p>If the price of a product is not included (<code>NULL</code>) is <code>WHERE narx &lt;&gt; 100</code> Did he find it?</p>","predict":{"q":"Javob?","o":["Ha","Yo‘q","Xato beradi","Faqat MySQL’da"],"a":1},"result":"Yo‘q","why":"Any comparison with NULL returns UNKNOWN, while WHERE passes only TRUE rows.","more":"To get both NULL rows: <code>WHERE narx &lt;&gt; 100 OR narx IS NULL</code>."}]
   </script></div>
 
-  <h3>Independent assignments (4.1)</h3>
-  <p class="lead-p">Write down every request, <b>Checking</b>The resulting table will be matched to the expected table (column names, not values). If a sort is requested in the condition, the order is also checked.</p>
+  <h3>Independent tasks (4.1)</h3>
+  <p class="lead-p">Write each query and press <b>🧪 Check</b>. The result table is compared with the expected one (values, not column names). If the task asks for sorting, the order is checked too.</p>
 
-  <div class="w-sql" data-title="1. two categories, one price range" data-desc="Subtract the name and price of a low-priced product from 1,000,000 soums in the Electronics or Home Appliances category." data-rows="4">
+  <div class="w-sql" data-title="1. Two categories, one price limit" data-desc="Output the names and prices of products in the Elektronika or Maishiy texnika category that are cheaper than 1,000,000 soum. Use parentheses or IN." data-rows="4">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
 INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
@@ -777,7 +777,7 @@ SELECT nomi, narx FROM mahsulotlar
 WHERE toifa IN ('Elektronika','Maishiy texnika') AND narx < 1000000;
   </script></div>
 
-  <div class="w-sql" data-title="2 Search by Name (LIKE)" data-desc="Enter the id and name of products whose names begin with Artel or have the word hour in their title." data-rows="4">
+  <div class="w-sql" data-title="2. Searching by name (LIKE)" data-desc="Output the id and name of products whose name begins with “Artel” or contains the word “soat”." data-rows="4">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
 INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
@@ -791,7 +791,7 @@ SELECT id, nomi FROM mahsulotlar
 WHERE nomi LIKE 'Artel%' OR nomi LIKE '%soat%';
   </script></div>
 
-  <div class="w-sql" data-title="3 . The price segment (CASE)" data-desc="Select a name and segment for each product: price ≥ 3 000 000 'high', ≥ 500 000 'medium', the rest 'low'." data-rows="7">
+  <div class="w-sql" data-title="3. Price segment (CASE)" data-desc="For each product output the name and segment: price ≥ 3,000,000 — 'qimmat', ≥ 500,000 — 'o‘rta', the rest — 'arzon'. Sort by price in descending order." data-rows="7">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
 INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
@@ -813,7 +813,7 @@ FROM mahsulotlar
 ORDER BY narx DESC;
   </script></div>
 
-  <div class="w-sql" data-title="4 . The most valuable reserve in the warehouse" data-desc="Stored (residual) &gt; 0) Calculate the reserve value (price × residual) for products. Subtract only the first 3 in descending order of name and value (LIMIT)." data-rows="5">
+  <div class="w-sql" data-title="4. The most expensive stock in the warehouse" data-desc="For products in stock (qoldiq &gt; 0), calculate the value of the stock (narx × qoldiq). Output the name and value in descending order, only the first 3 (LIMIT)." data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
 INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
@@ -831,17 +831,17 @@ LIMIT 3;
   </script></div>
 </section>
 
-<section class="sec" data-toc="Section requests" data-sub="Topic 4.2">
+<section class="sec" data-toc="Subqueries" data-sub="Topic 4.2">
   <h2>Working with partition requests</h2>
-  <p class="lead-p">A partial query question within a question . This is natural for the database: <b>property of closure</b>Remember that the result of each query is a table, so it can be used in any other query.</p>
+  <p class="lead-p">A subquery is a “question within a question”. This is natural for a database: recall the <b>closure property</b> from Lecture 4: the result of every query is again a table, so it can be used inside another query.</p>
 
-  <h3>Model assignment 1. More expensive than average</h3>
+  <h3>Sample assignment 1. “More expensive than average”</h3>
   <ol class="steps">
-    <li><div class="st-title">Question within question</div><p>What's the average price? <code>SELECT AVG(narx) FROM mahsulotlar</code> → 1,656,000. Let's run this one separately first.</p></li>
-    <li><div class="st-title">External Question</div><p>Products with a price greater than: <code>WHERE narx &gt; 1656000</code>.</p></li>
-    <li><div class="st-title">Merging</div><p>We'll put the internal query in parentheses instead of a number, so now the query will work correctly even if prices change.</p></li>
+    <li><div class="st-title">Inner question</div><p>What is the average price? <code>SELECT AVG(narx) FROM mahsulotlar</code> → 1 656 000. First run this on its own.</p></li>
+    <li><div class="st-title">Outer question</div><p>Products that cost more than that: <code>WHERE narx &gt; 1656000</code>.</p></li>
+    <li><div class="st-title">Merging</div><p>Instead of the number, put the inner query in parentheses. Now the query works correctly even if prices change: there is no “hard-coded” number.</p></li>
   </ol>
-  <div class="w-sql" data-title="Example 1: Scalar part query" data-rows="4">
+  <div class="w-sql" data-title="Example 1: a scalar subquery" data-rows="4">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
 INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
@@ -852,18 +852,18 @@ FROM mahsulotlar
 WHERE narx > (SELECT AVG(narx) FROM mahsulotlar);
   </script></div>
 
-  <h3>Sample assignment 2 . Value products: IN and EXISTS</h3>
-  <p><b>Condition:</b> There's two ways to do it -- run both and make sure you get the same results.</p>
+  <h3>Sample assignment 2. “Ghost products”: IN and EXISTS</h3>
+  <p><b>Task:</b> products that have never been ordered. There are two ways: run both and make sure the results are the same.</p>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0;color:var(--accent)">NOT IN Not in the list</h4><pre class="code">SELECT nomi FROM mahsulotlar
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">NOT IN: “not in the list”</h4><pre class="code">SELECT nomi FROM mahsulotlar
 WHERE id NOT IN (
-  SELECT mahsulot_id FROM buyurtmalar);</pre><p style="margin:0">The internal query <b>once</b> And then it lists all of the things that we've done.</p></div>
-    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">NOT EXISTS Does not exist</h4><pre class="code">SELECT nomi FROM mahsulotlar m
+  SELECT mahsulot_id FROM buyurtmalar);</pre><p style="margin:0">The inner query is executed <b>once</b> and produces a list.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">NOT EXISTS: “no trace”</h4><pre class="code">SELECT nomi FROM mahsulotlar m
 WHERE NOT EXISTS (
   SELECT 1 FROM buyurtmalar b
-  WHERE b.mahsulot_id = m.id);</pre><p style="margin:0">Correlation: Does it have a price for each product?</p></div>
+  WHERE b.mahsulot_id = m.id);</pre><p style="margin:0">Correlated: for each product it asks “is there any trace?”</p></div>
   </div>
-  <div class="w-sql" data-title="Example 2: Compare the two methods" data-rows="5">
+  <div class="w-sql" data-title="Example 2: compare the two methods" data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
 INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
@@ -875,8 +875,8 @@ SELECT nomi FROM mahsulotlar
 WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar);
   </script></div>
 
-  <h3>Laboratory: correlated part request rentgeni</h3>
-  <p>How does a correlated part query work? <b>each row</b> The following rentgen shows you how to do this step-by-step. <b>The next step</b>Click and follow the internal query execution counter.</p>
+  <h3>Lab: an “X-ray” of a correlated subquery</h3>
+  <p>How does a correlated subquery work? For <b>each row</b> of the outer table, the database runs the inner query again with that row's value. The “X-ray” below shows this step by step. Choose a mode, press <b>Next step</b> and watch the counter “how many times the inner query has run”.</p>
   <div class="card" id="a04-xr">
     <style>
       #a04-xr .a04-m{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -890,17 +890,17 @@ WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar);
       #a04-xr .a04-in{margin:10px 0;padding:10px 12px;border-radius:10px;border:1px dashed var(--line-2);font:500 .88rem var(--f-mono);white-space:pre-wrap;min-height:44px}
       #a04-xr .a04-c{font:700 .9rem var(--f-mono);color:var(--accent)}
     </style>
-    <h4 style="margin-top:0">Partial search radius</h4>
-    <div class="a04-m"><button type="button" class="btn sm on" data-m="kor">Correlated: Most expensive in category</button><button type="button" class="btn sm" data-m="odd">Simple: more expensive than average</button></div>
+    <h4 style="margin-top:0">🩻 Subquery X-ray</h4>
+    <div class="a04-m"><button type="button" class="btn sm on" data-m="kor">Correlated: the most expensive in the category</button><button type="button" class="btn sm" data-m="odd">Simple: more expensive than average</button></div>
     <div class="a04-q"></div>
-    <div class="row"><button type="button" class="btn sm primary a04-nx">Next step ▶</button><button type="button" class="btn sm a04-all">Until the end</button><button type="button" class="btn sm a04-rs">↺ From the start</button><span class="a04-c"></span></div>
-    <div class="a04-in">External request has not yet started...</div>
+    <div class="row"><button type="button" class="btn sm primary a04-nx">Next step ▶</button><button type="button" class="btn sm a04-all">To the end ⏭</button><button type="button" class="btn sm a04-rs">↺ Start over</button><span class="a04-c"></span></div>
+    <div class="a04-in">The outer query has not started yet…</div>
     <div class="a04-t"></div>
   </div>
   <script>
   (function(){
     var w=document.getElementById('a04-xr'); if(!w) return;
-    var M=[[1,'Samsung Galaxy A55','Elektronika',4500000],[2,'This is the Xiaomi Redmi Note 13','Elektronika',2900000],[3,'JBL headphones','Elektronika',650000],[4,'Artel muzlatkich','Maishiy texnika',5200000],[5,'Artel changyutgich','Maishiy texnika',1300000],[6,'Termos 1 l','Household goods',120000],[7,'Teapot set','Household goods',210000],[8,'Ryukzak','Aksessuarlar',340000],[9,'Smart watch','Elektronika',890000],[10,'Atir Oud','Beauty',450000]];
+    var M=[[1,'Samsung Galaxy A55','Elektronika',4500000],[2,'Xiaomi Redmi Note 13','Elektronika',2900000],[3,'JBL headphones','Elektronika',650000],[4,'Artel muzlatkich','Maishiy texnika',5200000],[5,'Artel changyutgich','Maishiy texnika',1300000],[6,'Termos 1 l','Household goods',120000],[7,'Teapot set','Household goods',210000],[8,'Ryukzak','Aksessuarlar',340000],[9,'Smart watch','Elektronika',890000],[10,'Atir Oud','Beauty',450000]];
     var mode='kor',i=-1,runs=0,res=[],avg=null;
     function q(c){return w.querySelector(c);}
     function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
@@ -928,14 +928,14 @@ WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar);
   </script>
 
   <h3>Test cases</h3>
-  <div class="w-trials" data-title="Traps of segment requests"><script type="application/json">
+  <div class="w-trials" data-title="Subquery pitfalls"><script type="application/json">
   [{"t":"NOT IN and NULL","task":"<p><code>buyurtmalar</code> to table <code>mahsulot_id</code> and <code>NULL</code> Now, we have added a single row with an error. <code>SELECT nomi FROM mahsulotlar WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar)</code> What does it return?</p>","predict":{"q":"Natija?","o":["3 products as before","Null result (row 0)","All 10 products","Error"],"a":1},"result":"0 ta qator!","why":"<code>id NOT IN (1, 3, NULL, …)</code> ⇔ <code>id &lt;&gt; 1 AND id &lt;&gt; 3 AND id &lt;&gt; NULL …</code>. <code>id &lt;&gt; NULL</code> UNKNOWN, the whole expression is never TRUE.","more":"Protected by: <code>NOT EXISTS</code> use or internal query <code>WHERE mahsulot_id IS NOT NULL</code> and add."},
    {"t":"If the scalar query returns multiple rows","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE narx = (SELECT narx FROM mahsulotlar\n              WHERE toifa = 'Elektronika');</pre>","predict":{"q":"What happens in SQLite?","o":["Error: partial query returned multiple rows","Retrieves only the first line of an internal query","All electronics out","Bo‘sh natija"],"a":1},"result":"SQLite takes the first row (Samsung)","why":"SQLite's scalar subquery silently discards the extra rows in a query. MySQL, PostgreSQL and Oracle return an error (subquery returns more than 1 row).","more":"If multiple <code>IN</code> This is the main difference between SQLite and other MBBT!"},
    {"t":"ANY / ALL","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE narx &gt; ALL (SELECT narx FROM mahsulotlar\n                  WHERE toifa = 'Uy-ro‘zg‘or');</pre>","predict":{"q":"SQLite’da natija?","o":["More than 210,000 products","Sintaksis xatosi","Bo‘sh natija","Barcha mahsulotlar"],"a":1},"result":"Sintaksis xatosi","why":"<code>ALL</code> and <code>ANY</code> (<code>SOME</code>) in standard SQL, MySQL, PostgreSQL, Oracle but are not supported by SQLite.","more":"Ekvivalent: <code>&gt; ALL (…)</code> → <code>&gt; (SELECT MAX(…))</code>; <code>&gt; ANY (…)</code> → <code>&gt; (SELECT MIN(…))</code>."}]
   </script></div>
 
-  <h3>Independent assignments (4.2)</h3>
-  <div class="w-sql" data-title="5. more expensive electronics" data-desc="In the electronics category, subtract the name and price of products whose prices are above the average cost for ALL products." data-rows="5">
+  <h3>Independent tasks (4.2)</h3>
+  <div class="w-sql" data-title="5. Electronics more expensive than average" data-desc="Output the names and prices of products in the Elektronika category whose price is above the average price of ALL products." data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
 INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
@@ -951,7 +951,7 @@ WHERE toifa = 'Elektronika'
   AND narx > (SELECT AVG(narx) FROM mahsulotlar);
   </script></div>
 
-  <div class="w-sql" data-title="6 . The orders of Andijanis (IN)" data-desc="Extract the id, product_id and status of orders placed by Andijan customers. Do not use JOIN solve with a partial query." data-rows="5">
+  <div class="w-sql" data-title="6. Orders from Andijan residents (IN)" data-desc="Output the id, mahsulot_id and status of orders placed by customers from Andijan. Do not use JOIN: solve it with a subquery." data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, shahar TEXT);
 INSERT INTO mijozlar VALUES (1,'Aziz','Andijon'),(2,'Malika','Toshkent'),(3,'Sardor','Andijon'),(4,'Nodira','Namangan'),(5,'Bekzod','Farg‘ona'),(6,'Laylo','Toshkent');
@@ -969,7 +969,7 @@ SELECT id, mahsulot_id, holat FROM buyurtmalar
 WHERE mijoz_id IN (SELECT id FROM mijozlar WHERE shahar = 'Andijon');
   </script></div>
 
-  <div class="w-sql" data-title="7 . Customers who have not made a purchase (NOT EXISTS)" data-desc="Remove the name and city of all customers who have not placed an order." data-rows="6">
+  <div class="w-sql" data-title="7. Customers who bought nothing (NOT EXISTS)" data-desc="Output the name and city of customers who have not placed a single order. Use NOT EXISTS." data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, shahar TEXT);
 INSERT INTO mijozlar VALUES (1,'Aziz','Andijon'),(2,'Malika','Toshkent'),(3,'Sardor','Andijon'),(4,'Nodira','Namangan'),(5,'Bekzod','Farg‘ona'),(6,'Laylo','Toshkent');
@@ -988,7 +988,7 @@ SELECT ism, shahar FROM mijozlar m
 WHERE NOT EXISTS (SELECT 1 FROM buyurtmalar b WHERE b.mijoz_id = m.id);
   </script></div>
 
-  <div class="w-sql" data-title="The most expensive in category 8 (correlated)" data-desc="In each category, name and price the most expensive product." data-rows="6">
+  <div class="w-sql" data-title="8. The most expensive in its category (correlated)" data-desc="Output the category, name and price of the most expensive product in each category. Recall the query from the X-ray." data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
 INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
@@ -1002,7 +1002,7 @@ SELECT toifa, nomi, narx FROM mahsulotlar m
 WHERE narx = (SELECT MAX(narx) FROM mahsulotlar WHERE toifa = m.toifa);
   </script></div>
 
-  <div class="w-sql" data-title="9 . How many orders each customer placed (within SELECT)" data-desc="Extract the name and number of orders for all customers (zero for no-customer). Write the partial query in the SELECT list. Select by customer id." data-rows="5">
+  <div class="w-sql" data-title="9. How many orders each customer has placed (inside SELECT)" data-desc="Output the name of every customer and the number of their orders (0 for a customer with no orders). Write the subquery in the SELECT list. Sort by customer id." data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, shahar TEXT);
 INSERT INTO mijozlar VALUES (1,'Aziz','Andijon'),(2,'Malika','Toshkent'),(3,'Sardor','Andijon'),(4,'Nodira','Namangan'),(5,'Bekzod','Farg‘ona'),(6,'Laylo','Toshkent');
@@ -1022,7 +1022,7 @@ FROM mijozlar m
 ORDER BY m.id;
   </script></div>
 
-  <div class="w-sql" data-title="10 . Restore the deleted files to storage (UPDATE)" data-desc="The number of products in the canceled orders should return to the warehouse: for each such product, add the sum of its cancelled order totals to its balance." data-tekshir="SELECT id, qoldiq FROM mahsulotlar ORDER BY id" data-rows="7">
+  <div class="w-sql" data-title="10. Returning cancelled items to the warehouse (UPDATE)" data-desc="The quantities of products in cancelled orders must go back to the warehouse: to the stock of each such product add the total quantity from its cancelled orders. Other products must not change." data-tekshir="SELECT id, qoldiq FROM mahsulotlar ORDER BY id" data-rows="7">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
 INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
@@ -1041,7 +1041,7 @@ SET qoldiq = qoldiq + (SELECT SUM(soni) FROM buyurtmalar b
 WHERE id IN (SELECT mahsulot_id FROM buyurtmalar WHERE holat = 'bekor');
   </script></div>
 
-  <div class="w-sql" data-title="11. Delete the inactive clients (DELETE)" data-desc="Delete customers who have never placed an order from the customer table." data-tekshir="SELECT id, ism FROM mijozlar ORDER BY id" data-rows="4">
+  <div class="w-sql" data-title="11. Deleting inactive customers (DELETE)" data-desc="Delete from the mijozlar table the customers who have never placed an order." data-tekshir="SELECT id, ism FROM mijozlar ORDER BY id" data-rows="4">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar(id INTEGER PRIMARY KEY, ism TEXT, shahar TEXT);
 INSERT INTO mijozlar VALUES (1,'Aziz','Andijon'),(2,'Malika','Toshkent'),(3,'Sardor','Andijon'),(4,'Nodira','Namangan'),(5,'Bekzod','Farg‘ona'),(6,'Laylo','Toshkent');
@@ -1057,9 +1057,9 @@ DELETE FROM mijozlar
 WHERE id NOT IN (SELECT mijoz_id FROM buyurtmalar);
   </script></div>
 
-  <h3>Table of product: query within FROM</h3>
-  <p>Using the partial query result as a table, you can add another filter to it. e.g., first calculate the sum of each order and then only take orders greater than 2 million.<code>AS t</code>) bering.</p>
-  <div class="w-sql" data-title="Template of the table" data-rows="7">
+  <h3>Derived table: a query inside FROM</h3>
+  <p>You can use the result of a subquery as a table and filter it again. For example, first calculate the total of each order, then take only those over 2 million. A derived table must be given a name (<code>AS t</code>).</p>
+  <div class="w-sql" data-title="Derived table example" data-rows="7">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
 INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
@@ -1079,15 +1079,15 @@ ORDER BY t.summa DESC;
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td><code>a OR b AND c</code> without brackets</td><td>The condition is grouped differently, with redundant rows</td><td><code>(a OR b) AND c</code> or <code>IN</code></td></tr>
+    <tr><td><code>a OR b AND c</code> without parentheses</td><td>The condition is grouped differently, giving extra rows</td><td><code>(a OR b) AND c</code> or <code>IN</code></td></tr>
     <tr><td><code>WHERE x = NULL</code></td><td>Nothing is found</td><td><code>WHERE x IS NULL</code></td></tr>
-    <tr><td><code>NOT IN</code> within NULL</td><td>The result is completely empty</td><td><code>NOT EXISTS</code> or <code>IS NOT NULL</code> the filter</td></tr>
-    <tr><td><code>= (SELECT …)</code> returns multiple rows</td><td>Error in MySQL/PostgreSQL, the first row is silent in SQLite</td><td><code>IN (SELECT …)</code></td></tr>
-    <tr><td>Do not name the derivative table</td><td>Error in MySQL and PostgreSQL (in the older versions)</td><td><code>FROM (SELECT …) AS t</code></td></tr>
-    <tr><td>Forget the alias in correlation</td><td><code>WHERE toifa = toifa</code> is always TRUE</td><td><code>WHERE toifa = m.toifa</code></td></tr>
-    <tr><td>Manually writing the price (<code>&gt; 1656000</code>)</td><td>The query will become obsolete if the data changes</td><td>Scalar part query</td></tr>
+    <tr><td>NULL inside <code>NOT IN</code></td><td>The result is completely empty</td><td><code>NOT EXISTS</code> or an <code>IS NOT NULL</code> filter</td></tr>
+    <tr><td><code>= (SELECT …)</code> returns several rows</td><td>An error in MySQL/PostgreSQL; SQLite silently takes the first row</td><td><code>IN (SELECT …)</code></td></tr>
+    <tr><td>Not naming a derived table</td><td>An error in MySQL and PostgreSQL (in older versions)</td><td><code>FROM (SELECT …) AS t</code></td></tr>
+    <tr><td>Forgetting the alias in a correlation</td><td><code>WHERE toifa = toifa</code> is always TRUE</td><td><code>WHERE toifa = m.toifa</code></td></tr>
+    <tr><td>Typing the price by hand (<code>&gt; 1656000</code>)</td><td>If the data changes, the query goes out of date</td><td>Scalar part query</td></tr>
   </tbody></table></div>
-  <div class="w-sql" data-bug data-title="Bug hunt : lost alias" data-desc="The query was supposed to find the most expensive product in each category, but only one row (Artel fridge) came up." data-rows="4">
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: the lost alias" data-desc="The query was supposed to find the most expensive product in each category, but only one row (the Artel refrigerator) comes out. What is missing? The correct result is 5 rows." data-rows="4">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
 INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
@@ -1100,15 +1100,15 @@ WHERE narx = (SELECT MAX(narx) FROM mahsulotlar WHERE toifa = toifa);
 SELECT nomi, narx FROM mahsulotlar m
 WHERE narx = (SELECT MAX(narx) FROM mahsulotlar WHERE toifa = m.toifa);
   </script></div>
-  <p><small>Note: A corrupted query will actually return only 1 row (Artel fridge) because <code>toifa = toifa</code> points to the inner table itself and finds the most valuable in the entire warehouse.<code>m</code>) and go to the outer row.</small></p>
+  <p><small>Note: the broken query actually returns only 1 row (the Artel refrigerator), because <code>toifa = toifa</code> refers to the inner table itself, so “the most expensive in the whole warehouse” is found. Add an alias (<code>m</code>) and refer to the outer row.</small></p>
 </section>
 
 <section class="sec" data-toc="Boss level" data-sub="Test">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Case closed: Who didn't get it, but should have?</h3>
-    <p>The head of the warehouse asked a final question: <i>I need products that: (1) have been ordered by at least one customer; (2) have not had any <b>from Andijan</b> the customer did not order them; (3) the price is higher than the average price of all products. Name and price.</i> Three-part query with one <code>WHERE</code> Do not use JOIN. <span class="xp">+ 50 of XP</span></p>
-    <div class="w-sql" data-title="Boss: three-part interrogation" data-rows="10">
+    <h3>Closing the case: “Who didn't buy it but should have?”</h3>
+    <p>The warehouse manager asked the last question: <i>“I need the products such that: (1) at least one customer has ordered them; (2) no customer from <b>Andijan</b> has ordered them; (3) their price is above the average price of all products. Output the name and price.”</i> Combine three subqueries in a single <code>WHERE</code>. Do not use JOIN. <span class="xp">+50 XP</span></p>
+    <div class="w-sql" data-title="Boss: an investigation with three subqueries" data-rows="10">
     <script type="text/plain" class="baza">
 CREATE TABLE mahsulotlar(id INTEGER PRIMARY KEY, nomi TEXT, toifa TEXT, narx INTEGER, qoldiq INTEGER);
 INSERT INTO mahsulotlar VALUES (1,'Samsung Galaxy A55','Elektronika',4500000,12),(2,'Xiaomi Redmi Note 13','Elektronika',2900000,0),(3,'JBL quloqchin','Elektronika',650000,25),(4,'Artel muzlatkich','Maishiy texnika',5200000,4),(5,'Artel changyutgich','Maishiy texnika',1300000,9),(6,'Termos 1 l','Uy-ro‘zg‘or',120000,40),(7,'Choynak to‘plami','Uy-ro‘zg‘or',210000,15),(8,'Ryukzak','Aksessuarlar',340000,0),(9,'Smart soat','Elektronika',890000,7),(10,'Atir Oud','Go‘zallik',450000,18);
@@ -1136,11 +1136,11 @@ WHERE id IN (SELECT mahsulot_id FROM buyurtmalar)
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="minut"><h4>// REMEMBER IN 1 MINUTE</h4><ol>
-    <li>Priority: NOT → AND → OR. When in doubt, use the parentheses .</li>
-    <li>The scalar part is the query single value; the list IN; the presence EXISTS.</li>
-    <li>The correlated portion of the query addresses an external row and is re-executed for each row.</li>
-    <li>NOT IN + NULL = null result; the safe path is NOT EXISTS.</li>
-    <li>SQLite: ALL/ANY is missing (replace with MAX/MIN), and any extra rows in a scalar query are silently discarded.</li>
+    <li>Precedence: NOT → AND → OR. When in doubt, use parentheses.</li>
+    <li>A scalar subquery gives one value; a list subquery uses IN; existence uses EXISTS.</li>
+    <li>A correlated subquery refers to the outer row and is executed again for every row.</li>
+    <li>NOT IN + NULL = an empty result; the safe way is NOT EXISTS.</li>
+    <li>SQLite has no ALL/ANY (replace them with MAX/MIN), and extra rows in a scalar subquery are silently discarded.</li>
   </ol></div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
   [{"q":"Which part of the query will be re-executed for each external row?","o":["Korrelyatsiyalangan","Scalar, not bound to the outer row","Derivative table in FROM","All executed once"],"a":0,"e":"U tashqi qator ustuniga (masalan, m.toifa) murojaat qiladi."},
@@ -1154,49 +1154,49 @@ WHERE id IN (SELECT mahsulot_id FROM buyurtmalar)
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>What do you mean by a complex question?</summary><p>A query that uses multiple logical terms, calculated columns, CASE, sort, constrain and part queries together.</p></details>
-    <details class="qa"><summary>What is the order of precedence for AND, OR, NOT?</summary><p>NOT, then AND, then OR. parentheses if you want a different order.</p></details>
-    <details class="qa"><summary>Give an example of the operators BETWEEN, IN, LIKE.</summary><p><code>narx BETWEEN 100 AND 200</code>; <code>toifa IN ('A','B')</code>; <code>nomi LIKE 'Art%'</code>.</p></details>
-    <details class="qa"><summary>What is a partial request, and where can it be written?</summary><p>SELECT within another query; WHERE (scalar, IN, EXISTS), the SELECT list, FROM (output table), also in UPDATE/DELETE terms</p></details>
-    <details class="qa"><summary>What's the difference between a correlated and an ordinary fractional query?</summary><p>A simple internal query is independent of the concern and executed once; it addresses a correlated external row, and is re-executed for each row.</p></details>
-    <details class="qa"><summary>When are IN and EXISTS the same, and when are they different?</summary><p>It's usually the same; but NOT IN returns a null if its internal result is NULL, and NOT EXISTS works fine.</p></details>
-    <details class="qa"><summary>What is a product table?</summary><p>The FROM part is a parenthesized query; it's given a nickname and used like a regular table.</p></details>
-    <details class="qa"><summary>How does SQLite differ from other MBBTs in partial queries?</summary><p>No ALL/ANY; if a scalar fraction query returns multiple rows, it gets the first without giving an error.</p></details>
+    <details class="qa"><summary>What do you understand by a complex query?</summary><p>A query that uses several logical conditions, computed columns, CASE, sorting, limiting and subqueries together.</p></details>
+    <details class="qa"><summary>What is the order of precedence of AND, OR and NOT?</summary><p>NOT, then AND, then OR. If you need another order, use parentheses.</p></details>
+    <details class="qa"><summary>Give examples of the BETWEEN, IN and LIKE operators.</summary><p><code>narx BETWEEN 100 AND 200</code>; <code>toifa IN ('A','B')</code>; <code>nomi LIKE 'Art%'</code>.</p></details>
+    <details class="qa"><summary>What is a subquery and where can it be written?</summary><p>A SELECT inside another query: in WHERE (scalar, IN, EXISTS), in the SELECT list, in FROM (a derived table), and also in the conditions of UPDATE/DELETE.</p></details>
+    <details class="qa"><summary>What is the difference between a correlated and a simple subquery?</summary><p>A simple inner query does not depend on the outer one and is executed once; a correlated one refers to the outer row and is executed again for every row.</p></details>
+    <details class="qa"><summary>When do IN and EXISTS give the same result, and when different ones?</summary><p>Usually the same; but if the inner result of NOT IN contains NULL, it gives an empty result, while NOT EXISTS works correctly.</p></details>
+    <details class="qa"><summary>What is a derived table?</summary><p>A query written in parentheses in the FROM clause; it is given an alias and used like an ordinary table.</p></details>
+    <details class="qa"><summary>How do subqueries in SQLite differ from those in other DBMSs?</summary><p>There is no ALL/ANY; if a scalar subquery returns several rows, it takes the first one without raising an error.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Relational data model</b> (6 hours)</p>
+  <p>Independent work topic from the course syllabus: <b>“The relational data model”</b> (6 hours).</p>
   <ol class="num-list">
-    <li>Create 3 linked tables (with a primary and an external key) for the subject area of your option, and enter 812 rows of data in each.</li>
-    <li>Briefly describe how the concepts of a relational model (relationship, cortex, domain, key, closure) would appear in your queries.</li>
-    <li>Write complex conditional and partial query SQL to variant queries; specify the type of partial query in each (scalar / list / EXISTS / correlated / derivative table).</li>
-    <li>Type the same query in two ways (IN and EXISTS) and compare results; demonstrate a NULL trap in your data.</li>
+    <li>Create 3 related tables (with primary and foreign keys) for the subject domain of your variant and enter 8–12 rows of data into each.</li>
+    <li>Briefly describe how the concepts of the relational model (relation, tuple, domain, key, closure) show up in your queries.</li>
+    <li>Write SQL with complex conditions and subqueries for the questions of your variant; for each, state the type of subquery (scalar / list / EXISTS / correlated / derived table).</li>
+    <li>Write one question in two ways (IN and EXISTS) and compare the results; demonstrate the NULL trap on your own data.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Kutubxona: o‘rtacha sahifadan qalin kitoblar; hech qachon berilmagan kitoblar; har bir muallifning eng yangi kitobi.","Poliklinika: hech qachon qabulga kelmagan bemorlar; har bir bo‘limning eng tajribali shifokori; o‘rtachadan ko‘p qabul qilgan shifokorlar.","Universitet: o‘rtacha balldan yuqori talabalar; birorta ham «2» olmagan talabalar; har bir fanning eng yuqori bahosi egasi.","Taksi: o‘rtacha masofadan uzoq safarlar; hech qachon bekor qilmagan yo‘lovchilar; har bir tumanning eng ko‘p ishlagan haydovchisi.","Kinoteatr: hech qachon sotilmagan seanslar; har bir janrning eng uzun filmi; o‘rtacha narxdan qimmat chiptalar.","Mehmonxona: bo‘sh qolgan xonalar; har bir qavatdagi eng qimmat xona; 3 kundan ko‘p yashagan mehmonlar.","Futbol: gol urmagan o‘yinchilar; har bir jamoaning eng yosh o‘yinchisi; o‘rtachadan ko‘p gol urgan hujumchilar.","Avtosalon: sotilmagan modellar; har bir brendning eng arzon modeli; o‘rtacha narxdan qimmat sotuvlar.","Onlayn kurslar: hech kim yozilmagan kurslar; har bir yo‘nalishning eng mashhur kursi; barcha topshiriqni bajarganlar.","Sport zali: abonementi tugagan a’zolar; har bir trenerning eng faol mijozi; o‘rtachadan ko‘p qatnashganlar.","Restoran: hech qachon buyurtma qilinmagan taomlar; har bir toifaning eng qimmat taomi; o‘rtacha chekdan katta buyurtmalar.","Logistika: yetkazilmagan yuklar; har bir omborning eng og‘ir yuki; o‘rtacha muddatdan kech yetkazilganlar."]
   </script></div>
   <div class="table-wrap"><div class="cap">Evaluation criteria</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>Tables created correctly, keys and data sufficient</td><td>1</td></tr>
-    <tr><td>The concepts of the relational model are correctly explained</td><td>1</td></tr>
-    <tr><td>Queries for all questions are correct, partial query types shown</td><td>2</td></tr>
-    <tr><td>IN/EXISTS comparison and display of the NULL trap</td><td>1</td></tr>
+    <tr><td>The tables are created correctly; keys and data are sufficient</td><td>1</td></tr>
+    <tr><td>The concepts of the relational model are explained correctly</td><td>1</td></tr>
+    <tr><td>The queries are correct for all questions and the subquery types are indicated</td><td>2</td></tr>
+    <tr><td>IN/EXISTS comparison and a demonstration of the NULL trap</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>Layer by layer</b>Build a complex query step-by-step according to the condition.</div>
-    <div><b>Priority is</b>NOT → AND → OR; parenthesis is the best friend.</div>
-    <div><b>CASE</b>The if...elif...else within the query.</div>
-    <div><b>Scalarly</b>One value: <code>&gt; (SELECT AVG(…))</code>.</div>
-    <div><b>IN or EXISTS</b>Whether there is a list / trace; NOT IN + NULL trap.</div>
-    <div><b>Correlation between</b>Refer to the outer row; repeated for each row.</div>
-    <div><b>Table of product</b><code>FROM (SELECT …) AS t</code> The practical appearance of the closure property.</div>
-    <div><b>DML + part query</b>UPDATE and DELETE are both reasonable with partial queries.</div>
+    <div><b>Layer by layer</b>Build a complex query step by step, following its conditions.</div>
+    <div><b>Precedence</b>NOT → AND → OR; parentheses are your best friend.</div>
+    <div><b>CASE</b>The “if…elif…else” inside a query.</div>
+    <div><b>Scalar</b>One value: <code>&gt; (SELECT AVG(…))</code>.</div>
+    <div><b>IN / EXISTS</b>Is it in the list / is there a trace; NOT IN + NULL is a trap.</div>
+    <div><b>Correlation</b>Refers to the outer row; executed again for every row.</div>
+    <div><b>Derived table</b><code>FROM (SELECT …) AS t</code>: the closure property in practice.</div>
+    <div><b>DML + subquery</b>UPDATE and DELETE also become “smart” with a subquery.</div>
   </div>
 </section>
 <section class="final" id="natija">

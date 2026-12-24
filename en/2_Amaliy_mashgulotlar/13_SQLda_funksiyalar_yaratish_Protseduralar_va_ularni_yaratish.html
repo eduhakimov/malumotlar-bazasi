@@ -652,8 +652,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">13</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>you will be able to use the window functions ROW_NUMBER, RANK, DENSE_RANK, SUM() OVER and LAG with PARTITION BY and ORDER BY</li><li>In Python, you can create your own aggregate function (median, weighted average) with create_aggregate</li><li>You can explain the value of a deterministic function and use it in an expressive index.</li><li>You can read the MySQL cursor and replace it with a set-based UPDATE</li><li>you can run all-or-nothing transactional procedures in Python and SQLite</li><li>In the INSTEAD OF trigger procedure, you can combine validation, changing multiple tables and returning a result</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Creating functions in SQL</li><li>Procedures and their creation</li></ol></div></div><div class="pyto"><p>Today ' s rule: <b>Think in terms of a set, not rows</b>SQL can process thousands of rows in a single command cycle and cursor only when there is no other option. In the simulator, you will see the difference for yourself.</p></div></section>
-<div class="hook"><b class="q">Case No. A13: Rating Fraud</b><p>In a cybersports tournament, the programmer calculated the ranking table in Python using a cycle: a separate query for each player, then sorting, then manually writing down the seat number. <b>rating SQL itself</b>Today we're going to use window functions to turn it into a single query, and the computation process into a transactional procedure.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>you will be able to use the window functions ROW_NUMBER, RANK, DENSE_RANK, SUM() OVER and LAG with PARTITION BY and ORDER BY</li><li>In Python, you can create your own aggregate function (median, weighted average) with create_aggregate</li><li>You can explain the value of a deterministic function and use it in an expressive index.</li><li>You can read the MySQL cursor and replace it with a set-based UPDATE</li><li>you can run all-or-nothing transactional procedures in Python and SQLite</li><li>In the INSTEAD OF trigger procedure, you can combine validation, changing multiple tables and returning a result</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Creating functions in SQL</li><li>Procedures and their creation</li></ol></div></div><div class="pyto"><p>Today's rule: <b>think in sets, not row by row</b>. SQL can process thousands of rows with one statement: use loops and cursors only when there is no other way. In the simulator you will see the difference with your own eyes.</p></div></section>
+<div class="hook"><b class="q">Case No. A13: “The ranking fraud”</b><p>At an esports tournament a programmer computed the ranking table with a loop in Python: a separate query for each player, then sorting, then writing the place number by hand. With 2 000 players the calculation took 40 seconds, and players with equal points “fell” into different places, so someone was left without a prize. The detective's conclusion: <b>ranking is SQL's own job</b>. Today we turn it into a single query with window functions, and the settlement operation into a transactional procedure.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -673,14 +673,14 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Theory notes" data-sub="Review">
   <h2>Theory notes</h2>
-  <div class="table-wrap"><div class="cap">Table 13.1 . Difference between GROUP BY and window function</div>
-  <table><thead><tr><th></th><th>GROUP by + aggregate</th><th>The window function (OVER)</th></tr></thead><tbody>
-    <tr><td>Rows in the result</td><td>for each group <b>one</b> row</td><td>each original row <b>will be stored</b></td></tr>
+  <div class="table-wrap"><div class="cap">Table 13.1. GROUP BY versus window functions</div>
+  <table><thead><tr><th></th><th>GROUP BY + aggregate</th><th>Window function (OVER)</th></tr></thead><tbody>
+    <tr><td>Rows in the result</td><td><b>one</b> row per group</td><td>every original row <b>is kept</b></td></tr>
     <tr><td>Example</td><td><code>SELECT jamoa, SUM(ochko) FROM o GROUP BY jamoa</code></td><td><code>SELECT nik, ochko, SUM(ochko) OVER (PARTITION BY jamoa) FROM o</code></td></tr>
-    <tr><td>When?</td><td>report: Total points of each team</td><td>Each player's position, contribution to the team, difference from previous result</td></tr>
-    <tr><td>Support</td><td>all the UNCTAD</td><td>MySQL 8+, PostgreSQL, Oracle, SQL Server, and SQLite 3.25+ are also supported.</td></tr>
+    <tr><td>When?</td><td>report: “total points of each team”</td><td>“each player's place, share of the team total, difference from the previous result”</td></tr>
+    <tr><td>Support</td><td>every DBMS</td><td>MySQL 8+, PostgreSQL, Oracle, SQL Server, SQLite 3.25+</td></tr>
   </tbody></table></div>
-  <div class="w-sql" data-title="ROW_NUMBER, RANK, DENSE_RANK side by side" data-rows="8" data-desc="Looking at the three equally-rated players, how do these three functions rank them?">
+  <div class="w-sql" data-title="ROW_NUMBER, RANK, DENSE_RANK side by side" data-rows="8" data-desc="Watch the players with equal points: how do the three functions number them?">
   <script type="text/plain" class="baza">
 CREATE TABLE oyinchi (id INTEGER PRIMARY KEY, nik TEXT, jamoa TEXT, ochko INTEGER);
 INSERT INTO oyinchi VALUES (1,'ShadowAZ','Burgut',2450),(2,'Mali_K','Lochin',2610),(3,'J4sur','Burgut',2450),(4,'NodiraX','Lochin',2390),(5,'Bek_007','Burgut',2610),(6,'Sard0r','Lochin',2200);
@@ -695,18 +695,18 @@ ORDER BY ochko DESC, nik;
   </script></div>
 </section>
 
-<section class="sec" data-toc="Creating functions" data-sub="13.1 , the">
+<section class="sec" data-toc="Creating functions" data-sub="Practical 13.1">
   <h2>Creating functions in SQL</h2>
-  <p class="lead-p">This section has three layers: <b>analytic window functions</b> (It's moving, but it's strong), <b>our own aggregate function</b> (in Python) and <b>the deterministic function + index</b> It's a pair.</p>
+  <p class="lead-p">This section has three layers: <b>analytic window functions</b> (ready-made but powerful), <b>our own aggregate function</b> (in Python) and the pair of a <b>deterministic function + an index</b>.</p>
 
-  <h3>Model assignment: position within the team</h3>
+  <h3>Worked task: place within a team</h3>
   <ol class="steps">
-    <li><div class="st-title">Identify the question</div><p>Each team <b>within</b> The position of the players is , which means that the window will be divided by team: <code>PARTITION BY jamoa</code>.</p></li>
-    <li><div class="st-title">Order</div><p>Place in decreasing order: <code>ORDER BY ochko DESC</code>.</p></li>
-    <li><div class="st-title">Equals</div><p>Does equal score equals equal space? Yes → <code>RANK()</code>. It doesn ' t matter how many places you have won → <code>DENSE_RANK()</code> It is possible.</p></li>
-    <li><div class="st-title">Additional column</div><p>Share in the group: <code>ochko * 100.0 / SUM(ochko) OVER (PARTITION BY jamoa)</code> Total without grouping!</p></li>
+    <li><div class="st-title">Pin down the question</div><p>“Players' places <b>within</b> each team” means the window is split by team: <code>PARTITION BY jamoa</code>.</p></li>
+    <li><div class="st-title">Procedure</div><p>Places are in descending order of points: <code>ORDER BY ochko DESC</code>.</p></li>
+    <li><div class="st-title">Ties</div><p>Should equal points get an equal place? Yes → <code>RANK()</code>. If for prizes it does not matter “how many places are taken”, <code>DENSE_RANK()</code> also works.</p></li>
+    <li><div class="st-title">An extra column</div><p>Share of the team total: <code>ochko * 100.0 / SUM(ochko) OVER (PARTITION BY jamoa)</code>: a total without grouping!</p></li>
   </ol>
-  <div class="w-sql" data-title="Example: place and share in the team" data-rows="8">
+  <div class="w-sql" data-title="Example: place and share within a team" data-rows="8">
   <script type="text/plain" class="baza">
 CREATE TABLE oyinchi (id INTEGER PRIMARY KEY, nik TEXT, jamoa TEXT, ochko INTEGER);
 INSERT INTO oyinchi VALUES (1,'ShadowAZ','Burgut',2450),(2,'Mali_K','Lochin',2610),(3,'J4sur','Burgut',2450),(4,'NodiraX','Lochin',2390),(5,'Bek_007','Burgut',2610),(6,'Sard0r','Lochin',2200);
@@ -720,7 +720,7 @@ ORDER BY jamoa, orin, nik;
   </script></div>
 
   <h3>Independent tasks: window functions</h3>
-  <div class="w-sql" data-title="1. overall rating (RANK)" data-desc="Calculate the total position of all players (equal to equal points): nick, point, orine." data-rows="6">
+  <div class="w-sql" data-title="1. Overall ranking (RANK)" data-desc="Compute the overall place of all players (equal points, equal place): nik, ochko, orin. Order: ORDER BY orin, nik." data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE oyinchi (id INTEGER PRIMARY KEY, nik TEXT, jamoa TEXT, ochko INTEGER);
 INSERT INTO oyinchi VALUES (1,'ShadowAZ','Burgut',2450),(2,'Mali_K','Lochin',2610),(3,'J4sur','Burgut',2450),(4,'NodiraX','Lochin',2390),(5,'Bek_007','Burgut',2610),(6,'Sard0r','Lochin',2200),(7,'Otab3k','Qoplon',2450);
@@ -738,7 +738,7 @@ FROM oyinchi
 ORDER BY orin, nik;
   </script></div>
 
-  <div class="w-sql" data-title="2.The strongest of each team" data-desc="Tip: Calculate the window function in part query (or WITH), outside WHERE orin = 1. Both if equal. ORDER BY team, nick." data-rows="10">
+  <div class="w-sql" data-title="2. The strongest of each team" data-desc="Output only the first-place player(s) of each team: jamoa, nik, ochko. Tip: compute the window function in a subquery (or WITH) and apply WHERE orin = 1 outside. In a tie, include both. ORDER BY jamoa, nik." data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE oyinchi (id INTEGER PRIMARY KEY, nik TEXT, jamoa TEXT, ochko INTEGER);
 INSERT INTO oyinchi VALUES (1,'ShadowAZ','Burgut',2450),(2,'Mali_K','Lochin',2610),(3,'J4sur','Burgut',2450),(4,'NodiraX','Lochin',2390),(5,'Bek_007','Burgut',2610),(6,'Sard0r','Lochin',2200),(7,'Otab3k','Qoplon',2450),(8,'Zarina','Qoplon',2450);
@@ -765,9 +765,9 @@ FROM r
 WHERE orin = 1
 ORDER BY jamoa, nik;
   </script></div>
-  <div class="callout warn"><span class="ct">Why not directly in WHERE?</span><p><code>WHERE RANK() OVER (…) = 1</code> error: window functions from WHERE <b>then</b> (in the SELECT step). Therefore , the result is first part of a query or CTE<code>WITH</code>And the filter is outside.</p></div>
+  <div class="callout warn"><span class="ct">Why not directly in WHERE?</span><p><code>WHERE RANK() OVER (…) = 1</code> is an error: window functions are computed <b>after</b> WHERE (at the SELECT stage). So the result is first computed in a subquery or CTE (<code>WITH</code>), and the filter goes outside.</p></div>
 
-  <div class="w-sql" data-title="3 . The amount of the fund (total)" data-desc="The tournament consists of 5 rounds. for each round: round, points and total the sum of the points accumulated until this round (this round as well): SUM(round) OVER (ORDER BY round). ORDER BY round." data-rows="6">
+  <div class="w-sql" data-title="3. Running total" data-desc="The tournament has 5 rounds. For each round output: tur, ochko and jami, the sum of points accumulated up to and including this round: SUM(ochko) OVER (ORDER BY tur). ORDER BY tur." data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE natija (tur INTEGER PRIMARY KEY, ochko INTEGER);
 INSERT INTO natija VALUES (1,120),(2,95),(3,140),(4,60),(5,180);
@@ -785,7 +785,7 @@ FROM natija
 ORDER BY tur;
   </script></div>
 
-  <div class="w-sql" data-title="4 . Suspicious Jumping (LAG)" data-desc="The cheat sign A sharp increase in points per round for each player (nick) by rounds: nick, round, point, difference = point − previous round's score (LAG ... PARTITION BY nick ORDER BY turn)." data-rows="10">
+  <div class="w-sql" data-title="4. A suspicious jump (LAG)" data-desc="A sign of fraud is a sharp rise in points in one round. For each player (nik), by round: nik, tur, ochko, farq = ochko − points in the previous round (LAG … PARTITION BY nik ORDER BY tur). Output only the rows where farq is greater than 100. ORDER BY nik, tur." data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE tur_natija (nik TEXT, tur INTEGER, ochko INTEGER);
 INSERT INTO tur_natija VALUES ('ShadowAZ',1,120),('ShadowAZ',2,130),('ShadowAZ',3,290),('ShadowAZ',4,140),('Mali_K',1,150),('Mali_K',2,170),('Mali_K',3,175),('Mali_K',4,180),('J4sur',1,60),('J4sur',2,210),('J4sur',3,220),('J4sur',4,350);
@@ -812,7 +812,7 @@ ORDER BY nik, tur;
   </script></div>
 
   <h3>Our own aggregate function: create_aggregate</h3>
-  <p>In SQL <code>AVG</code> there is, but <b>and median</b> The median is fraud-resistant: one artificially violates the 10,000 point mean, while the median barely changes. <code>step()</code> for each row, <code>finalize()</code> And then it returns the result at the end.</p>
+  <p>SQL has <code>AVG</code> but no <b>median</b> (neither SQLite nor MySQL). The median resists fraud: one “artificial” 10 000 points spoils the average but hardly changes the median. In Python an aggregate is a class: <code>step()</code> is called for each row, and <code>finalize()</code> returns the result at the end.</p>
   <pre class="code"><span class="code-cap">aggregate function template</span><span class="tk">class</span> Mediana:
     <span class="tk">def</span> <span class="tb">__init__</span>(self):
         self.qiymatlar = []                 <span class="tc"># holat (state)</span>
@@ -824,7 +824,7 @@ ORDER BY nik, tur;
 
 con.create_aggregate(<span class="ts">"mediana"</span>, <span class="tn">1</span>, Mediana)
 con.execute(<span class="ts">"SELECT jamoa, mediana(ochko) FROM oyinchi GROUP BY jamoa"</span>)</pre>
-  <div class="w-py" id="py-1" data-title="5. the median ((() of an aggregate function" data-desc="Complete the median class: values are sorted; if odd, is the middle one; if even, is the float of two in the middle. None for an empty group. The program returns group:median as the average (with a mean accuracy of 1 cell) for each team." data-stdin="">
+  <div class="w-py" id="py-1" data-title="5. The mediana() aggregate function" data-desc="Finish the median class: the values are sorted; if their count is odd, take the middle one; if even, the average of the two middle ones (float). For an empty group, None. The program prints «jamoa: mediana | o‘rtacha» for each team (the average to 1 decimal place)." data-stdin="">
   <script type="text/plain" class="kod">
 import sqlite3
 
@@ -878,7 +878,7 @@ for jamoa, med, ort in con.execute("SELECT jamoa, mediana(ochko), round(avg(ochk
     print(f"{jamoa}: {med} | {ort}")
   </script></div>
 
-  <div class="w-py" id="py-2" data-title="6. credit GPA two-argument aggregate" data-desc="A student’s GPA is the credit-weighted average of course scores: Σ(ball·kredit) / Σ(kredit). Write a two-argument aggregate gpa(ball, kredit) (round to 2 decimal places). Input: the student’s name. Output: «Ism: GPA». If the name is not in the database (the result is None) — «Topilmadi»." data-stdin="Aziz">
+  <div class="w-py" id="py-2" data-title="6. Credit-weighted GPA: a two-argument aggregate" data-desc="A student’s GPA is the credit-weighted average of course scores: Σ(ball·kredit) / Σ(kredit). Write a two-argument aggregate gpa(ball, kredit) (round to 2 decimal places). Input: the student’s name. Output: «Ism: GPA». If the name is not in the database (the result is None) — «Topilmadi»." data-stdin="Aziz">
   <script type="text/plain" class="kod">
 import sqlite3
 
@@ -924,8 +924,8 @@ else:
     print(f"{ism}: {natija}")
   </script></div>
 
-  <h3>Deterministic function and index</h3>
-  <p>In the 11th operation <code>lower(email)</code> You can also index your function, but that's just the way it works. <b>and deterministic</b> Otherwise, SQLite will reject it: the resulting variable-ordered index is false. The same logic applies to MySQL: if a binary log is enabled on a server <code>DETERMINISTIC</code> (a) the name and address of the person;</p>
+  <h3>Deterministic functions and indexes</h3>
+  <p>In Practical class 11 you created an expression index on <code>lower(email)</code>. You can also build an index on your own function, but only if it is registered as <b>deterministic</b>. Otherwise SQLite refuses: an index sorted by a function whose result changes would become a “lie”. MySQL follows the same logic: on a server with binary logging enabled, a function is required to be declared <code>DETERMINISTIC</code>.</p>
   <div class="w-py" id="py-3" data-title="Experiment: deterministic=True and False" data-desc="Run it, then replace deterministic=True with False and see the error.">
   <script type="text/plain" class="kod">
 import sqlite3
@@ -956,7 +956,7 @@ for q in con.execute("EXPLAIN QUERY PLAN SELECT id FROM mijoz WHERE telefon_norm
   <span class="tk">RETURN</span> v;
 <span class="tk">END</span>$$
 <span class="tk">DELIMITER</span> ;
-<span class="tk">SELECT</span> fio, talaba_gpa(id) <span class="tk">FROM</span> talaba <span class="tk">ORDER BY</span> <span class="tn">2</span> <span class="tk">DESC</span>;</pre><p>Be careful: this function executes a separate query for each row in SELECT (1000 students 1000 internal queries). JOIN + GROUP BY is often faster.</p></div>
+<span class="tk">SELECT</span> fio, talaba_gpa(id) <span class="tk">FROM</span> talaba <span class="tk">ORDER BY</span> <span class="tn">2</span> <span class="tk">DESC</span>;</pre><p>Be careful: such a function runs a separate query in a SELECT for every row (1000 students, 1000 inner queries). JOIN + GROUP BY is often faster.</p></div>
     <div class="tab" data-label="PostgreSQL: jadval qaytaruvchi funksiya"><pre class="code"><span class="code-cap">PostgreSQL — RETURNS TABLE</span><span class="tk">CREATE FUNCTION</span> jamoa_reytingi(p_jamoa <span class="tk">text</span>)
 <span class="tk">RETURNS TABLE</span>(nik <span class="tk">text</span>, ochko <span class="tk">int</span>, orin <span class="tk">bigint</span>)
 <span class="tk">LANGUAGE</span> sql <span class="tk">STABLE AS</span> $$
@@ -967,9 +967,9 @@ $$;
   </div>
 </section>
 
-<section class="sec" data-toc="Creating procedures" data-sub="13.2 , the">
+<section class="sec" data-toc="Creating procedures" data-sub="Practical 13.2">
   <h2>Procedures and their creation</h2>
-  <p class="lead-p">It's tempting to write a loop inside the procedure: I take each student, check them out and update. MySQL has a tool for this <b>the cursor</b>Let's first learn how to read the cursor, then replace it with a single set of commands and finally write a transactional procedure.</p>
+  <p class="lead-p">The temptation to write a loop inside a procedure is strong: “I will take each student, check and update them”. MySQL's tool for this is the <b>cursor</b>. Let's first learn to read a cursor, then replace it with a single set-based statement, and finally write a transactional procedure.</p>
   <pre class="code"><span class="code-cap">MySQL — procedure with a cursor (row by row)</span><span class="tk">DELIMITER</span> $$
 <span class="tk">CREATE PROCEDURE</span> bonus_kursor()
 <span class="tk">BEGIN</span>
@@ -994,8 +994,8 @@ $$;
 <span class="tc">-- xuddi shu ish — BITTA to‘plamli buyruq:</span>
 <span class="tk">UPDATE</span> oyinchi <span class="tk">SET</span> bonus = <span class="tk">CASE WHEN</span> ochko &gt;= <span class="tn">2400</span> <span class="tk">THEN</span> <span class="tn">100</span> <span class="tk">ELSE</span> <span class="tn">20</span> <span class="tk">END</span>;</pre>
 
-  <h3>Lab: cursor and stack race</h3>
-  <p>Both methods give the same result, but FETCH + IF + UPDATE is used for each row, and the set command updates the entire table in one pass. Click To, then increase the number of rows.</p>
+  <h3>Lab: cursor versus set race</h3>
+  <p>Both methods give the same result. But the cursor performs FETCH + IF + UPDATE for every row, while the set-based statement updates the whole table in one pass. Press the “Race” button, then increase the number of rows.</p>
   <div class="card" id="a13-race">
     <style>
       #a13-race .a13-l{margin:10px 0}
@@ -1008,11 +1008,11 @@ $$;
       #a13-race select{padding:6px 8px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font-family:var(--f-mono)}
       #a13-race .a13-sum{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);font:.88rem/1.5 var(--f-mono)}
     </style>
-    <h4 style="margin-top:0">Cursor vs. set UPDATE This is the last update .</h4>
-    <div class="a13-row"><span>Number of rows (visual 40 cells):</span><select class="a13-n"><option value="40">40</option><option value="10000">10 000</option><option value="1000000">1 000 000</option></select><button class="btn sm primary a13-go" type="button">▶ The Race</button></div>
-    <div class="a13-l"><b>Cursor: FETCH → IF → UPDATE (for each row)</b><div class="a13-cells a13-c1"></div><div class="a13-st a13-s1">commands: 0</div></div>
-    <div class="a13-l"><b>Package: UPDATE ... SET bonus = CASE ... END</b><div class="a13-cells a13-c2"></div><div class="a13-st a13-s2">commands: 0</div></div>
-    <div class="a13-sum">Start the cycle...</div>
+    <h4 style="margin-top:0">🏁 Cursor vs set-based UPDATE</h4>
+    <div class="a13-row"><span>Number of rows (40 cells shown):</span><select class="a13-n"><option value="40">40</option><option value="10000">10 000</option><option value="1000000">1 000 000</option></select><button class="btn sm primary a13-go" type="button">▶ Race</button></div>
+    <div class="a13-l"><b>🐢 Cursor: FETCH → IF → UPDATE (each row)</b><div class="a13-cells a13-c1"></div><div class="a13-st a13-s1">commands: 0</div></div>
+    <div class="a13-l"><b>🚀 Set-based: UPDATE … SET bonus = CASE … END</b><div class="a13-cells a13-c2"></div><div class="a13-st a13-s2">commands: 0</div></div>
+    <div class="a13-sum">Start the race…</div>
   </div>
   <script>
   (function(){
@@ -1035,17 +1035,17 @@ $$;
     });
   })();
   </script>
-  <div class="callout note"><span class="ct">About the Numbers</span><p>Simulator times are conditional units for comparison, not an exact measurement. The real difference depends on the MBBT, disks and indexes, but the direction is always the same: a multi-line task will usually be done much faster by a single set of commands.</p></div>
+  <div class="callout note"><span class="ct">About the numbers</span><p>The times in the simulator are conventional units for illustration, not precise measurements. The real difference depends on the DBMS, the disk and the indexes, but the direction is always the same: a single set-based statement usually does multi-row work much faster.</p></div>
 
-  <h3>Example task: a transactional procedure in Python</h3>
-  <p>SQLite doesn't have a procedure it is replaced by an application function. Important: the procedure <b>atomic number</b> In Python <code>with con:</code> block will return exactly that: if the block is completed without errors <code>COMMIT</code>, with an exception inside <code>ROLLBACK</code>.</p>
+  <h3>Worked task: a transactional procedure in Python</h3>
+  <p>SQLite has no procedures: a program function does their job. What matters is that a procedure must be <b>atomic</b>. In Python the <code>with con:</code> block gives exactly this: if the block finishes without errors, <code>COMMIT</code>; if an exception is raised inside, <code>ROLLBACK</code>.</p>
   <ol class="steps">
-    <li><div class="st-title">Function = procedure</div><p><code>def pul_otkazish(con, kimdan, kimga, summa):</code> parameters are the same as IN parameters in MySQL.</p></li>
-    <li><div class="st-title">with con: transaction</div><p>Both UPDATE's are in this block. let's solve it first, and then test to see if rollback works.</p></li>
-    <li><div class="st-title">increase = SIGNAL</div><p>If the balance is negative <code>raise ValueError("Mablag‘ yetarli emas")</code>. <code>with</code> The block is rolled back, and the amount of money that's rolled out is returned.</p></li>
-    <li><div class="st-title">Output = OUT</div><p>The value the function returns (or the error text it captures) is instead of OUT.</p></li>
+    <li><div class="st-title">Function = procedure</div><p><code>def pul_otkazish(con, kimdan, kimga, summa):</code>: the parameters are just like IN parameters in MySQL.</p></li>
+    <li><div class="st-title">with con: is the transaction</div><p>Both UPDATEs are inside this block. We deliberately withdraw first and check afterwards, to see the rollback work.</p></li>
+    <li><div class="st-title">raise = SIGNAL</div><p>If the balance is negative: <code>raise ValueError("Mablag‘ yetarli emas")</code>. The <code>with</code> block does a ROLLBACK and the withdrawn money comes back.</p></li>
+    <li><div class="st-title">Result = OUT</div><p>The value the function returns (or the text of the caught error) takes the place of the OUT parameter.</p></li>
   </ol>
-  <div class="w-py" id="py-4" data-title="7. money_transfer ((() all or nothing" data-desc="Input: from whom, to whom, sum (each in a separate row). Write the money_transfer function with con: first deduct from who, then check its balance raise if negative ValueError; otherwise add to whom. Catch error Removed: ... subtract. Always balances at the end: 1: ... 2: ... 3: ..." data-stdin="1\n2\n50000">
+  <div class="w-py" id="py-4" data-title="7. pul_otkazish(): all or nothing" data-desc="Input: kimdan, kimga, summa (each on a separate line). Write the function pul_otkazish using with con: first withdraw from kimdan, then check that balance; if it is negative, raise ValueError('Mablag‘ yetarli emas'); otherwise add to kimga. Catch the error and print «Rad etildi: …». At the end always print the balances: «1: … | 2: … | 3: …»." data-stdin="1\n2\n50000">
   <script type="text/plain" class="kod">
 import sqlite3
 
@@ -1096,9 +1096,9 @@ except ValueError as e:
 print(" | ".join(f"{i}: {bal}" for i, bal in con.execute("SELECT id, balans FROM hisob ORDER BY id")))
   </script></div>
 
-  <h3>In SQLite: procedure with OUT parameter</h3>
+  <h3>Inside SQLite: a procedure with an “OUT parameter”</h3>
   <p>An INSTEAD OF trigger cannot return a value. Instead of an “OUT parameter” a <b>result table</b> is used: the procedure writes its answer to the <code>javob</code> table and the caller reads it immediately — an exact analogue of MySQL’s <code>CALL p(…, @x); SELECT @x;</code> pair.</p>
-  <div class="w-sql" data-title="8. order_formalize with OUT" data-desc="Write an INSTEAD OF trigger buyurtma_rasmiylashtir on the view cmd_buyurtma(mijoz, mahsulot_id, soni): (1) if the stock is insufficient, RAISE(ABORT, 'Qoldiq yetarli emas'); (2) write (mijoz, mahsulot_id, soni, summa = narx × soni) into the buyurtma table; (3) reduce the product’s stock; (4) write (buyurtma_id = last_insert_rowid(), summa) into the javob table. The test calls are ready." data-rows="20" data-tekshir="SELECT 'm', id, qoldiq FROM mahsulot UNION ALL SELECT 'b', id, summa FROM buyurtma UNION ALL SELECT 'j', buyurtma_id, summa FROM javob ORDER BY 1, 2">
+  <div class="w-sql" data-title="8. buyurtma_rasmiylashtir with OUT" data-desc="Write an INSTEAD OF trigger buyurtma_rasmiylashtir on the view cmd_buyurtma(mijoz, mahsulot_id, soni): (1) if the stock is insufficient, RAISE(ABORT, 'Qoldiq yetarli emas'); (2) write (mijoz, mahsulot_id, soni, summa = narx × soni) into the buyurtma table; (3) reduce the product’s stock; (4) write (buyurtma_id = last_insert_rowid(), summa) into the javob table. The test calls are ready." data-rows="20" data-tekshir="SELECT 'm', id, qoldiq FROM mahsulot UNION ALL SELECT 'b', id, summa FROM buyurtma UNION ALL SELECT 'j', buyurtma_id, summa FROM javob ORDER BY 1, 2">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulot (id INTEGER PRIMARY KEY, nom TEXT, narx INTEGER, qoldiq INTEGER);
 INSERT INTO mahsulot VALUES (1,'Quloqchin',250000,10),(2,'Powerbank',180000,3),(3,'Kabel',30000,50);
@@ -1138,7 +1138,7 @@ INSERT INTO cmd_buyurtma VALUES ('Malika', 3, 5);
 INSERT INTO cmd_buyurtma VALUES ('Jasur', 2, 3);
 SELECT * FROM javob;
   </script></div>
-  <div class="callout info"><span class="ct">last_insert_rowid (() is inside the trigger</span><p>Triggered <code>INSERT</code>after <code>last_insert_rowid()</code> returns the id of that particular string (the outer value is restored when the trigger ends). Similar to MySQL <code>LAST_INSERT_ID()</code>, in PostgreSQL <code>INSERT … RETURNING id</code>.</p></div>
+  <div class="callout info"><span class="ct">last_insert_rowid() inside a trigger</span><p>After an <code>INSERT</code> inside a trigger, <code>last_insert_rowid()</code> returns the id of exactly that inserted row (once the trigger finishes, the outer value is restored). The MySQL counterpart is <code>LAST_INSERT_ID()</code>, in PostgreSQL it is <code>INSERT … RETURNING id</code>.</p></div>
 
   <div class="w-trials" data-title="Test cases"><script type="application/json">
   [{"t":"Window Function and WHERE","task":"<p><code>SELECT nik FROM oyinchi WHERE RANK() OVER (ORDER BY ochko DESC) = 1;</code></p>","predict":{"q":"Nima bo‘ladi?","o":["Xato: misuse of window function","The strongest player","Barcha o‘yinchilar","Bo‘sh natija"],"a":0},"result":"<b>Error</b>: misuse of window function RANK()","why":"The WHERE window is executed before the functions. Solution CTE/part request (Task 2)."},
@@ -1150,15 +1150,15 @@ SELECT * FROM javob;
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td>Using a window function in WHERE</td><td>misuse of window function</td><td>CTE or partial query + external WHERE</td></tr>
-    <tr><td>ROW_NUMBER in the rating (in equal points)</td><td>equal players take different positions unfair</td><td>Rank or DENSE_RANK</td></tr>
-    <tr><td>PARTITION BY is omitted</td><td>overall rating, not within the team</td><td><code>OVER (PARTITION BY jamoa ORDER BY …)</code></td></tr>
-    <tr><td>In the aggregate class <code>finalize</code> no or <code>return</code> forgotten</td><td>the result is NULL</td><td><code>def finalize(self): return …</code></td></tr>
-    <tr><td>Non-deterministic function in the index</td><td>non-deterministic functions prohibited in index expressions</td><td><code>deterministic=True</code> (if this is the case)</td></tr>
-    <tr><td>Cursor for each row + UPDATE</td><td>slow, code is long</td><td>one <code>UPDATE … CASE</code></td></tr>
-    <tr><td>As a procedure function <code>with con:</code> not available</td><td>error leaves the action half-done</td><td>all changes in a single transaction</td></tr>
+    <tr><td>Using a window function in WHERE</td><td>misuse of window function</td><td>A CTE or subquery + an outer WHERE</td></tr>
+    <tr><td>ROW_NUMBER in a ranking (with equal points)</td><td>equal players get different places, which is unfair</td><td>RANK or DENSE_RANK</td></tr>
+    <tr><td>PARTITION BY is forgotten</td><td>the ranking is overall, not within the team</td><td><code>OVER (PARTITION BY jamoa ORDER BY …)</code></td></tr>
+    <tr><td>The aggregate class has no <code>finalize</code>, or <code>return</code> is missing</td><td>the result is NULL</td><td><code>def finalize(self): return …</code></td></tr>
+    <tr><td>A non-deterministic function in an index</td><td>non-deterministic functions prohibited in index expressions</td><td><code>deterministic=True</code> (if it really is so)</td></tr>
+    <tr><td>A cursor + UPDATE for every row</td><td>slow, long code</td><td>a single <code>UPDATE … CASE</code></td></tr>
+    <tr><td>No <code>with con:</code> in the procedure function</td><td>on error a half-finished operation remains</td><td>all changes in one transaction</td></tr>
   </tbody></table></div>
-  <div class="w-sql" data-bug data-title="Bug hunt : unfair rating" data-rows="10" data-desc="There are two errors in the calculation of seats within a team: equal points get different positions and places are calculated not by teams, but collectively. &lt;Let = 2 go.">
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: an unfair ranking" data-rows="10" data-desc="The calculation of places within a team has 2 errors: players with equal points get different places, and places are computed overall rather than by team. Only each team's top-2 places must appear (orin by RANK &lt;= 2).">
   <script type="text/plain" class="baza">
 CREATE TABLE oyinchi (id INTEGER PRIMARY KEY, nik TEXT, jamoa TEXT, ochko INTEGER);
 INSERT INTO oyinchi VALUES (1,'ShadowAZ','Burgut',2450),(2,'Mali_K','Lochin',2610),(3,'J4sur','Burgut',2450),(4,'NodiraX','Lochin',2390),(5,'Bek_007','Burgut',2610),(6,'Sard0r','Lochin',2200),(7,'Zarina','Burgut',2100);
@@ -1188,14 +1188,14 @@ ORDER BY jamoa, orin, nik;
 <section class="sec" data-toc="Boss level" data-sub="Project">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Boss: reating_new procedure</h3>
-    <p>The tournament system calls one procedure after each game result: <code>reyting_yangila(tur)</code>Create in SQLite: view <code>cmd_reyting(tur)</code> and INSTEAD OF trigger <code>reyting_yangila</code>, it shall: <span class="xp">+ 60 XP</span></p>
+    <h3>Boss: the “reyting_yangila” procedure</h3>
+    <p>After each game result the tournament system calls one “procedure”: <code>reyting_yangila(tur)</code>. Create it the SQLite way: the view <code>cmd_reyting(tur)</code> and the INSTEAD OF trigger <code>reyting_yangila</code>, which must: <span class="xp">+60 XP</span></p>
     <ol>
-      <li><code>reyting</code> from this table <code>tur</code> delete the old records;</li>
-      <li>calculate the total points accumulated for each player up to that round (including this round)<code>tur_natija</code> jadvalidan);</li>
-      <li><code>reyting(tur, nik, jami, orin)</code> to the following: <code>orin</code> in total <code>RANK()</code> (equal to the sum of squares).</li>
+      <li>delete the old records for this <code>tur</code> from the <code>reyting</code> table;</li>
+      <li>compute for each player the total points accumulated up to and including this round (from the <code>tur_natija</code> table);</li>
+      <li>write into <code>reyting(tur, nik, jami, orin)</code>: <code>orin</code> is <code>RANK()</code> by total (equal totals get equal places).</li>
     </ol>
-    <div class="w-sql" data-title="Boss: rating_new" data-rows="20" data-tekshir="SELECT tur, nik, jami, orin FROM reyting ORDER BY tur, orin, nik">
+    <div class="w-sql" data-title="Boss: reyting_yangila" data-rows="20" data-tekshir="SELECT tur, nik, jami, orin FROM reyting ORDER BY tur, orin, nik">
     <script type="text/plain" class="baza">
 CREATE TABLE tur_natija (nik TEXT, tur INTEGER, ochko INTEGER);
 INSERT INTO tur_natija VALUES ('ShadowAZ',1,120),('ShadowAZ',2,130),('ShadowAZ',3,90),('Mali_K',1,150),('Mali_K',2,100),('Mali_K',3,175),('J4sur',1,60),('J4sur',2,210),('J4sur',3,150),('Zarina',1,150),('Zarina',2,100),('Zarina',3,80);
@@ -1247,47 +1247,47 @@ SELECT * FROM reyting ORDER BY tur, orin, nik;
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>How does the window function differ from GROUP BY?</summary><p>GROUP BY compresses each group into a single row; the window function saves each row and adds to it the value calculated by the group (window).</p></details>
-    <details class="qa"><summary>Give an example of the difference between ROW_NUMBER, RANK and DENSE_RANK.</summary><p>300, 300, 250: ROW_NUMBER 1,2,3; RANK 1,1,3; and DENSE_RANK 1,1-2.  numbers in mathematics.</p></details>
-    <details class="qa"><summary>How is the savings calculated?</summary><p><code>SUM(x) OVER (ORDER BY vaqt)</code> is the sum of values up to the current row in order.</p></details>
-    <details class="qa"><summary>How do you create an aggregate function in Python?</summary><p>the class with step() and finalize() is written , and <code>con.create_aggregate("nom", argumentlar_soni, Klass)</code> The registration of the company is carried out by:</p></details>
-    <details class="qa"><summary>Why does the index only use a deterministic function?</summary><p>The index is sorted by the result of a function; if the result is variable, the index will be invalid and the search will return an incorrect result.</p></details>
-    <details class="qa"><summary>Describe the steps of working with a MySQL cursor.</summary><p>DECLARE CURSOR → DECLARE CONTINUE HANDLER FOR NOT FOUND → OPEN → FETCH ... INTO and exit condition in the LOOP which is closed.</p></details>
-    <details class="qa"><summary>When is the cursor appropriate?</summary><p>If a separate procedure/output action needs to be invoked for each row, or the logic is strictly dependent on the order of rows; otherwise SQL in its entirety is preferred.</p></details>
-    <details class="qa"><summary>How to emulate an OUT parameter in SQLite?</summary><p>The procedure-trigger writes the result into a special table (response), which the caller immediately reads with SELECT.</p></details>
+    <details class="qa"><summary>How does a window function differ from GROUP BY?</summary><p>GROUP BY squeezes each group into one row; a window function keeps every row and adds to it a value computed over the group (window).</p></details>
+    <details class="qa"><summary>Explain the difference between ROW_NUMBER, RANK and DENSE_RANK with an example.</summary><p>300, 300, 250: ROW_NUMBER gives 1,2,3; RANK 1,1,3; DENSE_RANK 1,1,2.</p></details>
+    <details class="qa"><summary>How is a running total calculated?</summary><p><code>SUM(x) OVER (ORDER BY vaqt)</code>: the sum of the values up to the current row in the given order.</p></details>
+    <details class="qa"><summary>How is an aggregate function created in Python?</summary><p>You write a class with step() and finalize() methods and register it with <code>con.create_aggregate("nom", argumentlar_soni, Klass)</code>.</p></details>
+    <details class="qa"><summary>Why can only a deterministic function be used in an index?</summary><p>The index is sorted by the function's result; if the result changes, the index becomes wrong and searches return incorrect results.</p></details>
+    <details class="qa"><summary>Name the steps of working with a MySQL cursor.</summary><p>DECLARE CURSOR → DECLARE CONTINUE HANDLER FOR NOT FOUND → OPEN → inside a LOOP, FETCH … INTO and the exit condition → CLOSE.</p></details>
+    <details class="qa"><summary>When is a cursor appropriate?</summary><p>When a separate procedure or external action must be called for every row, or the logic depends strictly on row order; otherwise set-based SQL is better.</p></details>
+    <details class="qa"><summary>How can an OUT parameter be imitated in SQLite?</summary><p>The procedure trigger writes the result into a special table (javob), and the caller reads it with SELECT right away.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Using SQL queries to manage transactions</b> Procedure: Design the action of your option as an atomic procedure.</p>
+  <p>Independent study topic from the course syllabus: <b>“Using SQL queries in transaction management”</b> (6 hours). A procedure is the “home” of the most important transactions in a database: design the operation in your variant as an atomic procedure.</p>
   <ol class="num-list">
-    <li>Write the MySQL procedure for this variant action: <code>START TRANSACTION</code>and validation (<code>SIGNAL</code>), change at least 2 tables, <code>EXIT HANDLER … ROLLBACK</code>The OUT parameter is</li>
-    <li>Do the same in Python + SQLite (<code>with con:</code>Write it down and test it with 3 trials: successful, validation error, unexpected error in the middle (prove rollback works).</li>
-    <li>Write a window-function query (at least two of RANK / SUM OVER / LAG) for the variant report .</li>
-    <li>Convert the cursor-written option to a cumulative UPDATE and explain the difference.</li>
+    <li>Write a MySQL procedure for the operation in your variant: <code>START TRANSACTION</code>, validation (<code>SIGNAL</code>), changes to at least 2 tables, <code>EXIT HANDLER … ROLLBACK</code>, an OUT parameter.</li>
+    <li>Write the same operation in Python + SQLite (<code>with con:</code>) and check it with 3 tests: success, a validation error, an unexpected error midway (prove that rollback works).</li>
+    <li>Write a query with window functions for the report in your variant (at least two of RANK / SUM OVER / LAG).</li>
+    <li>Turn a cursor-based version into a set-based UPDATE and explain the difference.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Bank: pul_otkazish(kimdan, kimga, summa, OUT holat); hisobot — har mijozning oylik aylanmasi va o‘rni.","Onlayn do‘kon: buyurtma_rasmiylashtir(mijoz, mahsulot, soni, OUT buyurtma_id); hisobot — kategoriyadagi eng ko‘p sotilgan top-3 (RANK).","Kutubxona: kitob_berish(kitobxon, kitob, OUT muddat); hisobot — kitobxonlarning oylik o‘qish dinamikasi (LAG).","Kiber-turnir: natija_kirit(nik, tur, ochko) + reyting_yangila(tur); hisobot — jamg‘arma ochkolar.","Dekanat: semestr_yakunla(guruh, OUT stipendiyachilar_soni); hisobot — guruhdagi GPA reytingi.","Mehmonxona: bron_qil(mijoz, xona, kirish, chiqish, OUT narx); hisobot — oylar bo‘yicha band xonalar va o‘sish (LAG).","Ombor: tovar_kochirish(ombor_a, ombor_b, tovar, soni); hisobot — har ombordagi qoldiq ulushi (SUM OVER PARTITION).","Taksi: safar_yakunla(safar, masofa, OUT narx); hisobot — haydovchilarning kunlik daromad reytingi.","Fitnes: abonement_uzaytir(azo, oy_soni, OUT yangi_muddat); hisobot — a’zolarning tashrif jamg‘armasi.","Kinoteatr: chipta_sot(seans, orin, OUT chipta_id); hisobot — filmlarning haftalik reytingi (DENSE_RANK).","Kommunal: tolov_qabul(abonent, summa, OUT qarz); hisobot — abonentlarning oydan-oyga sarf o‘zgarishi (LAG).","Yetkazib berish: buyurtma_tayinla(buyurtma, kuryer, OUT holat); hisobot — kuryerlarning yetkazishlar soni bo‘yicha o‘rni."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>The MySQL procedure is the following: transaction, SIGNAL, EXIT HANDLER, OUT</td><td>2</td></tr>
-    <tr><td>Python + SQLite variant and 3 tests (rollback proof)</td><td>1</td></tr>
-    <tr><td>Report query with window function is valid</td><td>1</td></tr>
-    <tr><td>Cursor → set UPDATE and commentary</td><td>1</td></tr>
+    <tr><td>MySQL procedure: transaction, SIGNAL, EXIT HANDLER, OUT</td><td>2</td></tr>
+    <tr><td>The Python + SQLite version and 3 tests (proof of rollback)</td><td>1</td></tr>
+    <tr><td>The report query with window functions is correct</td><td>1</td></tr>
+    <tr><td>Cursor → set-based UPDATE, with an explanation</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>Window functions</b>OVER (PARTITION BY ... ORDER BY ...): Saves rows, by counting window.</div>
-    <div><b>Rating</b>Equal to the point is equal to position RANK/DENSE_RANK; ROW_NUMBER unique serial number.</div>
+    <div><b>Window functions</b>OVER (PARTITION BY … ORDER BY …): rows are kept, the calculation goes by window.</div>
+    <div><b>Ranking</b>Equal points, equal place: RANK/DENSE_RANK; ROW_NUMBER gives a unique sequence number.</div>
     <div><b>Running total and difference</b>SUM() OVER (ORDER BY …), LAG()/LEAD().</div>
     <div><b>Our own aggregate</b>create_aggregate: step() + finalize(); take NULL into account.</div>
-    <div><b>Deterministically</b>Only the deterministic function is inside of index and check.</div>
-    <div><b>Cursor → set</b>A single UPDATE ... for each row of a cycle. CASE</div>
+    <div><b>Deterministic</b>Only a deterministic function can go into an index or CHECK.</div>
+    <div><b>Cursor → set</b>One UPDATE … CASE instead of a row-by-row loop.</div>
     <div><b>Atomic procedure</b>MySQL: START TRANSACTION + EXIT HANDLER; Python: with con:; SQLite: INSTEAD OF + RAISE(ABORT).</div>
     <div><b>Imitating OUT</b>Result table + last_insert_rowid().</div>
   </div>

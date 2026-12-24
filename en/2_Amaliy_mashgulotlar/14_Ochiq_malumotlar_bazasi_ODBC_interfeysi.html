@@ -648,12 +648,12 @@ code{color:var(--accent)}
     <span class="chip">:ik-kitob: <b>Practical class 14</b></span>
     <span class="chip">⏱ <b>2 academic hours (80 minutes)</b></span>
     <span class="chip">🔎 <b>SQL</b> · SQLite in the browser</span>
-    <span class="chip">⚡ One interface — any database</span>
+    <span class="chip">⚡ One interface for any database</span>
   </div>
   <div class="num">14</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can draw the ODBC architecture (application → Driver Manager → driver → MBBT) and explain what each layer does</li><li>You know how to create a DSN (User/System) in Windows and build a connection string</li><li>You can correctly order the sequence of functions in a C++ ODBC program (SQLAllocHandle → SQLDriverConnect → SQLExecDirect/SQLPrepare → SQLFetch → SQLFreeHandle)</li><li>You can also interpret the return codes (SQL_SUCCESS, SQL_NO_DATA, SQL_ERROR) and SQLSTATE diagnostics</li><li>you can actually query parameters, enter masses, catch errors and perform a transaction through the DB-API</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>The Open Database Connectivity (ODBC) interface</li></ol></div></div><div class="pyto"><p>I am the translator in today's investigation. <b>The ODBC operation is always the same</b> environment → connection → command → result → cleanup. in Python <code>connect → cursor → execute → fetch → close</code> And that's the short form of this chain.</p></div></section>
-<div class="hook"><b class="q">Case No A14: Witness without an interpreter</b><p>The witness speaks only in his own accent: MySQL is the same, PostgreSQL is different, Oracle is a third with a different accent. <b>translator</b>In the world of databases, this interpreter is called a translator. <b>The ODBC driver</b>, and the standard questions of an investigator <b>The ODBC API is</b> Today, we're going to take this chain step-by-step.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can draw the ODBC architecture (application → Driver Manager → driver → MBBT) and explain what each layer does</li><li>You know how to create a DSN (User/System) in Windows and build a connection string</li><li>You can correctly order the sequence of functions in a C++ ODBC program (SQLAllocHandle → SQLDriverConnect → SQLExecDirect/SQLPrepare → SQLFetch → SQLFreeHandle)</li><li>You can also interpret the return codes (SQL_SUCCESS, SQL_NO_DATA, SQL_ERROR) and SQLSTATE diagnostics</li><li>you can actually query parameters, enter masses, catch errors and perform a transaction through the DB-API</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>The Open Database Connectivity (ODBC) interface</li></ol></div></div><div class="pyto"><p>In today's investigation I am the “interpreter”. Remember: <b>the ODBC working sequence is always the same</b>: environment → connection → statement → result → cleanup. Python's <code>connect → cursor → execute → fetch → close</code> is exactly the short form of this chain.</p></div></section>
+<div class="hook"><b class="q">Case No. A14: “A witness without an interpreter”</b><p>The witness speaks only his own dialect: MySQL one way, PostgreSQL another, Oracle with a third “accent”. Hiring a separate detective for each witness is expensive. The smart solution is an <b>interpreter</b>: the detective asks a standard question, the interpreter translates it into the witness's language and brings back the answer. In the database world this interpreter is the <b>ODBC driver</b>, and the detective's standard questions are the <b>ODBC API</b> functions. Today we will “interrogate” this chain step by step.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -674,32 +674,32 @@ code{color:var(--accent)}
 <section class="sec" data-toc="Theory notes" data-sub="Review">
   <h2>Theory notes</h2>
   <figure class="fig">
-    <svg viewBox="0 0 700 270" role="img" aria-label="The ODBC architecture">
+    <svg viewBox="0 0 700 270" role="img" aria-label="ODBC architecture">
       <rect x="0" y="0" width="700" height="270" rx="16" fill="#201A14"/>
       <defs><marker id="a14ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#F2C14E"/></marker></defs>
       <g font-family="Fira Code, monospace" font-size="12" text-anchor="middle">
-        <rect x="20" y="105" width="120" height="60" rx="10" fill="#2B231B" stroke="#C9BBA0"/><text x="80" y="131" fill="#F3EAD8">Application</text><text x="80" y="149" fill="#8F826C" font-size="10">C++ / Python and Excel</text>
-        <text x="182" y="125" fill="#F2C14E" font-size="10">The ODBC API is</text>
+        <rect x="20" y="105" width="120" height="60" rx="10" fill="#2B231B" stroke="#C9BBA0"/><text x="80" y="131" fill="#F3EAD8">App</text><text x="80" y="149" fill="#8F826C" font-size="10">C++ / Python / Excel</text>
+        <text x="182" y="125" fill="#F2C14E" font-size="10">ODBC API</text>
         <line x1="140" y1="135" x2="222" y2="135" stroke="#F2C14E" stroke-width="2" marker-end="url(#a14ar)"/>
-        <rect x="225" y="95" width="130" height="80" rx="10" fill="#3A2E20" stroke="#F2C14E" stroke-width="2"/><text x="290" y="125" fill="#F2C14E">Driver Manager</text><text x="290" y="143" fill="#8F826C" font-size="10">orbc32.dll</text><text x="290" y="158" fill="#8F826C" font-size="10">unixODBC</text>
+        <rect x="225" y="95" width="130" height="80" rx="10" fill="#3A2E20" stroke="#F2C14E" stroke-width="2"/><text x="290" y="125" fill="#F2C14E">Driver Manager</text><text x="290" y="143" fill="#8F826C" font-size="10">odbc32.dll</text><text x="290" y="158" fill="#8F826C" font-size="10">unixODBC</text>
         <g stroke="#C9BBA0" stroke-width="1.6"><line x1="355" y1="120" x2="418" y2="55" marker-end="url(#a14ar)"/><line x1="355" y1="130" x2="418" y2="112" marker-end="url(#a14ar)"/><line x1="355" y1="140" x2="418" y2="170" marker-end="url(#a14ar)"/><line x1="355" y1="150" x2="418" y2="225" marker-end="url(#a14ar)"/></g>
-        <g font-size="11"><rect x="420" y="35" width="135" height="36" rx="8" fill="#2B231B" stroke="#34D399"/><text x="487" y="57" fill="#34D399">MySQL ODBC is</text>
+        <g font-size="11"><rect x="420" y="35" width="135" height="36" rx="8" fill="#2B231B" stroke="#34D399"/><text x="487" y="57" fill="#34D399">MySQL ODBC</text>
         <rect x="420" y="94" width="135" height="36" rx="8" fill="#2B231B" stroke="#60A5FA"/><text x="487" y="116" fill="#60A5FA">psqlODBC</text>
-        <rect x="420" y="152" width="135" height="36" rx="8" fill="#2B231B" stroke="#E2554F"/><text x="487" y="174" fill="#E2554F">SQL Server ODBC 18 is</text>
-        <rect x="420" y="208" width="135" height="36" rx="8" fill="#2B231B" stroke="#C9BBA0"/><text x="487" y="230" fill="#C9BBA0">SQLite ODBC is</text></g>
+        <rect x="420" y="152" width="135" height="36" rx="8" fill="#2B231B" stroke="#E2554F"/><text x="487" y="174" fill="#E2554F">SQL Server ODBC 18</text>
+        <rect x="420" y="208" width="135" height="36" rx="8" fill="#2B231B" stroke="#C9BBA0"/><text x="487" y="230" fill="#C9BBA0">SQLite ODBC</text></g>
         <g stroke="#8F826C" stroke-width="1.4"><line x1="555" y1="53" x2="598" y2="53" marker-end="url(#a14ar)"/><line x1="555" y1="112" x2="598" y2="112" marker-end="url(#a14ar)"/><line x1="555" y1="170" x2="598" y2="170" marker-end="url(#a14ar)"/><line x1="555" y1="226" x2="598" y2="226" marker-end="url(#a14ar)"/></g>
-        <g font-size="11" fill="#F3EAD8"><text x="640" y="57">MySQL</text><text x="640" y="116">PostgreSQL</text><text x="640" y="174">SQL Server is</text><text x="640" y="230">SQLite</text></g>
-        <text x="350" y="24" fill="#F3EAD8" font-size="14">Application code does not change only driver (DSN) changes</text>
+        <g font-size="11" fill="#F3EAD8"><text x="640" y="57">MySQL</text><text x="640" y="116">PostgreSQL</text><text x="640" y="174">SQL Server</text><text x="640" y="230">SQLite</text></g>
+        <text x="350" y="24" fill="#F3EAD8" font-size="14">The application code does not change; only the driver (DSN) is swapped</text>
       </g>
     </svg>
-    <figcaption><b>Figure 14.1 is shown below.</b> ODBC layers. The application calls only the functions of the ODBC API; Driver Manager loads the required driver via DSN.</figcaption>
+    <figcaption><b>Figure 14.1.</b> ODBC layers. The application calls only ODBC API functions; the Driver Manager loads the right driver according to the DSN.</figcaption>
   </figure>
-  <div class="table-wrap"><div class="cap">Table 14.1 ODBC and its relatives</div>
-  <table><thead><tr><th>Technology</th><th>Language / platform</th><th>Primary Objects</th></tr></thead><tbody>
-    <tr><td>ODBC</td><td>C/C++ (can be called from any language)</td><td>ENV, DBC and STMT connectors</td></tr>
-    <tr><td>JDBC</td><td>Java</td><td>Connection, Statement / PreparedStatement, ResultSet is the</td></tr>
-    <tr><td>ADO or ADO.NET</td><td>Windows, C++ or C#</td><td>Connection, Command, Recordset / DataReader (Lecture 13)</td></tr>
-    <tr><td>Python DB-API (PEP 249) is not supported</td><td>Python (<code>sqlite3</code>, <code>pyodbc</code>, <code>mysql-connector</code>)</td><td>Connection and Cursor</td></tr>
+  <div class="table-wrap"><div class="cap">Table 14.1. ODBC and its “relatives”</div>
+  <table><thead><tr><th>Technology</th><th>Language / platform</th><th>Main objects</th></tr></thead><tbody>
+    <tr><td>ODBC</td><td>C/C++ (callable from any language)</td><td>ENV, DBC, STMT handles</td></tr>
+    <tr><td>JDBC</td><td>Java</td><td>Connection, Statement / PreparedStatement, ResultSet</td></tr>
+    <tr><td>ADO / ADO.NET</td><td>Windows, C++/C#</td><td>Connection, Command, Recordset / DataReader (Lecture 13)</td></tr>
+    <tr><td>Python DB-API (PEP 249)</td><td>Python (<code>sqlite3</code>, <code>pyodbc</code>, <code>mysql-connector</code>)</td><td>Connection, Cursor</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
   [{"s":"To migrate an ODBC-based C++ application from MySQL to PostgreSQL, basically just change the DSN/driver.","a":true,"e":"The application calls the standard API. Only if there are SQL dialect differences (such as LIMIT / TOP) may it be necessary to customize the query text."},
@@ -709,18 +709,18 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="The ODBC interface" data-sub="Practical 14">
+<section class="sec" data-toc="ODBC interface" data-sub="Practical 14">
   <h2>The Open Database Connectivity (ODBC) interface</h2>
-  <p class="lead-p">The training consists of three stages: <b>(b) the</b> Creating a DSN (registering the data source), <b>(b) the</b> The ODBC function chain in C++ <b>(c) the</b> Do the same thing in a browser with Python DB-API, <b>(d) the</b> Repeat SQL queries behind ODBC directory functions in SQLite. A total of 13 tasks that are automatically checked.</p>
+  <p class="lead-p">The class has three stages: <b>A)</b> creating a DSN (registering a data source), <b>B)</b> the chain of ODBC functions in C++, <b>C)</b> running the same chain in practice with Python DB-API in the browser, <b>D)</b> reproducing in SQLite the SQL queries behind the ODBC catalog functions. 13 automatically checked tasks in total.</p>
 
   <h3>A. Creating a DSN (Windows)</h3>
   <ol class="steps">
-    <li><div class="st-title">Install the driver</div><p>for MySQL <b>This is MySQL Connector/ODBC</b> (from mysql.com) PostgreSQL <b>psqlODBC</b>. SQL Server <b>ODBC Driver 18 for SQL Server is also available .</b>. Let the driver bitness match the bit of the application (64-bit app → 64-bit driver).</p></li>
-    <li><div class="st-title">Open the ODBC Data Source Administrator , which can be used to</div><p>Pusk → ODBC Data Sources (64-bit) . switch point: 64-bit administrator <code>C:\Windows\System32\odbcad32.exe</code>, and 32-bit administrator <code>C:\Windows\SysWOW64\odbcad32.exe</code>.</p></li>
-    <li><div class="st-title">System DSN → Add is</div><p>Select the driver (MySQL ODBC 8.0 Unicode Driver), followed by the settings: Data Source Name, server (TCP/IP Server), port (MySQL 3306), user name, password and database.</p></li>
-    <li><div class="st-title">Test and OK</div><p><b>Testing</b> When the button is pressed, Connection successful , DSN is ready. <code>DSN=klinika;</code> It's called the "C" button.</p></li>
+    <li><div class="st-title">Install the driver</div><p>For MySQL: <b>MySQL Connector/ODBC</b> (from mysql.com). PostgreSQL: <b>psqlODBC</b>. SQL Server: <b>ODBC Driver 18 for SQL Server</b>. The driver's “bitness” must match the application's (64-bit application → 64-bit driver).</p></li>
+    <li><div class="st-title">Open the ODBC Data Source Administrator</div><p>Start → «ODBC Data Sources (64-bit)». A confusing point: the 64-bit administrator is <code>C:\Windows\System32\odbcad32.exe</code>, while the 32-bit one is <code>C:\Windows\SysWOW64\odbcad32.exe</code>.</p></li>
+    <li><div class="st-title">System DSN → Add</div><p>Choose the driver («MySQL ODBC 8.0 Unicode Driver»), then the settings: Data Source Name, server (TCP/IP Server), port (MySQL: 3306), user, password, database.</p></li>
+    <li><div class="st-title">Test and OK</div><p>If the <b>Test</b> button says «Connection successful», the DSN is ready. Now the application connects with just <code>DSN=klinika;</code>.</p></li>
   </ol>
-  <p>The simulator below emulates the ODBC Data Source Administrator window (nothing is written to the real system). Create a DSN and Test It will reply with SQLSTATE as if it were an actual ODBC. <code>localhost</code>, port <code>3306</code>, user <code>talaba</code>, base <code>klinika</code>.</p>
+  <p>The simulator below imitates the ODBC Data Source Administrator window (nothing is written to a real system). Create a DSN and “Test” it: on error it answers with an SQLSTATE, like real ODBC. Mock server: <code>localhost</code>, port <code>3306</code>, user <code>talaba</code>, database <code>klinika</code>.</p>
   <div class="card" id="a14-dsn">
     <style>
       #a14-dsn .a14-win{border:1px solid var(--line-2);border-radius:10px;overflow:hidden;background:var(--surface)}
@@ -737,22 +737,22 @@ code{color:var(--accent)}
       #a14-dsn .a14-msg .e{color:#FB7185}#a14-dsn .a14-msg .o{color:#34D399}
     </style>
     <div class="a14-win">
-      <div class="a14-tb">ODBC Data Source Administrator (64-bit) is not supported</div>
-      <div class="a14-tabs"><span>DSN of the user</span><span class="on">System name</span><span>DSN of the file</span><span>The drivers</span></div>
+      <div class="a14-tb">ODBC Data Source Administrator (64-bit): simulator</div>
+      <div class="a14-tabs"><span>User DSN</span><span class="on">System DSN</span><span>File DSN</span><span>Drivers</span></div>
       <div class="a14-body">
-        <b style="font-size:.85rem">System data sources are:</b>
-        <div class="a14-list">(currently empty)</div>
+        <b style="font-size:.85rem">System Data Sources:</b>
+        <div class="a14-list">(empty for now)</div>
         <div class="a14-f">
-          <label>The driver</label><select class="a14-drv"><option>MySQL ODBC 8.0 Unicode Driver</option><option>PostgreSQL Unicode(x64)</option><option>ODBC Driver 18 for SQL Server</option><option>SQLite3 ODBC Driver</option></select>
-          <label>Name of the data source</label><input class="a14-name" value="klinika">
-          <label>TCP / IP server</label><input class="a14-srv" value="localhost">
+          <label>Driver</label><select class="a14-drv"><option>MySQL ODBC 8.0 Unicode Driver</option><option>PostgreSQL Unicode(x64)</option><option>ODBC Driver 18 for SQL Server</option><option>SQLite3 ODBC Driver</option></select>
+          <label>Data Source Name</label><input class="a14-name" value="klinika">
+          <label>TCP/IP Server</label><input class="a14-srv" value="localhost">
           <label>Port</label><input class="a14-port" value="3360">
-          <label>The user</label><input class="a14-user" value="talaba">
-          <label>Password is</label><input class="a14-pwd" type="password" value="" placeholder="test password (required)">
-          <label>and Database</label><input class="a14-db" value="klinika">
+          <label>User</label><input class="a14-user" value="talaba">
+          <label>Password</label><input class="a14-pwd" type="password" value="" placeholder="test password (any)">
+          <label>Database</label><input class="a14-db" value="klinika">
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm a14-test" type="button">Test</button><button class="btn sm primary a14-ok" type="button">OK (Save)</button></div>
-        <div class="a14-msg">Check the boxes and click Test.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm a14-test" type="button">Test</button><button class="btn sm primary a14-ok" type="button">OK (save)</button></div>
+        <div class="a14-msg">Check the fields and press “Test”. (Mind the port!)</div>
       </div>
     </div>
   </div>
@@ -784,10 +784,10 @@ code{color:var(--accent)}
     });
   })();
   </script>
-  <div class="callout warn"><span class="ct">Password and connection string</span><p>Do not write the password to application code or Git. Read the connection line from an environment variable or protected configuration file, and do not log out <code>PWD</code> Hide the value (this is what you do in Task 5).</p></div>
+  <div class="callout warn"><span class="ct">The password and the connection string</span><p>Do not write the password into program code or Git. Read the connection string from an environment variable or a protected settings file, and when logging hide the <code>PWD</code> value (that is exactly what you will do in task 5).</p></div>
 
-  <h3>B. Chain of ODBC functions in C++</h3>
-  <p>Each ODBC application has the same skelet. The following code can be compiled as a console project in Visual Studio (<code>odbc32.lib</code> is linked to; in MinGW <code>-lodbc32</code>, with unixODBC on Linux <code>-lodbc</code>Rows in a Unicode configurable project <code>SQLWCHAR</code> (<code>L"…"</code>) is the ANSI variant below for simplicity.</p>
+  <h3>B. The chain of ODBC functions in C++</h3>
+  <p>Every ODBC program has the same “skeleton”. The code below can be built in Visual Studio as a console project (it links with <code>odbc32.lib</code>; in MinGW use <code>-lodbc32</code>, on Linux with unixODBC <code>-lodbc</code>). In a project with Unicode settings strings are <code>SQLWCHAR</code> (<code>L"…"</code>); for simplicity the ANSI version is shown below.</p>
   <pre class="code"><span class="code-cap">odbc_demo.cpp — on a computer</span><span class="tk">#include</span> &lt;windows.h&gt;
 <span class="tk">#include</span> &lt;sql.h&gt;
 <span class="tk">#include</span> &lt;sqlext.h&gt;
@@ -829,7 +829,7 @@ code{color:var(--accent)}
     <span class="tk">return</span> <span class="tn">0</span>;
 }</pre>
 
-  <p>Now we're going to reenact this chain step by step. <b>Next call</b> button: how the staves appear, what code each function returns and when an error occurs <code>SQLGetDiagRec</code> I'm going to tell you what it says.</p>
+  <p>Now let's “stage” this chain step by step. Choose a scenario and press the <b>⏭ Next call</b> button: watch how handles appear, what code each function returns and what <code>SQLGetDiagRec</code> says when there is an error.</p>
   <div class="card" id="a14-oqim">
     <style>
       #a14-oqim .a14o-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
@@ -843,10 +843,10 @@ code{color:var(--accent)}
       #a14-oqim .a14o-log{white-space:pre-wrap;font:.8rem/1.55 var(--f-mono);background:var(--code-bg);color:#E6E1D3;border-radius:12px;padding:10px 12px;min-height:200px;max-height:300px;overflow:auto}
       #a14-oqim .a14o-log .s{color:#34D399}#a14-oqim .a14o-log .e{color:#FB7185}#a14-oqim .a14o-log .n{color:#93C5FD}#a14-oqim .a14o-log .c{color:#F2C14E}
     </style>
-    <h4 style="margin-top:0">ODBC call chain</h4>
-    <div class="a14o-row"><span>Scenario:</span><select class="a14o-sc"><option value="ok">✓ All are valid</option><option value="dsn">Incorrectly typed DSN</option><option value="tbl">Error in table name</option><option value="dup">Repeated call (INSERT)</option></select><button class="btn sm primary a14o-nx" type="button">Next call</button><button class="btn sm a14o-rs" type="button">↺ From the start</button></div>
+    <h4 style="margin-top:0">🔗 The chain of ODBC calls</h4>
+    <div class="a14o-row"><span>Scenario:</span><select class="a14o-sc"><option value="ok">✓ Everything is correct</option><option value="dsn">✕ The DSN is misspelled</option><option value="tbl">✕ Error in a table name</option><option value="dup">✕ Duplicate phone (INSERT)</option></select><button class="btn sm primary a14o-nx" type="button">⏭ Next call</button><button class="btn sm a14o-rs" type="button">↺ Start over</button></div>
     <div class="a14o-g">
-      <div class="a14o-h"><div class="env">ENV (environment)</div><div class="dbc">DBC (connected)</div><div class="stmt">STMT (command)</div></div>
+      <div class="a14o-h"><div class="env">ENV (environment)</div><div class="dbc">DBC (connection)</div><div class="stmt">STMT (statement)</div></div>
       <div class="a14o-log"></div>
     </div>
   </div>
@@ -874,28 +874,28 @@ code{color:var(--accent)}
   })();
   </script>
 
-  <div class="w-order" data-title="1 . Sort the ODBC calls" data-desc="Properly order the calls in the C++ program that reads the SELECT result."><script type="application/json">
+  <div class="w-order" data-title="1. Put the ODBC calls in order" data-desc="Put into the correct order the calls in a C++ program that reads the result of a SELECT."><script type="application/json">
   ["SQLAllocHandle(SQL_HANDLE_ENV, …)","SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, SQL_OV_ODBC3)","SQLAllocHandle(SQL_HANDLE_DBC, env, …)","SQLDriverConnect(dbc, \"DSN=…\")","SQLAllocHandle(SQL_HANDLE_STMT, dbc, …)","SQLExecDirect(stmt, \"SELECT …\")","SQLBindCol(stmt, …)","SQLFetch(stmt) — SQL_NO_DATA gacha","SQLFreeHandle(SQL_HANDLE_STMT, stmt)","SQLDisconnect(dbc)","SQLFreeHandle(SQL_HANDLE_DBC, dbc)","SQLFreeHandle(SQL_HANDLE_ENV, env)"]
   </script></div>
-  <div class="w-match" data-title="2 . Function function"><script type="application/json">
+  <div class="w-match" data-title="2. Function ↔ its job"><script type="application/json">
   [["SQLDriverConnect","connecting to the WHO via a connection line or DSN"],["SQLPrepare + SQLExecute","build the query once, then run it multiple times"],["SQLBindParameter","linking the application variable to ? in query"],["SQLBindCol","Link the result column to a program variable"],["SQLFetch","retrieve the next row from the result"],["SQLGetDiagRec","SQLSTATE and read message when error occurs"],["SQLEndTran","Complete the transaction with either SQL_COMMIT or SQL_ROLLBACK"]]
   </script></div>
 
-  <h3>C. Practice in the browser: Python DB-API ODBC is on the edge of</h3>
-  <p>Python's database standard (PEP 249, DB-API 2.0) is derived from the ideas of ODBC and is nearly identical. <code>pyodbc</code> has a library (<code>pip install pyodbc</code>) its API is <code>sqlite3</code> The browser doesn't have ODBC drivers, so you can use the <code>sqlite3</code> we can do this: <b>the procedure and principles of calls are exactly the same</b>.</p>
-  <div class="table-wrap"><div class="cap">Table 14.2 ODBC (C++) Python DB-API which is</div>
-  <table><thead><tr><th>Stage</th><th>ODBC (C++) is</th><th>Python (sqlite3 / pyodbc)</th></tr></thead><tbody>
+  <h3>C. Practice in the browser: Python DB-API, ODBC's “twin”</h3>
+  <p>Python's database standard (PEP 249, DB-API 2.0) grew out of ODBC ideas and matches it almost one to one. For working with real ODBC, Python has the <code>pyodbc</code> library (<code>pip install pyodbc</code>), whose API is the same as that of <code>sqlite3</code> below. There are no ODBC drivers in the browser, so we do the exercises in <code>sqlite3</code>: <b>the order of calls and the principles are exactly the same</b>.</p>
+  <div class="table-wrap"><div class="cap">Table 14.2. ODBC (C++) ↔ Python DB-API</div>
+  <table><thead><tr><th>Stage</th><th>ODBC (C++)</th><th>Python (sqlite3 / pyodbc)</th></tr></thead><tbody>
     <tr><td>Connection</td><td><code>SQLAllocHandle(ENV/DBC)</code> + <code>SQLDriverConnect</code></td><td><code>con = sqlite3.connect("klinika.db")</code> / <code>pyodbc.connect("DSN=klinika;…")</code></td></tr>
-    <tr><td>Object of the command</td><td><code>SQLAllocHandle(SQL_HANDLE_STMT)</code></td><td><code>cur = con.cursor()</code></td></tr>
+    <tr><td>Statement object</td><td><code>SQLAllocHandle(SQL_HANDLE_STMT)</code></td><td><code>cur = con.cursor()</code></td></tr>
     <tr><td>Execution</td><td><code>SQLExecDirect</code></td><td><code>cur.execute("SELECT …")</code></td></tr>
     <tr><td>Parameter</td><td><code>SQLPrepare</code> + <code>SQLBindParameter</code> + <code>SQLExecute</code></td><td><code>cur.execute("… WHERE id = ?", (5,))</code></td></tr>
-    <tr><td>Public</td><td>and massive parameters (<code>SQL_ATTR_PARAMSET_SIZE</code>)</td><td><code>cur.executemany(sql, royxat)</code></td></tr>
+    <tr><td>Public</td><td>array parameters (<code>SQL_ATTR_PARAMSET_SIZE</code>)</td><td><code>cur.executemany(sql, royxat)</code></td></tr>
     <tr><td>Result</td><td><code>SQLBindCol</code> + <code>SQLFetch</code> cycle</td><td><code>cur.fetchone()</code>, <code>fetchall()</code>, <code>for qator in cur</code></td></tr>
-    <tr><td>Error</td><td><code>SQL_ERROR</code> + <code>SQLGetDiagRec</code></td><td><code>except sqlite3.Error as e</code> (in footnote) <code>e.args[0]</code> = SQLSTATE) is</td></tr>
+    <tr><td>Error</td><td><code>SQL_ERROR</code> + <code>SQLGetDiagRec</code></td><td><code>except sqlite3.Error as e</code> (in pyodbc <code>e.args[0]</code> = SQLSTATE)</td></tr>
     <tr><td>Transaction</td><td><code>SQL_ATTR_AUTOCOMMIT</code> + <code>SQLEndTran</code></td><td><code>con.commit()</code> / <code>con.rollback()</code> / <code>with con:</code></td></tr>
     <tr><td>Cleaning</td><td><code>SQLFreeHandle</code>, <code>SQLDisconnect</code></td><td><code>cur.close()</code>, <code>con.close()</code></td></tr>
   </tbody></table></div>
-  <div class="w-py" id="py-1" data-title="Template: full chain" data-desc="Run it and compare each row to the ODBC call in the table.">
+  <div class="w-py" id="py-1" data-title="Example: the full chain" data-desc="Run it and compare each line with the ODBC call in the table.">
   <script type="text/plain" class="kod">
 import sqlite3
 
@@ -918,8 +918,8 @@ cur.close(); con.close()                    # SQLFreeHandle / SQLDisconnect
   </script></div>
 
   <h3>Independent tasks</h3>
-  <p class="lead-p">Each program will run with the value entered; <code>input()</code> Tests the program with a few inputs.</p>
-  <div class="w-py" id="py-2" data-title="3 . Search with parameters (instead of SQLBindParameter)" data-desc="Enter a phone number. Search for the patient with ? (no strings attached!). If found fio (doctor: N) , if not found SQL_NO_DATA: no patient found" data-stdin="+998935556677">
+  <p class="lead-p">Each program works with the value entered; write <code>input()</code> without a prompt. 🧪 Check tests the program with several inputs.</p>
+  <div class="w-py" id="py-2" data-title="3. Parameterised search (in place of SQLBindParameter)" data-desc="A phone number is entered. Search for the patient with a ? parameter (concatenating strings is forbidden!). If found, print «fio (shifokor: N)»; if not, «SQL_NO_DATA: bemor topilmadi»." data-stdin="+998935556677">
   <script type="text/plain" class="kod">
 import sqlite3
 
@@ -954,7 +954,7 @@ else:
     print(f"{qator[0]} (shifokor: {qator[1]})")
   </script></div>
 
-  <div class="w-py" id="py-3" data-title="4 Fetch cycle and report" data-desc="Enter the physician's number. Number his patients alphabetically by fio in the form N. fio (fetch cycle), ending with Total: K. If there is no patient, then only Total: 0." data-stdin="1">
+  <div class="w-py" id="py-3" data-title="4. The fetch loop and a report" data-desc="A doctor's number is entered. Print their patients alphabetically by fio, numbered as «N. fio» (a fetch loop), and «Jami: K» at the end. If there are no patients, print only «Jami: 0»." data-stdin="1">
   <script type="text/plain" class="kod">
 import sqlite3
 
@@ -989,7 +989,7 @@ for (fio,) in cur:
 print(f"Jami: {n}")
   </script></div>
 
-  <div class="w-py" id="py-4" data-title="5 . Analyzing the connection line" data-desc="Enter the ODBC connection line (key=value; ...). Split it into a dictionary (keys are capitalized, empty parts discarded) and extract the lines KALIT = value in the order they were entered. Replace PWD with ********. Keep parentheses { } for DRIVER." data-stdin="DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=localhost;PORT=3306;DATABASE=klinika;UID=talaba;PWD=Sir2026!;">
+  <div class="w-py" id="py-4" data-title="5. Parsing a connection string" data-desc="An ODBC connection string is entered (key=value; …). Split it into a dictionary (keys in upper case, empty parts skipped) and print the lines «KALIT = qiymat» in the order entered. Write ******** instead of the PWD value. The { } braces in the DRIVER value are kept." data-stdin="DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=localhost;PORT=3306;DATABASE=klinika;UID=talaba;PWD=Sir2026!;">
   <script type="text/plain" class="kod">
 satr = input()
 # ajrating va chiqaring
@@ -1008,7 +1008,7 @@ for qism in satr.split(";"):
     print(f"{kalit} = {qiymat.strip()}")
   </script></div>
 
-  <div class="w-py" id="py-5" data-title="6 . Trapping the error (instead of SQLGetDiagRec)" data-desc="Two rows are entered: fio and phone. Add the patient with a parameterized INSERT. If successful SQL_SUCCESS: id = N. If the phone is duplicate (sqlite3.IntegrityError) SQL_ERROR [23000]: , and if the error text. fio is blank, the same is true (NOT NULL CHECK)." data-stdin="Sardor Usmonov\n+998977770000">
+  <div class="w-py" id="py-5" data-title="6. Catching errors (in place of SQLGetDiagRec)" data-desc="Two lines are entered: fio and phone. Add the patient with a parameterised INSERT. On success print «SQL_SUCCESS: id = N». If the phone is a duplicate (sqlite3.IntegrityError), print «SQL_ERROR [23000]: » and the error text. The same applies if fio is empty (NOT NULL / CHECK)." data-stdin="Sardor Usmonov\n+998977770000">
   <script type="text/plain" class="kod">
 import sqlite3
 
@@ -1041,7 +1041,7 @@ except sqlite3.IntegrityError as e:
     print(f"SQL_ERROR [23000]: {e}")
   </script></div>
 
-  <div class="w-py" id="py-6" data-title="7 . Mass entry and transaction (SQLEndTran)" data-desc="The first line is N, the next line is fio;telephone. Add them all in one transaction with an executemany. If something goes wrong rollback and ROLLBACK: nothing added, otherwise commit and COMMIT: N are added. At the end there's always Base: K patients." data-stdin="2\nSardor Usmonov;+998977770000\nOtabek Rahimov;+998977771111">
+  <div class="w-py" id="py-6" data-title="7. Bulk insert and a transaction (SQLEndTran)" data-desc="The first line holds N, the next N lines «fio;telefon». Add them all with executemany in one transaction. If any one fails, rollback and print «ROLLBACK: hech narsa qo‘shilmadi», otherwise commit and print «COMMIT: N ta qo‘shildi». At the end always print «Bazada: K ta bemor»." data-stdin="2\nSardor Usmonov;+998977770000\nOtabek Rahimov;+998977771111">
   <script type="text/plain" class="kod">
 import sqlite3
 
@@ -1076,17 +1076,17 @@ except sqlite3.Error:
 print(f"Bazada: {con.execute('SELECT COUNT(*) FROM bemor').fetchone()[0]} ta bemor")
   </script></div>
 
-  <h3>D. Catalog functions: how does an application learn the database?</h3>
-  <p>Universal ODBC applications (Excel, Power BI, DBeaver) do not know the structure of a database in advance. <b>directory functions</b> In SQLite, this is the system data in a table that's being called by its database. <code>sqlite_master</code> Table 1 and <code>pragma_…()</code> You're doing exactly what the driver is doing.</p>
-  <div class="table-wrap"><div class="cap">Table 14.3 ODBC catalog functions and their source</div>
-  <table><thead><tr><th>The ODBC function</th><th>What does it return?</th><th>In SQLite</th><th>In MySQL</th></tr></thead><tbody>
+  <h3>D. Catalog functions: how does an application “learn” a database?</h3>
+  <p>Universal ODBC applications (“Get Data” in Excel, Power BI, DBeaver) do not know a database's structure in advance. They “interrogate” it with ODBC's <b>catalog functions</b>: which tables there are, which columns, keys and indexes they have. The driver turns each call into a query against its DBMS's system tables. In SQLite this system information lives in the <code>sqlite_master</code> table and the <code>pragma_…()</code> table-valued functions: you will reproduce yourself what the driver does.</p>
+  <div class="table-wrap"><div class="cap">Table 14.3. ODBC catalog functions and their sources</div>
+  <table><thead><tr><th>ODBC function</th><th>What does it return?</th><th>In SQLite</th><th>In MySQL</th></tr></thead><tbody>
     <tr><td><code>SQLTables</code></td><td>list of tables</td><td><code>sqlite_master</code></td><td><code>information_schema.TABLES</code></td></tr>
-    <tr><td><code>SQLColumns</code></td><td>allowed columns, types, NULL</td><td><code>pragma_table_info('t')</code></td><td><code>information_schema.COLUMNS</code></td></tr>
+    <tr><td><code>SQLColumns</code></td><td>columns, types, whether NULL is allowed</td><td><code>pragma_table_info('t')</code></td><td><code>information_schema.COLUMNS</code></td></tr>
     <tr><td><code>SQLPrimaryKeys</code></td><td>primary key columns</td><td><code>pragma_table_info</code> (<code>pk &gt; 0</code>)</td><td><code>information_schema.KEY_COLUMN_USAGE</code></td></tr>
-    <tr><td><code>SQLForeignKeys</code></td><td>external keys</td><td><code>pragma_foreign_key_list('t')</code></td><td><code>information_schema.REFERENTIAL_CONSTRAINTS</code></td></tr>
+    <tr><td><code>SQLForeignKeys</code></td><td>foreign keys</td><td><code>pragma_foreign_key_list('t')</code></td><td><code>information_schema.REFERENTIAL_CONSTRAINTS</code></td></tr>
     <tr><td><code>SQLStatistics</code></td><td>indexes</td><td><code>pragma_index_list('t')</code></td><td><code>information_schema.STATISTICS</code></td></tr>
   </tbody></table></div>
-  <div class="w-sql" data-title="8. SQLTables: list of tables" data-desc="Extract the names of user tables in the clinic database alphabetically (type = 'table', name not starting with 'sqlite_'). Column: name. Excludes view and indexes." data-rows="4">
+  <div class="w-sql" data-title="8. SQLTables: list of tables" data-desc="Output, in alphabetical order, the names of the user tables in the clinic database (type = 'table', names not starting with 'sqlite_'). Column: name. Views and indexes must not be included." data-rows="4">
   <script type="text/plain" class="baza">
 CREATE TABLE shifokor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, bolim TEXT);
 CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, telefon TEXT UNIQUE, tug_sana TEXT);
@@ -1108,7 +1108,7 @@ FROM sqlite_master
 WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
 ORDER BY name;
   </script></div>
-  <div class="w-sql" data-title="9 . SQLColumns: columns of the patient" data-desc="extract the columns of a patient table in tabular order: name, type and head_location_possible notnull = 'yes', otherwise 'no' (CASE; append the name of notnull). Source: pragma_table_info('patient'), order cid." data-rows="6">
+  <div class="w-sql" data-title="9. SQLColumns: the patient's columns" data-desc="Output the columns of the bemor table in table order: name, type and bosh_bolishi_mumkin, which is 'ha' if notnull = 0, otherwise 'yo‘q' (CASE; put the name notnull in double quotes). Source: pragma_table_info('bemor'), ordered by cid." data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, telefon TEXT UNIQUE, tug_sana TEXT);
   </script>
@@ -1124,7 +1124,7 @@ SELECT name, type,
 FROM pragma_table_info('bemor')
 ORDER BY cid;
   </script></div>
-  <div class="w-sql" data-title="10. SQLPrimaryKeys: structured key" data-desc="Remove the columns that are part of the primary key of the admission table in the order of the key (pk &gt; 0, ORDER BY pk) Columns are name, pk." data-rows="4">
+  <div class="w-sql" data-title="10. SQLPrimaryKeys: a composite key" data-desc="Output the columns of the qabul table that belong to its primary key, in their order within the key (pk &gt; 0, ORDER BY pk). Columns: name, pk." data-rows="4">
   <script type="text/plain" class="baza">
 CREATE TABLE qabul (bemor_id INTEGER, shifokor_id INTEGER, vaqt TEXT, izoh TEXT, PRIMARY KEY (bemor_id, vaqt));
   </script>
@@ -1139,7 +1139,7 @@ FROM pragma_table_info('qabul')
 WHERE pk > 0
 ORDER BY pk;
   </script></div>
-  <div class="w-sql" data-title="11. SQLForeignKeys: links" data-desc="extract the external keys of the table you're receiving: column (from), which table, and which column. These names are SQL keywords in parentheses. Output columns: column, table, reference. Column ORDER BY" data-rows="5">
+  <div class="w-sql" data-title="11. SQLForeignKeys: relationships" data-desc="Output the foreign keys of the qabul table: the column (from), the referenced table (table) and column (to). These names are SQL keywords, so put them in double quotes. Result columns: ustun, jadval, havola. ORDER BY ustun." data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE shifokor (id INTEGER PRIMARY KEY, fio TEXT);
 CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT);
@@ -1155,7 +1155,7 @@ SELECT "from" AS ustun, "table" AS jadval, "to" AS havola
 FROM pragma_foreign_key_list('qabul')
 ORDER BY ustun;
   </script></div>
-  <div class="w-sql" data-title="12 . SQLStatistics: indexes are used" data-desc="extract all the indexes in the patient table: name, unique column and origin_key (originally c CREATE INDEX, u UNIQUE limit, pk primary key). ORDER BY name" data-rows="5">
+  <div class="w-sql" data-title="12. SQLStatistics: indexes" data-desc="Output all indexes of the bemor table: name, noyob (the unique column) and kelib_chiqishi (origin: c = CREATE INDEX, u = UNIQUE constraint, pk = primary key). ORDER BY name." data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE bemor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, telefon TEXT UNIQUE, pasport TEXT, tug_sana TEXT);
 CREATE INDEX idx_bemor_fio ON bemor(fio);
@@ -1171,7 +1171,7 @@ SELECT name, "unique" AS noyob, origin AS kelib_chiqishi
 FROM pragma_index_list('bemor')
 ORDER BY name;
   </script></div>
-  <div class="w-sql" data-title="13. query the report for SQLExecDirect" data-desc="The C++ application displays the physician load on the home page. Prepare your query here: file and number of appointments for each doctor (doctor with no appointment should also output 0 LEFT JOIN). ORDER BY file DESC, file" data-rows="7">
+  <div class="w-sql" data-title="13. A report query for SQLExecDirect" data-desc="A C++ application shows the doctors' workload on its home page. Prepare the query here first: for each doctor, fio and qabullar_soni (a doctor without appointments must appear with 0: LEFT JOIN). ORDER BY qabullar_soni DESC, fio." data-rows="7">
   <script type="text/plain" class="baza">
 CREATE TABLE shifokor (id INTEGER PRIMARY KEY, fio TEXT NOT NULL);
 INSERT INTO shifokor VALUES (1,'Dr. Rahimova'),(2,'Dr. Yusupov'),(3,'Dr. Odilova');
@@ -1201,15 +1201,15 @@ ORDER BY qabullar_soni DESC, s.fio;
 
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
-  <div class="table-wrap"><table><thead><tr><th>Indicator</th><th>Reason</th><th>Solution</th></tr></thead><tbody>
-    <tr><td><code>IM002</code> Data source name not found</td><td>DSN name is incorrect or 32/64-bit mismatch</td><td>Verify the DSN name; create it in odbcad32.exe on the corresponding bit</td></tr>
-    <tr><td><code>08001</code> Cannot connect ... (10061)</td><td>server is not working or port is incorrect</td><td>the service is on; MySQL 3306, PostgreSQL 5432, SQL Server 1433</td></tr>
-    <tr><td><code>28000</code> Access denied</td><td>login/password or host rights</td><td>the user and <code>'talaba'@'%'</code> check the permissions</td></tr>
-    <tr><td>Cyrillic letters ????</td><td>ANSI driver or coding</td><td>The Unicode driver, <code>CHARSET=utf8mb4</code> the parameter</td></tr>
-    <tr><td>The table is not empty</td><td>running out of resources (memory, connection)</td><td>Pair each SQLAllocHandle with SQLFreeHandle in reverse order</td></tr>
-    <tr><td>The query is collected by separating rows</td><td>SQL injection</td><td>SQLPrepare + SQLBindParameter / is used <code>execute(sql, (qiymat,))</code></td></tr>
+  <div class="table-wrap"><table><thead><tr><th>Indicator</th><th>Cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td><code>IM002</code> Data source name not found</td><td>wrong DSN name or a 32/64-bit mismatch</td><td>check the DSN name; create it in the odbcad32.exe of the matching bitness</td></tr>
+    <tr><td><code>08001</code> Can't connect … (10061)</td><td>the server is not running or the port is wrong</td><td>start the service; MySQL: 3306, PostgreSQL: 5432, SQL Server: 1433</td></tr>
+    <tr><td><code>28000</code> Access denied</td><td>login/password or host permission</td><td>check the user and the privileges of <code>'talaba'@'%'</code></td></tr>
+    <tr><td>Cyrillic/Uzbek letters shown as «????»</td><td>ANSI driver or encoding</td><td>Unicode driver, the <code>CHARSET=utf8mb4</code> parameter</td></tr>
+    <tr><td>A handle is not freed</td><td>resources (memory, connections) leak</td><td>a matching SQLFreeHandle for every SQLAllocHandle, in reverse order</td></tr>
+    <tr><td>The query is built by concatenating strings</td><td>SQL injection</td><td>SQLPrepare + SQLBindParameter / <code>execute(sql, (qiymat,))</code></td></tr>
   </tbody></table></div>
-  <div class="w-py" id="py-7" data-bug data-title="Bug hunt : reporting program" data-desc="The name of the group is entered; it should output students in this group by last name as familia score and then write Medium: X (1 room) at the end. There are 3 errors: linking query text (injection risk and syntax error), incorrect use of search, staying on." data-stdin="KI-22">
+  <div class="w-py" id="py-7" data-bug data-title="Bug hunt 🐞: the report program" data-desc="A group name is entered; the program must list that group's students sorted by surname as «familiya — ball» and write «O‘rtacha: X» (1 decimal place) at the end. There are 3 errors: concatenating the query text (injection risk and a quote error), wrong use of fetch, and a type problem in the division." data-stdin="KI-22">
   <script type="text/plain" class="kod">
 import sqlite3
 
@@ -1250,16 +1250,16 @@ print(f"O‘rtacha: {jami / len(qatorlar):.1f}")
 <section class="sec" data-toc="Boss level" data-sub="Project">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Boss: ODBC-envelope Terminal of commands</h3>
-    <p>Write a small console program for the clinic administrator. The first row has N commands, followed by N more. For each command, output an ODBC-style response: <span class="xp">+ 60 XP</span></p>
+    <h3>Boss: an “ODBC shell”, a command terminal</h3>
+    <p>Write a small console program for a clinic administrator. The first line holds the number of commands N, followed by N commands. For each command print an ODBC-style response: <span class="xp">+60 XP</span></p>
     <ul>
-      <li><code>QOSH fio;telefon</code> → with INSERT; success: <code>SQL_SUCCESS (0): id=N</code>the error of restriction: <code>SQL_ERROR (-1) [23000]: …xato matni…</code></li>
-      <li><code>TOP telefon</code> → if found: <code>SQL_SUCCESS (0): fio</code>, if not found: <code>SQL_NO_DATA (100)</code></li>
-      <li><code>OCHIR telefon</code> → if the number of deleted rows is 1 <code>SQL_SUCCESS (0): 1 qator</code>, 0 is <code>SQL_NO_DATA (100)</code></li>
+      <li><code>QOSH fio;telefon</code> → parameterised INSERT; success: <code>SQL_SUCCESS (0): id=N</code>; constraint error: <code>SQL_ERROR (-1) [23000]: …xato matni…</code></li>
+      <li><code>TOP telefon</code> → if found: <code>SQL_SUCCESS (0): fio</code>, if not: <code>SQL_NO_DATA (100)</code></li>
+      <li><code>OCHIR telefon</code> → if 1 row was deleted, <code>SQL_SUCCESS (0): 1 qator</code>; if 0, <code>SQL_NO_DATA (100)</code></li>
       <li>other command → <code>SQL_ERROR (-1) [42000]: noma’lum buyruq</code></li>
     </ul>
-    <p>After each successful conversion <code>commit()</code>. At the end: <code>Jami bemorlar: K</code>.</p>
-    <div class="w-py" id="py-8" data-title="Boss: ODBC- envelope is" data-rows="22" data-stdin="5\nQOSH Sardor Usmonov;+998977770000\nTOP +998977770000\nQOSH Zarina Ahmedova;+998901112233\nOCHIR +998000000000\nSALOM">
+    <p>Call <code>commit()</code> after every successful change. At the end: <code>Jami bemorlar: K</code>.</p>
+    <div class="w-py" id="py-8" data-title="Boss: ODBC shell" data-rows="22" data-stdin="5\nQOSH Sardor Usmonov;+998977770000\nTOP +998977770000\nQOSH Zarina Ahmedova;+998901112233\nOCHIR +998000000000\nSALOM">
     <script type="text/plain" class="kod">
 import sqlite3
 
@@ -1327,50 +1327,50 @@ print(f"Jami bemorlar: {con.execute('SELECT COUNT(*) FROM bemor').fetchone()[0]}
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>What is ODBC and what problem does it solve?</summary><p>A standard for accessing UNIX through a single API.It does not bind the application to a specific UNIX: if the database is changed, it will mostly change the driver/DSN.</p></details>
-    <details class="qa"><summary>Name the 4 layers of ODBC architecture.</summary><p>Application → ODBC API → Driver Manager → driver → MBBT (data source)</p></details>
-    <details class="qa"><summary>What is the difference between User DSN, System DSN and File DSN?</summary><p>User DSN for the current user only; System DSN for all users and services on the computer; File DSN in the settings .dsn file, which can be moved to another computer.</p></details>
-    <details class="qa"><summary>How do I write a connection line over and without DSN?</summary><p><code>DSN=klinika;UID=…;PWD=…;</code> or <code>DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=localhost;PORT=3306;DATABASE=klinika;UID=…;PWD=…;</code></p></details>
-    <details class="qa"><summary>Specify the basic call sequence of a C++ ODBC application.</summary><p>SQLAllocHandle(ENV) → SQLSetEnvAttr → SQLAllocHandle(DBC) → SQLDriverConnect → SQLAllocHandle(STMT) → SQLExecDirect / SQLPrepare+SQLBindParameter+SQLExecute → SQLBindCol → SQLFetch loop → SQLFreeHandle(STMT) → SQLDisconnect → SQLFreeHandle(DBC) → SQLFreeHandle(ENV).</p></details>
-    <details class="qa"><summary>Why is the SQL_SUCCEEDED macro needed?</summary><p>Checks both SQL_SUCCESS and SQL_SUCCESS_WITH_INFO for success; only <code>== SQL_SUCCESS</code> A comparison with the warning results as false.</p></details>
-    <details class="qa"><summary>When we make a mistake, how can we determine what caused it?</summary><p>SQLGetDiagRec ((round, handle, 1, ...) SQLSTATE, which returns the local error code and message text.</p></details>
-    <details class="qa"><summary>How is a transaction handled in ODBC?</summary><p>Auto-commit is turned off with SQLSetConnectAttr(dbc, SQL_ATTR_AUTOCOMMIT, SQL_AUTOCOMMIT_OFF), then SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT or SQL_ROLLBACK).</p></details>
-    <details class="qa"><summary>Explain the compatibility between Python DB-API and ODBC with an example.</summary><p>connect ≈ SQLDriverConnect, cursor ≈ STMT key, execute(sql, params) ≈ SQLPrepare+SQLBindParameter+SQLExecute, fetchone ≈ SQLFetch, commit/rollback ≈ SQLEndTran, close ≈ SQLFreeHandle</p></details>
+    <details class="qa"><summary>What is ODBC and what problem does it solve?</summary><p>A standard for accessing DBMSs through a single API. It does not tie the application to a particular DBMS: if the database changes, mostly just the driver/DSN changes.</p></details>
+    <details class="qa"><summary>Name the 4 layers of the ODBC architecture.</summary><p>Application → ODBC API → Driver Manager → driver → DBMS (data source).</p></details>
+    <details class="qa"><summary>What is the difference between a User DSN, a System DSN and a File DSN?</summary><p>A User DSN is only for the current user; a System DSN is for all users and services on the computer; a File DSN keeps the settings in a .dsn file that can be moved to another computer.</p></details>
+    <details class="qa"><summary>How is a connection string written with a DSN and without one?</summary><p><code>DSN=klinika;UID=…;PWD=…;</code> or <code>DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=localhost;PORT=3306;DATABASE=klinika;UID=…;PWD=…;</code></p></details>
+    <details class="qa"><summary>Name the sequence of the main calls in a C++ ODBC program.</summary><p>SQLAllocHandle(ENV) → SQLSetEnvAttr → SQLAllocHandle(DBC) → SQLDriverConnect → SQLAllocHandle(STMT) → SQLExecDirect / SQLPrepare+SQLBindParameter+SQLExecute → SQLBindCol → SQLFetch loop → SQLFreeHandle(STMT) → SQLDisconnect → SQLFreeHandle(DBC) → SQLFreeHandle(ENV).</p></details>
+    <details class="qa"><summary>What is the SQL_SUCCEEDED macro needed for?</summary><p>It treats both SQL_SUCCESS and SQL_SUCCESS_WITH_INFO as success; comparing only with <code>== SQL_SUCCESS</code> would treat results with warnings as errors.</p></details>
+    <details class="qa"><summary>When an error occurs, how do we find out its cause?</summary><p>SQLGetDiagRec(tur, dastak, 1, …) returns the SQLSTATE, the native error code and the message text.</p></details>
+    <details class="qa"><summary>How is a transaction controlled in ODBC?</summary><p>Auto-commit is turned off with SQLSetConnectAttr(dbc, SQL_ATTR_AUTOCOMMIT, SQL_AUTOCOMMIT_OFF), then SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT or SQL_ROLLBACK).</p></details>
+    <details class="qa"><summary>Explain the correspondence between Python DB-API and ODBC with an example.</summary><p>connect ≈ SQLDriverConnect, cursor ≈ a STMT handle, execute(sql, params) ≈ SQLPrepare+SQLBindParameter+SQLExecute, fetchone ≈ SQLFetch, commit/rollback ≈ SQLEndTran, close ≈ SQLFreeHandle.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Working with the Open Database Communication (ODBC) interface</b> (6 hours)</p>
+  <p>Independent study topic from the course syllabus: <b>“Working with the Open Database Connectivity (ODBC) interface”</b> (6 hours).</p>
   <ol class="num-list">
-    <li>Install the optional MBBT and its ODBC driver on your PC; create a System DSN, and save a screenshot of Test.</li>
-    <li>Write a program in C++ (Visual Studio or MinGW) that reads data from an alternative table by connecting to DSN: parameterized SELECT with SQLPrepare + SQLBindParameter, debug with SQLGetDiagRec.</li>
-    <li>Do the same task in Python <code>pyodbc</code> Compare the size of the two applications, and compare the number of calls.</li>
-    <li>Default the connection (DSN, port, password, table name) and write the resulting SQLSTATE to the table in each case.</li>
+    <li>Install the DBMS in your variant and its ODBC driver on your computer; create a System DSN and save a screenshot of the “Test” result.</li>
+    <li>In C++ (Visual Studio or MinGW), write a program that connects through the DSN and reads data from the table in your variant: a parameterised SELECT with SQLPrepare + SQLBindParameter, and error output with SQLGetDiagRec.</li>
+    <li>Do the same task in Python with <code>pyodbc</code> (the same DSN) and compare the size of the two programs and the number of calls.</li>
+    <li>Break the connection on purpose (DSN name, port, password, table name) and record in a table the SQLSTATE received in each case.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["MySQL + Clinic database: search for patients by physician","PostgreSQL + Library: search for books by author.","SQL Server Express + Store: products by category and price range.","SQLite ODBC + Students: list and average score by group.","MySQL + Hotel: search for vacant rooms by date.","PostgreSQL + Taxi: the driver's daily trips and income.","MySQL + Kinoteatr: tickets sold by the session.","SQL Server Express + Ombor: the remainder is less than minimum goods.","SQLite ODBC + Sport Club: number of visits by member.","MySQL + Autosalon: cars by model and year.","PostgreSQL + Bank: the last 10 transactions from a client.","MS Access (ODBC driver) + Chapter: the class load from teachers."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>Driver installed, DSN created and tested (screenshot)</td><td>1</td></tr>
-    <tr><td>C++ ODBC program: valid call chain, parameterized query, desks are released</td><td>2</td></tr>
-    <tr><td>pyodbc variant and comparison</td><td>1</td></tr>
-    <tr><td>The table of SQLSTATE errors</td><td>1</td></tr>
+    <tr><td>The driver is installed, the DSN is created and tested (screenshot)</td><td>1</td></tr>
+    <tr><td>C++ ODBC program: the correct chain of calls, a parameterised query, handles freed</td><td>2</td></tr>
+    <tr><td>The pyodbc version and a comparison</td><td>1</td></tr>
+    <tr><td>A table of SQLSTATE errors</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>ODBC</b>Single API: the application doesn't change, the driver translates to MBBT.</div>
-    <div><b>Layers</b>Application → Driver Manager → driver → MBBT is not supported.</div>
-    <div><b>DSN</b>The name of the connection settings; don't confuse 32/64-bit administrators.</div>
-    <div><b>Countertops</b>ENV → DBC → STMT; release in reverse order.</div>
-    <div><b>Codes</b>This is a list of all the different ways SQL_SUCCESS, SQL_SUCCESS_WITH_INFO, SQL_NO_DATA, and SQL_ERROR are known.</div>
-    <div><b>The Parameters</b>SQLPrepare + SQLBindParameter is fast and injection-free.</div>
+    <div><b>ODBC</b>A single API: the application does not change, the driver translates into the DBMS's language.</div>
+    <div><b>Layers</b>Application → Driver Manager → driver → DBMS.</div>
+    <div><b>DSN</b>A name for connection settings; do not mix up the 32-bit and 64-bit administrators.</div>
+    <div><b>Handles</b>ENV → DBC → STMT; free them in reverse order.</div>
+    <div><b>Codes</b>SQL_SUCCESS, SQL_SUCCESS_WITH_INFO, SQL_NO_DATA, SQL_ERROR; the cause comes from SQLGetDiagRec and SQLSTATE.</div>
+    <div><b>Parameters</b>SQLPrepare + SQLBindParameter: no injection, and fast.</div>
     <div><b>Tranzaksiya</b>AUTOCOMMIT_OFF + SQLEndTran(COMMIT/ROLLBACK).</div>
-    <div><b>DB-API is a twin</b>connect, cursor, execute ((?), ...), fetch, commit/rollback, close.</div>
+    <div><b>DB-API, the twin</b>connect, cursor, execute(?, …), fetch, commit/rollback, close.</div>
   </div>
 </section>
 <section class="final" id="natija">

@@ -648,12 +648,12 @@ code{color:var(--accent)}
     <span class="chip">:ik-kitob: <b>Practical class 11</b></span>
     <span class="chip">⏱ <b>2 academic hours (80 minutes)</b></span>
     <span class="chip">🔎 <b>SQL</b> · SQLite in the browser</span>
-    <span class="chip">⚡ Find fast, leave a trace</span>
+    <span class="chip">⚡ Find it fast, leave a trace</span>
   </div>
   <div class="num">11</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can read the EXPLAIN QUERY PLAN result and determine whether the query is executed by SCAN or SEARCH</li><li>You can create single-column, composite, UNIQUE, partial and expressive indexes</li><li>you can use the column order and chap prefix rule in structured index</li><li>you can predict when an index will not help (LIKE '%...', function, subtable)</li><li>you will be able to write complex triggers with WHEN … IS NOT, RAISE(IGNORE) and conditions that look into another table</li><li>You can use the index and triggers together to design a complete subsystem (boss)</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Create an index in SQL</li><li>Create triggers in SQL</li></ol></div></div><div class="pyto"><p>Today ' s query mode: pre-empting each request before launching <code>EXPLAIN QUERY PLAN</code> Write it down. <b>SCAN</b> I'm going through the whole archive. <b>Search ... USING INDEX is not supported</b> went straight to the directory. After you create an index, ask about the plan again.</p></div></section>
-<div class="hook"><b class="q">Case No. A11: Slow archives and lost evidence</b><p>There are more than 200,000 records in the city's appeals archive. The search for a civil passport takes three seconds,the queues of operators have stretched out. Plus, one record from the evidence room has vanished without trace - who, when and why is unknown. Today we close two cases: <b>indexes</b> We're going to use this as a way of expanding our search to the speed of catalog. <b>triggers</b> And with that, we can build a system where no evidence is lost without trace.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can read the EXPLAIN QUERY PLAN result and determine whether the query is executed by SCAN or SEARCH</li><li>You can create single-column, composite, UNIQUE, partial and expressive indexes</li><li>you can use the column order and chap prefix rule in structured index</li><li>you can predict when an index will not help (LIKE '%...', function, subtable)</li><li>you will be able to write complex triggers with WHEN … IS NOT, RAISE(IGNORE) and conditions that look into another table</li><li>You can use the index and triggers together to design a complete subsystem (boss)</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Create an index in SQL</li><li>Create triggers in SQL</li></ol></div></div><div class="pyto"><p>Today's investigation method: before running each query, write <code>EXPLAIN QUERY PLAN</code> in front of it. <b>SCAN</b> means “I am leafing through the whole archive”, <b>SEARCH … USING INDEX</b> means “I went from the catalogue straight to the right shelf”. After creating an index, question the plan again.</p></div></section>
+<div class="hook"><b class="q">Case No. A11: “The slow archive and the vanished evidence”</b><p>The city's archive of citizen requests holds more than 200 thousand records. A search by a citizen's passport “thinks” for 3 seconds, and the operators' queue has grown long. On top of that, a record has vanished from the evidence room without a trace: who, when and why is unknown. Today we close two cases: with <b>indexes</b> we bring search up to “catalogue” speed, and with <b>triggers</b> we build a system in which no piece of evidence disappears without a trace.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -673,14 +673,14 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Theory notes" data-sub="Review">
   <h2>Theory notes</h2>
-  <div class="table-wrap"><div class="cap">Table 11.1 - Types of indexes (syntax by SQLite)</div>
+  <div class="table-wrap"><div class="cap">Table 11.1. Index types (SQLite syntax)</div>
   <table><thead><tr><th>Type</th><th>Syntax</th><th>When?</th></tr></thead><tbody>
     <tr><td>Simple</td><td><code>CREATE INDEX idx_t_a ON t(a);</code></td><td><code>WHERE a = ?</code>, <code>JOIN … ON t.a</code>, <code>ORDER BY a</code></td></tr>
-    <tr><td>Compound</td><td><code>CREATE INDEX idx_t_ab ON t(a, b);</code></td><td><code>WHERE a = ? AND b = ?</code> or only <code>a = ?</code></td></tr>
-    <tr><td>Rare and rare</td><td><code>CREATE UNIQUE INDEX ux_t_a ON t(a);</code></td><td>stop repeating + quick search</td></tr>
-    <tr><td>Partial</td><td><code>CREATE INDEX … ON t(a) WHERE b = 'x';</code></td><td>if queries always work with a subquery</td></tr>
-    <tr><td>Useful</td><td><code>CREATE INDEX … ON t(lower(a));</code></td><td>if the query is searched with a function</td></tr>
-    <tr><td>Turn off</td><td><code>DROP INDEX IF EXISTS idx_t_a;</code></td><td>slows down INSERT/UPDATE when index is not in use</td></tr>
+    <tr><td>Composite</td><td><code>CREATE INDEX idx_t_ab ON t(a, b);</code></td><td><code>WHERE a = ? AND b = ?</code> or only <code>a = ?</code></td></tr>
+    <tr><td>Unique</td><td><code>CREATE UNIQUE INDEX ux_t_a ON t(a);</code></td><td>forbidding duplicates + fast search</td></tr>
+    <tr><td>Partial</td><td><code>CREATE INDEX … ON t(a) WHERE b = 'x';</code></td><td>when queries always work with a small subset</td></tr>
+    <tr><td>Expression</td><td><code>CREATE INDEX … ON t(lower(a));</code></td><td>when the query searches using a function</td></tr>
+    <tr><td>Turn off</td><td><code>DROP INDEX IF EXISTS idx_t_a;</code></td><td>an unused index slows down INSERT/UPDATE</td></tr>
   </tbody></table></div>
   <pre class="code"><span class="code-cap">the full form of the trigger template</span><span class="tk">CREATE TRIGGER</span> tg_nom { <span class="tk">BEFORE</span> | <span class="tk">AFTER</span> | <span class="tk">INSTEAD OF</span> } { <span class="tk">INSERT</span> | <span class="tk">DELETE</span> | <span class="tk">UPDATE OF</span> ustun }
 <span class="tk">ON</span> jadval <span class="tk">WHEN</span> shart
@@ -696,12 +696,12 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="How to create an index" data-sub="11.1 practical">
+<section class="sec" data-toc="CREATE INDEX" data-sub="Practical 11.1">
   <h2>Create an index in SQL</h2>
-  <p class="lead-p">First, we'll see how the index inside works, then we'll learn to query the plan and do six tasks.</p>
+  <p class="lead-p">First we see how an index works “from the inside”, then learn to question the plan, and complete six tasks.</p>
 
-  <h3>Laboratory: full view and B-tree</h3>
-  <p>On the left, Unindexed search: The database checks rows one by one. On the right, B-tree: Each node has a boundary, and the search goes from root to leaf in 3 steps. Enter your key and click Search. The slider at the bottom changes the table size from 1,000 to 1 billion See how the difference grows.</p>
+  <h3>Lab: full scan and B-tree</h3>
+  <p>On the left is search without an index: the database checks rows one by one. On the right is a B-tree: every node has boundaries, and the search descends from the root to a leaf in 3 steps. Enter a key and press “Search”. The slider below changes the table size from 1 000 to 1 billion: watch how the gap grows.</p>
   <div class="card" id="a11-bt">
     <style>
       #a11-bt .a11-g{display:grid;grid-template-columns:1fr 1.25fr;gap:14px}
@@ -722,14 +722,14 @@ code{color:var(--accent)}
       #a11-bt .a11-big div{background:var(--surface-2);border-radius:12px;padding:10px;text-align:center}
       #a11-bt .a11-big b{display:block;font:700 1.3rem var(--f-mono)}
     </style>
-    <h4 style="margin-top:0">Search in the archive: SCAN and SEARCH</h4>
-    <div class="a11-row"><span>The passport key being searched (164):</span><input type="number" class="a11-k" min="1" max="64" value="35"><button class="btn sm primary a11-go" type="button">▶ Searching</button></div>
+    <h4 style="margin-top:0">🔎 Searching the archive: SCAN and SEARCH</h4>
+    <div class="a11-row"><span>Passport key to search for (1–64):</span><input type="number" class="a11-k" min="1" max="64" value="35"><button class="btn sm primary a11-go" type="button">▶ Search</button></div>
     <div class="a11-g">
-      <div><b>Unindexed SCAN</b><div class="a11-scan"></div><div class="a11-cnt a11-c1">checked: 0</div></div>
-      <div><b>B-tree index Search</b><div class="a11-tree"></div><div class="a11-cnt a11-c2">read nodes: 0</div></div>
+      <div><b>Without index: SCAN</b><div class="a11-scan"></div><div class="a11-cnt a11-c1">checked: 0</div></div>
+      <div><b>B-tree index: SEARCH</b><div class="a11-tree"></div><div class="a11-cnt a11-c2">nodes read: 0</div></div>
     </div>
-    <div style="margin-top:12px"><b>Table size: <span class="a11-n">1 000 000</span> row</b><input type="range" class="a11-sl" min="3" max="9" step="1" value="6" aria-label="volume">
-      <div class="a11-big"><div>SCAN (average)<b class="a11-s1"></b>row is checked</div><div>B-tree (branching ≈ 200)<b class="a11-s2"></b>page read</div></div></div>
+    <div style="margin-top:12px"><b>Table size: <span class="a11-n">1 000 000</span> rows</b><input type="range" class="a11-sl" min="3" max="9" step="1" value="6" aria-label="volume">
+      <div class="a11-big"><div>SCAN (average)<b class="a11-s1"></b>rows are checked</div><div>B-tree (branching ≈ 200)<b class="a11-s2"></b>pages are read</div></div></div>
   </div>
   <script>
   (function(){
@@ -757,14 +757,14 @@ code{color:var(--accent)}
   })();
   </script>
 
-  <h3>Sample assignment: we ask for the plan</h3>
+  <h3>Worked task: questioning the plan</h3>
   <ol class="steps">
-    <li><div class="st-title">Find the slow query</div><p>The most frequently used operator query: <code>SELECT * FROM murojaat WHERE pasport = 'AB1234567';</code></p></li>
-    <li><div class="st-title">View the plan</div><p>In front <code>EXPLAIN QUERY PLAN</code> Write it down. <code>SCAN murojaat</code> All 5000 rows are checked.</p></li>
-    <li><div class="st-title">Create an index</div><p><code>CREATE INDEX idx_murojaat_pasport ON murojaat(pasport);</code> — naming rule: <code>idx_jadval_ustun</code>.</p></li>
-    <li><div class="st-title">Request the plan</div><p>Now you can: <code>SEARCH murojaat USING INDEX idx_murojaat_pasport (pasport=?)</code>The case is closed.</p></li>
+    <li><div class="st-title">Find the slow query</div><p>The query operators use most often: <code>SELECT * FROM murojaat WHERE pasport = 'AB1234567';</code></p></li>
+    <li><div class="st-title">Look at the plan</div><p>Write <code>EXPLAIN QUERY PLAN</code> in front of it. Result: <code>SCAN murojaat</code>, so all 5000 rows are checked.</p></li>
+    <li><div class="st-title">Create the index</div><p><code>CREATE INDEX idx_murojaat_pasport ON murojaat(pasport);</code> — naming rule: <code>idx_jadval_ustun</code>.</p></li>
+    <li><div class="st-title">Question the plan again</div><p>Now you can: <code>SEARCH murojaat USING INDEX idx_murojaat_pasport (pasport=?)</code>The case is closed.</p></li>
   </ol>
-  <div class="w-sql" data-title="The following example: SCAN → SEARCH" data-rows="8" data-desc="Run: first plan SCAN. then remove -- at the beginning of the CREATE INDEX line, and run it again.">
+  <div class="w-sql" data-title="Example: SCAN → SEARCH" data-rows="8" data-desc="Run it: the first plan is SCAN. Then remove the -- at the start of the CREATE INDEX line and run again.">
   <script type="text/plain" class="baza">
 CREATE TABLE murojaat (id INTEGER PRIMARY KEY, pasport TEXT, fuqaro TEXT, tuman TEXT, holat TEXT, sana TEXT);
 WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 5000)
@@ -782,16 +782,16 @@ EXPLAIN QUERY PLAN
 SELECT * FROM murojaat WHERE pasport = 'AB1000700';
   </script></div>
 
-  <div class="w-trials" data-title="Test work: does the index work?"><script type="application/json">
+  <div class="w-trials" data-title="Test tasks: is the index working?"><script type="application/json">
   [{"t":"Chap prefiks","task":"<p>Indeks bor: <code>CREATE INDEX idx_th ON murojaat(tuman, holat);</code><br>So‘rov: <code>SELECT * FROM murojaat WHERE holat = 'ochiq';</code></p>","predict":{"q":"What does EXPLAIN QUERY PLAN show?","o":["SEARCH … USING INDEX idx_th (holat=?)","SCAN murojaat","SEARCH … (tuman=? AND holat=?)","Error"],"a":1},"result":"<code>SCAN murojaat</code>","why":"The index is structured like a phone book: sorted by last name, inside by first name.","more":"Solution: <code>(holat)</code> to customize a separate index or column order for queries."},
    {"t":"Boshidagi foiz","task":"<p>Indeks: <code>ON foydalanuvchi(email)</code>. So‘rov: <code>WHERE email LIKE '%@mail.uz'</code></p>","predict":{"q":"Indeks ishlatiladimi?","o":["Ha, SEARCH","Yo‘q, SCAN","ORDER BY only","Xato beradi"],"a":1},"result":"<code>SCAN foydalanuvchi</code>","why":"Tartiblangan ro‘yxatda «oxiri …mail.uz bilan tugaydigan» so‘zlarni topish uchun baribir hammasini ko‘rish kerak. Boshidagi <code>%</code> indeksni «o‘ldiradi».","more":"Not even <code>LIKE 'ali%'</code> SQLite also has a SCAN by silence: LIKE doesn't recognize uppercase and lowercase, but the regular index does. <code>COLLATE NOCASE</code> I need an index."},
    {"t":"Column within function","task":"<p>Indeks: <code>ON foydalanuvchi(email)</code>. So‘rov: <code>WHERE lower(email) = 'aziz@mail.uz'</code></p>","predict":{"q":"Natija?","o":["This is a list of search results .","SCAN","This is the USING COVERING INDEX","Error"],"a":1},"result":"<code>SCAN</code>","why":"Indeksda <code>email</code> qiymatlari saqlangan, <code>lower(email)</code> emas. Baza har bir qatorda funksiyani hisoblashga majbur.","more":"Yechim — ifodali indeks: <code>CREATE INDEX … ON foydalanuvchi(lower(email));</code> (5-topshiriq)."},
    {"t":"Qoplovchi indeks","task":"<p>Indeks: <code>ON foydalanuvchi(email)</code>. So‘rov: <code>SELECT id FROM foydalanuvchi WHERE email = 'a@b.uz'</code></p>","predict":{"q":"What phrase does the plan show?","o":["This is the USING COVERING INDEX","Refer to the USING INDEX + table","SCAN","USE TEMP B-TREE"],"a":0},"result":"<code>SEARCH foydalanuvchi USING COVERING INDEX …</code>","why":"Har bir indeks yozuvida rowid (= <code>id</code>, chunki u INTEGER PRIMARY KEY) bor. So‘rovga faqat id kerak — jadvalning o‘ziga borish shart emas."}]
   </script></div>
 
-  <h3>Independent assignments: indexes</h3>
-  <p class="lead-p">The index name for each task <b>exactly</b> type as shown compares the structure of a search index (name, column, type) or query plan.</p>
-  <div class="w-sql" data-title="1 . The simple index" data-desc="Operators often filter by district. create an index named idx_district in the district column of the address table." data-rows="3" data-tekshir="SELECT il.name, il.[unique], il.partial, ii.seqno, ii.name FROM pragma_index_list('murojaat') il JOIN pragma_index_info(il.name) ii WHERE il.origin = 'c' ORDER BY il.name, ii.seqno">
+  <h3>Independent tasks: indexes</h3>
+  <p class="lead-p">In each task write the index name <b>exactly</b> as shown: the check compares the index structure (name, columns, type) or the query plan.</p>
+  <div class="w-sql" data-title="1. Ordinary index" data-desc="Operators often filter by district. Create an index named idx_murojaat_tuman on the tuman column of the murojaat table." data-rows="3" data-tekshir="SELECT il.name, il.[unique], il.partial, ii.seqno, ii.name FROM pragma_index_list('murojaat') il JOIN pragma_index_info(il.name) ii WHERE il.origin = 'c' ORDER BY il.name, ii.seqno">
   <script type="text/plain" class="baza">
 CREATE TABLE murojaat (id INTEGER PRIMARY KEY, pasport TEXT, fuqaro TEXT, tuman TEXT, holat TEXT, sana TEXT);
 INSERT INTO murojaat (pasport, fuqaro, tuman, holat, sana) VALUES ('AB1000007','Aziz','Asaka','ochiq','2025-03-01'),('AB1000014','Malika','Andijon','yopiq','2025-03-02'),('AB1000021','Jasur','Xonobod','ochiq','2025-03-05');
@@ -804,7 +804,7 @@ INSERT INTO murojaat (pasport, fuqaro, tuman, holat, sana) VALUES ('AB1000007','
 CREATE INDEX idx_murojaat_tuman ON murojaat(tuman);
   </script></div>
 
-  <div class="w-sql" data-title="2 . Structural index and column order" data-desc="The most common query: WHERE district = ? AND state = ? ORDER BY date. Create a structured index for this query called idx_district_state_date: columns that are filtered by equality first (district , state), sorted last (date)." data-rows="3" data-tekshir="SELECT il.name, ii.seqno, ii.name FROM pragma_index_list('murojaat') il JOIN pragma_index_info(il.name) ii WHERE il.origin = 'c' ORDER BY il.name, ii.seqno">
+  <div class="w-sql" data-title="2. Composite index and column order" data-desc="The most frequent query: WHERE tuman = ? AND holat = ? ORDER BY sana. Create a composite index named idx_tuman_holat_sana for it: first the columns filtered by equality (tuman, holat), last the one used for sorting (sana)." data-rows="3" data-tekshir="SELECT il.name, ii.seqno, ii.name FROM pragma_index_list('murojaat') il JOIN pragma_index_info(il.name) ii WHERE il.origin = 'c' ORDER BY il.name, ii.seqno">
   <script type="text/plain" class="baza">
 CREATE TABLE murojaat (id INTEGER PRIMARY KEY, pasport TEXT, fuqaro TEXT, tuman TEXT, holat TEXT, sana TEXT);
 INSERT INTO murojaat (pasport, fuqaro, tuman, holat, sana) VALUES ('AB1000007','Aziz','Asaka','ochiq','2025-03-01'),('AB1000014','Malika','Andijon','yopiq','2025-03-02');
@@ -821,9 +821,9 @@ CREATE INDEX idx_tuman_holat_sana ON murojaat(tuman, holat, sana);
 EXPLAIN QUERY PLAN
 SELECT * FROM murojaat WHERE tuman = 'Asaka' AND holat = 'ochiq' ORDER BY sana;
   </script></div>
-  <div class="callout tip"><span class="ct">Why this order?</span><p>Index first <code>tuman</code>, including <code>holat</code>, including <code>sana</code> When the area and state are given in an equation, the corresponding rows in the index <b>already in date order</b> scheduled <code>USE TEMP B-TREE FOR ORDER BY</code> (Sort further) disappears. <code>(sana, tuman, holat)</code> And the order in which they're written doesn't really help with this question.</p></div>
+  <div class="callout tip"><span class="ct">Why exactly this order?</span><p>The index is sorted first by <code>tuman</code>, within it by <code>holat</code>, and within that by <code>sana</code>. When district and status are given by equality, the matching rows in the index are <b>already in date order</b>, so <code>USE TEMP B-TREE FOR ORDER BY</code> (extra sorting) disappears from the plan. The order <code>(sana, tuman, holat)</code> would hardly help this query at all.</p></div>
 
-  <div class="w-sql" data-title="3 . Unique index: first clean duplicates" data-desc="duplicate passport in citizen table (import error). (1) Delete the remaining duplicates, leaving the smallest id row for each passport; (2) create a UNIQUE index called sleep_citizen_passport." data-rows="6" data-tekshir="SELECT (SELECT group_concat(id) FROM (SELECT id FROM fuqaro ORDER BY id)), il.name, il.[unique] FROM pragma_index_list('fuqaro') il WHERE il.origin = 'c'">
+  <div class="w-sql" data-title="3. Unique index: clean up duplicates first" data-desc="Passports are duplicated in the fuqaro table (an import error). (1) For each passport keep the row with the smallest id and delete the other duplicates; (2) create a UNIQUE index named ux_fuqaro_pasport." data-rows="6" data-tekshir="SELECT (SELECT group_concat(id) FROM (SELECT id FROM fuqaro ORDER BY id)), il.name, il.[unique] FROM pragma_index_list('fuqaro') il WHERE il.origin = 'c'">
   <script type="text/plain" class="baza">
 CREATE TABLE fuqaro (id INTEGER PRIMARY KEY, pasport TEXT, fio TEXT);
 INSERT INTO fuqaro VALUES (1,'AB1234567','Aziz Karimov'),(2,'AC7654321','Malika Tursunova'),(3,'AB1234567','Aziz Karimov'),(4,'AD1112223','Jasur Aliyev'),(5,'AC7654321','Malika T.'),(6,'AB1234567','A. Karimov');
@@ -842,7 +842,7 @@ CREATE UNIQUE INDEX ux_fuqaro_pasport ON fuqaro(pasport);
 SELECT * FROM fuqaro;
   </script></div>
 
-  <div class="w-sql" data-title="4 . Partial index" data-desc="Only ~14% of the 5000 references in the archive are &quot;open&quot;, and operators only work with openings by date. For rows with state = 'open' only, create a partial index to the date column named idx_open_date." data-rows="3" data-tekshir="SELECT il.name, il.partial, ii.name, (SELECT sql LIKE '%WHERE%ochiq%' FROM sqlite_master WHERE name = il.name) FROM pragma_index_list('murojaat') il JOIN pragma_index_info(il.name) ii WHERE il.origin = 'c'">
+  <div class="w-sql" data-title="4. Partial index" data-desc="Of the 5000 requests in the archive only about 14% are “ochiq”, and operators work only with the open ones, by date. Create a partial index named idx_ochiq_sana on the sana column only for rows with holat = 'ochiq'." data-rows="3" data-tekshir="SELECT il.name, il.partial, ii.name, (SELECT sql LIKE '%WHERE%ochiq%' FROM sqlite_master WHERE name = il.name) FROM pragma_index_list('murojaat') il JOIN pragma_index_info(il.name) ii WHERE il.origin = 'c'">
   <script type="text/plain" class="baza">
 CREATE TABLE murojaat (id INTEGER PRIMARY KEY, pasport TEXT, fuqaro TEXT, tuman TEXT, holat TEXT, sana TEXT);
 INSERT INTO murojaat (pasport, fuqaro, tuman, holat, sana) VALUES ('AB1000007','Aziz','Asaka','ochiq','2025-03-01'),('AB1000014','Malika','Andijon','yopiq','2025-03-02');
@@ -859,7 +859,7 @@ EXPLAIN QUERY PLAN
 SELECT * FROM murojaat WHERE holat = 'ochiq' AND sana >= '2025-01-01';
   </script></div>
 
-  <div class="w-sql" data-title="5 . Useful index" data-desc="The login page looks for the email regardless of uppercase: WHERE lower(email) = ?. Create an expressive index called idx_email_lower to make this query executable by SEARCH. Verification compares the query layout." data-rows="3" data-tekshir="EXPLAIN QUERY PLAN SELECT id FROM foydalanuvchi WHERE lower(email) = 'aziz@mail.uz'">
+  <div class="w-sql" data-title="5. Expression index" data-desc="The login page searches for an email ignoring letter case: WHERE lower(email) = ?. Create an expression index named idx_email_lower so that this query runs as a SEARCH. The check compares the query plan." data-rows="3" data-tekshir="EXPLAIN QUERY PLAN SELECT id FROM foydalanuvchi WHERE lower(email) = 'aziz@mail.uz'">
   <script type="text/plain" class="baza">
 CREATE TABLE foydalanuvchi (id INTEGER PRIMARY KEY, email TEXT, ism TEXT);
 INSERT INTO foydalanuvchi VALUES (1,'Aziz@Mail.uz','Aziz'),(2,'malika@inbox.uz','Malika'),(3,'JASUR@gmail.com','Jasur');
@@ -876,20 +876,20 @@ CREATE INDEX idx_email_lower ON foydalanuvchi(lower(email));
 EXPLAIN QUERY PLAN
 SELECT id FROM foydalanuvchi WHERE lower(email) = 'aziz@mail.uz';
   </script></div>
-  <div class="callout info"><span class="ct">Other UNODCs</span><p>MySQL 8.0.13+ and PostgreSQL support expression indexes (in MySQL the expression goes in double parentheses: <code>CREATE INDEX i ON t ((lower(email)));</code>). Partial indexes exist in PostgreSQL and SQL Server (<i>filtered index</i>) but not in MySQL. Oracle has a “function-based index”. Viewing the plan: MySQL — <code>EXPLAIN SELECT …</code> (<code>type: ALL</code> = full scan, <code>ref</code>/<code>range</code> = index), PostgreSQL — <code>EXPLAIN ANALYZE</code> (<code>Seq Scan</code> / <code>Index Scan</code>).</p></div>
+  <div class="callout info"><span class="ct">In other DBMSs</span><p>MySQL 8.0.13+ and PostgreSQL support expression indexes (in MySQL the expression goes in double parentheses: <code>CREATE INDEX i ON t ((lower(email)));</code>). Partial indexes exist in PostgreSQL and SQL Server (<i>filtered index</i>) but not in MySQL. Oracle has a “function-based index”. Viewing the plan: MySQL — <code>EXPLAIN SELECT …</code> (<code>type: ALL</code> = full scan, <code>ref</code>/<code>range</code> = index), PostgreSQL — <code>EXPLAIN ANALYZE</code> (<code>Seq Scan</code> / <code>Index Scan</code>).</p></div>
 </section>
 
-<section class="sec" data-toc="Creating triggers" data-sub="Practice number 11.2">
+<section class="sec" data-toc="Creating triggers" data-sub="Practical 11.2">
   <h2>Create triggers in SQL</h2>
-  <p class="lead-p">Now the second ish evidence room, unlike the usual triggers in Exercise 10, today's triggers <b>looks at other tables</b>, <b>Takes into account NULL</b> and <b>changes the meaning of an action</b> (DELETE → inserting the tick)</p>
+  <p class="lead-p">Now the second “case”: the evidence room. Unlike the simple triggers of Practical class 10, today's triggers <b>look into other tables</b>, <b>take NULL into account</b> and <b>change the meaning of an operation</b> (DELETE → setting a flag).</p>
 
-  <h3>Sample assignment: NULL resistance price history</h3>
+  <h3>Worked task: a NULL-proof price history</h3>
   <ol class="steps">
-    <li><div class="st-title">Problem</div><p><code>WHEN OLD.narx &lt;&gt; NEW.narx</code> If the condition is one-sided NULL, the result is NULL (not true) The change in price from no to bor will not be logged.</p></li>
-    <li><div class="st-title">Solution: is not</div><p>In SQLite <code>IS NOT</code> Compares NULL as an ordinary value: <code>NULL IS NOT 5</code> → true <code>NULL IS NOT NULL</code> → false. (In standard SQL <code>IS DISTINCT FROM</code>.)</p></li>
-    <li><div class="st-title">Only the required column</div><p><code>AFTER UPDATE OF narx</code> The trigger doesn't wake up at all when another column (e.g., name) changes.</p></li>
+    <li><div class="st-title">Problem</div><p>In the condition <code>WHEN OLD.narx &lt;&gt; NEW.narx</code>, if one side is NULL the result is NULL (not true), so a price changing from “none” to “some” does not reach the log.</p></li>
+    <li><div class="st-title">The solution: IS NOT</div><p>In SQLite <code>IS NOT</code> compares NULL like an ordinary value: <code>NULL IS NOT 5</code> → true, <code>NULL IS NOT NULL</code> → false. (In standard SQL it is <code>IS DISTINCT FROM</code>.)</p></li>
+    <li><div class="st-title">Only the needed column</div><p>With <code>AFTER UPDATE OF narx</code> the trigger does not wake up at all when another column (for example, the name) changes.</p></li>
   </ol>
-  <div class="w-sql" data-title="Example: price date (with IS NOT)" data-rows="14">
+  <div class="w-sql" data-title="Example: price history (with IS NOT)" data-rows="14">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulot (id INTEGER PRIMARY KEY, nom TEXT, narx INTEGER);
 INSERT INTO mahsulot VALUES (1,'Non',4000),(2,'Sut',NULL),(3,'Choy',18000);
@@ -911,15 +911,15 @@ UPDATE mahsulot SET nom = 'Qora choy' WHERE id = 3; -- narx emas: trigger uxlayd
 SELECT * FROM narx_tarixi;
   </script></div>
 
-  <div class="w-trials" data-title="Test work: triggers"><script type="application/json">
+  <div class="w-trials" data-title="Test tasks: triggers"><script type="application/json">
   [{"t":"NULL va &lt;&gt;","task":"<p>Trigger sharti: <code>WHEN OLD.narx &lt;&gt; NEW.narx</code>. Bajariladi: <code>UPDATE mahsulot SET narx = 12000 WHERE id = 2;</code> (eski narx NULL edi)</p>","predict":{"q":"Will it go down in history?","o":["Ha","Yo‘q","Xato chiqadi","Ikki yozuv"],"a":1},"result":"<b>Yo‘q</b>","why":"<code>NULL &lt;&gt; 12000</code> the result is NULL WHEN it's considered to be not true.","more":"Therefore , the sample <code>IS NOT</code> used."},
    {"t":"Rekursiya","task":"<pre class=\"code\">CREATE TRIGGER t AFTER UPDATE ON mahsulot\nBEGIN\n  UPDATE mahsulot SET narx = narx + 1 WHERE id = NEW.id;\nEND;\nUPDATE mahsulot SET narx = 100 WHERE id = 1;</pre>","predict":{"q":"In SQLite, what is the cost (in shell configuration)?","o":["101","Cheksiz sikl","100","Error"],"a":0},"result":"<b>101</b>","why":"<code>PRAGMA recursive_triggers</code> on silent: the UPDATE in trigger does not re-trigger the trigger.","more":"If recursion is enabled, SQLite reaches the depth limit and returns an error because there is no constraint (e.g., WHEN)."},
    {"t":"IGNORE and previous actions","task":"<pre class=\"code\">CREATE TRIGGER t BEFORE DELETE ON dalil\nBEGIN\n  UPDATE dalil SET ochirilgan = 1 WHERE id = OLD.id;\n  SELECT RAISE(IGNORE);\nEND;\nDELETE FROM dalil WHERE id = 1;</pre>","predict":{"q":"What happens to argument 1?","o":["O‘chiriladi","Jadvalda qoladi, ochirilgan = 1","Remains in the table, does not change","Error"],"a":1},"result":"qator joyida, <code>ochirilgan = 1</code>","why":"RAISE(IGNORE) DELETE’ni bekor qiladi, ammo undan oldingi UPDATE saqlanib qoladi. Bu — yumshoq o‘chirish (9-topshiriq)."}]
   </script></div>
 
-  <h3>The independent tasks: triggers</h3>
-  <p class="lead-p">Do not delete test rows The check compares the table state next to them.</p>
-  <div class="w-sql" data-title="6 . The price history" data-desc="Write tg_price_date trigger: When the price of a product changes (which would also work with NULL), write to price_date (product_id, old, new). Don't type if the price stays the same or another column changes." data-rows="14" data-tekshir="SELECT mahsulot_id, eski, yangi FROM narx_tarixi ORDER BY id">
+  <h3>Independent tasks: triggers</h3>
+  <p class="lead-p">Do not delete the test lines: the check compares the table state after they run.</p>
+  <div class="w-sql" data-title="6. Price history" data-desc="Write the trigger tg_narx_tarixi: when a product's price changes (it must work correctly with NULL too), write (mahsulot_id, eski, yangi) into narx_tarixi. Nothing must be written if the price does not change or another column changes." data-rows="14" data-tekshir="SELECT mahsulot_id, eski, yangi FROM narx_tarixi ORDER BY id">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulot (id INTEGER PRIMARY KEY, nom TEXT, narx INTEGER);
 INSERT INTO mahsulot VALUES (1,'Quloqchin',250000),(2,'Powerbank',NULL),(3,'Chexol',45000),(4,'Kabel',30000);
@@ -952,7 +952,7 @@ UPDATE mahsulot SET narx = NULL WHERE id = 4;
 SELECT * FROM narx_tarixi;
   </script></div>
 
-  <div class="w-sql" data-title="7 . Normalizing the email" data-desc="Users are entering the email as Aziz@Mail. UZ . Type the AFTER INSERT trigger tg_email_norm: to make the new line's email look like lower(trim(...)) (You cannot change NEW in SQLite UPDATE ... WHERE id = NEW.id)." data-rows="12" data-tekshir="SELECT id, email FROM foydalanuvchi ORDER BY id">
+  <div class="w-sql" data-title="7. Normalising emails" data-desc="Users type emails like “  Aziz@Mail.UZ ”. Write an AFTER INSERT trigger tg_email_norm: it must turn the new row's email into the form lower(trim(…)) (in SQLite you cannot modify NEW, so use UPDATE … WHERE id = NEW.id)." data-rows="12" data-tekshir="SELECT id, email FROM foydalanuvchi ORDER BY id">
   <script type="text/plain" class="baza">
 CREATE TABLE foydalanuvchi (id INTEGER PRIMARY KEY, email TEXT, ism TEXT);
   </script>
@@ -978,7 +978,7 @@ INSERT INTO foydalanuvchi (email, ism) VALUES ('JASUR@GMAIL.COM  ', 'Jasur');
 SELECT * FROM foydalanuvchi;
   </script></div>
 
-  <div class="w-sql" data-title="8 . Bedroom: capacity control" data-desc="Each room in the student residence has a capacity. BEFORE INSERT Trigger tg_sigim: If there is already an equal-capacity student in the room, silently reject (RAISE(IGNORE)). Tip: WHEN (SELECT COUNT(*) ...) &gt;= (SELECT capacity is ...)." data-rows="14" data-tekshir="SELECT talaba, xona_id FROM joylashuv ORDER BY id">
+  <div class="w-sql" data-title="8. Dormitory: capacity control" data-desc="In a student residence every room has a capacity. Write a BEFORE INSERT trigger tg_sigim: if the room already has as many students as its capacity, the new placement must be silently rejected (RAISE(IGNORE)). Tip: WHEN (SELECT COUNT(*) …) &gt;= (SELECT sigim …)." data-rows="14" data-tekshir="SELECT talaba, xona_id FROM joylashuv ORDER BY id">
   <script type="text/plain" class="baza">
 CREATE TABLE xona (id INTEGER PRIMARY KEY, raqam TEXT, sigim INTEGER);
 INSERT INTO xona VALUES (1,'101',2),(2,'102',3);
@@ -1012,7 +1012,7 @@ INSERT INTO joylashuv (talaba, xona_id) VALUES ('Otabek', 1);
 SELECT * FROM joylashuv;
   </script></div>
 
-  <div class="w-sql" data-title="9 . Cannot delete the evidence (soft wipe)" data-desc="Never physically delete arguments. BEFORE DELETE , type the trigger tg_argument_protection: set open = 1 in the row you want to be deleted from and cancel (RAISE(IGNORE))." data-rows="12" data-tekshir="SELECT id, nom, ochirilgan FROM dalil ORDER BY id">
+  <div class="w-sql" data-title="9. Evidence cannot be deleted (soft delete)" data-desc="Evidence must never be physically deleted. Write a BEFORE DELETE trigger tg_dalil_himoya: it must set ochirilgan = 1 on the row being deleted and cancel the DELETE (RAISE(IGNORE))." data-rows="12" data-tekshir="SELECT id, nom, ochirilgan FROM dalil ORDER BY id">
   <script type="text/plain" class="baza">
 CREATE TABLE dalil (id INTEGER PRIMARY KEY, nom TEXT, ochirilgan INTEGER DEFAULT 0);
 INSERT INTO dalil (nom) VALUES ('Barmoq izi №4'),('Videoyozuv 02:14'),('Chek №5518'),('Telefon');
@@ -1042,14 +1042,14 @@ SELECT * FROM dalil;
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td>Index for each column Caution</td><td>INSERT/UPDATE is slow, the disk is full</td><td>only for valid queries (EXPLAIN)</td></tr>
-    <tr><td><code>(sana, tuman)</code> with index <code>WHERE tuman = ?</code></td><td>SCAN without left prefix</td><td><code>(tuman, sana)</code></td></tr>
-    <tr><td>UNIQUE index for column with duplicates</td><td><code>UNIQUE constraint failed</code> index cannot be created</td><td>first clear the duplicates (GROUP BY + MIN(id))</td></tr>
-    <tr><td>Index for the subtable (row 50)</td><td>no use scan is still fast</td><td>index to large and frequently searchable tables</td></tr>
-    <tr><td><code>WHEN OLD.x &lt;&gt; NEW.x</code> (may be NULL)</td><td>Skip the change from / to NULL</td><td><code>WHEN OLD.x IS NOT NEW.x</code></td></tr>
-    <tr><td>In SQLite <code>SET NEW.x = …</code></td><td>syntax error</td><td>After insert + <code>UPDATE … WHERE id = NEW.id</code></td></tr>
+    <tr><td>An index on every column “just in case”</td><td>INSERT/UPDATE are slow, the disk fills up</td><td>only for real queries (check with EXPLAIN)</td></tr>
+    <tr><td><code>(sana, tuman)</code> with index <code>WHERE tuman = ?</code></td><td>SCAN: no left prefix</td><td><code>(tuman, sana)</code></td></tr>
+    <tr><td>A UNIQUE index on a column with duplicates</td><td><code>UNIQUE constraint failed</code>: the index is not created</td><td>clean up the duplicates first (GROUP BY + MIN(id))</td></tr>
+    <tr><td>An index for a small table (50 rows)</td><td>no benefit: a scan is fast anyway</td><td>put indexes on large, frequently searched tables</td></tr>
+    <tr><td><code>WHEN OLD.x &lt;&gt; NEW.x</code> (NULL is possible)</td><td>a change from/to NULL is missed</td><td><code>WHEN OLD.x IS NOT NEW.x</code></td></tr>
+    <tr><td><code>SET NEW.x = …</code> in SQLite</td><td>syntax error</td><td>AFTER INSERT + <code>UPDATE … WHERE id = NEW.id</code></td></tr>
   </tbody></table></div>
-  <div class="w-sql" data-bug data-title="Bug hunt : neither index nor trigger is working" data-rows="12" data-desc="Three errors: (1) index does not match the query plan should be SEARCH; (2) trigger doesn't take into account NULL; (3) logging is incorrect." data-tekshir="SELECT (SELECT group_concat(name) FROM (SELECT name FROM pragma_index_info('idx_kat_narx') ORDER BY seqno)), (SELECT group_concat(ifnull(eski, 'NULL') || ':' || yangi) FROM (SELECT eski, yangi FROM narx_tarixi ORDER BY id))">
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: neither the index nor the trigger works" data-rows="12" data-desc="Three errors: (1) the index does not match the query (the plan must be SEARCH); (2) the trigger ignores NULL; (3) the wrong value is written into the log. Fix them." data-tekshir="SELECT (SELECT group_concat(name) FROM (SELECT name FROM pragma_index_info('idx_kat_narx') ORDER BY seqno)), (SELECT group_concat(ifnull(eski, 'NULL') || ':' || yangi) FROM (SELECT eski, yangi FROM narx_tarixi ORDER BY id))">
   <script type="text/plain" class="baza">
 CREATE TABLE mahsulot (id INTEGER PRIMARY KEY, nom TEXT, kategoriya TEXT, narx INTEGER);
 INSERT INTO mahsulot VALUES (1,'Non','oziq',4000),(2,'Sut','oziq',NULL),(3,'Kabel','texnika',30000);
@@ -1087,15 +1087,15 @@ SELECT * FROM narx_tarixi;
 <section class="sec" data-toc="Boss level" data-sub="Project">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Boss: Room of arguments system</h3>
+    <h3>Boss: the “Evidence room” system</h3>
     <p>The tables: <code>ish(id, nom, dalillar_soni)</code>, <code>dalil(id, ish_id, nom, holat, ochirilgan)</code>, <code>dalil_log(dalil_id, eski, yangi)</code>. Create: <span class="xp">+ 60 XP</span></p>
     <ol>
-      <li><code>idx_dalil_ish</code> — <code>dalil(ish_id)</code> index (evidence on the case is often sought);</li>
-      <li><code>tg_dalil_qoshildi</code> When adding evidence , the relevant case <code>dalillar_soni</code> to exceed 1</li>
-      <li><code>tg_dalil_ochirish</code> Delete instead of <code>ochirilgan = 1</code> of the case <code>dalillar_soni</code> Decrease by 1 and keep the row in the table;</li>
-      <li><code>tg_dalil_holat</code> — <code>holat</code> when it really changes <code>dalil_log</code> to (document_id, old, new)</li>
+      <li><code>idx_dalil_ish</code>: an index on <code>dalil(ish_id)</code> (evidence is often searched by case);</li>
+      <li><code>tg_dalil_qoshildi</code>: when evidence is added, the case's <code>dalillar_soni</code> must increase by 1;</li>
+      <li><code>tg_dalil_ochirish</code>: instead of DELETE, set <code>ochirilgan = 1</code>, decrease the case's <code>dalillar_soni</code> by 1, and keep the row in the table;</li>
+      <li><code>tg_dalil_holat</code>: when <code>holat</code> really changes, write (dalil_id, eski, yangi) into <code>dalil_log</code>.</li>
     </ol>
-    <div class="w-sql" data-title="Boss: evidence room" data-rows="20" data-tekshir="SELECT 'ish', id, dalillar_soni, NULL FROM ish UNION ALL SELECT 'dalil', id, ochirilgan, holat FROM dalil UNION ALL SELECT 'log', dalil_id, eski, yangi FROM dalil_log UNION ALL SELECT 'idx', name, NULL, NULL FROM pragma_index_info('idx_dalil_ish') ORDER BY 1, 2, 4">
+    <div class="w-sql" data-title="Boss: the evidence room" data-rows="20" data-tekshir="SELECT 'ish', id, dalillar_soni, NULL FROM ish UNION ALL SELECT 'dalil', id, ochirilgan, holat FROM dalil UNION ALL SELECT 'log', dalil_id, eski, yangi FROM dalil_log UNION ALL SELECT 'idx', name, NULL, NULL FROM pragma_index_info('idx_dalil_ish') ORDER BY 1, 2, 4">
     <script type="text/plain" class="baza">
 CREATE TABLE ish (id INTEGER PRIMARY KEY, nom TEXT, dalillar_soni INTEGER DEFAULT 0);
 INSERT INTO ish (id, nom) VALUES (1,'Tungi baholar'),(2,'Sekin arxiv');
@@ -1147,7 +1147,7 @@ UPDATE dalil SET holat = 'sudda' WHERE id = 3;
 DELETE FROM dalil WHERE id = 4;
 SELECT * FROM ish;
     </script></div>
-    <p><small>Warning: <code>tg_dalil_ochirish</code> of the <code>UPDATE dalil SET ochirilgan = 1</code> <code>holat</code> does not touch the column, so <code>tg_dalil_holat</code> won ' t wake up <code>UPDATE OF holat</code> That's why I need it.</small></p>
+    <p><small>Note: the <code>tg_dalil_ochirish</code> trigger's <code>UPDATE dalil SET ochirilgan = 1</code> does not touch the <code>holat</code> column, so <code>tg_dalil_holat</code> does not wake up: this is exactly why <code>UPDATE OF holat</code> is needed.</small></p>
   </div>
 </section>
 
@@ -1165,47 +1165,47 @@ SELECT * FROM ish;
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>What's the structure of how an index works, and why does it speed up search?</summary><p>In a typical B-tree, the keys are arranged in such a way that each node is divided into multiple branches.</p></details>
-    <details class="qa"><summary>What is the price of an index?</summary><p>Added disk space and time to update the index for each INSERT/UPDATE/DELETE as well.</p></details>
-    <details class="qa"><summary>Explain the left prefix rule in a structural index.</summary><p>(a, b, c) works when searching for the index a; a+b; a+b+c, but doesn't usually work only for b or c.</p></details>
-    <details class="qa"><summary>What's the difference between partial and exponential indices?</summary><p>The fraction indexes only rows that match the WHERE condition; the expression indexes the value of the expression (lower(email)) instead of the column.</p></details>
-    <details class="qa"><summary>When does indexing not help?</summary><p>A LIKE with % at the beginning is used if the column is inside a function (no useful index), there is no left prefix, the table is too small, or the query returns most of the rows.</p></details>
-    <details class="qa"><summary>What is the covering index?</summary><p>If all the columns needed for a query are in an index, the database does not refer to the table USING COVERING INDEX in the plan.</p></details>
-    <details class="qa"><summary>How do you make a soft shutdown with the trigger?</summary><p>With the BEFORE DELETE trigger , we specify a row (UPDATE ... SET is open = 1) and with RAISE(IGNORE) we cancel the DELETE .</p></details>
-    <details class="qa"><summary>Give an example of a trigger that checks against another table.</summary><p>Dormitory: Refusal of new accommodation if the current number of students in a room has reached capacity (WHEN (SELECT COUNT...) &gt;= (SELECT capacity...) is used .</p></details>
+    <details class="qa"><summary>What structure is an index based on, and why does it speed up search?</summary><p>Usually a B-tree: the keys are sorted and each node branches many ways. A search gets from the root to a leaf in a few steps (log N), whereas a full scan looks at N rows.</p></details>
+    <details class="qa"><summary>What is the “cost” of an index?</summary><p>Extra disk space and the time to update the index on every INSERT/UPDATE/DELETE.</p></details>
+    <details class="qa"><summary>Explain the left prefix rule in a composite index.</summary><p>An index on (a, b, c) works for searching by a; a+b; a+b+c, but usually not by b or c alone.</p></details>
+    <details class="qa"><summary>How do partial and expression indexes differ?</summary><p>A partial index covers only the rows matching a WHERE condition; an expression index indexes the value of an expression (lower(email)) instead of a column.</p></details>
+    <details class="qa"><summary>When does an index not help?</summary><p>With LIKE starting with %, when the column is inside a function (and there is no expression index), when there is no left prefix, when the table is very small, or when the query returns a large share of the rows.</p></details>
+    <details class="qa"><summary>What is a covering index?</summary><p>If all the columns a query needs are in the index, the database does not access the table: the plan shows USING COVERING INDEX.</p></details>
+    <details class="qa"><summary>How can a soft delete be done with a trigger?</summary><p>In a BEFORE DELETE trigger we mark the row (UPDATE … SET ochirilgan = 1) and cancel the DELETE with RAISE(IGNORE).</p></details>
+    <details class="qa"><summary>Give an example of a trigger that checks against another table.</summary><p>Dormitory: reject a new placement if the current number of students in the room has reached its capacity (WHEN (SELECT COUNT…) &gt;= (SELECT sigim…)).</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Creating a data model to build the database in practice</b> (6 hours) The data model does not end with a logical schema: in the physical <b>indexes</b> (which queries should be fast) and <b>triggers</b> (which rules should be automatically executed) is designed.</p>
+  <p>Independent study topic from the course syllabus: <b>“Creating a data model when building databases in practice”</b> (6 hours). A data model does not end with the logical schema: the physical model designs <b>indexes</b> (which queries must be fast) and <b>triggers</b> (which rules must run automatically).</p>
   <ol class="num-list">
-    <li>Model 4 × 5 tables of your choice (SQLite script) with at least 1000 test rows per table <code>WITH RECURSIVE</code> and create with.</li>
-    <li>Write down the 5 most important system queries; for each , use an index <b>before</b> and <b>then</b> <code>EXPLAIN QUERY PLAN</code> display the result in a table (at least 1 structural and 1 partial or expressive index).</li>
-    <li>Write down 3 triggers: history/audit, a check that looks at another table, the derivative, or soft delete.</li>
-    <li>In the report: index to which column <b>you didn ' t put</b> And give them a reason why.</li>
+    <li>Build a 4–5 table model for your variant (an SQLite script) and create at least 1000 test rows in each table with <code>WITH RECURSIVE</code>.</li>
+    <li>Write the system's 5 most important queries; for each, show in a table the <code>EXPLAIN QUERY PLAN</code> result <b>before</b> and <b>after</b> indexing (at least 1 composite and 1 partial or expression index).</li>
+    <li>Write 3 triggers: history/audit, a check that looks into another table, and a derived value or soft delete.</li>
+    <li>In the report, also justify which column you <b>did not</b> index and why.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["The city archive of appeals: citizen, appeal, section, response.","The online library: book, author, reader, and rental.","The online store: product, category, order and customer.","The polyclinic: the patient, the doctor, the admission, the diagnosis.","The taxi service: driver, car, travel, and rating.","The university: student, class, subject, and grade.","The hotel chain: branch, room, customer, booking.","A music service: performer, album, track, playback.","Bank: customer, account, card, and the transaction.","Logistics: the warehouse, the merchandise, the shipment, the courier.","The cinema: the film, the room, the session, the ticket.","Sports league: team, player, game, goal."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>Model and test data created (no script errors)</td><td>1</td></tr>
-    <tr><td>EXPLAIN before/after for 5 queries, based on indices</td><td>2</td></tr>
-    <tr><td>3 triggers working and tested</td><td>1</td></tr>
-    <tr><td>Reasoned conclusion on unindexed columns</td><td>1</td></tr>
+    <tr><td>The model and test data are created (the script runs without errors)</td><td>1</td></tr>
+    <tr><td>EXPLAIN before/after for 5 queries, with the indexes justified</td><td>2</td></tr>
+    <tr><td>3 triggers work and are demonstrated with tests</td><td>1</td></tr>
+    <tr><td>A justified conclusion about the columns left without an index</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>Inquire about plan</b>It's not a question of whether or not you have the ability to do it.</div>
-    <div><b>Structured index</b>First the equality column, last the order column; left prefix rule.</div>
-    <div><b>UNIQUE</b>Denies duplication first clean up existing duplicates.</div>
-    <div><b>Partial and expressive</b>The index by an expression like WHERE with a small index; lower(email).</div>
-    <div><b>Price of the index</b>Each index slows down typing for only the queries that are needed.</div>
-    <div><b>Trigger with NULL resistance</b>WHEN OLD.x IS NOT NEW.x; UPDATE OF is the column in which it appears</div>
+    <div><b>Question the plan</b>EXPLAIN QUERY PLAN: SCAN is slow, SEARCH USING INDEX is fast.</div>
+    <div><b>Composite index</b>Equality columns first, the sort column last; the left prefix rule.</div>
+    <div><b>UNIQUE</b>Forbids duplicates: clean up the existing ones first.</div>
+    <div><b>Partial and expression</b>A small index with WHERE; an index on an expression such as lower(email).</div>
+    <div><b>Cost of an index</b>Every index slows down writing: create one only for the queries you need.</div>
+    <div><b>NULL-proof trigger</b>WHEN OLD.x IS NOT NEW.x; UPDATE OF column.</div>
     <div><b>SQLite techniques</b>Changing NEW — AFTER + UPDATE; rejecting — RAISE(IGNORE/ABORT); soft delete.</div>
   </div>
 </section>

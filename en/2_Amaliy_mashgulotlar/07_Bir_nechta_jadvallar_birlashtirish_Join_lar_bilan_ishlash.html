@@ -652,12 +652,12 @@ code{color:var(--accent)}
   </div>
   <div class="num">07</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can link 34 tables in a single query with the JOIN string and correctly type each connection condition (ON)</li><li>You can self-join a table to read hierarchies like employee, supervisor, recommended</li><li>With LEFT JOIN ... IS NULL (anti-join), you can find unpaired entries orphan orders, without ordering clients</li><li>You can use CROSS JOIN and between connections</li><li>Group the JOIN result with GROUP BY / HAVING to create a report</li><li>you will be able to explain how a condition in ON versus WHERE affects the LEFT JOIN result, and the difference between COUNT(*) and COUNT(column)</li><li>You can replace FULL OUTER JOIN with LEFT JOIN + UNION ALL</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Combining several tables. Working with joins</li></ol></div></div><div class="pyto"><p>Investigator Rule: Before writing a JOIN , draw the tables on paper and write out the <b>key strings</b> Select (id → *_id). N tables at least N−1 ON conditions. If one string is dropped, the result explodes (crosses JOIN)</p></div></section>
-<div class="hook"><b class="q">ISH No A07 Orders without a courier and dead customer</b><p>A complaint was received from the Uzum handover point in Andijan: several orders were left "on the road" and one at the base in November <b>client does not exist</b> The detective gave you a trainee investigator five folders: <code>mijozlar</code>, <code>buyurtmalar</code>, <code>tarkib</code>, <code>mahsulotlar</code>, <code>kuryerlar</code>The only way to get them to talk is if they're silent. <b>link with strings</b>So that's what we're going to do today.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can link 34 tables in a single query with the JOIN string and correctly type each connection condition (ON)</li><li>You can self-join a table to read hierarchies like employee, supervisor, recommended</li><li>With LEFT JOIN ... IS NULL (anti-join), you can find unpaired entries orphan orders, without ordering clients</li><li>You can use CROSS JOIN and between connections</li><li>Group the JOIN result with GROUP BY / HAVING to create a report</li><li>you will be able to explain how a condition in ON versus WHERE affects the LEFT JOIN result, and the difference between COUNT(*) and COUNT(column)</li><li>You can replace FULL OUTER JOIN with LEFT JOIN + UNION ALL</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Combining several tables. Working with joins</li></ol></div></div><div class="pyto"><p>The detective's rule: before writing a JOIN, draw the tables on paper and mark the <b>key threads</b> between them (id → *_id). N tables need at least N−1 ON conditions. If one thread is lost, the result “explodes” (it turns into a CROSS JOIN).</p></div></section>
+<div class="hook"><b class="q">📁 CASE No. A07: “Orders without a courier and a ghost customer”</b><p>A complaint came from an Uzum pick-up point in Andijan: several orders are stuck in the “on the way” status in November, and one was placed in the name of a <b>customer who does not exist in the database at all</b>. The detective has handed you, the trainee investigator, five folders (tables): <code>mijozlar</code>, <code>buyurtmalar</code>, <code>tarkib</code>, <code>mahsulotlar</code>, <code>kuryerlar</code>. Taken separately, the evidence stays silent. The only way to make it talk is to <b>tie it together with threads</b>, that is, with JOIN. Today we will pull those very threads.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
-  <p class="lead-p">Memorize the description before clicking The investigator also exercises his memory.</p>
+  <p class="lead-p">Before tapping the card, recall the definition yourself: a detective's memory needs training too.</p>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
    {"t":"JOIN zanjiri","d":"Connect three or more tables in a row: <code>A JOIN B ON … JOIN C ON …</code>. Each new table connects to the result before it."},
@@ -674,25 +674,25 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Theory notes" data-sub="Review">
   <h2>Theory notes</h2>
-  <p class="lead-p">First, we'll go through the crime scene diagram of the base without knowing which columns the wires are going to pass through.</p>
+  <p class="lead-p">First let us examine the “crime scene”: the database schema. Writing a JOIN without knowing which columns the threads (relationships) run through is investigating blind.</p>
   <figure class="fig">
-    <svg viewBox="0 0 680 300" role="img" aria-label="Scheme of the grape work base">
+    <svg viewBox="0 0 680 300" role="img" aria-label="Schema of the Uzum case database">
       <g font-family="Fira Code, monospace" font-size="12">
         <rect x="20" y="30" width="150" height="104" rx="8" fill="rgba(242,193,78,.08)" stroke="#F2C14E"/>
         <text x="95" y="50" fill="#F2C14E" text-anchor="middle" font-weight="700">mijozlar</text>
-        <text x="32" y="72" fill="#F3EAD8">🔑 id</text><text x="32" y="90" fill="#C9BBA0">name, city</text><text x="32" y="108" fill="#E2554F">the advisor_id</text>
+        <text x="32" y="72" fill="#F3EAD8">🔑 id</text><text x="32" y="90" fill="#C9BBA0">name, city</text><text x="32" y="108" fill="#E2554F">tavsiyachi_id ↺</text>
         <rect x="260" y="30" width="160" height="122" rx="8" fill="rgba(242,193,78,.08)" stroke="#F2C14E"/>
         <text x="340" y="50" fill="#F2C14E" text-anchor="middle" font-weight="700">buyurtmalar</text>
-        <text x="272" y="72" fill="#F3EAD8">🔑 id</text><text x="272" y="90" fill="#E2554F">client_id →</text><text x="272" y="108" fill="#E2554F">courier_id →</text><text x="272" y="126" fill="#C9BBA0">date and status</text>
+        <text x="272" y="72" fill="#F3EAD8">🔑 id</text><text x="272" y="90" fill="#E2554F">mijoz_id →</text><text x="272" y="108" fill="#E2554F">kuryer_id →</text><text x="272" y="126" fill="#C9BBA0">sana, holat</text>
         <rect x="510" y="30" width="150" height="104" rx="8" fill="rgba(242,193,78,.08)" stroke="#F2C14E"/>
         <text x="585" y="50" fill="#F2C14E" text-anchor="middle" font-weight="700">kuryerlar</text>
-        <text x="522" y="72" fill="#F3EAD8">🔑 id</text><text x="522" y="90" fill="#C9BBA0">ism</text><text x="522" y="108" fill="#E2554F">leader_id</text>
+        <text x="522" y="72" fill="#F3EAD8">🔑 id</text><text x="522" y="90" fill="#C9BBA0">ism</text><text x="522" y="108" fill="#E2554F">rahbar_id ↺</text>
         <rect x="260" y="190" width="160" height="86" rx="8" fill="rgba(242,193,78,.08)" stroke="#F2C14E"/>
         <text x="340" y="210" fill="#F2C14E" text-anchor="middle" font-weight="700">tarkib</text>
-        <text x="272" y="232" fill="#E2554F">order_id →</text><text x="272" y="250" fill="#E2554F">product_id →</text><text x="272" y="268" fill="#C9BBA0">quantity</text>
+        <text x="272" y="232" fill="#E2554F">buyurtma_id →</text><text x="272" y="250" fill="#E2554F">mahsulot_id →</text><text x="272" y="268" fill="#C9BBA0">quantity</text>
         <rect x="510" y="190" width="150" height="86" rx="8" fill="rgba(242,193,78,.08)" stroke="#F2C14E"/>
         <text x="585" y="210" fill="#F2C14E" text-anchor="middle" font-weight="700">mahsulotlar</text>
-        <text x="522" y="232" fill="#F3EAD8">🔑 id</text><text x="522" y="250" fill="#C9BBA0">name, category and price</text>
+        <text x="522" y="232" fill="#F3EAD8">🔑 id</text><text x="522" y="250" fill="#C9BBA0">nomi, toifa, narx</text>
         <rect x="20" y="190" width="150" height="86" rx="8" fill="rgba(255,255,255,.04)" stroke="#8F826C" stroke-dasharray="5 4"/>
         <text x="95" y="210" fill="#C9BBA0" text-anchor="middle" font-weight="700">grades</text>
         <text x="32" y="232" fill="#C9BBA0">name</text><text x="32" y="250" fill="#C9BBA0">min_summa</text><text x="32" y="268" fill="#C9BBA0">max_summa</text>
@@ -701,21 +701,21 @@ code{color:var(--accent)}
         <path d="M260 85 L170 75"/><path d="M420 103 L510 75"/><path d="M340 152 L340 190"/><path d="M420 245 L510 235"/>
         <path d="M150 108 C210 120 210 140 120 134" stroke-dasharray="4 3"/><path d="M640 108 C690 130 640 150 600 134" stroke-dasharray="4 3"/>
       </g>
-      <text x="95" y="160" fill="#8F826C" font-size="11" text-anchor="middle" font-family="Fira Code, monospace">Connect to BETWEEN</text>
+      <text x="95" y="160" fill="#8F826C" font-size="11" text-anchor="middle" font-family="Fira Code, monospace">joined with BETWEEN</text>
     </svg>
-    <figcaption><b>Figure 7.1 is shown below.</b> Working base: red strings external keys; table itself <code>id</code> self-join; <code>darajalar</code> And it's not about equality, but about spacing.</figcaption>
+    <figcaption><b>Figure 7.1.</b> The case database: the red threads are foreign keys; ↺ means a table points to its own <code>id</code> (self-join); <code>darajalar</code> is joined by a range, not by equality.</figcaption>
   </figure>
-  <div class="table-wrap"><div class="cap">Table 7.1 . JOIN types Brief note</div>
-  <table><thead><tr><th>Type</th><th>What it returns</th><th>Question in the investigation</th></tr></thead><tbody>
-    <tr><td><code>[INNER] JOIN</code></td><td>only rows that have a pair on both sides</td><td>Which courier delivered which order?</td></tr>
-    <tr><td><code>LEFT [OUTER] JOIN</code></td><td>all rows of the left table; right columns if there is no pair NULL</td><td>Every customer and their orders (if any)</td></tr>
-    <tr><td><code>LEFT JOIN … WHERE o‘ng.id IS NULL</code></td><td>left side <b>not matched</b> rows (anti-join)</td><td>Who hasn't ordered anything?</td></tr>
-    <tr><td><code>CROSS JOIN</code></td><td>all pairs (m × n)</td><td>Put every courier on each shift</td></tr>
-    <tr><td>self-join</td><td>replace a row in a table with another row in the same table</td><td>Who's the boss of who?</td></tr>
-    <tr><td>not-equal join</td><td>instead of equality &lt;, &gt;Between conditional pairs</td><td>How much does this sum add up to?</td></tr>
-    <tr><td><code>RIGHT</code> / <code>FULL OUTER JOIN</code></td><td>right table / all rows of both tables</td><td>We have it in MySQL, PostgreSQL, Oracle; we've only had it in SQLite since 3.39 (2022) In this tutorial we'll do LEFT JOIN</td></tr>
+  <div class="table-wrap"><div class="cap">Table 7.1. Types of JOIN: a short reminder</div>
+  <table><thead><tr><th>Type</th><th>What it returns</th><th>The investigation question</th></tr></thead><tbody>
+    <tr><td><code>[INNER] JOIN</code></td><td>only rows that have a match on both sides</td><td>“Which courier delivered which order?”</td></tr>
+    <tr><td><code>LEFT [OUTER] JOIN</code></td><td>all rows of the left table; for those without a match the right columns are NULL</td><td>“Every customer and their orders (if any)”</td></tr>
+    <tr><td><code>LEFT JOIN … WHERE o‘ng.id IS NULL</code></td><td>left-hand rows <b>without a match</b> (anti-join)</td><td>“Who has not ordered anything?”</td></tr>
+    <tr><td><code>CROSS JOIN</code></td><td>all pairs (m × n)</td><td>“Put every courier on every shift”</td></tr>
+    <tr><td>self-join</td><td>a row of a table with another row of the same table</td><td>“Who is whose boss?”</td></tr>
+    <tr><td>non-equi join</td><td>pairs with a &lt;, &gt; or BETWEEN condition instead of equality</td><td>“Which tier does this sum fall into?”</td></tr>
+    <tr><td><code>RIGHT</code> / <code>FULL OUTER JOIN</code></td><td>all rows of the right table / of both tables</td><td>Available in MySQL, PostgreSQL, Oracle; in SQLite only since 3.39 (2022); in this textbook we build it with LEFT JOIN</td></tr>
   </tbody></table></div>
-  <div class="callout info"><span class="ct">Did you know?</span><p>The JOIN result is also a table (a property of relational algebra called closure). <code>A JOIN B</code> the result again <code>C</code> can be linked to: SQL engine reads the string as if it were written in parentheses <code>((A ⋈ B) ⋈ C) ⋈ D</code>.</p></div>
+  <div class="callout info"><span class="ct">Did you know?</span><p>The result of a JOIN is also a table (the “closure” property of relational algebra). So the result of <code>A JOIN B</code> can be joined again with <code>C</code>: the SQL engine reads the chain as if it were written with parentheses, <code>((A ⋈ B) ⋈ C) ⋈ D</code>.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
   [{"s":"To link 4 tables, you need at least 3 connection conditions (ONs).","a":true,"e":"N tables N−1 strings. If one is dropped, a Cartesian product is generated at that point."},
    {"s":"To self-join, you need to create a copy of the table.","a":false,"e":"No copy required One table is given two different aliases: <code>kuryerlar k</code> and <code>kuryerlar r</code>."},
@@ -726,10 +726,10 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="JOIN investigation" data-sub="Practical 7">
   <h2>Combining several tables. Working with joins</h2>
-  <p class="lead-p">First, a visual lab: visually see how the threads are pulled. Then we perform four sample investigations step-by-step, make predictions in test work and automatically check nine independent tasks.</p>
+  <p class="lead-p">First the visual lab: see with your own eyes how the threads are pulled. Then we will carry out four sample investigations step by step, make predictions in trial runs and put 9 independent tasks through automatic checking.</p>
 
-  <h3>Laboratory: red strings on the evidence board</h3>
-  <p>4 customers on the left, 5 orders on the right (one of which is from a arvoh customer). <b>▶ Start the investigation</b> The engine compares each left row with each right row (this method <i>nested loop join</i> And then, in Exercise 10, you'll see how the index reduces this number.</p>
+  <h3>Lab: red threads on the evidence board</h3>
+  <p>On the left are 4 customers, on the right 5 orders (one belongs to a “ghost” customer). Choose a JOIN type and press <b>▶ Start the investigation</b>: the engine compares every left row with every right row (this method is called a <i>nested loop join</i>) and ties the matching ones with a red thread. Watch the comparison counter: in Practical class 10 you will see how an index reduces this number.</p>
   <div class="card" id="a07-ip">
     <style>
       #a07-ip{background:repeating-linear-gradient(45deg,rgba(242,193,78,.03) 0 12px,transparent 12px 24px),var(--surface)}
@@ -743,18 +743,18 @@ code{color:var(--accent)}
       #a07-ip td.nl{color:var(--muted);font-style:italic}
       #a07-ip .a07-stamp{display:inline-block;transform:rotate(-4deg);border:2px solid var(--bad);color:var(--bad);font:700 .8rem var(--f-mono);padding:2px 8px;border-radius:4px;letter-spacing:.1em}
     </style>
-    <h4 style="margin-top:0">Threaded: JOIN visualizer <span class="a07-stamp">MAXFIY</span></h4>
-    <div class="a07-mod" role="group" aria-label="Type of JOIN">
-      <button class="btn sm on" type="button" data-m="inner">Inner join</button>
+    <h4 style="margin-top:0">🧵 Pulling threads: the JOIN visualiser <span class="a07-stamp">TOP SECRET</span></h4>
+    <div class="a07-mod" role="group" aria-label="JOIN type">
+      <button class="btn sm on" type="button" data-m="inner">INNER JOIN</button>
       <button class="btn sm" type="button" data-m="left">LEFT JOIN</button>
-      <button class="btn sm" type="button" data-m="anti">Anti-join (IS is null)</button>
-      <button class="btn sm" type="button" data-m="cross">Cross joined</button>
+      <button class="btn sm" type="button" data-m="anti">Anti-join (IS NULL)</button>
+      <button class="btn sm" type="button" data-m="cross">CROSS JOIN</button>
       <button class="btn sm" type="button" data-m="full">FULL (with UNION)</button>
     </div>
     <div class="a07-sql"></div>
-    <svg viewBox="0 0 640 290" aria-label="Two tables and the strings between them"></svg>
-    <div class="a07-st">Comparisons: <b class="a07-cmp">0</b> · The resulting rows are: <b class="a07-n">0</b></div>
-    <div class="row"><button class="btn sm primary a07-go" type="button">▶ Start the investigation</button> <button class="btn sm a07-now" type="button">Immediate result</button></div>
+    <svg viewBox="0 0 640 290" aria-label="Two tables and the threads between them"></svg>
+    <div class="a07-st">Comparisons: <b class="a07-cmp">0</b> · Rows in the result: <b class="a07-n">0</b></div>
+    <div class="row"><button class="btn sm primary a07-go" type="button">▶ Start the investigation</button> <button class="btn sm a07-now" type="button">⏭ Instant result</button></div>
     <div class="a07-out" style="margin-top:10px"></div>
   </div>
   <script>
@@ -828,15 +828,15 @@ code{color:var(--accent)}
   })();
   </script>
 
-  <h3>Model Investigation 1: A chain of three tables: who delivered what to whom?</h3>
-  <p><b>Assignment:</b> For each order delivered, print the order number, customer name and courier name.</p>
+  <h3>Sample investigation 1. A three-table chain: who delivered what to whom?</h3>
+  <p><b>Task:</b> for each delivered order, output the order number, customer name and courier name.</p>
   <ol class="steps">
-    <li><div class="st-title">Select a central argument</div><p>So the question is about orders. <code>FROM buyurtmalar b</code>. This table has both external keys: <code>mijoz_id</code> and <code>kuryer_id</code>.</p></li>
-    <li><div class="st-title">First string</div><p><code>JOIN mijozlar m ON m.id = b.mijoz_id</code> We enter the customer name into the order.</p></li>
-    <li><div class="st-title">Second String</div><p><code>JOIN kuryerlar k ON k.id = b.kuryer_id</code>. 3 tables 2 ONs. All are in place.</p></li>
-    <li><div class="st-title">Filter and Order</div><p><code>WHERE b.holat = 'yetkazildi' ORDER BY b.id</code>. Caution: Because of INNER JOIN, 104 and 108 with the courier NULL will still be dropped even if they are not delivered.</p></li>
+    <li><div class="st-title">Choose the central piece of evidence</div><p>The question is about orders, so <code>FROM buyurtmalar b</code>. This table has both foreign keys: <code>mijoz_id</code> and <code>kuryer_id</code>.</p></li>
+    <li><div class="st-title">First thread</div><p><code>JOIN mijozlar m ON m.id = b.mijoz_id</code>: we “sew” the customer's name onto the order.</p></li>
+    <li><div class="st-title">Second thread</div><p><code>JOIN kuryerlar k ON k.id = b.kuryer_id</code>. 3 tables, 2 ONs. All in order.</p></li>
+    <li><div class="st-title">Filter and order</div><p><code>WHERE b.holat = 'yetkazildi' ORDER BY b.id</code>. Note: because of the INNER JOIN, orders 104 and 108, whose courier is NULL, drop out anyway; they have not been delivered either.</p></li>
   </ol>
-  <div class="w-sql" data-title="Sample 1: three tables" data-desc="Then delete the WHERE row: 104 and 108 don't match, why?" data-rows="7">
+  <div class="w-sql" data-title="Example 1: three tables" data-desc="Run it. Then try deleting the WHERE line: 104 and 108 still do not appear. Why?" data-rows="7">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, shahar TEXT, tavsiyachi_id INTEGER);
 INSERT INTO mijozlar VALUES (1,'Aziz Karimov','Andijon',NULL),(2,'Malika Yusupova','Asaka',1),(3,'Jasur Tursunov','Andijon',1),(4,'Dilnoza Ergasheva','Xonobod',2),(5,'Bobur Aliyev','Andijon',NULL),(6,'Sevara Qodirova','Shahrixon',5),(7,'Otabek Rahimov','Asaka',3),(8,'Nilufar Saidova','Andijon',NULL);
@@ -860,14 +860,14 @@ WHERE b.holat = 'yetkazildi'
 ORDER BY b.id;
   </script></div>
 
-  <h3>Self-join: the hierarchy of couriers</h3>
-  <p><b>Assignment:</b> next to each courier, show its leader. the leader is also the courier he <code>kuryerlar</code> It's on the table.</p>
+  <h3>Sample investigation 2. Self-join: the courier hierarchy</h3>
+  <p><b>Task:</b> show each courier's boss next to them. The boss is also a courier and is also in the <code>kuryerlar</code> table.</p>
   <ol class="steps">
-    <li><div class="st-title">One table two roles</div><p><code>kuryerlar k</code> As an employee, <code>kuryerlar r</code> admin. Synonyms are mandatory, otherwise SQL would <code>id</code> (b) the person does not know that</p></li>
-    <li><div class="st-title">Where does the rope go?</div><p>The employee ' s <code>rahbar_id</code> si → of the head <code>id</code> si: <code>ON r.id = k.rahbar_id</code>And if you write the opposite, it's going to be "who obeys whom?"</p></li>
-    <li><div class="st-title">Don ' t lose the top manager</div><p>There is no leader of Sardor Nazarov (<code>rahbar_id IS NULL</code>INNER JOIN throws it away, <code>LEFT JOIN</code> and it's stored with NULL.</p></li>
+    <li><div class="st-title">One table, two roles</div><p><code>kuryerlar k</code> plays the “employee”, <code>kuryerlar r</code> plays the “boss”. Aliases are mandatory, otherwise SQL does not know which <code>id</code> is meant.</p></li>
+    <li><div class="st-title">From where to where does the thread go?</div><p>The employee's <code>rahbar_id</code> → the boss's <code>id</code>: <code>ON r.id = k.rahbar_id</code>. If you write it the other way round, “who reports to whom” gets swapped.</p></li>
+    <li><div class="st-title">Do not lose the top boss</div><p>Sardor Nazarov has no boss (<code>rahbar_id IS NULL</code>). INNER JOIN throws him out, while <code>LEFT JOIN</code> keeps him with NULL.</p></li>
   </ol>
-  <div class="w-sql" data-title="Example 2: who is the leader of whom" data-desc="REMOVING the LEFT and comparing results: Where did the CEO go?" data-rows="5">
+  <div class="w-sql" data-title="Example 2: who is whose boss" data-desc="Remove LEFT and compare the result: where did the top boss disappear to?" data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, shahar TEXT, tavsiyachi_id INTEGER);
 INSERT INTO mijozlar VALUES (1,'Aziz Karimov','Andijon',NULL),(2,'Malika Yusupova','Asaka',1),(3,'Jasur Tursunov','Andijon',1),(4,'Dilnoza Ergasheva','Xonobod',2),(5,'Bobur Aliyev','Andijon',NULL),(6,'Sevara Qodirova','Shahrixon',5),(7,'Otabek Rahimov','Asaka',3),(8,'Nilufar Saidova','Andijon',NULL);
@@ -889,14 +889,14 @@ LEFT JOIN kuryerlar r ON r.id = k.rahbar_id
 ORDER BY k.id;
   </script></div>
 
-  <h3>Anti-join: capture of a dead client</h3>
-  <p><b>Assignment:</b> finds an order that does not exist in the client database. This is yetim entry: The database has accepted it because a FOREIGN KEY restriction was not set</p>
+  <h3>Sample investigation 3. Anti-join: catching the ghost customer</h3>
+  <p><b>Task:</b> find the order whose customer does not exist in the database. This is an “orphan record”: because no foreign key constraint (FOREIGN KEY) was set, the database accepted it.</p>
   <ol class="steps">
-    <li><div class="st-title">Who's on the left?</div><p>We are <b>from orders</b> we assume that they are on the left: <code>FROM buyurtmalar b LEFT JOIN mijozlar m</code>.</p></li>
-    <li><div class="st-title">Separate the singles</div><p>If you can't find a client, <code>m</code> All the columns of this are NULL. <code>WHERE m.id IS NULL</code>. Attention: <code>m.ism IS NULL</code> works as well, but the key column (NOT NULL / PRIMARY KEY) is the most trusted character.</p></li>
-    <li><div class="st-title">Alternatively , the NOT EXISTS</div><p>The same question can be written as a partial query: <code>WHERE NOT EXISTS (SELECT 1 FROM mijozlar m WHERE m.id = b.mijoz_id)</code>. The result is the same; the choice depends on read and DBMS optimizer.</p></li>
+    <li><div class="st-title">Who stands on the left?</div><p>We suspect the <b>orders</b>, so they go on the left: <code>FROM buyurtmalar b LEFT JOIN mijozlar m</code>.</p></li>
+    <li><div class="st-title">Separate out the unmatched ones</div><p>If the customer is not found, all the columns of <code>m</code> are NULL. So use <code>WHERE m.id IS NULL</code>. Note: <code>m.ism IS NULL</code> also works, but the key column (NOT NULL / PRIMARY KEY) is the most reliable sign.</p></li>
+    <li><div class="st-title">Alternative: NOT EXISTS</div><p>The same question can also be written with a subquery: <code>WHERE NOT EXISTS (SELECT 1 FROM mijozlar m WHERE m.id = b.mijoz_id)</code>. The result is the same; the choice depends on readability and the DBMS optimiser.</p></li>
   </ol>
-  <div class="w-sql" data-title="Example 3: Orphan order" data-desc="Bajaring found dead. Now use the same method to find orders without couriers (clients → couriers, customer_id → courier_id)." data-rows="5">
+  <div class="w-sql" data-title="Example 3: the orphan order" data-desc="Run it: the ghost is found. Now use the same method to find orders without a courier (mijozlar → kuryerlar, mijoz_id → kuryer_id)." data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, shahar TEXT, tavsiyachi_id INTEGER);
 INSERT INTO mijozlar VALUES (1,'Aziz Karimov','Andijon',NULL),(2,'Malika Yusupova','Asaka',1),(3,'Jasur Tursunov','Andijon',1),(4,'Dilnoza Ergasheva','Xonobod',2),(5,'Bobur Aliyev','Andijon',NULL),(6,'Sevara Qodirova','Shahrixon',5),(7,'Otabek Rahimov','Asaka',3),(8,'Nilufar Saidova','Andijon',NULL);
@@ -918,15 +918,15 @@ LEFT JOIN mijozlar m ON m.id = b.mijoz_id
 WHERE m.id IS NULL;
   </script></div>
 
-  <h3>Sample investigation 4 . Non-equi join + GROUP BY</h3>
-  <p><b>Assignment:</b> Find the total purchase and loyalty level (Bronze / Silver / Gold) of each customer (excluding cancellations). <code>darajalar</code> there is no id or foreign key in the table only sum intervals.</p>
+  <h3>Sample investigation 4. Joining by a range (non-equi join) + GROUP BY</h3>
+  <p><b>Task:</b> find each customer's total purchases (excluding cancelled ones) and loyalty tier (Bronza / Kumush / Oltin). The <code>darajalar</code> table has neither an id nor a foreign key, only sum ranges.</p>
   <ol class="steps">
-    <li><div class="st-title">Previous total amount</div><p>Four tables: <code>customers → orders → content → products</code>, the sum = <code>tarkib.soni * mahsulotlar.narx</code>, <code>GROUP BY m.id</code>.</p></li>
-    <li><div class="st-title">Virtual table the result</div><p>Put the grouped query in parentheses and give it a nickname: <code>( … ) x</code>Now it connects like a simple table.</p></li>
-    <li><div class="st-title">Not equal interval</div><p><code>JOIN darajalar d ON x.jami BETWEEN d.min_summa AND d.max_summa</code>If the intervals don't intersect, each sum drops to exactly one level.</p></li>
-    <li><div class="st-title">Where do you get the trash out?</div><p>Because INNER JOIN is used here <code>b.holat &lt;&gt; 'bekor'</code> You can write both ON and WHERE , but the result is exactly the same.</p></li>
+    <li><div class="st-title">First the total sum</div><p>Four tables: <code>mijozlar → buyurtmalar → tarkib → mahsulotlar</code>, sum = <code>tarkib.soni * mahsulotlar.narx</code>, <code>GROUP BY m.id</code>.</p></li>
+    <li><div class="st-title">Turn the result into a “virtual table”</div><p>Put the grouped query in parentheses and give it an alias: <code>( … ) x</code>. Now it is joined like an ordinary table.</p></li>
+    <li><div class="st-title">Not equality but a range</div><p><code>JOIN darajalar d ON x.jami BETWEEN d.min_summa AND d.max_summa</code>. If the ranges do not overlap, each sum falls into exactly one tier.</p></li>
+    <li><div class="st-title">Where should cancellations be excluded?</div><p>Because an INNER JOIN is used here, <code>b.holat &lt;&gt; 'bekor'</code> can be written either in ON or in WHERE: the result is the same. With LEFT JOIN, however, this difference is very important (you will see it in the trial runs).</p></li>
   </ol>
-  <div class="w-sql" data-title="Sample 4: Loyalty rate" data-desc="Do that, and then look at the scale to see if it's 300000 (UPDATE) for the Silver Limit." data-rows="10">
+  <div class="w-sql" data-title="Example 4: loyalty tier" data-desc="Run it. Then change the Kumush threshold in the darajalar table to 300000 (UPDATE): who loses their tier?" data-rows="10">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, shahar TEXT, tavsiyachi_id INTEGER);
 INSERT INTO mijozlar VALUES (1,'Aziz Karimov','Andijon',NULL),(2,'Malika Yusupova','Asaka',1),(3,'Jasur Tursunov','Andijon',1),(4,'Dilnoza Ergasheva','Xonobod',2),(5,'Bobur Aliyev','Andijon',NULL),(6,'Sevara Qodirova','Shahrixon',5),(7,'Otabek Rahimov','Asaka',3),(8,'Nilufar Saidova','Andijon',NULL);
@@ -956,15 +956,15 @@ ORDER BY x.jami DESC;
   </script></div>
 
   <h3>Test cases: predict first, then check</h3>
-  <p>Perform each query in the "Investigative Lab" below to confirm your prediction.</p>
-  <div class="w-trials" data-title="JOIN traps"><script type="application/json">
+  <p>Run each query in the “Investigation lab” below and confirm your prediction.</p>
+  <div class="w-trials" data-title="JOIN pitfalls"><script type="application/json">
   [{"t":"Is the condition ON or WHERE?","task":"<pre class=\"code\">SELECT m.ism, b.id\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nWHERE b.holat &lt;&gt; 'bekor';</pre>","predict":{"q":"Will the customers (Dilnoza, Nilufar) who did not order remain as a result?","o":["Yes, left with NULL","No, WHERE removes them as well","Only Dilnoza is left","Xato chiqadi"],"a":1},"result":"8 rows Dilnoza, Nilufar and Sevara are missing","why":"Juftsiz qatorlarda <code>b.holat</code> = NULL. <code>NULL &lt;&gt; 'bekor'</code> — rost emas (UNKNOWN), shuning uchun WHERE ularni o‘chiradi va LEFT JOIN amalda INNER JOIN’ga aylanadi.","more":"To‘g‘risi: shartni ON ga ko‘chiring — <code>LEFT JOIN buyurtmalar b ON b.mijoz_id = m.id AND b.holat &lt;&gt; 'bekor'</code>. Shunda 11 qator chiqadi: hamma mijoz saqlanadi."},
    {"t":"COUNT(*) yolg‘on gapiradi","task":"<pre class=\"code\">SELECT m.ism, COUNT(*) AS soni\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nGROUP BY m.id;</pre>","predict":{"q":"How many are displayed in the (unordered) diagonals?","o":["0","1","NULL","Dilnoza chiqmaydi"],"a":1},"result":"<code>Dilnoza Ergasheva | 1</code>","why":"LEFT JOIN Dilnoza uchun bitta qator (o‘ng tomoni NULL) yaratadi, <code>COUNT(*)</code> esa qatorlarni sanaydi.","more":"<code>COUNT(b.id)</code> yozing — u NULL qiymatlarni sanamaydi va 0 qaytaradi."},
    {"t":"NOT IN and NULL","task":"<pre class=\"code\">SELECT ism FROM kuryerlar\nWHERE id NOT IN (SELECT kuryer_id FROM buyurtmalar);</pre>","predict":{"q":"Is the CEO going to be Sardor (who has delivered nothing)?","o":["Yes, Sardar is coming out","Output is empty No exit","Xato chiqadi","All courier outputs"],"a":1},"result":"0 ta qator","why":"The partition query has NULL (104 and 108 have no couriers). <code>1 NOT IN (2, 3, NULL, …)</code> UNKNOWN, not true. A single NULL will destroy the entire list","more":"Ishonchli yo‘l — anti-join: <code>LEFT JOIN buyurtmalar b ON b.kuryer_id = k.id WHERE b.id IS NULL</code> yoki <code>NOT EXISTS</code>."},
    {"t":"Unutilgan ip","task":"<pre class=\"code\">SELECT COUNT(*)\nFROM mijozlar, mahsulotlar;</pre>","predict":{"q":"How many rows are listed? (8 customers, 8 products)","o":["8","16","64","Error"],"a":2},"result":"<code>64</code>","why":"Written with a comma, no two tables is CROSS JOIN: 8 × 8.","more":"Katta jadvallarda bu xato serverni «qotiradi»: 100 000 × 100 000 = 10 mlrd qator. ON shartini tekshirish — har bir JOIN’dan keyingi odat."},
    {"t":"The sum is doubled for multiple connections","task":"<pre class=\"code\">SELECT m.ism, COUNT(b.id)\nFROM mijozlar m\nJOIN buyurtmalar b ON b.mijoz_id = m.id\nJOIN tarkib t ON t.buyurtma_id = b.id\nWHERE m.id = 1\nGROUP BY m.id;</pre>","predict":{"q":"Aziz 2 ta buyurtma qilgan (101 — 2 xil mahsulot, 103 — 1 ta). COUNT(b.id) nechani ko‘rsatadi?","o":["2","3","1","5"],"a":1},"result":"<code>Aziz Karimov | 3</code>","why":"<code>tarkib</code> When connected, command 101 is multiply by two rows. COUNT counts the rows.","more":"Buyurtmalar sonini olish uchun <code>COUNT(DISTINCT b.id)</code>."}]
   </script></div>
-  <div class="w-sql" data-title="Investigation laboratory" data-desc="Run your test work queries here. Tables button displays a list of all the evidence" data-rows="6">
+  <div class="w-sql" data-title="Investigation lab" data-desc="Run the queries from the trial runs here. The “📋 Tables” button shows the list of all the evidence." data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, shahar TEXT, tavsiyachi_id INTEGER);
 INSERT INTO mijozlar VALUES (1,'Aziz Karimov','Andijon',NULL),(2,'Malika Yusupova','Asaka',1),(3,'Jasur Tursunov','Andijon',1),(4,'Dilnoza Ergasheva','Xonobod',2),(5,'Bobur Aliyev','Andijon',NULL),(6,'Sevara Qodirova','Shahrixon',5),(7,'Otabek Rahimov','Asaka',3),(8,'Nilufar Saidova','Andijon',NULL);
@@ -989,9 +989,9 @@ WHERE b.holat <> 'bekor';
 
 <section class="sec" data-toc="Independent tasks" data-sub="Practice">
   <h2>Independent tasks</h2>
-  <p class="lead-p">Nine investigations, easy to follow. <b>Checking</b> compares your result to the (correct) detective's query. <b>in the order specified in the assignment</b> ORDER BY is required, and the order of rows is checked.</p>
+  <p class="lead-p">9 investigations, from easy to hard. In each, <b>🧪 Check</b> compares your result with that of the detective's (correct) query. Columns must be <b>exactly in the order stated in the task</b>; if ORDER BY is required, the order of rows is checked too.</p>
 
-  <div class="w-sql" data-title="1 . Delivery report (table 3)" data-desc="For orders with a status of requested: order id, customer name, courier name." data-rows="6">
+  <div class="w-sql" data-title="1. Delivery report (3 tables)" data-desc="For orders with the status “yetkazildi”: order id, customer name, courier name. Order by order id ascending." data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, shahar TEXT, tavsiyachi_id INTEGER);
 INSERT INTO mijozlar VALUES (1,'Aziz Karimov','Andijon',NULL),(2,'Malika Yusupova','Asaka',1),(3,'Jasur Tursunov','Andijon',1),(4,'Dilnoza Ergasheva','Xonobod',2),(5,'Bobur Aliyev','Andijon',NULL),(6,'Sevara Qodirova','Shahrixon',5),(7,'Otabek Rahimov','Asaka',3),(8,'Nilufar Saidova','Andijon',NULL);
@@ -1020,7 +1020,7 @@ WHERE b.holat = 'yetkazildi'
 ORDER BY b.id;
   </script></div>
 
-  <div class="w-sql" data-title="Cheque (Table 4)" data-desc="For each order row: order id, customer name, product name, amount (number × price). Order by: order id, then product name." data-rows="7">
+  <div class="w-sql" data-title="2. Receipt (4 tables)" data-desc="For each order line: order id, customer name, product name, sum (soni × narx). Order by order id, then by product name." data-rows="7">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, shahar TEXT, tavsiyachi_id INTEGER);
 INSERT INTO mijozlar VALUES (1,'Aziz Karimov','Andijon',NULL),(2,'Malika Yusupova','Asaka',1),(3,'Jasur Tursunov','Andijon',1),(4,'Dilnoza Ergasheva','Xonobod',2),(5,'Bobur Aliyev','Andijon',NULL),(6,'Sevara Qodirova','Shahrixon',5),(7,'Otabek Rahimov','Asaka',3),(8,'Nilufar Saidova','Andijon',NULL);
@@ -1048,7 +1048,7 @@ JOIN mahsulotlar p ON p.id = t.mahsulot_id
 ORDER BY b.id, p.nomi;
   </script></div>
 
-  <div class="w-sql" data-title="3. self-join (who brought who)" data-desc="customers.recommender_id another customer who invited a customer to the Vine. Enter two columns: recommended (name), new (name). Only those with referrals. Order: recommended, then new (name)" data-rows="5">
+  <div class="w-sql" data-title="3. Who brought whom? (self-join)" data-desc="mijozlar.tavsiyachi_id is the other customer who invited this customer to Uzum. Output two columns: tavsiya_qilgan (name) and yangi_mijoz (name). Only those who came through a referral. Order by tavsiya_qilgan, then yangi_mijoz." data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, shahar TEXT, tavsiyachi_id INTEGER);
 INSERT INTO mijozlar VALUES (1,'Aziz Karimov','Andijon',NULL),(2,'Malika Yusupova','Asaka',1),(3,'Jasur Tursunov','Andijon',1),(4,'Dilnoza Ergasheva','Xonobod',2),(5,'Bobur Aliyev','Andijon',NULL),(6,'Sevara Qodirova','Shahrixon',5),(7,'Otabek Rahimov','Asaka',3),(8,'Nilufar Saidova','Andijon',NULL);
@@ -1074,7 +1074,7 @@ JOIN mijozlar t ON t.id = y.tavsiyachi_id
 ORDER BY t.ism, y.ism;
   </script></div>
 
-  <div class="w-sql" data-title="4 . Alibis: customers without orders" data-desc="Use anti-join, which is the name of a customer who has never placed an order (in any case)." data-rows="5">
+  <div class="w-sql" data-title="4. No alibi: customers without orders" data-desc="Output only the names of customers who have not placed any order (in any status). Use an anti-join." data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, shahar TEXT, tavsiyachi_id INTEGER);
 INSERT INTO mijozlar VALUES (1,'Aziz Karimov','Andijon',NULL),(2,'Malika Yusupova','Asaka',1),(3,'Jasur Tursunov','Andijon',1),(4,'Dilnoza Ergasheva','Xonobod',2),(5,'Bobur Aliyev','Andijon',NULL),(6,'Sevara Qodirova','Shahrixon',5),(7,'Otabek Rahimov','Asaka',3),(8,'Nilufar Saidova','Andijon',NULL);
@@ -1100,7 +1100,7 @@ LEFT JOIN buyurtmalar b ON b.mijoz_id = m.id
 WHERE b.id IS NULL;
   </script></div>
 
-  <div class="w-sql" data-title="5 . No one bought the product" data-desc="Name all the products that are not listed in the table of contents." data-rows="5">
+  <div class="w-sql" data-title="5. A product nobody has bought" data-desc="Output the names of products that do not appear even once in the tarkib table." data-rows="5">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, shahar TEXT, tavsiyachi_id INTEGER);
 INSERT INTO mijozlar VALUES (1,'Aziz Karimov','Andijon',NULL),(2,'Malika Yusupova','Asaka',1),(3,'Jasur Tursunov','Andijon',1),(4,'Dilnoza Ergasheva','Xonobod',2),(5,'Bobur Aliyev','Andijon',NULL),(6,'Sevara Qodirova','Shahrixon',5),(7,'Otabek Rahimov','Asaka',3),(8,'Nilufar Saidova','Andijon',NULL);
@@ -1126,7 +1126,7 @@ LEFT JOIN tarkib t ON t.mahsulot_id = p.id
 WHERE t.mahsulot_id IS NULL;
   </script></div>
 
-  <div class="w-sql" data-title="6. rating of couriers (with zero)" data-desc="For each courier: name and number of 'delivered' orders. Those who have not delivered anything should come out with a 0." data-rows="6">
+  <div class="w-sql" data-title="6. Courier ranking (with zeros)" data-desc="For each courier: name and the number of orders in the “yetkazildi” status (soni). Those who have delivered nothing must appear with 0. Order by soni descending, then by name for ties." data-rows="6">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, shahar TEXT, tavsiyachi_id INTEGER);
 INSERT INTO mijozlar VALUES (1,'Aziz Karimov','Andijon',NULL),(2,'Malika Yusupova','Asaka',1),(3,'Jasur Tursunov','Andijon',1),(4,'Dilnoza Ergasheva','Xonobod',2),(5,'Bobur Aliyev','Andijon',NULL),(6,'Sevara Qodirova','Shahrixon',5),(7,'Otabek Rahimov','Asaka',3),(8,'Nilufar Saidova','Andijon',NULL);
@@ -1157,7 +1157,7 @@ GROUP BY k.id
 ORDER BY soni DESC, k.ism;
   </script></div>
 
-  <div class="w-sql" data-title="7 . Large buyers (JOIN + HAVING) are" data-desc="For orders that are not cancelled: customer name, number of orders (soni), total amount (jami). Only those with jami ≥ 300 000. Order: by jami descending. Hint: COUNT(DISTINCT …)." data-rows="9">
+  <div class="w-sql" data-title="7. Big buyers (JOIN + HAVING)" data-desc="For orders that are not cancelled: customer name, number of orders (soni), total amount (jami). Only those with jami ≥ 300 000. Order: by jami descending. Hint: COUNT(DISTINCT …)." data-rows="9">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, shahar TEXT, tavsiyachi_id INTEGER);
 INSERT INTO mijozlar VALUES (1,'Aziz Karimov','Andijon',NULL),(2,'Malika Yusupova','Asaka',1),(3,'Jasur Tursunov','Andijon',1),(4,'Dilnoza Ergasheva','Xonobod',2),(5,'Bobur Aliyev','Andijon',NULL),(6,'Sevara Qodirova','Shahrixon',5),(7,'Otabek Rahimov','Asaka',3),(8,'Nilufar Saidova','Andijon',NULL);
@@ -1188,7 +1188,7 @@ HAVING SUM(t.soni * p.narx) >= 300000
 ORDER BY jami DESC;
   </script></div>
 
-  <div class="w-sql" data-title="8 . Leadership team (self-join + GROUP BY)" data-desc="For each leader: name of the leader (leader) and number of orders carried by couriers under his direct control (group_orders), regardless of status." data-rows="7">
+  <div class="w-sql" data-title="8. Bosses' teams (self-join + GROUP BY)" data-desc="For each boss: the boss's name (rahbar) and the number of orders taken by the couriers directly under them (jamoa_buyurtmalari), regardless of status. Only bosses whose teams have received orders. Order by the boss's name." data-rows="7">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, shahar TEXT, tavsiyachi_id INTEGER);
 INSERT INTO mijozlar VALUES (1,'Aziz Karimov','Andijon',NULL),(2,'Malika Yusupova','Asaka',1),(3,'Jasur Tursunov','Andijon',1),(4,'Dilnoza Ergasheva','Xonobod',2),(5,'Bobur Aliyev','Andijon',NULL),(6,'Sevara Qodirova','Shahrixon',5),(7,'Otabek Rahimov','Asaka',3),(8,'Nilufar Saidova','Andijon',NULL);
@@ -1216,7 +1216,7 @@ GROUP BY r.id
 ORDER BY r.ism;
   </script></div>
 
-  <div class="w-sql" data-title="9 . Full list: FULL OUTER (with UNION)" data-desc="All clients and all order pairs: name, order id. Customers with no orders should output NULL, while orders without customers (arvoh) should output NULL. Do not use FULL JOIN LEFT JOIN + UNION ALL." data-rows="8">
+  <div class="w-sql" data-title="9. The full list: FULL OUTER (with UNION)" data-desc="Pairs of all customers and all orders: name, order id. Customers without orders must appear with NULL, and orders without a customer (ghosts) with a NULL name. Do not use FULL JOIN: use LEFT JOIN + UNION ALL." data-rows="8">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, shahar TEXT, tavsiyachi_id INTEGER);
 INSERT INTO mijozlar VALUES (1,'Aziz Karimov','Andijon',NULL),(2,'Malika Yusupova','Asaka',1),(3,'Jasur Tursunov','Andijon',1),(4,'Dilnoza Ergasheva','Xonobod',2),(5,'Bobur Aliyev','Andijon',NULL),(6,'Sevara Qodirova','Shahrixon',5),(7,'Otabek Rahimov','Asaka',3),(8,'Nilufar Saidova','Andijon',NULL);
@@ -1249,7 +1249,7 @@ LEFT JOIN mijozlar m ON m.id = b.mijoz_id
 WHERE m.id IS NULL;
   </script></div>
 
-  <div class="callout note"><span class="ct">In the MySQL / PostgreSQL / Oracle</span><p>You can write directly to these DBMS (except MySQL):</p>
+  <div class="callout note"><span class="ct">In MySQL / PostgreSQL / Oracle</span><p>In these DBMSs (except MySQL) it can be written directly:</p>
   <pre class="code"><span class="code-cap">PostgreSQL / Oracle</span>SELECT m.ism, b.id
 FROM mijozlar m
 FULL OUTER JOIN buyurtmalar b ON b.mijoz_id = m.id;
@@ -1258,23 +1258,23 @@ FULL OUTER JOIN buyurtmalar b ON b.mijoz_id = m.id;
 SELECT m.ism, b.id FROM mijozlar m LEFT  JOIN buyurtmalar b ON b.mijoz_id = m.id
 UNION
 SELECT m.ism, b.id FROM mijozlar m RIGHT JOIN buyurtmalar b ON b.mijoz_id = m.id;</pre>
-  <p><b>Closest match in SQLite</b> The LEFT JOIN + UNION ALL + anti-join method from Task 9. It works in any DBMS and does not cause the duplicate rows problem (the second half only takes unpaired ones). <code>RIGHT JOIN</code> And it's always the tables that are in reverse. <code>LEFT JOIN</code> is converted to a.</p></div>
+  <p><b>The closest alternative in SQLite</b> is the “LEFT JOIN + UNION ALL + anti-join” method from task 9. It works in any DBMS and does not cause a duplicate-row problem either (the second half takes only the unmatched ones). <code>RIGHT JOIN</code> can always be turned into <code>LEFT JOIN</code> by swapping the tables.</p></div>
 
-  <div class="callout warn"><span class="ct">USING and NATURAL JOIN traps</span><p><code>JOIN … USING (id)</code> Link both tables by column with the same name. <code>NATURAL JOIN</code> and <b>all of them</b> It automatically connects to columns with the same name. <code>mijozlar</code> and <code>kuryerlar</code> both <code>id</code> and <code>ism</code> has: <code>mijozlar NATURAL JOIN kuryerlar</code> searches for pairs with the same id and name there is no such pair, so it returns empty. The next day when someone adds a new column to the table, NATURAL JOIN will quietly start working differently. <b>always write the exact ON</b>.</p></div>
+  <div class="callout warn"><span class="ct">The USING and NATURAL JOIN trap</span><p><code>JOIN … USING (id)</code> joins on a column with the same name in both tables. <code>NATURAL JOIN</code>, however, joins by itself on <b>all</b> same-named columns. In our database both <code>mijozlar</code> and <code>kuryerlar</code> have <code>id</code> and <code>ism</code>: <code>mijozlar NATURAL JOIN kuryerlar</code> looks for pairs with “the same id and the same name”; there are no such pairs, so the result is empty. If someone adds a new column to a table tomorrow, NATURAL JOIN will silently start working differently. The detective's rule: <b>always write an explicit ON</b>.</p></div>
 </section>
 
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td><code>SELECT id, ism FROM mijozlar m JOIN kuryerlar k …</code></td><td><b>ambiguous column name: id</b> both tables have</td><td><code>m.id, m.ism</code> with alias</td></tr>
-    <tr><td>4 tables and 2 ONs</td><td>in one place the Cartesian product number of rows ports</td><td>N tables N−1 connection conditions</td></tr>
-    <tr><td>LEFT JOIN + WHERE on the right table</td><td>deletes unpaired rows, LEFT → INNER</td><td>type the right table condition into ON</td></tr>
-    <tr><td><code>COUNT(*)</code> After LEFT JOIN</td><td>1 instead of 0 for odd ones</td><td><code>COUNT(o‘ng.id)</code></td></tr>
-    <tr><td>after multiple connections <code>COUNT(b.id)</code>, <code>SUM(narx)</code></td><td>values are duplicated</td><td><code>COUNT(DISTINCT …)</code> or group in a partial query first</td></tr>
-    <tr><td>in self-join <code>ON r.rahbar_id = k.id</code></td><td>reverse direction: who obeys whom does not</td><td>of the employee <code>rahbar_id</code> si → of the head <code>id</code> and</td></tr>
-    <tr><td><code>NOT IN (SELECT ustun …)</code>column with NULL</td><td>empty result</td><td><code>NOT EXISTS</code> or anti-join</td></tr>
+    <tr><td><code>SELECT id, ism FROM mijozlar m JOIN kuryerlar k …</code></td><td><b>ambiguous column name: id</b>: both tables have it</td><td><code>m.id, m.ism</code>, with an alias</td></tr>
+    <tr><td>4 tables, 2 ONs</td><td>a Cartesian product somewhere: the number of rows “explodes”</td><td>N tables need N−1 join conditions</td></tr>
+    <tr><td>LEFT JOIN + WHERE on the right-hand table</td><td>unmatched rows are removed, LEFT → INNER</td><td>write the right-hand table's condition inside ON</td></tr>
+    <tr><td><code>COUNT(*)</code> after a LEFT JOIN</td><td>1 instead of 0 for unmatched rows</td><td><code>COUNT(o‘ng.id)</code></td></tr>
+    <tr><td><code>COUNT(b.id)</code>, <code>SUM(narx)</code> after a one-to-many join</td><td>values repeat and get doubled</td><td><code>COUNT(DISTINCT …)</code> or group in a subquery first</td></tr>
+    <tr><td><code>ON r.rahbar_id = k.id</code> in a self-join</td><td>the direction is reversed: “who reports to whom” gets swapped</td><td>the employee's <code>rahbar_id</code> → the boss's <code>id</code></td></tr>
+    <tr><td><code>NOT IN (SELECT ustun …)</code> where the column contains NULL</td><td>an empty result</td><td><code>NOT EXISTS</code> or an anti-join</td></tr>
   </tbody></table></div>
-  <div class="w-sql" data-bug data-title="Bug hunt : city-wide trade" data-desc="Objective: Number of uncancelled orders (orders) and total amount (total), in decreasing order, for each city. The query has 3 errors: one error message, two silent incorrect result." data-rows="9">
+  <div class="w-sql" data-bug data-title="Bug hunt 🐞: sales by city" data-desc="Goal: for each city, the number of non-cancelled orders (buyurtmalar) and the total sum (jami), in descending order of jami. The query has 3 errors: one gives an error message, two give a silently wrong result." data-rows="9">
   <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, shahar TEXT, tavsiyachi_id INTEGER);
 INSERT INTO mijozlar VALUES (1,'Aziz Karimov','Andijon',NULL),(2,'Malika Yusupova','Asaka',1),(3,'Jasur Tursunov','Andijon',1),(4,'Dilnoza Ergasheva','Xonobod',2),(5,'Bobur Aliyev','Andijon',NULL),(6,'Sevara Qodirova','Shahrixon',5),(7,'Otabek Rahimov','Asaka',3),(8,'Nilufar Saidova','Andijon',NULL);
@@ -1313,10 +1313,10 @@ ORDER BY jami DESC;
 <section class="sec" data-toc="Boss level" data-sub="Project">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Boss level: full client file</h3>
-    <p>The detective asked for the final report. <b>Each client</b> (Orders too!) the columns are arranged as follows: <code>ism</code>, <code>tavsiyachi</code> (name of the client who invited it or NULL), <code>buyurtmalar</code> (number of orders not cancelled), <code>jami</code> (the sum of them; if there is no order 0), <code>daraja</code> Sort by decreasing sum, equal to nominal. <span class="xp">+ 50 of XP</span></p>
-    <p><b>Suggestion:</b> 5 LEFT JOINs (with itself + 3 chains) and <code>COALESCE(SUM(…), 0)</code>Remember from the test work where we wrote the condition Bekor.</p>
-    <div class="w-sql" data-title="Boss: client file" data-rows="16">
+    <h3>Boss level: the customer's full dossier</h3>
+    <p>The detective has asked for the final report. For <b>every customer</b> (including those without orders!), the columns in this order: <code>ism</code>, <code>tavsiyachi</code> (the name of the customer who invited them, or NULL), <code>buyurtmalar</code> (the number of non-cancelled orders), <code>jami</code> (their total; 0 if there are no orders), <code>daraja</code> (from the darajalar table). Order by jami descending, then by name for ties. <span class="xp">+50 XP</span></p>
+    <p><b>Hint:</b> inside the inner subquery, 5 LEFT JOINs (a self-join + a chain of 3) and <code>COALESCE(SUM(…), 0)</code>; outside, a join with darajalar using BETWEEN. Recall from the trial runs where the “bekor” condition has to be written.</p>
+    <div class="w-sql" data-title="Boss: the customer dossier" data-rows="16">
     <script type="text/plain" class="baza">
 CREATE TABLE mijozlar (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, shahar TEXT, tavsiyachi_id INTEGER);
 INSERT INTO mijozlar VALUES (1,'Aziz Karimov','Andijon',NULL),(2,'Malika Yusupova','Asaka',1),(3,'Jasur Tursunov','Andijon',1),(4,'Dilnoza Ergasheva','Xonobod',2),(5,'Bobur Aliyev','Andijon',NULL),(6,'Sevara Qodirova','Shahrixon',5),(7,'Otabek Rahimov','Asaka',3),(8,'Nilufar Saidova','Andijon',NULL);
@@ -1365,7 +1365,7 @@ ORDER BY x.jami DESC, x.ism;
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
   [{"q":"In the staff table <code>rahbar_id</code> What is the correct connection to get the name of each employee and their supervisor?","o":["<code>FROM xodim x LEFT JOIN xodim r ON r.id = x.rahbar_id</code>","<code>FROM xodim x JOIN xodim r ON x.id = r.id</code>","<code>FROM xodim JOIN xodim ON rahbar_id = id</code>","<code>FROM xodim x CROSS JOIN xodim r</code>"],"a":0,"e":"Self-join: two aliases, string from the employee's manager_id to the leader's id. LEFT so that the lead is not lost."},
-   {"q":"What is the most reliable template for finding students who have never missed a class?","o":["<code>talaba t LEFT JOIN qoldirish q ON q.talaba_id = t.id WHERE q.talaba_id IS NULL</code>","<code>talaba t JOIN qoldirish q ON q.talaba_id = t.id WHERE q.talaba_id IS NULL</code>","<code>student t leaving CROSS JOIN q</code>","<code>WHERE t.id NOT IN (SELECT talaba_id FROM qoldirish)</code> — har doim"],"a":0,"e":"Anti-join. INNER JOIN’dan keyin IS NULL hech qachon rost bo‘lmaydi; NOT IN esa qism so‘rovda NULL bo‘lsa bo‘sh natija beradi."},
+   {"q":"What is the most reliable template for finding students who have never missed a class?","o":["<code>talaba t LEFT JOIN qoldirish q ON q.talaba_id = t.id WHERE q.talaba_id IS NULL</code>","<code>talaba t JOIN qoldirish q ON q.talaba_id = t.id WHERE q.talaba_id IS NULL</code>","<code>talaba t CROSS JOIN qoldirish q</code>","<code>WHERE t.id NOT IN (SELECT talaba_id FROM qoldirish)</code> — har doim"],"a":0,"e":"Anti-join. INNER JOIN’dan keyin IS NULL hech qachon rost bo‘lmaydi; NOT IN esa qism so‘rovda NULL bo‘lsa bo‘sh natija beradi."},
    {"q":"How many minimum connections do you need to connect 5 tables in a single query?","o":["4","5","2","10"],"a":0,"e":"N tables N−1 threads."},
    {"q":"<code>ballar(talaba, ball)</code> va <code>baho_shkalasi(baho, dan, gacha)</code> ni ulashning to‘g‘ri sharti?","o":["<code>ON b.ball BETWEEN s.dan AND s.gacha</code>","<code>ON b.ball = s.baho</code>","<code>USING (ball)</code>","<code>NATURAL JOIN</code>"],"a":0,"e":"Non-equi join: no common key, check if the score falls into a range."},
    {"q":"An expression that correctly counts the number of orders from each customer after customers LEFT JOIN orders?","o":["<code>COUNT(b.id)</code>","<code>COUNT(*)</code>","<code>SUM(b.id)</code>","<code>COUNT(m.id)</code>"],"a":0,"e":"COUNT(ustun) NULL larni sanamaydi, shuning uchun buyurtmasizlarda 0 chiqadi."}]
@@ -1375,27 +1375,27 @@ ORDER BY x.jami DESC, x.ism;
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>How do you solve a JOIN with three or more tables?</summary><p>Sequentially: the first two tables are connected, the result (new table) is connected to a third one, and so on. For each new table its own ON condition is written; for N tables at least N−1 conditions.</p></details>
-    <details class="qa"><summary>What is self-join, and when should you do it?</summary><p>Linking the table to itself with two aliases. The table is needed when it has a column pointing to itself: employeeleader, categoryor category, recommended customer, metro stopnext stop.</p></details>
-    <details class="qa"><summary>What is an anti-join?</summary><p>Retrieving rows that are not matched: <code>A LEFT JOIN B ON … WHERE B.kalit IS NULL</code>. Alternatives include: <code>NOT EXISTS</code>, carefully <code>NOT IN</code>.</p></details>
-    <details class="qa"><summary>Why ? <code>NOT IN</code> if part is NULL in the query, does it return null?</summary><p><code>x NOT IN (a, b, NULL)</code> = <code>x&lt;&gt;a AND x&lt;&gt;b AND x&lt;&gt;NULL</code>; the last one is UNKNOWN, so the entire expression can never be TRUE.</p></details>
-    <details class="qa"><summary>What's the difference between writing a condition in LEFT JOIN as ON and WHERE?</summary><p>The ON condition only specifies which right row is paired and which left rows are kept the same. WHERE then filters out all unpaired (NULL) rows after joining, making LEFT JOIN INNER.</p></details>
-    <details class="qa"><summary>When is a CROSS JOIN helpful, and when is it dangerous?</summary><p>Useful: when you need all the combinations (the table of contents, size × color). Dangerous: When you forget the ON condition, it generates randomness and gives an m × n array.</p></details>
-    <details class="qa"><summary>Give an example of a non-equi join.</summary><p>Match the amount to the discount rate, score to price, date to semester: <code>ON x.summa BETWEEN d.min AND d.max</code>.</p></details>
-    <details class="qa"><summary>How to create a FULL OUTER JOIN in SQLite</summary><p><code>A LEFT JOIN B</code> + <code>UNION ALL</code> + <code>B LEFT JOIN A WHERE A.kalit IS NULL</code>. The second half adds only the odd rows of B.</p></details>
-    <details class="qa"><summary>Why might values in JOIN + COUNT/SUM be doubled?</summary><p>In a one-to-many relationship, one side row is repeated for each multiple row. <code>COUNT(DISTINCT …)</code> or precompute the aggregate in a partial query.</p></details>
+    <details class="qa"><summary>How is a JOIN of three or more tables executed?</summary><p>Step by step: the first two tables are joined, the result (a new table) is joined with the third, and so on. Each new table gets its own ON condition; N tables need at least N−1 conditions.</p></details>
+    <details class="qa"><summary>What is a self-join and when is it needed?</summary><p>Joining a table with itself under two aliases. It is needed when the table has a column pointing to itself: employee–boss, category–parent category, referring customer, metro station–next station.</p></details>
+    <details class="qa"><summary>What is an anti-join? How do you write it?</summary><p>Taking the rows that have no match: <code>A LEFT JOIN B ON … WHERE B.kalit IS NULL</code>. Alternatives: <code>NOT EXISTS</code>, and, with care, <code>NOT IN</code>.</p></details>
+    <details class="qa"><summary>Why does <code>NOT IN</code> give an empty result if the subquery contains NULL?</summary><p><code>x NOT IN (a, b, NULL)</code> = <code>x&lt;&gt;a AND x&lt;&gt;b AND x&lt;&gt;NULL</code>; the last one is UNKNOWN, so the whole expression can never be TRUE.</p></details>
+    <details class="qa"><summary>In a LEFT JOIN, what is the difference between writing a condition in ON and in WHERE?</summary><p>A condition in ON only determines “which right-hand row will be a match”; the left rows are kept anyway. WHERE filters after the join and removes the unmatched (NULL) rows too, turning a LEFT JOIN into an INNER JOIN.</p></details>
+    <details class="qa"><summary>When is CROSS JOIN useful, and when dangerous?</summary><p>Useful when you need all combinations (a shift schedule, size × colour). Dangerous because it arises by accident when the ON condition is forgotten and returns m × n rows.</p></details>
+    <details class="qa"><summary>Give examples of a non-equi join.</summary><p>Matching a sum to a discount tier, a score to a grade, a date to a semester: <code>ON x.summa BETWEEN d.min AND d.max</code>.</p></details>
+    <details class="qa"><summary>How do you build a FULL OUTER JOIN in SQLite?</summary><p><code>A LEFT JOIN B</code> + <code>UNION ALL</code> + <code>B LEFT JOIN A WHERE A.kalit IS NULL</code>. The second half adds only the unmatched rows of B.</p></details>
+    <details class="qa"><summary>Why can values be doubled with JOIN + COUNT/SUM?</summary><p>In a one-to-many relationship, a row on the “one” side is repeated for every “many” row. The solution: <code>COUNT(DISTINCT …)</code> or computing the aggregate in a subquery beforehand.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Working with relationships in a database</b> (6 hours). Create a database in SQLite (DB Browser for SQLite or the lab on this page) with at least 4 linked tables of your choice, enter 610 rows into each one and type the following queries:</p>
+  <p>Independent work topic from the course syllabus: <b>“Working with relationships in a database”</b> (6 hours). For your variant, create in SQLite (DB Browser for SQLite or the lab on this page) a database of at least 4 related tables, enter 6–10 rows into each and write the following queries:</p>
   <ol class="num-list">
-    <li>The INNER JOIN chain (report) with 34 tables;</li>
-    <li>self-join (add if there is no self-joining column in the table);</li>
-    <li>anti-join (unpaired entries) and <code>NOT EXISTS</code> varianti;</li>
-    <li>JOIN + GROUP BY + HAVING report and one non-equi join;</li>
-    <li>The emulation of FULL OUTER JOIN with UNION.</li>
+    <li>an INNER JOIN chain of 3–4 tables (a report);</li>
+    <li>a self-join (if no table has a column pointing to itself, add one);</li>
+    <li>an anti-join (unmatched records) and a <code>NOT EXISTS</code> version of the same question;</li>
+    <li>a JOIN + GROUP BY + HAVING report and one non-equi join;</li>
+    <li>an emulation of FULL OUTER JOIN with UNION.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Universitet: talabalar (sardor_id), guruhlar, fanlar, baholar; baho shkalasi (ball oralig‘i → 5/4/3/2).",
@@ -1413,25 +1413,25 @@ ORDER BY x.jami DESC, x.ism;
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>Schema (ER or schematic of tables and keys) and CREATE/INSERT script error-free</td><td>1</td></tr>
-    <tr><td>JOIN chain and self-join correct, results explained</td><td>1</td></tr>
-    <tr><td>Anti-join + NOT EXISTS variant, showing that the results are the same</td><td>1</td></tr>
+    <tr><td>The schema (ER or a drawing of tables and keys) and the CREATE/INSERT script have no errors</td><td>1</td></tr>
+    <tr><td>The JOIN chain and self-join are correct and the results are explained</td><td>1</td></tr>
+    <tr><td>Anti-join + NOT EXISTS version, showing that their results are identical</td><td>1</td></tr>
     <tr><td>JOIN + GROUP BY + HAVING and non-equi join reports</td><td>1</td></tr>
-    <tr><td>FULL OUTER emulation; reporting with screenshots of query results</td><td>1</td></tr>
+    <tr><td>FULL OUTER emulation; a report with screenshots of the query results</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>Chain</b>Check the number of rows after each JOIN.</div>
-    <div><b>Self-join</b>One desk, two nicknames, two roles: employee and supervisor.</div>
-    <div><b>Anti-join</b>LEFT JOIN ... WHERE RIGHT.key IS NULL is the number of couples, orphans, and students in a classroom.</div>
-    <div><b>ON ≠ where</b>In LEFT JOIN, the right table condition must be in ON.</div>
+    <div><b>Chain</b>N tables need N−1 ONs. Check the number of rows after each JOIN.</div>
+    <div><b>Self-join</b>One table, two aliases, two roles: employee and boss.</div>
+    <div><b>Anti-join</b>LEFT JOIN … WHERE o‘ng.kalit IS NULL: the unmatched, the orphans, those “without an alibi”.</div>
+    <div><b>ON ≠ WHERE</b>In a LEFT JOIN the right-hand table's condition should be inside ON.</div>
     <div><b>COUNT</b>COUNT(right.id) gives zero; with a one-to-many join use COUNT(DISTINCT …).</div>
-    <div><b>Not equal</b>Connect with BETWEEN: sum → degree, score → grade.</div>
-    <div><b>Full outer</b>In SQLite, this is done with LEFT JOIN + UNION ALL + anti-join.</div>
-    <div><b>NULL is trapped</b>NOT IN + NULL = null result; NOT EXISTS is more reliable.</div>
+    <div><b>Non-equi</b>Joining with BETWEEN: sum → tier, score → grade.</div>
+    <div><b>FULL OUTER</b>In SQLite it is built with LEFT JOIN + UNION ALL + anti-join.</div>
+    <div><b>The NULL trap</b>NOT IN + NULL = an empty result; NOT EXISTS is more reliable.</div>
   </div>
 </section>
 <section class="final" id="natija">

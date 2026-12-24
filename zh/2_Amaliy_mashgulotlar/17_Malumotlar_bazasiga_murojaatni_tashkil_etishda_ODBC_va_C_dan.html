@@ -652,12 +652,12 @@ code{color:var(--accent)}
   </div>
   <div class="num">17</div>
 </header>
-<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>您可以将 ODBC 表述符包裹在 RAII 类中，从而创建无流的应用程序</li><li>您可以编写一个辅助函数来检查返回代码并排除 SQLGetDiagRec</li><li>您可以将 SQLBindCol 的缓冲和指示器调整为正确的大小，然后重复切断 （01004） 和 NULL 状态</li><li>您可以使用 SQLNumResultCols，SQLDescribeCol 和 SQLGetData 来提取任意的 SELECT结果</li><li>您可以通过链接缓冲区多次执行预备请求，并使用 SQLEndTran 来管理交易</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>使用 ODBC 和 C++ 组织对数据库的访问</li></ol></div></div><div class="pyto"><p>连接 （bind） 不是这个值， <b>缓冲区的位置</b> 因此，如果在链接后修改缓冲区的内容，下一个SQLExecute将使用新的值. 这既是诱惑，也是陷.</p></div></section>
-<div class="hook"><b class="q">为什么这个名字被切成两半？</b><p>用于程序名称列 <code>char ism[20]</code> 塔贝克·尤尔多谢夫-阿卜杜拉赫莫诺夫在UTF-8中超过30字节. 他写下了ODBC驱动程序，最后 <code>\0</code> 放了一个 <code>SQL_SUCCESS_WITH_INFO</code> 今天的调查是关于小缓冲区，被遗忘的指标和未关闭的描述符.</p></div>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>您可以将 ODBC 表述符包裹在 RAII 类中，从而创建无流的应用程序</li><li>您可以编写一个辅助函数来检查返回代码并排除 SQLGetDiagRec</li><li>您可以将 SQLBindCol 的缓冲和指示器调整为正确的大小，然后重复切断 （01004） 和 NULL 状态</li><li>您可以使用 SQLNumResultCols，SQLDescribeCol 和 SQLGetData 来提取任意的 SELECT结果</li><li>您可以通过链接缓冲区多次执行预备请求，并使用 SQLEndTran 来管理交易</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>使用 ODBC 和 C++ 组织对数据库的访问</li></ol></div></div><div class="pyto"><p>绑定（bind）传递的不是值，而是<b>缓冲区的地址</b>。因此，绑定之后若修改了缓冲区内容，下一次 SQLExecute 就会使用新值。这既是优势，也是陷阱。</p></div></section>
+<div class="hook"><b class="q">为什么姓氏被从中间截断了？</b><p>开发者为姓名列分配了 <code>char ism[20]</code> 缓冲区。而“Otabek Yo‘ldoshev-Abdurahmonov”在 UTF-8 中超过 30 字节。ODBC 驱动写入了放得下的部分，在末尾加上 <code>\0</code>，并返回 <code>SQL_SUCCESS_WITH_INFO</code>——它发出了警告，但程序没有检查。今天要“侦查”的是：过小的缓冲区、被遗忘的指示器和未关闭的句柄。</p></div>
 
 <section class="sec" data-toc="关键术语" data-sub="术语表">
   <h2>关键术语</h2>
-  <div class="w-flip" data-title="8个术语"><script type="application/json">
+  <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
    {"t":"BufferLength","d":"SQLBindCol/SQLGetData ga beriladigan bufer o‘lchami <b>baytlarda</b>, satr uchun yakunlovchi <code>\\0</code> ham shunga kiradi."},
    {"t":"标记： StrLen_or_Ind","d":"Drayver yozadigan SQLLEN: qaytarilishi mumkin bo‘lgan ma’lumot uzunligi (baytda, \\0 siz) yoki SQL_NULL_DATA (−1)."},
@@ -675,17 +675,17 @@ code{color:var(--accent)}
   <h2>理论提示</h2>
   <p>第十四条的主要链： <b>ENV → DBC → （连接） → STMT → 请求 → 绑定/检索 → 释放</b>今天我们将为它添加四个工具：</p>
   <div class="grid c2">
-    <div class="feature"><div class="ic">1</div><h4>个人出入境证</h4><p>每个描述符是对象;每一个错误 <code>std::runtime_error</code> 不管错误在哪里，描述符都会自行被删除.</p></div>
-    <div class="feature"><div class="ic">2</div><h4>目录函数</h4><p><code>SQLTables</code>, <code>SQLColumns</code> 从应用程序中了解数据库中的表格和列.</p></div>
-    <div class="feature"><div class="ic">3</div><h4>全局结果</h4><p><code>SQLNumResultCols</code> + <code>SQLDescribeCol</code> + <code>SQLGetData</code> 即使列是未知.</p></div>
+    <div class="feature"><div class="ic">1</div><h4>RAII 与异常</h4><p>每个句柄都是一个对象；每个错误都是一个 <code>std::runtime_error</code>（带 SQLSTATE）。无论错误发生在哪里，句柄都会自动释放。</p></div>
+    <div class="feature"><div class="ic">2</div><h4>目录函数</h4><p><code>SQLTables</code>、<code>SQLColumns</code>：在程序中查询数据库有哪些表和列。</p></div>
+    <div class="feature"><div class="ic">3</div><h4>通用结果处理</h4><p><code>SQLNumResultCols</code> + <code>SQLDescribeCol</code> + <code>SQLGetData</code>：即使事先不知道有哪些列。</p></div>
     <div class="feature"><div class="ic">4</div><h4>事务</h4><p><code>SQL_ATTR_AUTOCOMMIT = OFF</code> → 动作 → <code>SQLEndTran(COMMIT/ROLLBACK)</code>.</p></div>
   </div>
-  <div class="table-wrap"><div class="cap">17.1表. 缓冲和指示器：司机会写什么？</div>
-  <table><thead><tr><th>状态</th><th>缓冲区</th><th>指标</th><th>返回代码 / SQLSTATE</th></tr></thead><tbody>
-    <tr><td>值容量</td><td>完全值 + <code>\0</code></td><td>长度 （字节）</td><td>SQL_SUCCESS</td></tr>
-    <tr><td>值没有容纳</td><td>缓冲长度-1字节 + <code>\0</code></td><td><b>完全没有</b> 长度 （截止）</td><td>在 SQL_SUCCESS_WITH_INFO 中，01004</td></tr>
-    <tr><td>值为NULL，指标是没有的</td><td>没有变化 （旧值保留！）</td><td>SQL_NULL_DATA （−1） 没有</td><td>SQL_SUCCESS</td></tr>
-    <tr><td>值为NULL，没有指标</td><td>—</td><td>—</td><td>在 SQL_ERROR 中</td></tr>
+  <div class="table-wrap"><div class="cap">表 17.1 缓冲区与指示器：驱动写入什么？</div>
+  <table><thead><tr><th>状态</th><th>缓冲区</th><th>指示器</th><th>返回码 / SQLSTATE</th></tr></thead><tbody>
+    <tr><td>值放得下</td><td>完整的值 + <code>\0</code></td><td>长度（字节）</td><td>SQL_SUCCESS</td></tr>
+    <tr><td>值放不下</td><td>BufferLength−1 字节 + <code>\0</code></td><td><b>完整</b>长度（截断前）</td><td>SQL_SUCCESS_WITH_INFO, 01004</td></tr>
+    <tr><td>值为 NULL，提供了指示器</td><td>不变（旧值仍然保留！）</td><td>SQL_NULL_DATA (−1)</td><td>SQL_SUCCESS</td></tr>
+    <tr><td>值为 NULL，未提供指示器</td><td>—</td><td>—</td><td>SQL_ERROR, 22002</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
   [{"s":"在切断 （01004） 时，标记在缓冲器上的缩短长度.","a":false,"e":"显示器将记录完整的数据长度，从而了解您需要的缓冲大小."},
@@ -695,21 +695,21 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="ODBC 和 C++" data-sub="实践课 17">
+<section class="sec" data-toc="ODBC 与 C++" data-sub="实践课 17">
   <h2>使用 ODBC 和 C++ 组织对数据库的访问</h2>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0">🎯 实验目的</h4><p style="margin:0">使用 ODBC API 在 C++ 中创建可靠的 （耐错误，无流） 应用程序： RAII 包裹，目录函数，通用输出，正确选择缓冲器/指标和交易管理.</p></div>
-    <div class="card"><h4 style="margin-top:0">🧰 设备与软件</h4><ul class="clean"><li>使用Visual Studio或MinGW-w64 （<code>-lodbc32</code>）; 在 Linux 上使用 unixODBC （<code>-lodbc</code>)</li><li>MySQL Connector/ODBC 或 SQLite ODBC 驱动程序，配置的 DSN （第 14 步）</li><li>可选： <code>isql</code> （unixODBC） 或 ODBC 测试工具</li><li>此页面用于模拟Python中的概念</li></ul></div>
+    <div class="card"><h4 style="margin-top:0">🎯 实验目的</h4><p style="margin:0">使用 ODBC API 用 C++ 编写可靠的（容错、无泄漏的）程序：RAII 封装、目录函数、通用结果输出、正确选择缓冲区/指示器以及管理事务。</p></div>
+    <div class="card"><h4 style="margin-top:0">🧰 设备与软件</h4><ul class="clean"><li>Visual Studio 或 MinGW-w64（<code>-lodbc32</code>）；Linux 上用 unixODBC（<code>-lodbc</code>）</li><li>MySQL Connector/ODBC 或 SQLite ODBC 驱动，已配置好的 DSN（实践作业 14）</li><li>可选：<code>isql</code>（unixODBC）或 ODBC Test 工具</li><li>本页面：用于用 Python 模拟相关概念</li></ul></div>
   </div>
 
-  <h3>模拟任务： odbc_tergov.cpp</h3>
-  <p><b>条件：</b> 该应用程序通过 DSN 连接，生成数据库中的表列表，以单个预备查询计算多个区域的作业数量，将任意 SELECT 结果输出为通用，并在交易中执行两个相关变更.</p>
+  <h3>示例任务：“odbc_tergov.cpp”</h3>
+  <p><b>题目：</b>程序通过 DSN 连接，输出数据库中的表清单，用一条预处理查询统计多个区的案件数量，以通用方式输出任意 SELECT 的结果，并在一个事务中执行两项相关的修改。</p>
   <ol class="steps">
-    <li><div class="st-title">将描述符包裹成一个RAM</div><p><code>Handle</code> 在设计器上 <code>SQLAllocHandle</code>在销毁机上 <code>SQLFreeHandle</code> 他叫我. <code>Ulanish</code> 在类破坏器上 <code>SQLDisconnect</code> 这样做是很好的. C++ 创建 <b>逆向的</b> 消灭了：STMT → DBC → ENV  ODBC正是它需要的.</p></li>
-    <li><div class="st-title">检查每一个调用</div><p><code>tekshir(rc, tur, h, "qayer")</code>如果没有成功， <code>SQLGetDiagRec</code> 从SQLSTATE中获取文本并删除异常. <code>main</code> 每一个 <code>try/catch</code> 这就足够了.</p></li>
-    <li><div class="st-title">尝试一个数据库</div><p><code>SQLTables(st, …, "TABLE")</code> 结果的第3列为TABLE_NAME. 这样一来，应用程序可以在未知数据库中进行定位.</p></li>
-    <li><div class="st-title">准备一次，做很多次</div><p><code>SQLPrepare</code> + <code>SQLBindParameter</code> 在循环中，只需在缓冲区内进行更改 <code>SQLExecute</code> 调用; 在每一个结果之后 <code>SQLCloseCursor</code>.</p></li>
-    <li><div class="st-title">全面的退出和交易</div><p><code>SQLNumResultCols</code> → 每个列 <code>SQLDescribeCol</code> （名称） → 在每行中 <code>SQLGetData</code> （作为文本）. 然后删除自动提交，然后将两个UPDATE和 <code>SQLEndTran</code>.</p></li>
+    <li><div class="st-title">用 RAII 封装句柄</div><p><code>Handle</code> 类在构造函数中调用 <code>SQLAllocHandle</code>，在析构函数中调用 <code>SQLFreeHandle</code>。<code>Ulanish</code> 类在析构函数中先调用 <code>SQLDisconnect</code>。C++ 按与创建顺序<b>相反</b>的顺序销毁对象：STMT → DBC → ENV——这正是 ODBC 所要求的。</p></li>
+    <li><div class="st-title">检查每一次调用</div><p><code>tekshir(rc, tur, h, "qayer")</code>：如果调用不成功，就从 <code>SQLGetDiagRec</code> 取得 SQLSTATE 和文本并抛出异常。在 <code>main</code> 中写一个 <code>try/catch</code> 就够了。</p></li>
+    <li><div class="st-title">对数据库进行“搜查”</div><p><code>SQLTables(st, …, "TABLE")</code>：结果的第 3 列是 TABLE_NAME。借此，程序即使面对陌生的数据库也能摸清结构。</p></li>
+    <li><div class="st-title">一次预处理，多次执行</div><p><code>SQLPrepare</code> + 用 <code>SQLBindParameter</code> 绑定到缓冲区。循环中只修改缓冲区内容并调用 <code>SQLExecute</code>；每次取完结果后调用 <code>SQLCloseCursor</code>。</p></li>
+    <li><div class="st-title">通用输出与事务</div><p><code>SQLNumResultCols</code> → 对每一列调用 <code>SQLDescribeCol</code>（取列名）→ 对每一行调用 <code>SQLGetData</code>（按文本读取）。然后关闭 autocommit，执行两条 UPDATE 和 <code>SQLEndTran</code>。</p></li>
   </ol>
   <pre class="code"><span class="code-cap">odbc_tergov.cpp · RAII + ODBC</span><span class="tk">#include</span> &lt;windows.h&gt;
 <span class="tk">#include</span> &lt;sql.h&gt;
@@ -815,7 +815,7 @@ code{color:var(--accent)}
         <span class="tk">return</span> <span class="tn">1</span>;
     }
 }</pre>
-  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>总和结果</span></div><pre>&gt; g++ -std=c++17 odbc_tergov.cpp -o odbc_tergov.exe -lodbc32
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>编译与运行结果</span></div><pre>&gt; g++ -std=c++17 odbc_tergov.cpp -o odbc_tergov.exe -lodbc32
 &gt; odbc_tergov.exe
 jadval: dalillar
 jadval: gumonlanuvchilar
@@ -829,10 +829,10 @@ id | nom | holat
 2 | Yo‘qolgan noutbuk | yopilgan
 3 | Soxta chek | ochiq
 4 | Tungi qo‘ng‘iroq | ochiq</pre></div>
-  <div class="callout info"><span class="ct">注意： A 和 W 函数</span><p>为了简化代码，使用ANSI （<code>…A</code>, <code>SQL_C_CHAR</code>） 功能. 在Windows的ANSI代码页面中，可能会出现错误的英文字符： ʻ ʼ <code>…W</code> 功能， <code>SQLWCHAR</code> 和第 <code>SQL_C_WCHAR</code> 使用它.</p></div>
+  <div class="callout info"><span class="ct">注意：A 函数与 W 函数</span><p>为了让代码更简单，我们使用了 ANSI 函数（<code>…A</code>、<code>SQL_C_CHAR</code>）。乌兹别克语字符 ‘ ’ 在 Windows 的 ANSI 代码页中可能无法正确显示——实际项目中请像第14讲那样使用 <code>…W</code> 函数、<code>SQLWCHAR</code> 和 <code>SQL_C_WCHAR</code>。</p></div>
 
-  <h3>实验室：缓冲器和指示器模拟器</h3>
-  <p>在下面 <code>SQLBindCol(st, 2, TUR, ism, BufferLength, &amp;ind)</code> 尝试更改BufferLength，更换C类型，删除指示符. 注意驱动程序输入的代码和返回的代码. 任务： <b>所有行是SQL_SUCCESS的最小缓冲区</b>找到一个.</p>
+  <h3>实验：缓冲区与指示器模拟器</h3>
+  <p>下面是一个用 <code>SQLBindCol(st, 2, TUR, ism, BufferLength, &amp;ind)</code> 绑定的列和五行数据。修改 BufferLength，切换 C 类型，试着去掉指示器。观察每一行驱动写入了什么、返回什么代码。任务：找出<b>使所有行都返回 SQL_SUCCESS 的最小缓冲区</b>。</p>
   <div class="card" id="a17-bufer">
     <style>
       #a17-bufer .a17-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
@@ -845,14 +845,14 @@ id | nom | holat
       #a17-bufer .a17-old{opacity:.55;text-decoration:line-through}
       #a17-bufer .a17-x{margin-top:8px;font-size:.9rem}
     </style>
-    <h4 style="margin-top:0">缓冲实验室</h4>
+    <h4 style="margin-top:0">🧫 缓冲区实验室</h4>
     <div class="a17-ctl">
-      <label>缓冲长度： <b class="a17-n">20</b> 字节 <input type="range" class="a17-r" min="2" max="64" value="20"></label>
-      <label>C 类型： <select class="a17-t"><option value="c">SQL_C_CHAR （UTF-8） 没有</option><option value="w">SQL_C_WCHAR （UTF-16） 没有</option></select></label>
-      <label><input type="checkbox" class="a17-i" checked> 发行指标 （&amp;（本文链接）</label>
+      <label>BufferLength：<b class="a17-n">20</b> 字节 <input type="range" class="a17-r" min="2" max="64" value="20"></label>
+      <label>C 类型： <select class="a17-t"><option value="c">SQL_C_CHAR（UTF-8）</option><option value="w">SQL_C_WCHAR（UTF-16）</option></select></label>
+      <label><input type="checkbox" class="a17-i" checked> 已提供指示器（&amp;ind）</label>
     </div>
     <div class="a17-sig"></div>
-    <div class="table-wrap"><table><thead><tr><th>#</th><th>基本值</th><th>需要的字节</th><th>在缓冲区中</th><th>ind</th><th>在 SQLFetch</th></tr></thead><tbody class="a17-tb"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>#</th><th>数据库中的值</th><th>所需字节数</th><th>缓冲区中</th><th>ind</th><th>SQLFetch</th></tr></thead><tbody class="a17-tb"></tbody></table></div>
     <div class="a17-x"></div>
   </div>
   <script>
@@ -899,7 +899,7 @@ id | nom | holat
   </script>
 
   <h3>测试：先预测，再验证</h3>
-  <div class="w-trials" data-title="ODBC 缓冲区陷"><script type="application/json">
+  <div class="w-trials" data-title="ODBC 缓冲区的陷阱"><script type="application/json">
   [{"t":"关联的参数和缓冲区","task":"<pre class=\"code\">char t[31] = \"Asaka\";\nSQLBindParameter(st, 1, …, t, sizeof t, &amp;tInd);\nstrcpy_s(t, \"Xonobod\");\nSQLExecute(st);</pre>","predict":{"q":"哪个地区进行调查？","o":["连接时的值","执行时的缓冲区内","错误：需要重新链接","Bo‘sh satr"],"a":1},"result":"<b>Xonobod</b>","why":"SQLBindParameter qiymatni emas, bufer manzilini eslab qoladi; drayver qiymatni SQLExecute paytida o‘qiydi (kechiktirilgan bufer).","more":"所以在循环中，只需改变缓冲区内的值就足够了.但是缓冲区必须存到执行时，如果局部变量失效的话，这很危险."},
    {"t":"切断行和指示器","task":"<pre class=\"code\">char ism[10]; SQLLEN ind;\nSQLBindCol(st, 1, SQL_C_CHAR, ism, sizeof ism, &amp;ind);\nSQLFetch(st);   // qiymat: \"Malika Tursunova\" (16 bayt)</pre>","predict":{"q":"那么，一个名字是什么？","o":["ind = 9, ism = \"Malika Tu\"","ind = 16, ism = \"Malika Tu\"","ind = 10, ism = \"Malika Tur\"","SQL_ERROR"],"a":1},"result":"<code>ind = 16</code>, <code>ism = \"Malika Tu\"</code> (9 belgi + \\0), rc = SQL_SUCCESS_WITH_INFO (01004)","why":"Buferga BufferLength−1 bayt va \\0 yoziladi; indikator esa to‘liq uzunlikni ko‘rsatadi.","more":"Kerakli bufer = ind + 1. SQLDescribeCol’dagi ustun o‘lchamidan ham foydalaning."},
    {"t":"在目录结果中的列","task":"<pre class=\"code\">SQLTables(st, NULL, 0, NULL, 0, NULL, 0, (SQLCHAR*)\"TABLE\", SQL_NTS);\nSQLBindCol(st, 1, SQL_C_CHAR, nom, sizeof nom, &amp;ind);\n// fetch siklida nom ni chiqaramiz</pre>","predict":{"q":"现在，我们应该如何处理这个问题？","o":["Jadval nomlari","目录 （TABLE_CAT）  数据库名称或NULL","Ustun nomlari","表类型 TABLE"],"a":1},"result":"TABLE_CAT 目录/数据库名称 （或 NULL）","why":"SQLTables结果的列为： 1 TABLE_CAT， 2 TABLE_SCHEM， 3 TABLE_NAME， 4 TABLE_TYPE， 5 REMARKS. 这里显示的是数据库中的一个值.","more":"链接第3列为表名"},
@@ -909,9 +909,9 @@ id | nom | holat
 
 <section class="sec" data-toc="自主任务" data-sub="实践">
   <h2>自主任务</h2>
-  <p class="lead-p">C++ ODBC 代码无法在浏览器中运行，因此需要使用 Python <b>模拟方式</b> 这就是你程序中的检查逻辑. SQL 组件在 SQLite 控制台中. <code>input()</code>.</p>
+  <p class="lead-p">C++ 的 ODBC 代码无法在浏览器中运行，因此我们用 Python <b>模拟</b> ODBC 机制：它正是你程序中检查逻辑的翻版。SQL 部分在 SQLite 控制台中完成。<code>input()</code> 不带提示语。</p>
 
-  <div class="w-py" id="py-1" data-title="1. SQL_SUCCEEDED 的宏" data-desc="返回代码输入到 END （整数）. 每个都需要CODE NAME + （成功：SQL_SUCCESS或SQL_SUCCESS_WITH_INFO） 或CODE NAME -. 名字为： 0 SQL_SUCCESS，1 SQL_SUCCESS_ WITH_INFO，2 SQL_STILL_EXECUTING，99 SQL_NEED_DATA，100 SQL_NO_DATA，1 SQL_ERROR，2 SQL_INVALID_HANDLE;其他的是NOMALUM." data-stdin="0\n100\n-1\n1\n7\nEND">
+  <div class="w-py" id="py-1" data-title="1. SQL_SUCCEEDED 宏" data-desc="输入返回码（整数），直到 END。对每个返回码输出“KOD NOMI +”（成功：SQL_SUCCESS 或 SQL_SUCCESS_WITH_INFO）或“KOD NOMI -”。名称：0 SQL_SUCCESS，1 SQL_SUCCESS_WITH_INFO，2 SQL_STILL_EXECUTING，99 SQL_NEED_DATA，100 SQL_NO_DATA，-1 SQL_ERROR，-2 SQL_INVALID_HANDLE；其他为 NOMA’LUM。" data-stdin="0\n100\n-1\n1\n7\nEND">
   <script type="text/plain" class="kod">
 NOMLAR = {0: "SQL_SUCCESS", 1: "SQL_SUCCESS_WITH_INFO"}   # qolganini to‘ldiring
 while True:
@@ -932,7 +932,7 @@ while True:
     print(kod, NOMLAR.get(kod, "NOMA’LUM"), belgi)
   </script></div>
 
-  <div class="w-py" id="py-2" data-title="2. SQLSTATE 分类器" data-desc="将 SQLSTATE 代码输入到 END . 在前两个字符 （类） 中，请输出 KOD： category： 00次成功，01次警告，07次动态SQL错误，08次连接错误，22次数据错误，23次整体限制，25次交易状态，28次授权，40次交易被取消，42次语法或许可，HY常见错误，IM驱动程序管理器;其它 其他." data-stdin="08001\n01004\n42S02\nIM002\n23000\nZZ999\nEND">
+  <div class="w-py" id="py-2" data-title="2. SQLSTATE 分类器" data-desc="输入 SQLSTATE 代码，直到 END。根据前两个字符（类别）输出“KOD: toifa”：00 muvaffaqiyat（成功），01 ogohlantirish（警告），07 dinamik SQL xatosi（动态 SQL 错误），08 ulanish xatosi（连接错误），22 ma’lumot xatosi（数据错误），23 yaxlitlik cheklovi（完整性约束），25 tranzaksiya holati（事务状态），28 avtorizatsiya（授权），40 tranzaksiya bekor qilindi（事务已回滚），42 sintaksis yoki ruxsat（语法或权限），HY umumiy xato（一般错误），IM drayverlar menejeri（驱动程序管理器）；其他输出 boshqa（其他）。" data-stdin="08001\n01004\n42S02\nIM002\n23000\nZZ999\nEND">
   <script type="text/plain" class="kod">
 TOIFA = {"00": "muvaffaqiyat", "01": "ogohlantirish"}   # to‘ldiring
 while True:
@@ -952,7 +952,7 @@ while True:
     print(f"{kod}: {TOIFA.get(kod[:2], 'boshqa')}")
   </script></div>
 
-  <div class="w-py" id="py-3" data-title="3 ， 模拟 SQLBindCol" data-desc="第一个行是BufferLength （字节，包括\0），接下来是 END 的列值 （拉丁字母，1 个符号 = 1 个字节;NULL 单词 SQL NULL）. 每一行：如果是NULL，则NULL （ind=-1） ;容量为值 （ind=length） ;否则截止_值 （ind=完整_长度） 01004." data-stdin="8\nAziz\nNULL\nMalika Tursunova\nOtabek\nEND">
+  <div class="w-py" id="py-3" data-title="3. 模拟 SQLBindCol" data-desc="第一行是 BufferLength（字节数，含 \0），接着是列值，直到 END（拉丁字母，1 个字符 = 1 字节；单词 NULL 表示 SQL NULL）。对每一行：若为 NULL，输出“NULL (ind=-1)”；放得下则输出“qiymat (ind=uzunlik)”；放不下则输出“kesilgan_qiymat (ind=to‘liq_uzunlik) 01004”。" data-stdin="8\nAziz\nNULL\nMalika Tursunova\nOtabek\nEND">
   <script type="text/plain" class="kod">
 n = int(input())
 while True:
@@ -975,7 +975,7 @@ while True:
         print(f"{v[:n - 1]} (ind={len(v)}) 01004")
   </script></div>
 
-  <div class="w-py" id="py-4" data-title="4. SQLTables 的双胞胎" data-desc="输入表名称模式 （如SQL LIKE： % 任意部分）. 在字母顺序中，为匹配的表格取名： U列， Q行 （使用sqlite_master和PRAGMA/description）. 如果没有匹配的表格，则找不到表." data-stdin="%">
+  <div class="w-py" id="py-4" data-title="4. SQLTables 的翻版" data-desc="输入表名模式（与 SQL LIKE 相同：% 表示任意部分）。对匹配的表按字母顺序输出“nom: U ustun, Q qator”（使用 sqlite_master 和 PRAGMA/description）。没有匹配的表时输出“Jadval topilmadi”。" data-stdin="%">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1010,7 +1010,7 @@ for nom in nomlar:
     print(f"{nom}: {ustun} ustun, {qator} qator")
   </script></div>
 
-  <div class="w-py" id="py-5" data-title="5 ， 一次准备 多次执行" data-desc="地区到 END. 用单项查询文本，将每个区域的开放作业数量输出为 Region： N. 最后是 Executed： K次，查询文本： 1 ta." data-stdin="Asaka\nXonobod\nAndijon\nEND">
+  <div class="w-py" id="py-5" data-title="5. 一次预处理，多次执行" data-desc="输入区名，直到 END。使用同一条参数化查询文本，对每个区以“Tuman: N”的形式输出未结案件数。最后输出“Bajarildi: K marta, so‘rov matni: 1 ta”。" data-stdin="Asaka\nXonobod\nAndijon\nEND">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1042,7 +1042,7 @@ while True:
 print(f"Bajarildi: {k} marta, so‘rov matni: 1 ta")
   </script></div>
 
-  <div class="w-py" id="py-6" data-title="6. SQLEndTran： 移动一个证据" data-desc="指令到 END： 证据_id 位置. 每次移动都只需要一个交易： evidence.location，旧的位置下降1个，新的地方增加1. 如果存储量超过 （CHECK被破坏）  ROLLBACK. 输出： COMMIT： 证明N → 位置或 ROLLBACK： 空间充满. 最后按地点名称： 位/物品." data-stdin="1 ekspertiza\n2 ekspertiza\n3 ombor\nEND">
+  <div class="w-py" id="py-6" data-title="6. SQLEndTran：转移证物" data-desc="命令一直输入到 END，格式为“dalil_id joy”。每次转移是一个事务：更新 dalillar.joy，原位置的 band 减 1，新位置的 band 加 1。若超出容量（违反 CHECK），则 ROLLBACK。输出“COMMIT: dalil N → joy”或“ROLLBACK: joy to‘la”。最后按名称顺序输出各位置：“joy band/sigim”。" data-stdin="1 ekspertiza\n2 ekspertiza\n3 ombor\nEND">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1083,7 +1083,7 @@ for nom, sigim, band in db.execute("SELECT nom, sigim, band FROM joylar ORDER BY
     print(f"{nom} {band}/{sigim}")
   </script></div>
 
-  <div class="w-sql" data-title="7 ， 应用程序发送的报告请求" data-desc="每个地区的开放案例数 （区，开放） 只有至少2个开放案例的地区，按数字减少，按区域名称等.">
+  <div class="w-sql" data-title="7. 程序发送的报表查询" data-desc="各区的未结案件数（tuman、ochiq）：只列出至少有 2 件未结案件的区，按数量降序排列，数量相同时按区名排列。">
   <script type="text/plain" class="baza">
 CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT, tuman TEXT, holat TEXT);
 INSERT INTO ishlar VALUES (1,'Bozordagi o‘g‘rilik','Asaka','ochiq'),(2,'Yo‘qolgan noutbuk','Andijon','yopilgan'),(3,'Soxta chek','Xonobod','ochiq'),(4,'Tungi qo‘ng‘iroq','Asaka','ochiq'),(5,'Buzilgan qulf','Asaka','yopilgan'),(6,'Yo‘qolgan velosiped','Xonobod','ochiq'),(7,'Soxta pasport','Andijon','ochiq'),(8,'Kiberfiribgarlik','Asaka','ochiq');
@@ -1102,7 +1102,7 @@ HAVING COUNT(*) >= 2
 ORDER BY ochiq DESC, tuman;
   </script></div>
 
-  <div class="w-sql" data-title="8. 目录查询 （SQLColumns 双胞胎）" data-desc="在疑似表的列中，请按column （cid） 顺序使用name，type和NOT NULL符号.提示： pragma_table_info 表函数;将notnull字写成[notnull]" data-tartib>
+  <div class="w-sql" data-title="8. 目录查询（SQLColumns 的翻版）" data-desc="查询 gumonlanuvchilar 表各列的信息：列名（name）、类型（type）和 NOT NULL 标志（notnull），按列顺序（cid）排列。提示：使用表函数 pragma_table_info；notnull 一词要写成 [notnull]。" data-tartib>
   <script type="text/plain" class="baza">
 CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER, ish_id INTEGER NOT NULL);
   </script>
@@ -1120,30 +1120,30 @@ ORDER BY cid;
 <section class="sec" data-toc="常见错误" data-sub="注意">
   <h2>常见错误</h2>
   <div class="table-wrap"><table><thead><tr><th>错误</th><th>后果</th><th>正确答案</th></tr></thead><tbody>
-    <tr><td>选择缓冲区的值为 （<code>char ism[20]</code>)</td><td>01004 ， 切断的姓氏</td><td><code>SQLDescribeCol</code> 尺寸为 + 1; W-轮 ×2</td></tr>
-    <tr><td>指标与NULL相关联</td><td>在NULL行22002，停止搜索</td><td>每个列 <code>SQLLEN</code> 标志性的</td></tr>
-    <tr><td>没有指示器读取NULL行缓冲区</td><td>返回前一行的值</td><td>在此之前 <code>ind == SQL_NULL_DATA</code></td></tr>
-    <tr><td>连接的缓冲器 循环中的局部变量</td><td>不确定行为，随机值</td><td>缓冲器必须存活到执行/检查结束</td></tr>
-    <tr><td><code>SQLCloseCursor</code> 被遗忘的</td><td>执行下一个： 24000 （指针状态无效）</td><td>关闭每一个结果后的指针</td></tr>
-    <tr><td>手动使用 <code>SQLFreeHandle</code> + 错误的路径</td><td>在异常中 ，描述符流</td><td>图形连接器</td></tr>
-    <tr><td>自动提交关闭 <code>SQLEndTran</code> 没有</td><td>25000 ，锁持久时间</td><td>让每个块都使用COMMIT或ROLLBACK</td></tr>
+    <tr><td>缓冲区大小“大概”估一个（<code>char ism[20]</code>）</td><td>01004，姓氏被截断</td><td><code>SQLDescribeCol</code> 返回的大小 + 1；W 类型再 ×2</td></tr>
+    <tr><td>绑定时指示器传了 NULL</td><td>遇到 NULL 行报 22002，读取中止</td><td>每一列都配一个 <code>SQLLEN</code> 指示器</td></tr>
+    <tr><td>对 NULL 行不看指示器就读缓冲区</td><td>输出的是上一行的值</td><td>在此之前 <code>ind == SQL_NULL_DATA</code></td></tr>
+    <tr><td>绑定的缓冲区是循环内的局部变量</td><td>未定义行为，出现“随机”值</td><td>缓冲区必须在执行/读取结束前一直有效</td></tr>
+    <tr><td>忘记调用 <code>SQLCloseCursor</code></td><td>下一次 Execute 报 24000（Invalid cursor state）</td><td>每取完一个结果就关闭游标</td></tr>
+    <tr><td>手动 <code>SQLFreeHandle</code> + 出错分支</td><td>发生异常时句柄泄漏</td><td>RAII 封装</td></tr>
+    <tr><td>Autocommit 关闭，却没有 <code>SQLEndTran</code></td><td>报 25000，锁长时间不释放</td><td>每个代码块都以 COMMIT 或 ROLLBACK 结束</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Boss level" data-sub="项目">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>主级： ODBC 痕迹  发现描述器流</h3>
-    <p>该程序记录了ODBC呼叫的日志. 分析该日志以查找违规和漏洞描述符 <span class="xp">+ 50 XP 的时间</span></p>
+    <h3>Boss 关卡：“ODBC 踪迹”——查找句柄泄漏</h3>
+    <p>某程序记录了 ODBC 调用日志。分析日志，找出违规操作和泄漏的句柄 <span class="xp">+50 XP</span></p>
     <ul>
       <li><code>ALLOC ENV e</code>; <code>ALLOC DBC d e</code> （e  是活的 ENV） <code>CONNECT d</code>; <code>ALLOC STMT s d</code>; <code>FREE STMT s</code>; <code>DISCONNECT d</code>; <code>FREE DBC d</code>; <code>FREE ENV e</code>; <code>END</code>.</li>
-      <li>引用一个不存在的 （或被删除） 的描述符，如果父描述符还活着的话 <code>N-qator: SQL_INVALID_HANDLE</code>.</li>
-      <li>在未连接的DBC上切断STMT或将未连接的DISCONNECT <code>N-qator: 08003</code> （连接不存在）</li>
-      <li>将已连接的DBC变为FREE或将内存中的活DBC变为ENV <code>N-qator: HY010</code> （序列错误）; 这样的命令不会执行.</li>
-      <li><code>DISCONNECT</code> 自动释放该连接中的活跃的 STM （ODBC 3.x 行为）.</li>
-      <li>在 END： 活描述符以分离方式 <code>Oqish: a, b, c</code>，或根据 <code>Oqish yo‘q</code>一个成功的字符串是无效的.</li>
+      <li>访问不存在（或已释放）的句柄，或父句柄已不存在——输出 <code>N-qator: SQL_INVALID_HANDLE</code>。</li>
+      <li>在未连接的 DBC 上分配 STMT，或对未连接的 DBC 执行 DISCONNECT——输出 <code>N-qator: 08003</code>（连接不存在）。</li>
+      <li>对已连接的 DBC 执行 FREE，或对内部还有存活 DBC 的 ENV 执行 FREE——输出 <code>N-qator: HY010</code>（函数调用顺序错误）；该命令不会执行。</li>
+      <li><code>DISCONNECT</code> 会自动释放该连接上仍存活的 STMT（ODBC 3.x 的行为）。</li>
+      <li>遇到 END 时：按分配顺序列出仍存活的句柄 <code>Oqish: a, b, c</code>，或输出 <code>Oqish yo‘q</code>。执行成功的行不输出任何内容。</li>
     </ul>
-    <div class="w-py" id="py-7" data-title="在 ODBC 里面" data-stdin="ALLOC ENV e1\nALLOC DBC d1 e1\nCONNECT d1\nALLOC STMT s1 d1\nFREE DBC d1\nFREE ENV e1\nEND" data-rows="18">
+    <div class="w-py" id="py-7" data-title="ODBC 踪迹" data-stdin="ALLOC ENV e1\nALLOC DBC d1 e1\nCONNECT d1\nALLOC STMT s1 d1\nFREE DBC d1\nFREE ENV e1\nEND" data-rows="18">
     <script type="text/plain" class="kod">
 qator = 0
 while True:
@@ -1225,7 +1225,7 @@ print("Oqish: " + ", ".join(qolgan) if qolgan else "Oqish yo‘q")
 
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
-  <div class="w-quiz" data-title="5个问题"><script type="application/json">
+  <div class="w-quiz" data-title="5 个问题"><script type="application/json">
   [{"q":"最长值在上面是 30 字节 （SQL_C_CHAR）. 最小的 BufferLength？","o":["31","30","29","60"],"a":0,"e":"Yakunlovchi \\0 uchun yana 1 bayt."},
    {"q":"如果有断路，指示器会写什么？","o":["数据的整长","缓冲区长度","−1","0"],"a":0,"e":"这个值可以确定您需要的缓冲区的大小."},
    {"q":"为什么 RAII 包装在 ODBC 中特别方便？","o":["C++ 消灭对象的反顺序 ，这符合 STMT → DBC → ENV 的要求","它们可以加速SQL查询","他们会加密密码","它们会修改 SQLSTATE"],"a":0,"e":"一切都是按着规律的顺序."},
@@ -1237,51 +1237,51 @@ print("Oqish: " + ", ".join(qolgan) if qolgan else "Oqish yo‘q")
 <section class="sec" data-toc="复习题" data-sub="问答">
   <h2>复习题</h2>
   <div class="qa-list">
-    <details class="qa"><summary>包裹ODBC描述符和RAII的优点是什么？</summary><p>保证分离和释放的对数;在特殊情况下 ，调用驱逐机;物体被反序消灭 （STMT → DBC → ENV）.</p></details>
-    <details class="qa"><summary>检查 （） 的辅助函数是做什么的？</summary><p>使用 SQL_SUCCEEDED 检查 rc; 如果失败了，则从 SQLGetDiagRec 中获取 SQLSTATE 和文本并删除异常.</p></details>
-    <details class="qa"><summary>缓冲长度与指标的关系是什么？</summary><p>BufferLength  是缓冲区的长度 （\ 0）; 指标是  正确数据长度或 SQL_NULL_DATA. 指标 &gt;= 如果BufferLength （对于CHAR），则值已被切断.</p></details>
-    <details class="qa"><summary>01004 和 22002 是什么意思？</summary><p>01004 被切断 （警告，SUCCESS_WITH_INFO）; 22002 收到NULL，但没有指标 （错误）.</p></details>
-    <details class="qa"><summary>什么时候选择 SQLBindCol 和 SQLGetData？</summary><p>BindCol 标识字列，快速读取多行; GetData 通用输出，分段读取大文本/BLOB.</p></details>
-    <details class="qa"><summary>我们为什么需要目录函数？</summary><p>从应用程序中了解数据库结构：SQLTables 表，SQLColumns 列，SQLPrimaryKeys 键. 在通用工具和迁移应用程序中使用.</p></details>
-    <details class="qa"><summary>如何安排一次性和多次性的培训？</summary><p>SQLPrepare + SQLBindParameter（缓冲区地址）；在循环中修改缓冲区内容后调用SQLExecute，取完结果后调用SQLCloseCursor；最后调用SQLFreeStmt(SQL_RESET_PARAMS)。</p></details>
-    <details class="qa"><summary>在ODBC中，交易是如何管理的？</summary><p>SQLSetConnectAttr(SQL_ATTR_AUTOCOMMIT, SQL_AUTOCOMMIT_OFF) → 各项操作 → SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT或SQL_ROLLBACK)。</p></details>
+    <details class="qa"><summary>用 RAII 封装 ODBC 句柄有什么好处？</summary><p>保证分配与释放成对出现；发生异常时析构函数同样会被调用；对象按相反顺序销毁（STMT → DBC → ENV）。</p></details>
+    <details class="qa"><summary>辅助函数 tekshir() 做什么？</summary><p>用 SQL_SUCCEEDED 检查 rc；失败时从 SQLGetDiagRec 取得 SQLSTATE 和文本，并抛出带有出错位置名称的异常。</p></details>
+    <details class="qa"><summary>BufferLength 与指示器有什么关系？</summary><p>BufferLength 是缓冲区大小（含 \0）；指示器是实际数据长度或 SQL_NULL_DATA。如果指示器 &gt;= BufferLength（对 CHAR 而言），说明值被截断了。</p></details>
+    <details class="qa"><summary>SQLSTATE 01004 和 22002 分别表示什么？</summary><p>01004：字符串被截断（警告，SUCCESS_WITH_INFO）；22002：读到 NULL 但未提供指示器（错误）。</p></details>
+    <details class="qa"><summary>什么时候选 SQLBindCol，什么时候选 SQLGetData？</summary><p>BindCol：列已知时，适合快速读取大量行；GetData：适合通用输出，以及分块读取大文本/BLOB。</p></details>
+    <details class="qa"><summary>目录函数有什么用？</summary><p>在程序中获取数据库结构：SQLTables 查表，SQLColumns 查列，SQLPrimaryKeys 查键。用于通用工具和数据迁移程序。</p></details>
+    <details class="qa"><summary>如何实现“一次预处理，多次执行”？</summary><p>SQLPrepare + SQLBindParameter（缓冲区地址）；在循环中修改缓冲区内容后调用SQLExecute，取完结果后调用SQLCloseCursor；最后调用SQLFreeStmt(SQL_RESET_PARAMS)。</p></details>
+    <details class="qa"><summary>在 ODBC 中如何控制事务？</summary><p>SQLSetConnectAttr(SQL_ATTR_AUTOCOMMIT, SQL_AUTOCOMMIT_OFF) → 各项操作 → SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT或SQL_ROLLBACK)。</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="自主学习" data-sub="任务">
   <h2>自主学习</h2>
-  <p>科目课程中的独立教育主题： <b>使用 ODBC 和 C++ 来访问数据库 使用 SQL 查询</b> （6小时）. 基于标准的odbc_tergov.cpp，为您的选项数据库编写一个程序： RAII包裹，SQLTables列表，在一个预先设定的操作符中执行至少3个不同值的选项参数查询，将可选SELECT推出到通用状态，并以交易方式执行相关操作 （也包括ROLLBACK）.</p>
-  <div class="w-variant" data-title="个人任务 （参数查询和相关操作）"><script type="application/json">
+  <p>课程大纲中的自主学习题目：<b>“使用 ODBC 和 C++ 组织数据库访问以及使用 SQL 查询”</b>（6 学时）。以示例 “odbc_tergov.cpp” 为基础，为你的变体数据库编写程序：RAII 封装、表清单（SQLTables）、用同一个预处理语句以至少 3 个不同的值执行变体中的参数化查询、以通用方式输出任意 SELECT，并在事务中执行相关联的操作（同时演示 ROLLBACK）。</p>
+  <div class="w-variant" data-title="个人任务（参数化查询与关联操作）"><script type="application/json">
   ["Kutubxona: muallif bo‘yicha kitoblar soni; kitob berish (nusxa −1, ijara +1).","Bank: mijoz bo‘yicha hisoblar soni; o‘tkazma (balans −/+).","Ombor: toifa bo‘yicha qoldiq; chiqim (qoldiq −, harakat +).","Mehmonxona: qavat bo‘yicha bo‘sh xonalar; bron (xona band, bron +).","Poliklinika: shifokor bo‘yicha qabullar; qabulni ko‘chirish (eski vaqt bo‘sh, yangisi band).","Universitet: guruh bo‘yicha talabalar; baho qo‘yish (baho +, reyting yangilanadi).","Kinoteatr: film bo‘yicha seanslar; chipta sotish (o‘rin −1, chipta +).","Avtosalon: model bo‘yicha avtomobillar; sotuv (avtomobil «sotilgan», sotuv +).","Pochta: shahar bo‘yicha posilkalar; posilkani filialga o‘tkazish (sig‘im tekshiruvi bilan).","Sport klubi: abonement turi bo‘yicha a’zolar; to‘lov (muddat +30 kun, to‘lov +).","Detektiv agentligi: tuman bo‘yicha ochiq ishlar; dalilni ko‘chirish (joylar sig‘imi bilan).","Kafe: toifa bo‘yicha taomlar; buyurtma (ingredient −, buyurtma +)."]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
-  <table><thead><tr><th>标准</th><th>分数</th></tr></thead><tbody>
-    <tr><td>使用了 RAII 包装和检查，没有流失</td><td>1</td></tr>
-    <tr><td>输出 SQLTables 的表列表</td><td>1</td></tr>
-    <tr><td>执行了一个准备的运算符 ≥3，缓冲区是正确的大小，并考虑了NULL</td><td>1</td></tr>
-    <tr><td>运行通用输出 （SQLDescribeCol + SQLGetData）</td><td>1</td></tr>
-    <tr><td>交易： COMMIT 和 ROLLBACK 已验证</td><td>1</td></tr>
+  <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
+    <tr><td>使用了 RAII 封装和 tekshir()，没有泄漏</td><td>1</td></tr>
+    <tr><td>用 SQLTables 输出表清单</td><td>1</td></tr>
+    <tr><td>同一预处理语句用 ≥3 个值执行，缓冲区大小正确，考虑了 NULL</td><td>1</td></tr>
+    <tr><td>通用输出（SQLDescribeCol + SQLGetData）正常工作</td><td>1</td></tr>
+    <tr><td>事务：COMMIT 和 ROLLBACK 两种情况都有证明</td><td>1</td></tr>
   </tbody></table></div>
   <h3>报告格式</h3>
   <ul class="checklist">
     <li data-pts="1">标题页与实验目的</li>
-    <li data-pts="2">缓冲区实验室：您找到的最小缓冲区 （CHAR和WCHAR），以及说明</li>
-    <li data-pts="3">C++ 代码 （含注释），组合命令和结果截图</li>
-    <li data-pts="2">8个独立任务和Boss级别的结果</li>
-    <li data-pts="2">摘要： 在您的程序中遇到哪些SQLSTATE ，以及如何修复</li>
+    <li data-pts="2">缓冲区实验：你找到的最小缓冲区（CHAR 和 WCHAR）及说明</li>
+    <li data-pts="3">C++ 代码（带注释）、编译命令和运行结果截图</li>
+    <li data-pts="2">8 道独立练习和 Boss 关卡的 🧪 结果</li>
+    <li data-pts="2">小结：你的程序遇到了哪些 SQLSTATE，又是如何修复的</li>
   </ul>
 </section>
 
 <section class="sec" data-toc="小结" data-sub="总结">
   <h2>小结</h2>
   <div class="takeaways">
-    <div><b>RAII</b>处理和连接类：分离/释放对，反向保证.</div>
-    <div><b>tekshir()</b>如果没有 SQL_SUCCEEDED ，则  SQLGetDiagRec → 例外 （含SQLSTATE）.</div>
-    <div><b>缓冲区</b>缓冲长度 = 最大字节 + \0 （在 WCHAR ×2）;截止时间是 01004.</div>
-    <div><b>标志性表示</b>每个列为 SQLLEN; NULL  SQL_NULL_DATA，否则是 22002.</div>
-    <div><b>在目录中</b>SQLTables （第3列名），SQLColumns 数据库从应用程序中引.</div>
-    <div><b>全局结果</b>在此过程中，我们需要 SQLNumResultCols + SQLDescribeCol + SQLGetData.</div>
-    <div><b>重复使用</b>准备一次，切换缓冲区内;每次执行 SQLCloseCursor.</div>
+    <div><b>RAII</b>Handle 和 Ulanish 类：分配/释放成对，保证按相反顺序。</div>
+    <div><b>tekshir()</b>若未通过 SQL_SUCCEEDED：SQLGetDiagRec → 抛出异常（带 SQLSTATE）。</div>
+    <div><b>缓冲区</b>BufferLength = 最大字节数 + \0（WCHAR 再 ×2）；截断时为 01004。</div>
+    <div><b>指示器</b>每列一个 SQLLEN；遇 NULL 返回 SQL_NULL_DATA，否则报 22002。</div>
+    <div><b>目录</b>SQLTables（第 3 列是表名）、SQLColumns：从程序中“搜查”数据库。</div>
+    <div><b>通用结果处理</b>SQLNumResultCols + SQLDescribeCol + SQLGetData。</div>
+    <div><b>重复使用</b>Prepare 一次，替换缓冲区内容后 Execute；每次都调用 SQLCloseCursor。</div>
     <div><b>事务</b>AUTOCOMMIT OFF → SQLEndTran(COMMIT/ROLLBACK)；务必在断开连接之前执行。</div>
   </div>
 </section>

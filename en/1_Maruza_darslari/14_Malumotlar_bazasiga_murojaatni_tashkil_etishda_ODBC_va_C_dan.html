@@ -652,8 +652,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">14</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>Explain the purpose of ODBC and its four-layer architecture (application, driver manager, driver, source)</li><li>You can distinguish between types of DSN and write both DSN and non-DSN rows</li><li>You know the hierarchy of ODBC descriptors (ENV, DBC, STMT) and how to separate/release them</li><li>You can also use the basic ODBC functions (SQLDriverConnect, SQLExecDirect, SQLPrepare, SQLBindCol, SQLFetch, SQLGetDiagRec...) as a function</li><li>return codes and SQLSTATE to determine the error</li><li>You can create a complete C++ application that executes SELECT and parameterized INSERT via ODBC</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>General information about ODBC</li><li>Basic user functions of ODBC</li><li>Using c++ in the database</li></ol></div></div><div class="pyto"><p>Each function in ODBC <b>return code</b> The golden rule of the detective: never leave any code unchecked <code>SQL_SUCCEEDED(rc)</code> otherwise, immediately <code>SQLGetDiagRec</code> Interrogate the witness.</p></div></section>
-<div class="hook"><b class="q">Why can the same application communicate with Oracle, SQL Server and MySQL using the same code?</b><p>You can connect any charger to your phone through Type-C: it doesn't matter which factory made it, because <b>connector standard</b> In the world of databases, a similar standard appeared in 1992 called ODBC. The application calls only the standard functions, while adapter (driver) translates them into explicit UNIX language. Today we're going to open up that adapter.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>Explain the purpose of ODBC and its four-layer architecture (application, driver manager, driver, source)</li><li>You can distinguish between types of DSN and write both DSN and non-DSN rows</li><li>You know the hierarchy of ODBC descriptors (ENV, DBC, STMT) and how to separate/release them</li><li>You can also use the basic ODBC functions (SQLDriverConnect, SQLExecDirect, SQLPrepare, SQLBindCol, SQLFetch, SQLGetDiagRec...) as a function</li><li>return codes and SQLSTATE to determine the error</li><li>You can create a complete C++ application that executes SELECT and parameterized INSERT via ODBC</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>General information about ODBC</li><li>Basic user functions of ODBC</li><li>Using c++ in the database</li></ol></div></div><div class="pyto"><p>In ODBC every function returns a <b>return code</b>. The investigator's golden rule: leave no code unchecked — if <code>SQL_SUCCEEDED(rc)</code> is false, immediately question the “witness” with <code>SQLGetDiagRec</code>.</p></div></section>
+<div class="hook"><b class="q">Why can one program talk to Oracle, SQL Server and MySQL through the same code?</b><p>You plug any charger into your phone via Type-C: which factory made it doesn't matter, because the <b>connector standard</b> is the same. In the database world just such a standard appeared in 1992 — ODBC. A program calls only standard functions, and an “adapter” (driver) translates them into the language of a particular DBMS. Today we open up that adapter.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -673,51 +673,51 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="About the ODBC" data-sub="Topic 14.1">
+<section class="sec" data-toc="About ODBC" data-sub="Topic 14.1">
   <h2>General information about ODBC</h2>
-  <p class="lead-p">ODBC is an open database connection developed by the SQL Access Group in 1992 <b>CLI</b> Call Level Interface (CLI) is a specification developed by the International Organization for Standardization (ISO), which later became ISO/IEC 9075-3 (<b>SQL or CLI</b>JDBC in Java and the DB-API in Python are both inspired by ODBC.</p>
-  <div class="callout def"><span class="ct">Definition</span><p><strong>ODBC</strong> the annexes to various UNSCs <b>a single set of functions</b> (API) and a standard interface that provides access through the SQL language. The application code does not depend on MBBT: to switch to another MBBT, it is usually enough just to change the driver and connection line.</p></div>
+  <p class="lead-p">ODBC stands for “Open Database Connectivity”. Microsoft released it in 1992, based on the <b>CLI</b> (Call Level Interface — an interface at the level of function calls) specification developed by the SQL Access Group. The idea later became the ISO/IEC 9075-3 (<b>SQL/CLI</b>) standard. JDBC in Java and DB-API in Python were also inspired by the ODBC idea.</p>
+  <div class="callout def"><span class="ct">Definition</span><p><strong>ODBC</strong> — a standard interface that lets applications access different DBMSs through a <b>single set of functions</b> (API) and the SQL language. The application code does not depend on the DBMS: to move to another DBMS it is usually enough to change only the driver and the connection string.</p></div>
 
   <figure class="fig">
-    <svg viewBox="0 0 700 230" role="img" aria-label="ODBC architecture: application, driver manager, drivers and data sources">
+    <svg viewBox="0 0 700 230" role="img" aria-label="ODBC architecture: application, driver manager, drivers, data sources">
       <defs><marker id="m14ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#F2C14E"/></marker></defs>
       <g font-family="Fira Code, monospace" font-size="13" fill="currentColor">
-        <rect x="10" y="85" width="130" height="60" rx="12" fill="rgba(242,193,78,.12)" stroke="#F2C14E" stroke-width="2"/><text x="75" y="111" text-anchor="middle" font-weight="700">C++ extension</text><text x="75" y="129" text-anchor="middle" font-size="11">SQLExecDirect has been...</text>
-        <rect x="180" y="75" width="150" height="80" rx="12" fill="rgba(226,85,79,.12)" stroke="#E2554F" stroke-width="2"/><text x="255" y="104" text-anchor="middle" font-weight="700">Drivers</text><text x="255" y="121" text-anchor="middle" font-weight="700">manager</text><text x="255" y="140" text-anchor="middle" font-size="11">orbc32.dll</text>
-        <rect x="380" y="15" width="150" height="50" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/><text x="455" y="45" text-anchor="middle" font-size="12">The MySQL driver</text>
-        <rect x="380" y="90" width="150" height="50" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/><text x="455" y="120" text-anchor="middle" font-size="12">SQL Server drivers</text>
+        <rect x="10" y="85" width="130" height="60" rx="12" fill="rgba(242,193,78,.12)" stroke="#F2C14E" stroke-width="2"/><text x="75" y="111" text-anchor="middle" font-weight="700">C++ application</text><text x="75" y="129" text-anchor="middle" font-size="11">SQLExecDirect…</text>
+        <rect x="180" y="75" width="150" height="80" rx="12" fill="rgba(226,85,79,.12)" stroke="#E2554F" stroke-width="2"/><text x="255" y="104" text-anchor="middle" font-weight="700">Drivers</text><text x="255" y="121" text-anchor="middle" font-weight="700">manager</text><text x="255" y="140" text-anchor="middle" font-size="11">odbc32.dll</text>
+        <rect x="380" y="15" width="150" height="50" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/><text x="455" y="45" text-anchor="middle" font-size="12">MySQL driver</text>
+        <rect x="380" y="90" width="150" height="50" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/><text x="455" y="120" text-anchor="middle" font-size="12">SQL Server driver</text>
         <rect x="380" y="165" width="150" height="50" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/><text x="455" y="195" text-anchor="middle" font-size="12">Oracle driver</text>
         <rect x="570" y="15" width="120" height="50" rx="10" fill="rgba(52,211,153,.10)" stroke="#34D399"/><text x="630" y="45" text-anchor="middle">MySQL</text>
-        <rect x="570" y="90" width="120" height="50" rx="10" fill="rgba(52,211,153,.10)" stroke="#34D399"/><text x="630" y="120" text-anchor="middle">SQL Server is</text>
-        <rect x="570" y="165" width="120" height="50" rx="10" fill="rgba(52,211,153,.10)" stroke="#34D399"/><text x="630" y="195" text-anchor="middle">The Oracle</text>
+        <rect x="570" y="90" width="120" height="50" rx="10" fill="rgba(52,211,153,.10)" stroke="#34D399"/><text x="630" y="120" text-anchor="middle">SQL Server</text>
+        <rect x="570" y="165" width="120" height="50" rx="10" fill="rgba(52,211,153,.10)" stroke="#34D399"/><text x="630" y="195" text-anchor="middle">Oracle</text>
         <path d="M140 115 H175" stroke="#F2C14E" stroke-width="2" marker-end="url(#m14ar)"/>
         <path d="M330 105 L375 42 M330 115 H375 M330 125 L375 188" stroke="#E2554F" stroke-width="1.6" marker-end="url(#m14ar)"/>
         <path d="M530 40 H565 M530 115 H565 M530 190 H565" stroke="#60A5FA" stroke-width="1.6" marker-end="url(#m14ar)"/>
-        <text x="75" y="175" text-anchor="middle" font-size="11">one API</text><text x="455" y="228" text-anchor="middle" font-size="11">own driver for each UNCTAD</text>
+        <text x="75" y="175" text-anchor="middle" font-size="11">one API</text><text x="455" y="228" text-anchor="middle" font-size="11">each DBMS has its own driver</text>
       </g>
     </svg>
-    <figcaption><b>Figure 14.1 is shown below.</b> ODBC architecture: the application communicates only with a manager, who loads the required driver depending on the connection line</figcaption>
+    <figcaption><b>Figure 14.1.</b> ODBC architecture: the application talks only to the manager, and the manager loads the needed driver according to the connection string</figcaption>
   </figure>
 
-  <div class="table-wrap"><div class="cap">Table 14.1 The four components of the ODBC architecture</div>
+  <div class="table-wrap"><div class="cap">Table 14.1. The four components of the ODBC architecture</div>
   <table><thead><tr><th>Component</th><th>Purpose</th><th>Examples</th></tr></thead><tbody>
-    <tr><td><b>The Annex</b></td><td>Calls ODBC functions, sends an SQL query and gets the result</td><td>You write a C++ program, Excel, Power BI</td></tr>
-    <tr><td><b>Drivers and drivers</b></td><td>It reads the DNS, loads drivers, checks descriptors and forwards calls.</td><td>Windows: odbc32.dll; Linux/macOS: unixODBC, iODBC This is a list of operating systems that have been modified.</td></tr>
-    <tr><td><b>The driver</b></td><td>Converts ODBC calls to the MBBT protocol, smoothing out SQL dialect differences</td><td>MySQL Connector/ODBC, ODBC Driver 18 for SQL Server, psqlODBC</td></tr>
-    <tr><td><b>Source of the data</b></td><td>UNCTAD and its database</td><td>In MySQL <code>agentlik</code> base of</td></tr>
+    <tr><td><b>Application</b></td><td>Calls ODBC functions, sends SQL queries, receives the result</td><td>The C++ program you write, Excel, Power BI</td></tr>
+    <tr><td><b>Driver manager</b></td><td>Reads the DSN, loads the driver, checks handles, passes calls on</td><td>Windows: odbc32.dll; Linux/macOS: unixODBC, iODBC</td></tr>
+    <tr><td><b>Driver</b></td><td>Translates ODBC calls into the DBMS protocol, smooths over SQL dialect differences</td><td>MySQL Connector/ODBC, ODBC Driver 18 for SQL Server, psqlODBC</td></tr>
+    <tr><td><b>Data source</b></td><td>The DBMS and the database in it</td><td>The <code>agentlik</code> database in MySQL</td></tr>
   </tbody></table></div>
 
-  <h3>DSN: passport of connection settings</h3>
-  <p>The server address, port, and database name should be written to each application so that they don't overwrite <b>DSN</b> In Windows , the DSNs are stored in the system as <b>ODBC Data Source Administrator is also available .</b> (<code>odbcad32.exe</code>) is created .</p>
-  <div class="table-wrap"><div class="cap">Table 14.2 - Types of DSN</div>
+  <h3>DSN: the “passport” of the connection settings</h3>
+  <p>So as not to rewrite the server address, port and database name into every program, they are stored in the system as a <b>DSN</b>. In Windows DSNs are created in the <b>ODBC Data Source Administrator</b> (<code>odbcad32.exe</code>) program.</p>
+  <div class="table-wrap"><div class="cap">Table 14.2. DSN types</div>
   <table><thead><tr><th>Type</th><th>Where it is stored</th><th>Who sees</th><th>When convenient</th></tr></thead><tbody>
-    <tr><td><b>DSN of the user</b></td><td>In the current user registry</td><td>Only this user</td><td>Personal experiences</td></tr>
-    <tr><td><b>System name</b></td><td>In the Computer Registry</td><td>All users and services</td><td>Server apps and Windows services</td></tr>
-    <tr><td><b>DSN of the file</b></td><td><code>.dsn</code> in a text file</td><td>Who has access to the file</td><td>Move the setting to another computer</td></tr>
-    <tr><td><b>Without a DSN</b></td><td>In the connection line itself</td><td>—</td><td>Simplify the installation of this application</td></tr>
+    <tr><td><b>User DSN</b></td><td>In the current user's registry</td><td>Only this user</td><td>Personal experiments</td></tr>
+    <tr><td><b>System DSN</b></td><td>In the computer's registry</td><td>All users and services</td><td>Server applications, Windows services</td></tr>
+    <tr><td><b>File DSN</b></td><td>In a <code>.dsn</code> text file</td><td>Those with access to the file</td><td>Moving the settings to another computer</td></tr>
+    <tr><td><b>DSN-less</b></td><td>In the connection string itself</td><td>—</td><td>Simplifying program installation</td></tr>
   </tbody></table></div>
 
-  <p>Below is a model of the DSN configuration window for the MySQL driver. <b>Testing</b> Click the button and it will tell you exactly what's missing, as if it were real.</p>
+  <p>Below is a model of the DSN setup window for the MySQL driver. Fill in the fields and press the <b>Test</b> button — the window will tell you what is missing, just like the real one.</p>
   <div class="card" id="m14-dsn">
     <style>
       #m14-dsn .m14-win{max-width:560px;margin:0 auto;border-radius:10px;overflow:hidden;border:1px solid var(--line-2);background:var(--surface);font-family:"Segoe UI",system-ui,sans-serif}
@@ -731,15 +731,15 @@ code{color:var(--accent)}
       #m14-dsn .m14-cs{margin-top:10px;font:.82rem var(--f-mono);color:var(--text-2);word-break:break-all}
     </style>
     <div class="m14-win">
-      <div class="m14-tit"><span>This is the configuration of MySQL Connector/ODBC Data Source</span><span>✕</span></div>
+      <div class="m14-tit"><span>MySQL Connector/ODBC Data Source Configuration</span><span>✕</span></div>
       <div class="m14-body">
-        <label>Name of the data source <input class="m14-dsnn" value="AgentlikDSN"></label>
-        <label>The description <input value="Detektiv agentligi arxivi"></label>
-        <label>TCP / IP server <input class="m14-srv" value="localhost"></label>
+        <label>Data Source Name <input class="m14-dsnn" value="AgentlikDSN"></label>
+        <label>Description <input value="Detektiv agentligi arxivi"></label>
+        <label>TCP/IP Server <input class="m14-srv" value="localhost"></label>
         <label>Port <input class="m14-port" value="3306" inputmode="numeric"></label>
-        <label>The user <input class="m14-usr" value="detektiv"></label>
-        <label>Password is <input class="m14-pwd" type="password" value=""></label>
-        <label>and Database <select class="m14-db"><option value="">— select —</option><option>agentlik</option><option>arxiv_2025</option></select></label>
+        <label>User <input class="m14-usr" value="detektiv"></label>
+        <label>Password <input class="m14-pwd" type="password" value=""></label>
+        <label>Database <select class="m14-db"><option value="">— choose —</option><option>agentlik</option><option>arxiv_2025</option></select></label>
         <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn sm m14-test" type="button">Test</button><button class="btn sm primary m14-okb" type="button">OK</button></div>
         <div class="m14-res"></div>
         <div class="m14-cs"></div>
@@ -769,10 +769,10 @@ code{color:var(--accent)}
     cs();
   })();
   </script>
-  <div class="callout warn"><span class="ct">Attention: 32 and 64 bits</span><p>There are two administrators in 64-bit Windows: <code>C:\Windows\System32\odbcad32.exe</code> For 64-bit DSNs, <code>C:\Windows\SysWOW64\odbcad32.exe</code> For 32-bit . A 32-bit application is not required to have a 64-bit DSN <b>does not see</b> and IM002: Data source name not found. The application, driver, and DSN must be the same.</p></div>
+  <div class="callout warn"><span class="ct">Attention: 32-bit and 64-bit</span><p>64-bit Windows has two administrators: <code>C:\Windows\System32\odbcad32.exe</code> for 64-bit DSNs and <code>C:\Windows\SysWOW64\odbcad32.exe</code> for 32-bit ones. A 32-bit program <b>does not see</b> a 64-bit DSN and gives the error “IM002: Data source name not found”. The bitness of the program, driver and DSN must match.</p></div>
 
-  <p>On Linux (unixODBC), the settings are stored in two text files:</p>
-  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>/etc/odbcinst.ini and /etc/odc.ini are the</span></div><pre># /etc/odbcinst.ini — o‘rnatilgan drayverlar
+  <p>In Linux (unixODBC) the settings are kept in two text files:</p>
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>/etc/odbcinst.ini and /etc/odbc.ini</span></div><pre># /etc/odbcinst.ini — o‘rnatilgan drayverlar
 [MySQL ODBC 8.0 Unicode Driver]
 Driver = /usr/lib/x86_64-linux-gnu/odbc/libmyodbc8w.so
 
@@ -789,8 +789,8 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
 +---------------------------------------+</pre></div>
 
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0;color:var(--ok)">✓ Advantages</h4><ul class="clean"><li>Application is not dependent on the UNIX portability</li><li>Almost all MBBT have drivers</li><li>Excel, Access and BI systems also connect via ODBC</li><li>The standard error codes are SQLSTATE</li></ul></div>
-    <div class="card"><h4 style="margin-top:0;color:var(--bad)">✕ Disadvantages</h4><ul class="clean"><li>Extra layer slightly slower</li><li>Low-level C API: a lot of manual work</li><li>UNWTO-specific capabilities may not be fully unlocked</li><li>Driver and DSN must be installed on each computer</li></ul></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--ok)">✓ Advantages</h4><ul class="clean"><li>The application does not depend on the DBMS — portability</li><li>Almost every DBMS has a driver</li><li>Excel, Access and BI systems connect through ODBC too</li><li>Standard error codes (SQLSTATE)</li></ul></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--bad)">✕ Disadvantages</h4><ul class="clean"><li>An extra layer — a little slower</li><li>A low-level C API: a lot of “manual labour”</li><li>DBMS-specific features may not be fully available</li><li>The driver and DSN must be installed on every computer</li></ul></div>
   </div>
 
   <div class="w-tf" data-title="Quick check: Topic 14.1"><script type="application/json">
@@ -801,57 +801,57 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
   </script></div>
 </section>
 
-<section class="sec" data-toc="Basic functions" data-sub="Topic 14.2">
+<section class="sec" data-toc="The main functions" data-sub="Topic 14.2">
   <h2>Basic user functions of ODBC</h2>
-  <p class="lead-p">All in the ODBC <b>the descriptors</b> They're sort of nested inside each other like a matrix: the connection is in the environment, the operator is in the connection. alloc from top to bottom, free from bottom to top.</p>
+  <p class="lead-p">In ODBC everything works through <b>handles</b>. They are nested in one another like matryoshka dolls: a connection inside the environment, a statement inside the connection. Allocation (alloc) goes from top to bottom, freeing (free) from bottom to top.</p>
 
   <figure class="fig">
-    <svg viewBox="0 0 700 190" role="img" aria-label="The hierarchy of ODBC descriptors">
+    <svg viewBox="0 0 700 190" role="img" aria-label="The hierarchy of ODBC handles">
       <g font-family="Fira Code, monospace" font-size="13" fill="currentColor">
         <rect x="10" y="20" width="680" height="160" rx="16" fill="rgba(242,193,78,.06)" stroke="#F2C14E" stroke-width="2"/>
-        <text x="26" y="44" font-weight="700">SQLHENV environment: ODBC version and global settings</text>
+        <text x="26" y="44" font-weight="700">SQLHENV — environment: ODBC version, global settings</text>
         <rect x="30" y="58" width="390" height="110" rx="14" fill="rgba(226,85,79,.07)" stroke="#E2554F" stroke-width="2"/>
-        <text x="44" y="80" font-weight="700">SQLHDBC connection</text><text x="44" y="97" font-size="11">autocommit, timeout, and transaction</text>
-        <rect x="46" y="108" width="170" height="48" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/><text x="131" y="129" text-anchor="middle" font-weight="700">SQLHSTMT</text><text x="131" y="146" text-anchor="middle" font-size="11">SELECT ... (operator) is</text>
-        <rect x="232" y="108" width="170" height="48" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/><text x="317" y="129" text-anchor="middle" font-weight="700">SQLHSTMT</text><text x="317" y="146" text-anchor="middle" font-size="11">INSERT ... (operator) is used</text>
+        <text x="44" y="80" font-weight="700">SQLHDBC — connection</text><text x="44" y="97" font-size="11">autocommit, timeout, transaction</text>
+        <rect x="46" y="108" width="170" height="48" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/><text x="131" y="129" text-anchor="middle" font-weight="700">SQLHSTMT</text><text x="131" y="146" text-anchor="middle" font-size="11">SELECT … (statement)</text>
+        <rect x="232" y="108" width="170" height="48" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/><text x="317" y="129" text-anchor="middle" font-weight="700">SQLHSTMT</text><text x="317" y="146" text-anchor="middle" font-size="11">INSERT … (statement)</text>
         <rect x="440" y="58" width="235" height="110" rx="14" fill="rgba(226,85,79,.07)" stroke="#E2554F" stroke-width="2" stroke-dasharray="6 4"/>
-        <text x="454" y="80" font-weight="700">SQLHDBC 2nd connection</text><text x="454" y="100" font-size="11">multiple users in the same environment</text><text x="454" y="116" font-size="11">connection may be</text>
-        <text x="454" y="150" font-size="11">(such as MySQL + Oracle)</text>
+        <text x="454" y="80" font-weight="700">SQLHDBC — 2nd connection</text><text x="454" y="100" font-size="11">one environment can have</text><text x="454" y="116" font-size="11">several connections</text>
+        <text x="454" y="150" font-size="11">(for example, MySQL + Oracle)</text>
       </g>
     </svg>
-    <figcaption><b>Figure 14.2 is shown below.</b> The hierarchy of descriptors: ENV DBC STMT. Each STMT has one open result (cursor) at a time</figcaption>
+    <figcaption><b>Figure 14.2.</b> Handle hierarchy: ENV ⊃ DBC ⊃ STMT. Each STMT has only one open result (cursor) at a time</figcaption>
   </figure>
 
-  <div class="table-wrap"><div class="cap">Table 14.3 Main ODBC functions by function</div>
+  <div class="table-wrap"><div class="cap">Table 14.3. The main ODBC functions by purpose</div>
   <table><thead><tr><th>Group</th><th>Function</th><th>What it does</th></tr></thead><tbody>
-    <tr><td rowspan="2">Separate and configure</td><td><code>SQLAllocHandle</code></td><td>Specifies an ENV, DBC, STMT or DESC descriptor</td></tr>
-    <tr><td><code>SQLSetEnvAttr</code>, <code>SQLSetConnectAttr</code>, <code>SQLSetStmtAttr</code></td><td>Attributes: ODBC version (SQL_OV_ODBC3), autocommit, timeout...</td></tr>
-    <tr><td rowspan="3">Connection</td><td><code>SQLConnect</code></td><td>DSN, username and password</td></tr>
-    <tr><td><code>SQLDriverConnect</code></td><td>With full connection string (also without DSN)</td></tr>
-    <tr><td><code>SQLDisconnect</code></td><td>Close the connection</td></tr>
-    <tr><td rowspan="4">Running the query</td><td><code>SQLExecDirect</code></td><td>Prepares and executes SQL text in one go</td></tr>
-    <tr><td><code>SQLPrepare</code> + <code>SQLExecute</code></td><td>Prepare once and run multiple times (with different settings)</td></tr>
-    <tr><td><code>SQLBindParameter</code></td><td><code>?</code> binds the program variable instead of</td></tr>
+    <tr><td rowspan="2">Allocation and setup</td><td><code>SQLAllocHandle</code></td><td>Allocates an ENV, DBC, STMT or DESC handle</td></tr>
+    <tr><td><code>SQLSetEnvAttr</code>, <code>SQLSetConnectAttr</code>, <code>SQLSetStmtAttr</code></td><td>Attributes: ODBC version (SQL_OV_ODBC3), autocommit, timeout…</td></tr>
+    <tr><td rowspan="3">Connection</td><td><code>SQLConnect</code></td><td>Connecting with a DSN, user and password</td></tr>
+    <tr><td><code>SQLDriverConnect</code></td><td>With a full connection string (even DSN-less)</td></tr>
+    <tr><td><code>SQLDisconnect</code></td><td>Closing the connection</td></tr>
+    <tr><td rowspan="4">Executing a query</td><td><code>SQLExecDirect</code></td><td>Prepares and executes the SQL text in one go</td></tr>
+    <tr><td><code>SQLPrepare</code> + <code>SQLExecute</code></td><td>Prepare once, execute many times (with different parameters)</td></tr>
+    <tr><td><code>SQLBindParameter</code></td><td>Binds a program variable in place of the <code>?</code> sign</td></tr>
     <tr><td><code>SQLRowCount</code></td><td>Number of rows affected by INSERT/UPDATE/DELETE</td></tr>
-    <tr><td rowspan="4">Get the result</td><td><code>SQLNumResultCols</code>, <code>SQLDescribeCol</code></td><td>Number, name and type of columns in the result</td></tr>
-    <tr><td><code>SQLBindCol</code></td><td>Links column to buffer (before fetch)</td></tr>
-    <tr><td><code>SQLFetch</code></td><td>Brings the next row to a linked buffer; when the row ends SQL_NO_DATA</td></tr>
-    <tr><td><code>SQLGetData</code></td><td>Read a single column after the fetch without tying it (useful for large text)</td></tr>
-    <tr><td>Transaction</td><td><code>SQLEndTran</code></td><td>SQL_COMMIT or SQL_ROLLBACK (if autocommit is disabled)</td></tr>
-    <tr><td>Diagnostics and</td><td><code>SQLGetDiagRec</code></td><td>SQLSTATE receives the MBBT error code and message text</td></tr>
-    <tr><td rowspan="2">Unloading</td><td><code>SQLCloseCursor</code>, <code>SQLFreeStmt</code></td><td>Close the cursor, unlink</td></tr>
-    <tr><td><code>SQLFreeHandle</code></td><td>Loosening the descriptor (bottom up!)</td></tr>
+    <tr><td rowspan="4">Getting the result</td><td><code>SQLNumResultCols</code>, <code>SQLDescribeCol</code></td><td>The number, names and types of columns in the result</td></tr>
+    <tr><td><code>SQLBindCol</code></td><td>Binds a column to a buffer (before fetch)</td></tr>
+    <tr><td><code>SQLFetch</code></td><td>Brings the next row into the bound buffers; when rows run out — SQL_NO_DATA</td></tr>
+    <tr><td><code>SQLGetData</code></td><td>After fetch, reading one column without binding (handy for large texts)</td></tr>
+    <tr><td>Transaction</td><td><code>SQLEndTran</code></td><td>SQL_COMMIT or SQL_ROLLBACK (if autocommit is off)</td></tr>
+    <tr><td>Diagnostics</td><td><code>SQLGetDiagRec</code></td><td>Gets SQLSTATE, the DBMS error code and the message text</td></tr>
+    <tr><td rowspan="2">Freeing</td><td><code>SQLCloseCursor</code>, <code>SQLFreeStmt</code></td><td>Closing the cursor, removing bindings</td></tr>
+    <tr><td><code>SQLFreeHandle</code></td><td>Freeing a handle (from bottom to top!)</td></tr>
   </tbody></table></div>
 
-  <h3>Return codes: check each answer</h3>
-  <div class="table-wrap"><div class="cap">Table 14.4 - SQLRETURN values are defined as</div>
-  <table><thead><tr><th>Code</th><th>Value</th><th>Meaning and Action</th></tr></thead><tbody>
-    <tr><td><code>SQL_SUCCESS</code></td><td>0</td><td>Success, keep going</td></tr>
-    <tr><td><code>SQL_SUCCESS_WITH_INFO</code></td><td>1</td><td>Done, but with a warning (e.g., 01004 line is truncated).</td></tr>
-    <tr><td><code>SQL_NO_DATA</code></td><td>100</td><td>Missing data: search is out of rows or UPDATE has no rows</td></tr>
-    <tr><td><code>SQL_ERROR</code></td><td>−1</td><td>This is wrong. <code>SQLGetDiagRec</code> Get the reason with</td></tr>
-    <tr><td><code>SQL_INVALID_HANDLE</code></td><td>−2</td><td>Incorrect descriptor (not separated or empty) Developer error</td></tr>
-    <tr><td><code>SQL_NEED_DATA</code>, <code>SQL_STILL_EXECUTING</code></td><td>99, 2</td><td>Splitting data / running asynchronously</td></tr>
+  <h3>Return codes: check every answer</h3>
+  <div class="table-wrap"><div class="cap">Table 14.4. SQLRETURN values</div>
+  <table><thead><tr><th>Code</th><th>Value</th><th>Meaning and action</th></tr></thead><tbody>
+    <tr><td><code>SQL_SUCCESS</code></td><td>0</td><td>Success, carry on</td></tr>
+    <tr><td><code>SQL_SUCCESS_WITH_INFO</code></td><td>1</td><td>Done, but with a warning (for example, 01004 — string truncated). Reading the diagnostics is useful</td></tr>
+    <tr><td><code>SQL_NO_DATA</code></td><td>100</td><td>No data: rows ran out on fetch or UPDATE touched no rows</td></tr>
+    <tr><td><code>SQL_ERROR</code></td><td>−1</td><td>Error. Get the reason with <code>SQLGetDiagRec</code></td></tr>
+    <tr><td><code>SQL_INVALID_HANDLE</code></td><td>−2</td><td>Invalid handle (not allocated or already freed) — a programmer's mistake</td></tr>
+    <tr><td><code>SQL_NEED_DATA</code>, <code>SQL_STILL_EXECUTING</code></td><td>99, 2</td><td>Data is being sent in parts / execution is asynchronous</td></tr>
   </tbody></table></div>
   <pre class="code"><span class="code-cap">C++ · diagnostics helper</span><span class="tk">void</span> diag(SQLSMALLINT tur, SQLHANDLE h) {
     SQLWCHAR state[<span class="tn">6</span>], msg[<span class="tn">512</span>];
@@ -865,21 +865,21 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
     <span class="tk">return false</span>;
 }</pre>
 
-  <div class="table-wrap"><div class="cap">Table 14.5 Common SQLSTATE codes (first two characters class)</div>
+  <div class="table-wrap"><div class="cap">Table 14.5. Common SQLSTATE codes (the first two characters are the class)</div>
   <table><thead><tr><th>SQLSTATE</th><th>Meaning</th><th>Typical cause</th></tr></thead><tbody>
-    <tr><td><code>01004</code></td><td>The row is cut from the right (warning)</td><td>Buffer less than</td></tr>
-    <tr><td><code>08001</code></td><td>Unable to set up connection</td><td>Server is open, port/address error, network</td></tr>
-    <tr><td><code>08S01</code></td><td>The communication channel is broken</td><td>Network or server disconnected during operation</td></tr>
-    <tr><td><code>28000</code></td><td>Error in the authorization</td><td>Wrong login or password</td></tr>
-    <tr><td><code>IM002</code></td><td>DSN not found, no standard driver</td><td>DSN name is incorrect or class does not match</td></tr>
-    <tr><td><code>42000</code></td><td>Syntax error or unauthorized</td><td>Error in SQL, no GRANT is provided</td></tr>
-    <tr><td><code>42S02</code> / <code>42S22</code></td><td>Table / column not found</td><td>Error in name</td></tr>
-    <tr><td><code>23000</code></td><td>The threshold for eligibility has been exceeded</td><td>Repeatedly PRIMARY KEY, FOREIGN KEY, NOT NULL is used</td></tr>
-    <tr><td><code>HY000</code></td><td>Common error</td><td>Driver specific error read text</td></tr>
+    <tr><td><code>01004</code></td><td>String truncated on the right (warning)</td><td>The buffer is smaller than the value</td></tr>
+    <tr><td><code>08001</code></td><td>Could not establish the connection</td><td>Server is off, wrong port/address, network</td></tr>
+    <tr><td><code>08S01</code></td><td>The communication link was broken</td><td>The network or server went down while working</td></tr>
+    <tr><td><code>28000</code></td><td>Authorisation error</td><td>Wrong login or password</td></tr>
+    <tr><td><code>IM002</code></td><td>DSN not found, no default driver</td><td>Wrong DSN name or mismatched bitness</td></tr>
+    <tr><td><code>42000</code></td><td>Syntax error or no permission</td><td>Error in the SQL, GRANT not given</td></tr>
+    <tr><td><code>42S02</code> / <code>42S22</code></td><td>Table / column not found</td><td>A mistake in the name</td></tr>
+    <tr><td><code>23000</code></td><td>Integrity constraint violated</td><td>Duplicate PRIMARY KEY, FOREIGN KEY, NOT NULL</td></tr>
+    <tr><td><code>HY000</code></td><td>General error</td><td>An error specific to the driver — read the text</td></tr>
   </tbody></table></div>
 
-  <h3>Interrogation table: chain of ODBC calls</h3>
-  <p>The simulator executes the ODBC calls in a C++ program one by one. At each step, track which layers are triggered, which descriptors are live, the return code and associated buffers. Then select an error type from Crime Scene to see how ODBC reports it.</p>
+  <h3>🔎 Investigation desk: the chain of ODBC calls</h3>
+  <p>The simulator executes the ODBC calls of a C++ program one by one. At each step watch which layers are active, which handles are “alive”, the return code and the bound buffers. Then choose an error type in the “Crime scene” and see how ODBC reports it.</p>
   <div class="card" id="m14-odbc">
     <style>
       #m14-odbc .m14-g{display:grid;grid-template-columns:1.15fr 1fr;gap:14px}
@@ -903,7 +903,7 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
       #m14-odbc select{padding:6px 8px;border-radius:9px;background:var(--bg);color:var(--text);border:1px solid var(--line-2)}
     </style>
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
-      <label style="font-size:.88rem">Scene of the crime: <select class="m14-f"><option value="">Everything is fine</option><option value="dsn">DSN name is incorrect</option><option value="parol">Wrong password</option><option value="jadval">The table name is not valid</option></select></label>
+      <label style="font-size:.88rem">Crime scene: <select class="m14-f"><option value="">Everything is fine</option><option value="dsn">Wrong DSN name</option><option value="parol">Wrong password</option><option value="jadval">Wrong table name</option></select></label>
       <button class="btn sm primary m14-nx" type="button">▶ Next step</button>
       <button class="btn sm m14-all" type="button">⏩ To the end</button>
       <button class="btn sm m14-rs" type="button">⟲ Again</button>
@@ -912,11 +912,11 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
     <div class="m14-g">
       <div class="m14-code"></div>
       <div>
-        <div class="m14-lay"><div data-l="app">Application</div><div data-l="dm">Manager</div><div data-l="drv">Driver</div><div data-l="db">MySQL</div></div>
+        <div class="m14-lay"><div data-l="app">App</div><div data-l="dm">Manager</div><div data-l="drv">Driver</div><div data-l="db">MySQL</div></div>
         <div class="m14-h"><span data-h="ENV">ENV</span><span data-h="DBC">DBC</span><span data-h="CON">connected</span><span data-h="STMT">STMT</span></div>
-        <div>The return code is: <span class="m14-rc">—</span></div>
+        <div>Return code: <span class="m14-rc">—</span></div>
         <div class="m14-iz"></div>
-        <div class="m14-buf">Linked buffers: not yet</div>
+        <div class="m14-buf">Bound buffers: none yet</div>
       </div>
     </div>
   </div>
@@ -975,7 +975,7 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
         else if(s.b.tugadi)buf+='\n— buferlar oxirgi qiymatda qoldi, yangi qator yo‘q —';
         else buf='id    = '+s.b.id+'\nism   = "'+s.b.ism+'"\nidInd = 4 (bayt)   ismInd = '+(s.b.ism.length*2)+' (bayt, UTF-16)';}
       chiz();}
-    function boshla(){seq=qur(Q('.m14-f').value);i=-1;h={};buf='Linked buffers: not yet';chiz();}
+    function boshla(){seq=qur(Q('.m14-f').value);i=-1;h={};buf='Bound buffers: none yet';chiz();}
     Q('.m14-nx').addEventListener('click',qadam);
     Q('.m14-all').addEventListener('click',function(){while(i<seq.length-1)qadam();});
     Q('.m14-rs').addEventListener('click',boshla);
@@ -984,18 +984,18 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
   })();
   </script>
 
-  <div class="w-order" data-title="Restore the chain: SELECT procedure" data-desc="Properly organize ODBC calls in a C++ program."><script type="application/json">
+  <div class="w-order" data-title="Restore the chain: the order of executing a SELECT" data-desc="Put the ODBC calls of a C++ program in the correct order."><script type="application/json">
   ["SQLAllocHandle(SQL_HANDLE_ENV, …)","SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, …)","SQLAllocHandle(SQL_HANDLE_DBC, …)","SQLDriverConnect(dbc, …)","SQLAllocHandle(SQL_HANDLE_STMT, …)","SQLExecDirect(stmt, \"SELECT …\")","SQLBindCol(…) — har ustun uchun","while (SQLFetch(stmt) …)","SQLFreeHandle(SQL_HANDLE_STMT, …)","SQLDisconnect(dbc)","SQLFreeHandle(SQL_HANDLE_DBC, …) va ENV"]
   </script></div>
 
-  <div class="w-match" data-title="Function and its function"><script type="application/json">
+  <div class="w-match" data-title="Function and its purpose"><script type="application/json">
   [["SQLPrepare","Prepare SQL text one time"],["SQLBindParameter","? instead of linking the variable"],["SQLFetch","Buffer the next row"],["SQLRowCount","Number of rows affected"],["SQLGetDiagRec","SQLSTATE and error text are retrieved"],["SQLEndTran","COMMIT or ROLLBACK"]]
   </script></div>
 </section>
 
-<section class="sec" data-toc="Using C++" data-sub="Topic 14.3">
+<section class="sec" data-toc="Using it from C++" data-sub="Topic 14.3">
   <h2>Using c++ in the database</h2>
-  <p class="lead-p">Now , let ' s put all the arguments into a single folder: A C++ program in MySQL <code>agentlik</code> connects to the database without a DSN, produces a list of suspects (with NULL values) and creates a new identity <b>with parameters</b> Added by INSERT.</p>
+  <p class="lead-p">Now we gather all the evidence into one “case file”: a C++ program connects without a DSN to the <code>agentlik</code> database in MySQL, outputs the list of suspects (handling NULL values) and adds a new person with a <b>parameterised</b> INSERT.</p>
 
   <pre class="code"><span class="code-cap">agentlik.cpp · ODBC + C++ (full program)</span><span class="tk">#include</span> &lt;windows.h&gt;
 <span class="tk">#include</span> &lt;sql.h&gt;
@@ -1052,7 +1052,7 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
     <span class="tk">return</span> <span class="tn">0</span>;
 }</pre>
 
-  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>compile and run</span></div><pre># Visual Studio (Developer Command Prompt):
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>compiling and running</span></div><pre># Visual Studio (Developer Command Prompt):
 cl /EHsc /utf-8 agentlik.cpp odbc32.lib
 
 # MinGW-w64 (g++):
@@ -1068,17 +1068,17 @@ g++ agentlik.cpp -o agentlik -lodbc
 4 Dilnoza Ergasheva - (noma’lum)
 Qo‘shildi: 1 ta qator</pre></div>
 
-  <div class="table-wrap"><div class="cap">Table 14.6: What is SQLBindCol or SQLGetData?</div>
-  <table><thead><tr><th>Criterion</th><th>SQLBindCol is</th><th>This is SQL</th></tr></thead><tbody>
-    <tr><td>When it is called</td><td>From Fetsch <b>before</b>, once</td><td>From each search <b>then</b>, for each column</td></tr>
-    <tr><td>Speed</td><td>Write directly to the top driver</td><td>Pastroq multiple calls</td></tr>
-    <tr><td>Large text or BLOB</td><td>Buffer size must be predefined</td><td>✓ can be read in parts</td></tr>
-    <tr><td>Determining the NULL</td><td>The value of the variable is:</td><td>The value of the variable is:</td></tr>
+  <div class="table-wrap"><div class="cap">Table 14.6. SQLBindCol or SQLGetData?</div>
+  <table><thead><tr><th>Criterion</th><th>SQLBindCol</th><th>SQLGetData</th></tr></thead><tbody>
+    <tr><td>When it is called</td><td><b>Before</b> fetch, once</td><td><b>After</b> every fetch, for each column</td></tr>
+    <tr><td>Speed</td><td>High — the driver writes directly</td><td>Lower — many calls</td></tr>
+    <tr><td>Large text/BLOB</td><td>The buffer size must be known in advance</td><td>✓ can be read in parts</td></tr>
+    <tr><td>Detecting NULL</td><td>Indicator = SQL_NULL_DATA</td><td>Indicator = SQL_NULL_DATA</td></tr>
   </tbody></table></div>
 
-  <h3>Testing the requests sent by applications</h3>
-  <p>It is a good investigator practice to check the SQL query in console before writing C++ code. <code>SQLExecDirect</code> ga beriladi.</p>
-  <div class="w-sql" data-title="Case 14-A: Number of evidence in each case" data-desc="For each case: the name (name) of the case and the number (number) of arguments. Leave 0 for cases without arguments. Sort by id." data-tartib>
+  <h3>Testing the queries the program sends</h3>
+  <p>Checking the SQL query in the console before writing the C++ code is a good investigator's habit. The query below will later be passed to <code>SQLExecDirect</code>.</p>
+  <div class="w-sql" data-title="Case 14-A: the number of pieces of evidence in each case" data-desc="For each case: the case name (nom) and the number of pieces of evidence (soni). Cases without evidence must also appear with 0. Order by case id." data-tartib>
   <script type="text/plain" class="baza">
 CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, tuman TEXT, holat TEXT);
 CREATE TABLE dalillar(id INTEGER PRIMARY KEY, ish_id INTEGER REFERENCES ishlar(id), turi TEXT, tavsif TEXT);
@@ -1100,9 +1100,9 @@ GROUP BY i.id
 ORDER BY i.id;
   </script></div>
 
-  <h3>Python twin: same program, different language</h3>
-  <p>The Python DB-API also replicates the ODBC idea: <code>connect</code> ≈ ENV+DBC+SQLDriverConnect, which <code>cursor</code> ≈ STMT, <code>execute</code> ≈ SQLExecDirect/SQLExecute, which <code>fetchone</code> ≈ SQLFetch, where <code>None</code> ≈ SQL_NULL_DATA, where <code>rowcount</code> ≈ SQLRowCount. (For true ODBC, the Python <code>pyodbc</code> It doesn't work in the browser so let's practice with sqlite3.</p>
-  <div class="w-py" id="py-1" data-title="Task: Python twin of C++" data-desc="Enter a single row: name;district;city (the city may be empty so type NULL). Add the entry with parametric INSERT, then output all entries in id order as idname - city (NULL instead of city (unknown)) and end with Added: row N." data-stdin="Sardor Valiyev;Marhamat;31">
+  <h3>The Python twin: the same program, another language</h3>
+  <p>Python's DB-API also repeats the ODBC idea: <code>connect</code> ≈ ENV+DBC+SQLDriverConnect, <code>cursor</code> ≈ STMT, <code>execute</code> ≈ SQLExecDirect/SQLExecute, <code>fetchone</code> ≈ SQLFetch, <code>None</code> ≈ SQL_NULL_DATA, <code>rowcount</code> ≈ SQLRowCount. (For real ODBC in Python there is the <code>pyodbc</code> library, which does not work in the browser — so we practise with sqlite3.)</p>
+  <div class="w-py" id="py-1" data-title="Task: the Python twin of a C++ program" data-desc="One line is entered: ism;tuman;yosh (tuman may be empty — then write NULL). Add the record with a parameterised INSERT, then output all records in id order as “id ism - tuman” (instead of a NULL tuman, (noma’lum)) and at the end “Qo‘shildi: N ta qator”." data-stdin="Sardor Valiyev;Marhamat;31">
   <script type="text/plain" class="kod">
 import sqlite3
 con = sqlite3.connect(":memory:")                     # ENV + DBC + SQLDriverConnect
@@ -1141,7 +1141,7 @@ print(f"Qo‘shildi: {n} ta qator")
   </script></div>
 
   <h3>Test cases</h3>
-  <div class="w-trials" data-title="Traps of the ODBC investigator"><script type="application/json">
+  <div class="w-trials" data-title="Traps for the ODBC investigator"><script type="application/json">
   [{"t":"Versiyasiz muhit","task":"<pre class=\"code\">SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &amp;env);\n// SQLSetEnvAttr unutildi!\nrc = SQLAllocHandle(SQL_HANDLE_DBC, env, &amp;dbc);</pre>","predict":{"q":"What is rc?","o":["SQL_SUCCESS","SQL_ERROR (HY010 is a function sequence error)","SQL_NO_DATA","The program crashes"],"a":1},"result":"<code>SQL_ERROR</code>and SQLSTATE <b>HY010</b>","why":"ODBC 3.x da DBC ajratishdan oldin muhitga SQL_ATTR_ODBC_VERSION o‘rnatilishi shart.","more":"Har dastur boshida: <code>SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, 0);</code>"},
    {"t":"Only SQL_SUCCESS with fetch cycle condition","task":"<pre class=\"code\">while (SQLFetch(st) == SQL_SUCCESS) { … }\n// 3-qatordagi ism buferdan uzun</pre>","predict":{"q":"Nima bo‘ladi?","o":["Outputs all rows","The cycle stops at row 3, the rest don't go","The program crashes","Cheksiz sikl"],"a":1},"result":"Line 3 <code>SQL_SUCCESS_WITH_INFO</code> Returns (01004) and stops the cycle","why":"The truncated line is a warning, not an error. If the condition is only SQL_SUCCESS, it will be treated as error.","more":"To‘g‘risi: <code>while (SQL_SUCCEEDED(rc = SQLFetch(st)))</code> va bufer o‘lchamini yetarli qiling."},
    {"t":"NULL column and indicator","task":"<pre class=\"code\">SQLBindCol(st, 3, SQL_C_WCHAR, tuman, sizeof(tuman), NULL);\n// tuman ustunida NULL bor</pre>","predict":{"q":"What happens when it reaches the NULL row?","o":["district is a blank line","SQL_ERROR, SQLSTATE 22002","\"NULL\" so‘zi yoziladi","Skip the row"],"a":1},"result":"<code>SQL_ERROR</code>, <b>22002</b> Indicator variable required but not supplied","why":"To declare NULL, the driver must write SQL_NULL_DATA to the indicator variable, but it is not allowed.","more":"For each possible NULL column <code>SQLLEN</code> Give me the indicator."},
@@ -1151,31 +1151,31 @@ print(f"Qo‘shildi: {n} ta qator")
 
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
-  <div class="table-wrap"><table><thead><tr><th>Symptom</th><th>SQLSTATE / cause</th><th>Treatment</th></tr></thead><tbody>
-    <tr><td>Data source name not found</td><td>IM002 DSN name is incorrect or 32/64 bit incompatible</td><td>Check the name, correct <code>odbcad32.exe</code> Create a DSN in</td></tr>
-    <tr><td>Cannot connect to MySQL server</td><td>08001 / HY000 server open, port closed</td><td>Turn on the service, check port and firewall</td></tr>
-    <tr><td>Access denied for user</td><td>28000 login or password</td><td>User and <code>GRANT</code> check the permissions</td></tr>
-    <tr><td>Linker is <code>undefined reference to SQLAllocHandle</code></td><td>Library is not connected</td><td><code>odbc32.lib</code> / <code>-lodbc32</code> / <code>-lodbc</code></td></tr>
-    <tr><td>Letters in Uzbek ???</td><td>ANSI functions and <code>char</code> buffers</td><td>The Unicode driver, <code>…W</code> the functions, <code>SQLWCHAR</code>, <code>SQL_C_WCHAR</code></td></tr>
-    <tr><td>Fetch cycle stops early</td><td>01004 SUCCESS_WITH_INFO is not accounted for</td><td><code>SQL_SUCCEEDED()</code> the macro</td></tr>
-    <tr><td>Memory leaks, connections are lost</td><td>Descriptors are not empty</td><td>FreeHandle paired to each AllocHandle; error-free</td></tr>
+  <div class="table-wrap"><table><thead><tr><th>Symptom</th><th>SQLSTATE / cause</th><th>Cure</th></tr></thead><tbody>
+    <tr><td>“Data source name not found”</td><td>IM002 — wrong DSN name or 32/64-bit mismatch</td><td>Check the name, create the DSN in the correct <code>odbcad32.exe</code></td></tr>
+    <tr><td>“Can't connect to MySQL server”</td><td>08001 / HY000 — server is off, port is closed</td><td>Start the service, check the port and firewall</td></tr>
+    <tr><td>“Access denied for user”</td><td>28000 — login/password</td><td>Check the user and the <code>GRANT</code> permissions</td></tr>
+    <tr><td>Linker is <code>undefined reference to SQLAllocHandle</code></td><td>The library is not linked</td><td><code>odbc32.lib</code> / <code>-lodbc32</code> / <code>-lodbc</code></td></tr>
+    <tr><td>Uzbek letters show as “???”</td><td>ANSI functions and <code>char</code> buffers</td><td>A Unicode driver, <code>…W</code> functions, <code>SQLWCHAR</code>, <code>SQL_C_WCHAR</code></td></tr>
+    <tr><td>The fetch loop stops too early</td><td>01004 — SUCCESS_WITH_INFO not taken into account</td><td>The <code>SQL_SUCCEEDED()</code> macro</td></tr>
+    <tr><td>Memory “leaks”, connections run out</td><td>Handles not freed</td><td>A matching FreeHandle for every AllocHandle, including on the error path</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="minut"><h4>// REMEMBER IN 1 MINUTE</h4><ol>
-    <li>ODBC = standard C API; the layers are: <b>attached → driver manager → driver → MBBT</b>.</li>
-    <li>DSN: User, System, File or connection line without a DSN.</li>
-    <li>Descriptors are: <b>ENV DBC STMT</b>; separation from above, release from below.</li>
-    <li>SELECT: ExecDirect → BindCol → is the <code>while (SQL_SUCCEEDED(SQLFetch))</code>; ending with SQL_NO_DATA.</li>
-    <li>With the following parameters: Prepare → BindParameter → Execute → RowCount</li>
-    <li>Check each rc; error <code>SQLGetDiagRec</code> → SQLSTATE is not supported.</li>
+    <li>ODBC = a standard C API; layers: <b>application → driver manager → driver → DBMS</b>.</li>
+    <li>DSN: User, System, File, or a DSN-less connection string.</li>
+    <li>Handles: <b>ENV ⊃ DBC ⊃ STMT</b>; allocate from the top, free from the bottom.</li>
+    <li>SELECT: ExecDirect → BindCol → <code>while (SQL_SUCCEEDED(SQLFetch))</code>; the end is SQL_NO_DATA.</li>
+    <li>Parameterised: Prepare → BindParameter → Execute → RowCount.</li>
+    <li>Check every rc; on error <code>SQLGetDiagRec</code> → SQLSTATE.</li>
   </ol></div>
   <div class="hayot">
-    <div><span class="e">📊</span><b>Excel and Power BI</b>Get data → from ODBC These are the drivers that drag MySQL or PostgreSQL tables to Excel.</div>
-    <div><span class="e">🏭</span><b>Plant systems</b>Older hardware applications write data to a central SQL Server via ODBC.</div>
-    <div><span class="e">🔁</span><b>Migrate</b>When you migrate a database from Access to MySQL, the only thing that changes in an ODBC application is often the connection row.</div>
+    <div><span class="e">📊</span><b>Excel and Power BI</b>“Get data → From ODBC” — it is through these very drivers that MySQL or PostgreSQL tables are pulled into Excel.</div>
+    <div><span class="e">🏭</span><b>Factory systems</b>Programs of old equipment write data to a central SQL Server through ODBC.</div>
+    <div><span class="e">🔁</span><b>Migration</b>When a database is moved from Access to MySQL, often only the connection string changes in an ODBC application.</div>
   </div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
   [{"s":"SQL_NO_DATA is an error in the fetch cycle and must be read from the diagnostic.","a":false,"e":"This is the usual case ends rows, stops cycle."},
@@ -1205,52 +1205,52 @@ print(f"Qo‘shildi: {n} ta qator")
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>What is ODBC and what problem does it solve?</summary><p>A standard for accessing various MBBTs via a single C API. Makes the application code independent of the explicit MBBT: change is only in the driver and connection bar.</p></details>
-    <details class="qa"><summary>Count the components of an ODBC architecture.</summary><p>The application, the driver manager (odbc32.dll / unixODBC), and a specific driver for MBBT.</p></details>
-    <details class="qa"><summary>What is DNA?</summary><p>The name of the record where your connection settings are stored. User DSN, System DSN, File DSN; also a connection string without a DSN.</p></details>
-    <details class="qa"><summary>What are ODBC descriptors, and in what order are they assigned/allocated?</summary><p>SQLHENV, SQLHDBC, and SQLHSTMT (and SQLHDESC) are the most commonly used.</p></details>
-    <details class="qa"><summary>What is the difference between SQLConnect and SQLDriverConnect?</summary><p>SQLConnect with DSN name, login and password; SQLDriverConnect with full connection string (also without a DSN), can display the dialog box if needed.</p></details>
-    <details class="qa"><summary>When is SQLExecDirect and SQLPrepare/SQLExecute used?</summary><p>ExecDirect for a one-time query. Prepare/Execute to execute the same query multiple times with different parameters (with SQLBindParameter).</p></details>
-    <details class="qa"><summary>How do SQLBindCol and SQLFetch work together?</summary><p>BindCol binds the column to a buffer once; each SQLFetch writes the next row into these buffers, returning SQL_NO_DATA when rows end.</p></details>
-    <details class="qa"><summary>Explain the return codes and the SQL_SUCCEEDED macro.</summary><p>SQL_SUCCESS (0), SQL_SUCCESS_WITH_INFO (1), SQL_NO_DATA (100), SQL_ERROR (−1), and SQL_INVALID_HANDLE (−2). is true if the value of SQL_SUCCEEDED is 0 or 1</p></details>
-    <details class="qa"><summary>What is SQLSTATE? Give 3 examples.</summary><p>The standard error code with 5 digits: 08001 failed to connect, 28000 authorization, 23000 integrity restriction violated.</p></details>
-    <details class="qa"><summary>What to consider when compiling a C++ ODBC application</summary><p>sql.h, sqlext.h headers; odbc32.lib (MSVC) or -lodbc32 (MinGW), Linux is -lodbc; the program, driver and DSN are identical; W functions for Unicode</p></details>
+    <details class="qa"><summary>What is ODBC and what problem does it solve?</summary><p>A standard for accessing different DBMSs through a single C API. It makes application code independent of a particular DBMS: the only changes are in the driver and the connection string.</p></details>
+    <details class="qa"><summary>List the components of the ODBC architecture.</summary><p>The application, the driver manager (odbc32.dll / unixODBC), the DBMS-specific driver and the data source.</p></details>
+    <details class="qa"><summary>What is a DSN? Name its types.</summary><p>A named record holding connection settings. User DSN, System DSN, File DSN; there is also a DSN-less connection string.</p></details>
+    <details class="qa"><summary>What are the ODBC handles, and in what order are they allocated and freed?</summary><p>SQLHENV, SQLHDBC, SQLHSTMT (and SQLHDESC). Allocation: ENV → DBC → STMT; freeing in reverse: STMT → (SQLDisconnect) → DBC → ENV.</p></details>
+    <details class="qa"><summary>What is the difference between SQLConnect and SQLDriverConnect?</summary><p>SQLConnect uses a DSN name, login and password; SQLDriverConnect uses a full connection string (even DSN-less) and can show a dialog box if needed.</p></details>
+    <details class="qa"><summary>When are SQLExecDirect and SQLPrepare/SQLExecute used?</summary><p>ExecDirect is for a one-off query. Prepare/Execute is for running one query many times with different parameters (parameters via SQLBindParameter).</p></details>
+    <details class="qa"><summary>How do SQLBindCol and SQLFetch work together?</summary><p>BindCol binds a column to a buffer once; every SQLFetch writes the next row into these buffers and returns SQL_NO_DATA when the rows run out.</p></details>
+    <details class="qa"><summary>Explain the return codes and the SQL_SUCCEEDED macro.</summary><p>SQL_SUCCESS (0), SQL_SUCCESS_WITH_INFO (1), SQL_NO_DATA (100), SQL_ERROR (−1), SQL_INVALID_HANDLE (−2). SQL_SUCCEEDED is true if the code is 0 or 1.</p></details>
+    <details class="qa"><summary>What is SQLSTATE? Give 3 examples.</summary><p>A standard 5-character error code: 08001 — could not connect, 28000 — authorisation, 23000 — integrity constraint violated. It is obtained with SQLGetDiagRec.</p></details>
+    <details class="qa"><summary>What should you watch out for when compiling a C++ ODBC program?</summary><p>The sql.h and sqlext.h headers; odbc32.lib (MSVC) or -lodbc32 (MinGW), -lodbc on Linux; the same bitness for program, driver and DSN; W functions for Unicode.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Using ODBC and C++ to organize database accesses Using SQL queries</b> (6 hours)</p>
+  <p>Independent work topic from the course syllabus: <b>“Using ODBC and C++ to organise database access, using SQL queries”</b> (6 hours).</p>
   <ol class="num-list">
-    <li>Install MySQL Server (or MariaDB) and the MySQL Connector/ODBC driver on your PC. Create tables of your choice, and enter up to 10 entries.</li>
-    <li>Create a System DSN in ODBC Data Source Administrator and take a screenshot of the result of Test.</li>
-    <li>Write an ODBC program in C++ that connects via DSN, outputs the optional SELECT query with SQLBindCol + SQLFetch (including NULLs), parameterized INSERT and SQLRowCount.</li>
-    <li>All calls to <code>ok()</code>/<code>diag()</code> Check through; make 2 deliberate errors (wrong password, wrong table name) and report the resulting SQLSTATES.</li>
+    <li>Install MySQL Server (or MariaDB) and the MySQL Connector/ODBC driver on your computer. Create the tables of your variant and enter 10 records each.</li>
+    <li>Create a System DSN in the ODBC Data Source Administrator and take a screenshot of the “Test” result.</li>
+    <li>Write an ODBC program in C++: connect via the DSN, output your variant's SELECT query with SQLBindCol + SQLFetch (handling NULLs), a parameterised INSERT and SQLRowCount.</li>
+    <li>Check all calls through <code>ok()</code>/<code>diag()</code>; deliberately make 2 errors (wrong password, wrong table name) and write the resulting SQLSTATEs in your report.</li>
   </ol>
-  <div class="w-variant" data-title="Individual assignment (SELECT and INSERT)"><script type="application/json">
+  <div class="w-variant" data-title="Individual assignment (SELECT and INSERT task)"><script type="application/json">
   ["Kutubxona: kitoblar va ijaralar. Hozir ijarada turgan kitoblar ro‘yxati; yangi ijara qo‘shish.","Poliklinika: shifokorlar va qabullar. Bugungi qabullar soni har shifokor bo‘yicha; yangi qabul yozish.","Avtosalon: avtomobillar va sotuvlar. Oy bo‘yicha sotuv summasi; yangi sotuv qo‘shish.","Universitet: talabalar va baholar. GPA bo‘yicha eng yaxshi 5 talaba; yangi baho kiritish.","Mehmonxona: xonalar va bronlar. Bo‘sh xonalar; yangi bron qo‘shish.","Kinoteatr: seanslar va chiptalar. Har seansda sotilgan chiptalar; chipta sotish.","Pochta: posilkalar va filiallar. Yetkazilmagan posilkalar; yangi posilka ro‘yxatga olish.","Fitnes klub: a’zolar va tashriflar. Oy davomida tashrif buyurmaganlar; tashrif qayd etish.","Internet do‘kon: mahsulotlar va buyurtmalar. Qoldig‘i 5 dan kam mahsulotlar; buyurtma qo‘shish.","Taksi xizmati: haydovchilar va safarlar. Haydovchi reytingi va safarlar soni; yangi safar.","Detektiv agentligi: ishlar va dalillar. Dalili yo‘q ochiq ishlar; yangi dalil qo‘shish.","Kutubxona-kafe: mijozlar va buyurtmalar. Eng faol 3 mijoz; yangi buyurtma."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>DSN configured, connection working (screenshot)</td><td>1</td></tr>
-    <tr><td>The SELECT result is validated by SQLBindCol/SQLFetch, with NULL considered</td><td>1</td></tr>
-    <tr><td>Parametric INSERT and SQLRowCount are used</td><td>1</td></tr>
-    <tr><td>Each rc checked, 2 errors were analyzed with SQLSTATE</td><td>1</td></tr>
-    <tr><td>Descriptors are dropped in the correct order, with code annotations</td><td>1</td></tr>
+    <tr><td>The DSN is set up and the connection works (screenshot)</td><td>1</td></tr>
+    <tr><td>The SELECT result is output correctly with SQLBindCol/SQLFetch and NULL is handled</td><td>1</td></tr>
+    <tr><td>A parameterised INSERT and SQLRowCount are used</td><td>1</td></tr>
+    <tr><td>Every rc is checked and 2 errors are analysed with SQLSTATE</td><td>1</td></tr>
+    <tr><td>Handles are freed in the correct order and the code is commented</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>The standard</b>ODBC is a C API (based on SQL/CLI, 1992) independent of MBBT.</div>
-    <div><b>Layers</b>Application → driver manager → driver → source of the data.</div>
-    <div><b>DSN</b>Connection line without User, System, File or DSN; let the sections match.</div>
-    <div><b>Descriptors are</b>ENV DBC STMT; release in reverse order.</div>
-    <div><b>Read from ...</b>ExecDirect → BindCol → SQLFetch loop is closed to the data.</div>
-    <div><b>Recorded</b>The number of rows in a row is the number of columns that make up the row.</div>
-    <div><b>Diagnostics and</b>This is a list of all the different ways SQL_SUCCEEDED, SQLGetDiagRec, and SQLSTATE are known.</div>
-    <div><b>Operating</b>Assembly with Unicode (W functions), indicators, and the odbc32/odbc library</div>
+    <div><b>Standard</b>ODBC is a DBMS-independent C API (based on SQL/CLI, 1992).</div>
+    <div><b>Layers</b>Application → driver manager → driver → data source.</div>
+    <div><b>DSN</b>User, System, File or a DSN-less connection string; bitness must match.</div>
+    <div><b>Handles</b>ENV ⊃ DBC ⊃ STMT; freed in reverse order.</div>
+    <div><b>Reading</b>ExecDirect → BindCol → SQLFetch loop → SQL_NO_DATA.</div>
+    <div><b>Writing</b>Prepare → BindParameter → Execute → RowCount.</div>
+    <div><b>Diagnostics</b>SQL_SUCCEEDED, SQLGetDiagRec, SQLSTATE (08001, 28000, 42S02, 23000…).</div>
+    <div><b>Practice</b>Unicode (W functions), indicators, building with the odbc32/odbc library.</div>
   </div>
 </section>
 <section class="final" id="natija">

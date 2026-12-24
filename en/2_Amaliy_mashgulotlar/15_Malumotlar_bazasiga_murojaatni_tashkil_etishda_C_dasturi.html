@@ -648,12 +648,12 @@ code{color:var(--accent)}
     <span class="chip">:ik-kitob: <b>Practical class 15</b></span>
     <span class="chip">⏱ <b>2 academic hours (80 minutes)</b></span>
     <span class="chip">🔎 <b>SQL</b> · SQLite in the browser</span>
-    <span class="chip">⚡ One file — the whole archive</span>
+    <span class="chip">⚡ One file, the whole archive</span>
   </div>
   <div class="num">15</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can compile the application by connecting SQLite to a C++ project</li><li>You can use sqlite3_open, sqlite3_exec, sqlite3_prepare_v2, sqlite3_bind_*, sqlite3_step, sqlite3_column_*, sqlite3 _finalize, and sqlite3_close in the correct sequence</li><li>You can reuse the prepared query with sqlite3_reset to add more entries efficiently</li><li>You can detect errors by using return codes (SQLITE_OK, SQLITE_ROW, SQLITE_DONE...) and sqlite3_errmsg</li><li>You can write the equivalent of each step in C++ into Python sqlite3 and automatically check the result.</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>A C++ program for organizing database access</li></ol></div></div><div class="pyto"><p>Code of Conduct: each <code>sqlite3_prepare_v2</code> to pair <code>sqlite3_finalize</code>, each <code>sqlite3_open</code> to pair <code>sqlite3_close</code>. The first suspect in the memory leak is witness who didn't find her partner.</p></div></section>
-<div class="hook"><b class="q">What if you don't need a server or driver?</b><p>The Telegram on your phone, the history of your browser, the stored status of most mobile games -- all are in an internal SQLite database. <b>the library</b>SQLite is a public domain program and the most widely used MBBT in the world. Today we're going to translate it into C++ manually by viewing each function call and understanding it.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can compile the application by connecting SQLite to a C++ project</li><li>You can use sqlite3_open, sqlite3_exec, sqlite3_prepare_v2, sqlite3_bind_*, sqlite3_step, sqlite3_column_*, sqlite3 _finalize, and sqlite3_close in the correct sequence</li><li>You can reuse the prepared query with sqlite3_reset to add more entries efficiently</li><li>You can detect errors by using return codes (SQLITE_OK, SQLITE_ROW, SQLITE_DONE...) and sqlite3_errmsg</li><li>You can write the equivalent of each step in C++ into Python sqlite3 and automatically check the result.</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>A C++ program for organizing database access</li></ol></div></div><div class="pyto"><p>The rule of the practical: a matching <code>sqlite3_finalize</code> for every <code>sqlite3_prepare_v2</code>, and a matching <code>sqlite3_close</code> for every <code>sqlite3_open</code>. A “witness” who has not found its pair is the first suspect in a memory leak.</p></div></section>
+<div class="hook"><b class="q">What if you need neither a server nor a driver?</b><p>Telegram on your phone, your browser history, the saved state of many mobile games all sit in an internal SQLite database. It is not a server but a <b>library</b>: the program opens the database like an ordinary file. SQLite is public domain software and is considered the most widely deployed DBMS in the world. Today we hook it into a C++ program “by hand”, seeing and understanding every function call.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -673,29 +673,29 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Theory notes" data-sub="Review">
   <h2>Theory notes</h2>
-  <p>The SQLite C API is very similar to ODBC: the connection object (the DBC ≈ <code>sqlite3*</code>), the operator object (STMT ≈ <code>sqlite3_stmt*</code>), parameter linking, row-by-row retrieval. The difference is that there's no driver or server, it's all in the application.</p>
-  <div class="table-wrap"><div class="cap">Table 15.1 - Compatibility of APIs in reports with the SQLite C API</div>
-  <table><thead><tr><th>Operation</th><th>ODBC (lecture 14)</th><th>SQLite with C API</th><th>Python with sqlite3</th></tr></thead><tbody>
+  <p>The SQLite C API is very similar to ODBC: a connection object (the DBC of ODBC ≈ <code>sqlite3*</code>), a statement object (STMT ≈ <code>sqlite3_stmt*</code>), parameter binding, fetching row by row. The difference is that there is no driver or server: everything is inside the program.</p>
+  <div class="table-wrap"><div class="cap">Table 15.1. How the APIs from the lectures map to the SQLite C API</div>
+  <table><thead><tr><th>Operation</th><th>ODBC (lecture 14)</th><th>SQLite C API</th><th>Python sqlite3</th></tr></thead><tbody>
     <tr><td>Connection</td><td><code>SQLDriverConnect</code></td><td><code>sqlite3_open</code></td><td><code>sqlite3.connect</code></td></tr>
-    <tr><td>Preparing</td><td><code>SQLPrepare</code></td><td><code>sqlite3_prepare_v2</code></td><td>(inside, <code>execute</code> and da)</td></tr>
+    <tr><td>Preparing</td><td><code>SQLPrepare</code></td><td><code>sqlite3_prepare_v2</code></td><td>(internally, in <code>execute</code>)</td></tr>
     <tr><td>Parameter</td><td><code>SQLBindParameter</code></td><td><code>sqlite3_bind_text/int</code></td><td><code>execute(sql, (a, b))</code></td></tr>
-    <tr><td>Execute / extract row</td><td><code>SQLExecute</code> + <code>SQLFetch</code></td><td><code>sqlite3_step</code> (ROW or DONE)</td><td><code>fetchone()</code> / <code>for r in cur</code></td></tr>
-    <tr><td>Value of column</td><td><code>SQLBindCol</code> / <code>SQLGetData</code></td><td><code>sqlite3_column_*</code></td><td><code>r[0]</code></td></tr>
+    <tr><td>Executing / fetching a row</td><td><code>SQLExecute</code> + <code>SQLFetch</code></td><td><code>sqlite3_step</code> (ROW/DONE)</td><td><code>fetchone()</code> / <code>for r in cur</code></td></tr>
+    <tr><td>Column value</td><td><code>SQLBindCol</code> / <code>SQLGetData</code></td><td><code>sqlite3_column_*</code></td><td><code>r[0]</code></td></tr>
     <tr><td>Affected rows</td><td><code>SQLRowCount</code></td><td><code>sqlite3_changes</code></td><td><code>cur.rowcount</code></td></tr>
-    <tr><td>Last name</td><td>—</td><td><code>sqlite3_last_insert_rowid</code></td><td><code>cur.lastrowid</code></td></tr>
+    <tr><td>Last id</td><td>—</td><td><code>sqlite3_last_insert_rowid</code></td><td><code>cur.lastrowid</code></td></tr>
     <tr><td>Error</td><td><code>SQLGetDiagRec</code></td><td><code>sqlite3_errmsg</code></td><td><code>except sqlite3.Error as e</code></td></tr>
-    <tr><td>Close</td><td><code>SQLFreeHandle</code></td><td><code>sqlite3_finalize</code>, <code>sqlite3_close</code></td><td><code>con.close()</code></td></tr>
+    <tr><td>Closing</td><td><code>SQLFreeHandle</code></td><td><code>sqlite3_finalize</code>, <code>sqlite3_close</code></td><td><code>con.close()</code></td></tr>
   </tbody></table></div>
-  <div class="table-wrap"><div class="cap">Table 15.2 - The main return codes</div>
+  <div class="table-wrap"><div class="cap">Table 15.2. Main return codes</div>
   <table><thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead><tbody>
     <tr><td><code>SQLITE_OK</code></td><td>0</td><td>Success</td></tr>
-    <tr><td><code>SQLITE_ERROR</code></td><td>1</td><td>Common error (no syntax or table...)</td></tr>
+    <tr><td><code>SQLITE_ERROR</code></td><td>1</td><td>General error (syntax, no such table…)</td></tr>
     <tr><td><code>SQLITE_BUSY</code></td><td>5</td><td>The database is busy (another process is writing) or cannot be closed</td></tr>
-    <tr><td><code>SQLITE_CONSTRAINT</code></td><td>19</td><td>The restriction has been violated: UNIQUE, NOT NULL, CHECK, FOREIGN KEY</td></tr>
-    <tr><td><code>SQLITE_MISUSE</code></td><td>21</td><td>API used incorrectly</td></tr>
-    <tr><td><code>SQLITE_RANGE</code></td><td>25</td><td>bind index outside the boundary</td></tr>
-    <tr><td><code>SQLITE_ROW</code></td><td>100</td><td><code>sqlite3_step</code>: ready for another row</td></tr>
-    <tr><td><code>SQLITE_DONE</code></td><td>101</td><td><code>sqlite3_step</code>: completed, rows finished</td></tr>
+    <tr><td><code>SQLITE_CONSTRAINT</code></td><td>19</td><td>Constraint violated: UNIQUE, NOT NULL, CHECK, FOREIGN KEY</td></tr>
+    <tr><td><code>SQLITE_MISUSE</code></td><td>21</td><td>The API was misused</td></tr>
+    <tr><td><code>SQLITE_RANGE</code></td><td>25</td><td>bind index out of range</td></tr>
+    <tr><td><code>SQLITE_ROW</code></td><td>100</td><td><code>sqlite3_step</code>: another row is ready</td></tr>
+    <tr><td><code>SQLITE_DONE</code></td><td>101</td><td><code>sqlite3_step</code>: executed, no more rows</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
   [{"s":"<code>sqlite3_bind_*</code> The index of the parameter starts at 0.","a":false,"e":"Parameters from 1: first <code>?</code> Columns 1 and 2 (<code>sqlite3_column_*</code>) from 0."},
@@ -708,18 +708,18 @@ code{color:var(--accent)}
 <section class="sec" data-toc="C++ program" data-sub="Practical 15">
   <h2>A C++ program for organizing database access</h2>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0">🎯 Aim of the work</h4><p style="margin:0">Using the SQLite C API to access a database from within a C++ console application: create tables, add parameters, search, debug and properly close resources.</p></div>
-    <div class="card"><h4 style="margin-top:0">🧰 Equipment and software</h4><ul class="clean"><li>Windows/Linux computer, g++ (MinGW-w64 or MSYS2) or Visual Studio</li><li>SQLite amalgamation (sqlite.org/download.html → is not supported) <code>sqlite-amalgamation-*.zip</code>)</li><li>Optional: DB Browser for SQLite to visually check the database</li><li>This page is for checking Python twins</li></ul></div>
+    <div class="card"><h4 style="margin-top:0">🎯 Aim of the work</h4><p style="margin:0">Organising access to a database from a C++ console program with the SQLite C API: creating a table, parameterised inserts, searching, error handling and closing resources properly.</p></div>
+    <div class="card"><h4 style="margin-top:0">🧰 Equipment and software</h4><ul class="clean"><li>A Windows/Linux computer, g++ (MinGW-w64 or MSYS2) or Visual Studio</li><li>SQLite amalgamation (sqlite.org/download.html → <code>sqlite-amalgamation-*.zip</code>)</li><li>Optional: DB Browser for SQLite, to inspect the database visually</li><li>This page, for checking the Python twins</li></ul></div>
   </div>
 
-  <h3>This is a sample assignment: kartoteka.cpp</h3>
-  <p><b>Condition:</b> the program <code>agentlik.db</code> opens the file (or creates ), <code>gumonlanuvchilar</code> creates a table, combines the three entries with one pre-made INSERT and searches for a given region.</p>
+  <h3>Worked task: “kartoteka.cpp”</h3>
+  <p><b>Task:</b> the program opens the <code>agentlik.db</code> file (creating it if missing), creates the <code>gumonlanuvchilar</code> table, adds three records with one prepared INSERT and searches by a given district.</p>
   <ol class="steps">
-    <li><div class="st-title">Add a library to the project</div><p>From the archive <code>sqlite3.c</code> and <code>sqlite3.h</code> and <code>kartoteka.cpp</code> Move it to the side. <code>sqlite3.c</code> A C file, so it's called <b>and gcc</b> compile it into a separate object file (not as C++).</p></li>
-    <li><div class="st-title">Open database and create table</div><p><code>sqlite3_open</code> → check the result. shortcut for CREATE commands without parameters <code>sqlite3_exec</code>; it is the error text <code>char* err</code> and then <code>sqlite3_free(err)</code>.</p></li>
-    <li><div class="st-title">One INSERT Multiple entries</div><p>INSERT is generated once. For each entry: <code>bind</code> → <code>step</code> (DONE) → <code>reset</code>This is much faster than re-parsing SQL every time. <code>BEGIN … COMMIT</code> It's like, if you push it in the air, it speeds up.</p></li>
-    <li><div class="st-title">Search: step cycle</div><p><code>while (sqlite3_step(st) == SQLITE_ROW)</code> every rotation <code>sqlite3_column_text(st, 0)</code>, <code>sqlite3_column_int(st, 1)</code>. If the text column is NULL, <code>column_text</code> <b>nullptr is</b> returns Check that!</p></li>
-    <li><div class="st-title">Close all of them</div><p><code>sqlite3_finalize</code> for each operator, at the end <code>sqlite3_close</code>. If there is an unfinished operator, <code>sqlite3_close</code> Returns the value of SQLITE_BUSY.</p></li>
+    <li><div class="st-title">Add the library to the project</div><p>Copy <code>sqlite3.c</code> and <code>sqlite3.h</code> from the archive next to <code>kartoteka.cpp</code>. <code>sqlite3.c</code> is a C file, so we compile it separately into an object file with <b>gcc</b> (not as C++).</p></li>
+    <li><div class="st-title">Open the database and create the table</div><p><code>sqlite3_open</code> → check the result. For statements without parameters (CREATE) there is a shortcut, <code>sqlite3_exec</code>; it writes the error text into <code>char* err</code>, then call <code>sqlite3_free(err)</code>.</p></li>
+    <li><div class="st-title">One INSERT, many records</div><p>The INSERT is prepared once. For each record: <code>bind</code> → <code>step</code> (DONE) → <code>reset</code>. This is much faster than re-parsing the SQL each time. Wrap it all in <code>BEGIN … COMMIT</code> and it gets faster still.</p></li>
+    <li><div class="st-title">Searching: the step loop</div><p><code>while (sqlite3_step(st) == SQLITE_ROW)</code>: on each pass use <code>sqlite3_column_text(st, 0)</code> and <code>sqlite3_column_int(st, 1)</code>. If a text column is NULL, <code>column_text</code> returns <b>nullptr</b>, so check it!</p></li>
+    <li><div class="st-title">Close everything</div><p><code>sqlite3_finalize</code> for every statement, and <code>sqlite3_close</code> at the end. If an unfinalised statement remains, <code>sqlite3_close</code> returns SQLITE_BUSY.</p></li>
   </ol>
   <pre class="code"><span class="code-cap">kartoteka.cpp · SQLite C API</span><span class="tk">#include</span> <span class="ts">"sqlite3.h"</span>
 <span class="tk">#include</span> &lt;iostream&gt;
@@ -775,7 +775,7 @@ code{color:var(--accent)}
     sqlite3_finalize(sel);
     sqlite3_close(db);
 }</pre>
-  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>assemble and run</span></div><pre>$ gcc -c sqlite3.c -o sqlite3.o              # kutubxona (C) — bir marta
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>build and run</span></div><pre>$ gcc -c sqlite3.c -o sqlite3.o              # kutubxona (C) — bir marta
 $ g++ -std=c++17 kartoteka.cpp sqlite3.o -o kartoteka
 #   Linux’da oxiriga:  -lpthread -ldl
 #   MSYS2’da o‘rnatilgan bo‘lsa:  g++ kartoteka.cpp -o kartoteka -lsqlite3
@@ -785,8 +785,8 @@ Tuman: Asaka
 Aziz Karimov (34)
 Jasur Qodirov (38)</pre></div>
 
-  <h3>Laboratory: the life cycle of an operator</h3>
-  <p>In the simulator, do the above search step by step. <b>Operator state</b>When the queue is over, you'll see that there's a line in front of it. <code>sqlite3_reset</code> followed by the Reconnect button <b>the same operator</b> Repeat with another circuit. In the table name error mode, see prepare step error.</p>
+  <h3>Lab: the life cycle of a statement</h3>
+  <p>In the simulator, step through the search part above. Watch the <b>statement state</b>, the return code and the console. When the rows run out, after <code>sqlite3_reset</code> use the “🔁 Rebind” button to reuse <b>the same statement</b> with another district. In the “wrong table name” mode, see the error at the prepare stage.</p>
   <div class="card" id="a15-api">
     <style>
       #a15-api .a15-g{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
@@ -804,15 +804,15 @@ Jasur Qodirov (38)</pre></div>
     </style>
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
       <label style="font-size:.88rem">District: <select class="a15-t"><option>Asaka</option><option>Xonobod</option><option value="Andijon">Andijan</option><option>Paxtaobod</option></select></label>
-      <label style="font-size:.88rem"><input type="checkbox" class="a15-bad"> The table name is not valid</label>
+      <label style="font-size:.88rem"><input type="checkbox" class="a15-bad"> Wrong table name</label>
       <button class="btn sm primary a15-nx" type="button">▶ Next step</button>
-      <button class="btn sm a15-rb" type="button" disabled>Redirect</button>
+      <button class="btn sm a15-rb" type="button" disabled>🔁 Rebind</button>
       <button class="btn sm a15-rs" type="button">⟲ Again</button>
     </div>
     <div class="a15-g">
       <div class="a15-code"></div>
       <div>
-        <div class="a15-st"><span data-s="yo‘q">stmt is missing</span><span data-s="tayyor">prepared</span><span data-s="bog‘langan">connected</span><span data-s="ishlamoqda">working</span><span data-s="tugagan">expired</span><span data-s="yakunlangan">completed</span></div>
+        <div class="a15-st"><span data-s="yo‘q">no stmt</span><span data-s="tayyor">prepared</span><span data-s="bog‘langan">bound</span><span data-s="ishlamoqda">running</span><span data-s="tugagan">done</span><span data-s="yakunlangan">finalized</span></div>
         <div class="a15-rc">rc =</div>
         <div class="a15-iz"></div>
         <div class="a15-con"></div>
@@ -861,9 +861,9 @@ Jasur Qodirov (38)</pre></div>
   })();
   </script>
 
-  <h3>Python twin: sample assignment</h3>
-  <p>Now let's do the same steps in Python that we did in C++. <code>executemany</code> Prepare once, bind/step/reset many times is a precompiled form of the cycle.</p>
-  <div class="w-py" id="py-1" data-title="Sample: library (Python twin)" data-stdin="Asaka" data-desc="Enter a circle. in C++, 1) create, 2) start + insert×3 + commit, 3) follow the search steps.">
+  <h3>The Python twin: a worked task</h3>
+  <p>Now we carry out exactly the same steps of the C++ program above in Python. <code>executemany</code> is the ready-made form of the “prepare once, bind/step/reset many times” loop.</p>
+  <div class="w-py" id="py-1" data-title="Example: card file (the Python twin)" data-stdin="Asaka" data-desc="Enter a district. Follow the C++ steps: 1) CREATE, 2) BEGIN + INSERT×3 + COMMIT, 3) search.">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")                       # sqlite3_open (fayl o‘rniga xotira)
@@ -880,7 +880,7 @@ db.close()                                             # finalize + close
   </script></div>
 
   <h3>Test cases: predict first, then check</h3>
-  <div class="w-trials" data-title="Traps of the C API"><script type="application/json">
+  <div class="w-trials" data-title="C API pitfalls"><script type="application/json">
   [{"t":"Indeks chalkashligi","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT ism FROM t WHERE tuman = ?\", -1, &amp;st, nullptr);\nint rc = sqlite3_bind_text(st, 0, \"Asaka\", -1, SQLITE_TRANSIENT);</pre>","predict":{"q":"What is rc?","o":["SQLITE_OK (0)","SQLITE_RANGE (25)","SQLITE_ROW (100)","SQLITE_MISUSE (21)"],"a":1},"result":"<code>SQLITE_RANGE</code> (25)","why":"Parametrlar 1 dan raqamlanadi; 0-indeksli parametr yo‘q.","more":"Remember this: <b>bind from 1, column from 0</b>."},
    {"t":"Yakunlanmagan operator","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT * FROM t\", -1, &amp;st, nullptr);\nsqlite3_step(st);\nint rc = sqlite3_close(db);   // finalize unutildi</pre>","predict":{"q":"What is rc?","o":["SQLITE_OK closes all","SQLITE_BUSY (5) cannot close the database","SQLITE_DONE","The program crashes"],"a":1},"result":"<code>SQLITE_BUSY</code>: unable to close due to unfinalized statements","why":"<code>sqlite3_close</code> It doesn't close the connection as long as there are unfinished operators.","more":"All first <code>sqlite3_finalize</code>(delayed closing) <code>sqlite3_close_v2</code> There are others.)"},
    {"t":"The output of NULL text","task":"<pre class=\"code\">// tuman ustuni NULL bo‘lgan qator\nconst unsigned char* t = sqlite3_column_text(st, 2);\nstd::cout &lt;&lt; (const char*)t;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Empty row","«NULL» chiqadi","Unknown behavior: frequent program crashes","Kompilyatsiya xatosi"],"a":2},"result":"<code>t == nullptr</code> → nullptr’ni oqimga chiqarish aniqlanmagan xulq","why":"For the NULL value <code>sqlite3_column_text</code> is the value of nullptr","more":"Tekshiring: <code>t ? (const char*)t : \"(noma’lum)\"</code> yoki <code>sqlite3_column_type(st, 2) == SQLITE_NULL</code>."},
@@ -890,9 +890,9 @@ db.close()                                             # finalize + close
 
 <section class="sec" data-toc="Independent tasks" data-sub="Practice">
   <h2>Independent tasks</h2>
-  <p class="lead-p">For each assignment, first write the sequence in C++ (which sqlite3_* functions) to your notebook, then write Python's twin here and check with . <code>input()</code> Please use it.</p>
+  <p class="lead-p">In each task first write the C++ sequence (which sqlite3_* functions) in your notebook, then write the Python twin here and check it with 🧪. Use <code>input()</code> without prompt text.</p>
 
-  <div class="w-sql" data-title="1 . Create a table of facts" data-desc="Create a table of arguments: id INTEGER PRIMARY KEY; work_id INTEGER NOT NULL; type TEXT NOT NULL; description TEXT; found TEXT. The check compares column names, types, NOT NULL and the key that was used to create it." data-tekshir="SELECT name, type, [notnull], pk FROM pragma_table_info('dalillar') ORDER BY cid">
+  <div class="w-sql" data-title="1. Evidence table (CREATE TABLE)" data-desc="Create the dalillar table: id INTEGER PRIMARY KEY; ish_id INTEGER NOT NULL; turi TEXT NOT NULL; tavsif TEXT; topilgan TEXT. The check compares column names, types, NOT NULL and the key." data-tekshir="SELECT name, type, [notnull], pk FROM pragma_table_info('dalillar') ORDER BY cid">
   <script type="text/plain" class="baza">
 CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL);
   </script>
@@ -914,7 +914,7 @@ CREATE TABLE dalillar(
 SELECT name, type, [notnull], pk FROM pragma_table_info('dalillar');
   </script></div>
 
-  <div class="w-py" id="py-2" data-title="2 , Mass input (prepare + bind/step/reset) is not required" data-desc="In the first row, N, then N rows: name;district;year. Add them all together with a single precompiled INSERT (execute or cycle) and output Table as K entries (total of entries in table K , there are 2 at the beginning)." data-stdin="3\nSardor Valiyev;Marhamat;31\nNodira Aliyeva;Asaka;27\nOtabek Yo‘ldoshev;Andijon;45">
+  <div class="w-py" id="py-2" data-title="2. Bulk insert (prepare + bind/step/reset)" data-desc="The first line holds N, then N lines: ism;tuman;yosh. Add them all with one prepared INSERT (executemany or a loop) and print «Jadvalda K ta yozuv» (K is the total number of records in the table; there are 2 at the start)." data-stdin="3\nSardor Valiyev;Marhamat;31\nNodira Aliyeva;Asaka;27\nOtabek Yo‘ldoshev;Andijon;45">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -939,7 +939,7 @@ k = db.execute("SELECT COUNT(*) FROM gumonlanuvchilar").fetchone()[0]
 print(f"Jadvalda {k} ta yozuv")
   </script></div>
 
-  <div class="w-py" id="py-3" data-title="3 . Search by age range" data-desc="Enter two numbers: min and max. Retrieve the ages in this range (including both bounds) as ism, age in order of increasing age; no one at least Not Found. Let both values be parameters (?)" data-stdin="30\n40">
+  <div class="w-py" id="py-3" data-title="3. Search by age range" data-desc="Two numbers are entered: min and max. Print those whose age is in this range (both bounds included) as «ism, yosh» in ascending order of age; if there is no one, print «Topilmadi». Both values must be parameters (?)." data-stdin="30\n40">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -969,7 +969,7 @@ for ism, yosh in rows:
     print(f"{ism}, {yosh}")
   </script></div>
 
-  <div class="w-py" id="py-4" data-title="4 . Print as a table (setw / printf)" data-desc="Repeat the formatting done in C++ with std::setw or printf. Enter a district (all empty row ). Title: ID ISM YOSH, then id 3 characters left aligned on each line, node , name 17 characters left aligned, node ?? , age 4 characters right aligned (see test example); in id order." data-stdin="Asaka">
+  <div class="w-py" id="py-4" data-title="4. Printing as a table (setw / printf)" data-desc="Reproduce the formatting done in C++ with std::setw or printf. A district is entered (an empty line means all). Header: «ID | ISM              | YOSH», then in each row the id left-aligned in 3 characters, «| », the name left-aligned in 17 characters, «| », the age right-aligned in 4 characters (see the sample in the test); in id order." data-stdin="Asaka">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1000,7 +1000,7 @@ for gid, ism, yosh in rows:
     print(f"{gid:<3}| {ism:<17}| {yosh:>4}")
   </script></div>
 
-  <div class="w-py" id="py-5" data-title="5 . Statistics of districts" data-desc="No entries. Select the number of suspects for each county as County: N: if greater than or equal to, then alphabetically by county name. Consider counties with a NULL value as Unknown.">
+  <div class="w-py" id="py-5" data-title="5. Statistics by district" data-desc="Nothing is entered. For each district print the number of suspects as «Tuman: N»: larger counts first, ties broken alphabetically by district name. Count those with a NULL district as «Noma’lum».">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1028,7 +1028,7 @@ for t, n in db.execute(sql):
     print(f"{t}: {n}")
   </script></div>
 
-  <div class="w-py" id="py-6" data-title="6 . Catch the error (sqlite3_errmsg is a twin)" data-desc="The rows come to END: id;ism (name may be empty in which case send NULL). Try adding each one: if successful OK id, if the constraint is violated Error: message (sqlite3.IntegrityError text). The table already has id = 1." data-stdin="2;Sardor Valiyev\n1;Ali Valiyev\n3;\nEND">
+  <div class="w-py" id="py-6" data-title="6. Catching errors (the twin of sqlite3_errmsg)" data-desc="Lines of id;ism arrive until END (ism may be empty, in which case send NULL). Try to add each one: on success print «OK id», on a constraint violation «Xato: xabar» (the text of sqlite3.IntegrityError). The table already has id = 1." data-stdin="2;Sardor Valiyev\n1;Ali Valiyev\n3;\nEND">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1059,7 +1059,7 @@ while True:
         print("Xato:", e)
   </script></div>
 
-  <div class="w-py" id="py-7" data-title="7. sqlite3_changes twin" data-desc="Two rows: old county and new county. Change all the records in the old county to the new one, and extract Changed: N (rowcount ≈ sqlite3_changes); then extract the total number of records in the new county as Now COUNT: K" data-stdin="Asaka\nBaliqchi">
+  <div class="w-py" id="py-7" data-title="7. The twin of sqlite3_changes" data-desc="Two lines: the old district and the new one. Change all records of the old district to the new one and print «O‘zgardi: N» (rowcount ≈ sqlite3_changes); then print the total number of records in the new district as «Endi TUMAN: K»." data-stdin="Asaka\nBaliqchi">
   <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1093,29 +1093,29 @@ print(f"Endi {yangi}: {k}")
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td><code>g++ kartoteka.cpp sqlite3.c</code> (C file as C++)</td><td>Hundred compilation error (C++ is stronger than C)</td><td><code>gcc -c sqlite3.c</code>, then <code>g++ … sqlite3.o</code></td></tr>
-    <tr><td><code>undefined reference to `sqlite3_open'</code></td><td>Library is not linked</td><td><code>sqlite3.o</code> or <code>-lsqlite3</code> adding</td></tr>
-    <tr><td><code>bind_text(st, 0, …)</code></td><td>SQLITE_RANGE (25)</td><td>Parameters from 1</td></tr>
-    <tr><td><code>column_text(st, 1)</code> for the first column</td><td>Incorrect column or null value</td><td>Columns from 0</td></tr>
-    <tr><td>Each INSERT is in a separate transaction (NOT BEGIN)</td><td>Writing thousands of records too slowly</td><td><code>BEGIN</code> … <code>COMMIT</code> within</td></tr>
-    <tr><td><code>sqlite3_finalize</code> forgotten</td><td>Memory flow, close → SQLITE_BUSY</td><td>Finalise for each preparation pair</td></tr>
-    <tr><td>SQL to row <code>+ name +</code> collected by</td><td>Injection and apostrophe errors</td><td><code>?</code> and <code>sqlite3_bind_text</code></td></tr>
+    <tr><td><code>g++ kartoteka.cpp sqlite3.c</code> (a C file compiled as C++)</td><td>Hundreds of compilation errors (C++ is stricter than C)</td><td><code>gcc -c sqlite3.c</code>, then <code>g++ … sqlite3.o</code></td></tr>
+    <tr><td><code>undefined reference to `sqlite3_open'</code></td><td>The library is not linked</td><td>add <code>sqlite3.o</code> or <code>-lsqlite3</code></td></tr>
+    <tr><td><code>bind_text(st, 0, …)</code></td><td>SQLITE_RANGE (25)</td><td>Parameters start from 1</td></tr>
+    <tr><td><code>column_text(st, 1)</code> for the first column</td><td>The wrong column or an empty value</td><td>Columns start from 0</td></tr>
+    <tr><td>Each INSERT in its own transaction (no BEGIN)</td><td>Thousands of records are written very slowly</td><td>inside <code>BEGIN</code> … <code>COMMIT</code></td></tr>
+    <tr><td><code>sqlite3_finalize</code> is forgotten</td><td>Memory leak, close → SQLITE_BUSY</td><td>A matching finalize for every prepare</td></tr>
+    <tr><td>SQL built into a string with <code>+ ism +</code></td><td>Injection and apostrophe errors</td><td><code>?</code> and <code>sqlite3_bind_text</code></td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Boss level" data-sub="Project">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Boss level: folding the folder</h3>
-    <p>Three tables: <code>ishlar</code>, <code>dalillar</code> and connector <code>ish_gumon</code> Enter the case number and let the program generate a report that says <span class="xp">+ 50 of XP</span></p>
+    <h3>Boss level: assembling the case file</h3>
+    <p>Three tables: <code>ishlar</code>, <code>dalillar</code> and the linking <code>ish_gumon</code> (who is a suspect in which case). A case number is entered. The program must print the following report <span class="xp">+50 XP</span></p>
     <pre class="code">ISH #1: Bozordagi o‘g‘rilik (Asaka) [ochiq]
 Dalillar: 3
  - video: Kamera yozuvi 21:40
  - barmoq izi: Kassa qutisida
  - guvoh: Sotuvchi ko‘rsatmasi
 Gumonlanuvchilar: Aziz Karimov, Jasur Qodirov</pre>
-    <p>Rules: evidence in id order; suspects alphabetically by name, with a comma and space; if there is no proof only <code>Dalillar: 0</code>; if there is no suspect <code>Gumonlanuvchilar: yo‘q</code>; if no job is found only <code>Ish topilmadi</code>. Let all queries be parametric (three C++ precompiled operators ).</p>
-    <div class="w-py" id="py-8" data-title="The worksheet" data-stdin="1" data-rows="16">
+    <p>Rules: evidence in id order; suspects alphabetically by name, separated by a comma and a space; if there is no evidence, only <code>Dalillar: 0</code>; if there are no suspects, <code>Gumonlanuvchilar: yo‘q</code>; if the case is not found, only <code>Ish topilmadi</code>. All queries must be parameterised (in C++, three prepared statements).</p>
+    <div class="w-py" id="py-8" data-title="Case file" data-stdin="1" data-rows="16">
     <script type="text/plain" class="kod">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1178,51 +1178,51 @@ else:
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>What is the main difference between SQLite and MySQL vs. SQL Server?</summary><p>SQLite internal MBBT: no server processes, the library runs inside the application, and the database is in a single file.</p></details>
-    <details class="qa"><summary>How do you connect SQLite to a C++ project?</summary><p>Compile sqlite3.c in the implementation with gcc into an object file and link it to the application (or installed library: -lsqlite3); #include sqlite3.h.</p></details>
-    <details class="qa"><summary>When are sqlite3_exec and sqlite3_prepare_v2 used?</summary><p>exec without parameters, commands that don't need a result (CREATE, BEGIN). prepare_v2 for querying with parameters and reading the result row-by-row.</p></details>
-    <details class="qa"><summary>Describe the life cycle of a ready operator.</summary><p>Prepare → bind → step (ROW... DONE) → (reset → bind → step ...) → finalize This is a list of all the commands that can be executed.</p></details>
-    <details class="qa"><summary>What is the difference between SQLITE_ROW and SQLITE_DONE?</summary><p>ROW has another result row ready; DONE is fully executed, no row left.</p></details>
-    <details class="qa"><summary>How do you define a NULL value in the C API?</summary><p><code>sqlite3_column_type(st, i) == SQLITE_NULL</code> or <code>sqlite3_column_text</code> check that nullptr is returned.</p></details>
-    <details class="qa"><summary>Why can sqlite3_close return SQLITE_BUSY?</summary><p>There are operators that have not yet been finalized in the connection.</p></details>
-    <details class="qa"><summary>What does SQLITE_TRANSIENT mean?</summary><p>SQLite gets its own copy of the linked text The application can then freely modify its buffer.</p></details>
+    <details class="qa"><summary>What is the main difference between SQLite and MySQL or SQL Server?</summary><p>SQLite is an embedded DBMS: there is no server process, the library runs inside the program, and the database is a single file.</p></details>
+    <details class="qa"><summary>How do you connect SQLite to a C++ project?</summary><p>Compile sqlite3.c from the amalgamation into an object file with gcc and link it with the program (or use the installed library: -lsqlite3); #include sqlite3.h.</p></details>
+    <details class="qa"><summary>When are sqlite3_exec and sqlite3_prepare_v2 used?</summary><p>exec is for statements without parameters that need no result (CREATE, BEGIN). prepare_v2 is for parameterised queries and for reading a result row by row.</p></details>
+    <details class="qa"><summary>Describe the life cycle of a prepared statement.</summary><p>prepare → bind → step (ROW… DONE) → (reset → bind → step …) → finalize.</p></details>
+    <details class="qa"><summary>What is the difference between SQLITE_ROW and SQLITE_DONE?</summary><p>ROW: another result row is ready; DONE: the statement has run completely and no rows remain.</p></details>
+    <details class="qa"><summary>How do you detect a NULL value in the C API?</summary><p><code>sqlite3_column_type(st, i) == SQLITE_NULL</code>, or check whether <code>sqlite3_column_text</code> returned nullptr.</p></details>
+    <details class="qa"><summary>Why might sqlite3_close return SQLITE_BUSY?</summary><p>The connection still has statements that have not been finalized.</p></details>
+    <details class="qa"><summary>What does SQLITE_TRANSIENT mean?</summary><p>SQLite makes its own copy of the bound text, so the program can safely change its buffer afterwards.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>C++ program for organizing database accesses</b> (6 hours). Write a customized C++ console program that uses the SQLite C API: create tables, enter at least 8 entries with one pre-built INSERT, double parameter lookup, statistical query and error processing.</p>
+  <p>Independent study topic from the course syllabus: <b>“A C++ program for organising database access”</b> (6 hours). For your variant, write a C++ console program using the SQLite C API: creating a table, inserting at least 8 records with one prepared INSERT, two different parameterised searches, a statistics query and error handling.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Kutubxona: kitoblar(id, nom, muallif, yil). Qidiruv: muallif bo‘yicha; yillar oralig‘i bo‘yicha. Statistika: har muallifning kitoblari soni.","Poliklinika: bemorlar(id, fio, tuman, tugilgan_yil). Qidiruv: tuman; yosh oralig‘i. Statistika: tumanlar bo‘yicha bemorlar.","Avtoturargoh: avtomobillar(id, raqam, model, rang). Qidiruv: rang; raqam qismi (LIKE ?). Statistika: modellar bo‘yicha.","Talabalar: talabalar(id, fio, guruh, gpa). Qidiruv: guruh; GPA oralig‘i. Statistika: guruhlar bo‘yicha o‘rtacha GPA.","Ombor: mahsulotlar(id, nom, toifa, qoldiq). Qidiruv: toifa; qoldiq chegarasi. Statistika: toifalar bo‘yicha jami qoldiq.","Kinoteatr: filmlar(id, nom, janr, davomiylik). Qidiruv: janr; davomiylik oralig‘i. Statistika: janrlar bo‘yicha.","Sport klubi: azolar(id, ism, abonement, yosh). Qidiruv: abonement turi; yosh oralig‘i. Statistika: abonementlar bo‘yicha.","Pochta: posilkalar(id, kimga, shahar, vazn). Qidiruv: shahar; vazn oralig‘i. Statistika: shaharlar bo‘yicha jami vazn.","Mehmonxona: xonalar(id, raqam, turi, narx). Qidiruv: turi; narx oralig‘i. Statistika: turlar bo‘yicha o‘rtacha narx.","Avtobus parki: reyslar(id, yonalish, haydovchi, masofa). Qidiruv: haydovchi; masofa oralig‘i. Statistika: yo‘nalishlar bo‘yicha.","Detektiv agentligi: dalillar(id, ish_id, turi, topilgan). Qidiruv: turi; ish raqami. Statistika: turlar bo‘yicha dalillar.","Kafe: taomlar(id, nom, toifa, narx). Qidiruv: toifa; narx oralig‘i. Statistika: toifalar bo‘yicha taomlar soni."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>The program is compiled and runs (the assembly command in the report)</td><td>1</td></tr>
-    <tr><td>With one pre-made INSERT bind/step/reset, within the transaction</td><td>1</td></tr>
-    <tr><td>Two-parameter search and statistical query correct</td><td>1</td></tr>
-    <tr><td>Errors were repaired with return codes and sqlite3_errmsg, NULL accounted for</td><td>1</td></tr>
-    <tr><td>finalize/close pairs, code annotations and screenshots</td><td>1</td></tr>
+    <tr><td>The program compiles and runs (the build command is in the report)</td><td>1</td></tr>
+    <tr><td>One prepared INSERT with bind/step/reset, inside a transaction</td><td>1</td></tr>
+    <tr><td>The two-parameter search and the statistics query are correct</td><td>1</td></tr>
+    <tr><td>Errors are handled with return codes and sqlite3_errmsg, and NULL is accounted for</td><td>1</td></tr>
+    <tr><td>finalize/close pairs, code comments, screenshots</td><td>1</td></tr>
   </tbody></table></div>
   <h3>Report format</h3>
   <ul class="checklist">
-    <li data-pts="1">Title: subject, number and topic of practical training, F.I.S., group</li>
-    <li data-pts="2">Table of functions used by sqlite3_*: what it does, what value it returns</li>
-    <li data-pts="3">C++ code (with notes), assembly command , and screenshots of the output</li>
-    <li data-pts="2">This page shows the results of 7 independent tasks and Boss level (all tests are green)</li>
-    <li data-pts="2">Summary: what error you encountered (with return code) and how you found it</li>
+    <li data-pts="1">Title page: course, practical class number and topic, full name, group</li>
+    <li data-pts="2">A table of the sqlite3_* functions used: what each does and what it returns</li>
+    <li data-pts="3">The C++ code (commented), the build command and screenshots of the output</li>
+    <li data-pts="2">The 🧪 results of the 7 independent tasks and the Boss level on this page (all tests green)</li>
+    <li data-pts="2">Conclusion: which error you ran into (with its return code) and how you found it</li>
   </ul>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>Internal of the SBS</b>SQLite no server, just a single file; connects to C++ with sqlite3.c + sqlite3.h.</div>
-    <div><b>Accumulate</b>gcc -c sqlite3.c → g++ program.cpp sqlite3.o (or also known as -lsqlite3).</div>
-    <div><b>Life cycle</b>prepare → bind → step → reset → finalize; connection: open → close</div>
-    <div><b>Indices of</b>bind is 1, column is 0.</div>
-    <div><b>Codes</b>SQLITE_OK 0, ROW 100, DONE 101, CONSTRAINT 19, BUSY 5 Check each of the following</div>
-    <div><b>Speed and speed</b>One is a prepared INSERT + BEGIN/COMMIT.</div>
-    <div><b>Security and Safety</b>Only ? parameters; nullptr is checked for NULL.</div>
+    <div><b>Embedded DBMS</b>SQLite: no server, a single file; it is added to C++ with sqlite3.c + sqlite3.h.</div>
+    <div><b>Building</b>gcc -c sqlite3.c → g++ dastur.cpp sqlite3.o (or -lsqlite3).</div>
+    <div><b>Life cycle</b>prepare → bind → step → reset → finalize; connection: open → close.</div>
+    <div><b>Indices</b>bind starts from 1, column from 0.</div>
+    <div><b>Codes</b>SQLITE_OK 0, ROW 100, DONE 101, CONSTRAINT 19, BUSY 5: check each one.</div>
+    <div><b>Speed</b>One prepared INSERT + BEGIN/COMMIT.</div>
+    <div><b>Security</b>Only ? parameters; check for nullptr on NULL.</div>
   </div>
 </section>
 <section class="final" id="natija">

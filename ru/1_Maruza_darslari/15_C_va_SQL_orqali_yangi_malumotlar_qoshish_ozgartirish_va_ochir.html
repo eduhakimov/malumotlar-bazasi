@@ -652,8 +652,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">15</div>
 </header>
-<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Вы можете сравнить основные способы подключения программного обеспечения C++ к MBBT (нативный API, ODBC/ADO, библиотеки C++)</li><li>Вы можете настроить параметры соединения (хостинг, порт, пользователь, база данных, кодирование) между сервером MySQL и клиентом</li><li>Вы можете подключиться с помощью API MySQL C и Connector/C++ и прочитать результат SELECT</li><li>Вы можете выполнить действия INSERT, UPDATE, DELETE с готовыми заявлениями и получить количество строчек, которые были затронуты</li><li>Показать, как работает SQL-инъекция и защитить себя от нее</li><li>Вы можете совершать взаимосвязанные изменения транзакцией (commit/rollback)</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Привязка языка программирования C++ к MBBT</li><li>Ссылка на MySQL</li><li>Добавить, изменить и удалить данные</li></ol></div></div><div class="pyto"><p>У этого урока есть одно правило, которое можно татуировать: <b>значение , введенное пользователем , никогда не будет привязано к тексту SQL</b> это только параметр (<code>?</code>)</p></div></section>
-<div class="hook"><b class="q">Как может один апостроф раскрыть всю базу?</b><p>В узбекских именах много апострофов: Гейяр, Айткир, Неъмат. На клавиатуре часто простые <code>'</code> Если программист не смог отменить запрос <code>"… WHERE ism = '" + ism + "'"</code> Сегодня мы рассмотрим, как создать надежную и безопасную связь между приложением и ОСМИ.</p></div>
+<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Вы можете сравнить основные способы подключения программного обеспечения C++ к MBBT (нативный API, ODBC/ADO, библиотеки C++)</li><li>Вы можете настроить параметры соединения (хостинг, порт, пользователь, база данных, кодирование) между сервером MySQL и клиентом</li><li>Вы можете подключиться с помощью API MySQL C и Connector/C++ и прочитать результат SELECT</li><li>Вы можете выполнить действия INSERT, UPDATE, DELETE с готовыми заявлениями и получить количество строчек, которые были затронуты</li><li>Показать, как работает SQL-инъекция и защитить себя от нее</li><li>Вы можете совершать взаимосвязанные изменения транзакцией (commit/rollback)</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Привязка языка программирования C++ к MBBT</li><li>Ссылка на MySQL</li><li>Добавить, изменить и удалить данные</li></ol></div></div><div class="pyto"><p>У этого занятия одно правило, его можно хоть набить татуировкой: <b>введённое пользователем значение никогда не склеивается с текстом SQL</b> — оно передаётся только параметром (<code>?</code>).</p></div></section>
+<div class="hook"><b class="q">Как один апостроф может открыть всю базу?</b><p>В узбекских именах много апострофов: G‘ayrat, O‘tkir, Ne’mat. На клавиатуре его часто набирают обычным знаком <code>'</code>. Если программист собирает запрос в виде <code>"… WHERE ism = '" + ism + "'"</code>, имя «G'ayrat» ломает запрос, а хитрый пользователь через апостроф «протаскивает внутрь» свой SQL-код. Сегодняшнее следствие — о том, как надёжно и безопасно наладить связь программы с СУБД.</p></div>
 
 <section class="sec" data-toc="Ключевые понятия" data-sub="Глоссарий">
   <h2>Ключевые понятия</h2>
@@ -673,57 +673,57 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Подключить C++ к MBBT" data-sub="Тема 15.1">
+<section class="sec" data-toc="Связывание C++ с СУБД" data-sub="Тема 15.1">
   <h2>Привязка языка программирования C++ к MBBT</h2>
-  <p class="lead-p">В самом C++ нет команды для работы с базой. <b>внешняя библиотека</b> В предыдущих двух уроках мы рассмотрели ADO и ODBC - "универсальные адаптеры".</p>
-  <div class="callout def"><span class="ct">Определение</span><p><strong>Подключить программу C++ к MBBT</strong> процесс подключения к программе клиентской библиотеки (файлы заголовка + библиотека), установления соединения с сервером через его функции, отправки команд SQL, передачи исхода переменным C++ и правильного закрытия ресурсов.</p></div>
+  <p class="lead-p">В самом языке C++ нет команды «работать с базой». Подключение всегда идёт через <b>внешнюю библиотеку</b>. На двух прошлых занятиях мы видели ADO и ODBC — «универсальные адаптеры». Теперь нарисуем полную картину.</p>
+  <div class="callout def"><span class="ct">Определение</span><p><strong>Связывание программы на C++ с СУБД</strong> — это процесс подключения клиентской библиотеки (заголовочные файлы + библиотека), установки соединения с сервером через её функции, отправки SQL-команд, переноса результата в переменные C++ и корректного закрытия ресурсов.</p></div>
 
-  <div class="table-wrap"><div class="cap">Таблица 15.1 . Пути обращения в MBBT из C++</div>
-  <table><thead><tr><th>Путь</th><th>Примеры</th><th>Преимущество</th><th>Недостаток</th></tr></thead><tbody>
-    <tr><td><b>Нативный C API для UNIX</b></td><td>libmysqlclient, libpq, sqlite3, Oracle OCI</td><td>Самый быстрый, все возможности открыты</td><td>Только один ОКВЭД; ручная работа в стиле C</td></tr>
-    <tr><td><b>Стандартный промежуточный интерфейс</b></td><td>ODBC, ADO/OLE DB</td><td>Легко заменить ОКВД</td><td>Дополнительный уровень, требующий установки драйвера</td></tr>
-    <tr><td><b>Библиотеки C++</b></td><td>MySQL Connector/C++, libpqxx, SOCI, Qt SQL, SQLiteCpp</td><td>Классы, исключения</td><td>У каждого свой API</td></tr>
-    <tr><td><b>ORM</b></td><td>ODB, sqlpp11</td><td>Таблица класс автоматически</td><td>Сложный для изучения и настройки</td></tr>
+  <div class="table-wrap"><div class="cap">Таблица 15.1. Способы обращения к СУБД из C++</div>
+  <table><thead><tr><th>Способ</th><th>Примеры</th><th>Преимущество</th><th>Недостаток</th></tr></thead><tbody>
+    <tr><td><b>Нативный C API СУБД</b></td><td>libmysqlclient, libpq, sqlite3, Oracle OCI</td><td>Самый быстрый, доступны все возможности</td><td>Только одна СУБД; ручная работа в стиле C</td></tr>
+    <tr><td><b>Стандартный промежуточный интерфейс</b></td><td>ODBC, ADO/OLE DB</td><td>Легко сменить СУБД</td><td>Дополнительный слой, нужно ставить драйвер</td></tr>
+    <tr><td><b>Библиотеки C++</b></td><td>MySQL Connector/C++, libpqxx, SOCI, Qt SQL, SQLiteCpp</td><td>Классы, исключения, RAII</td><td>У каждой свой API</td></tr>
+    <tr><td><b>ORM</b></td><td>ODB, sqlpp11</td><td>Таблица ↔ класс автоматически</td><td>Сложно изучить и настроить</td></tr>
   </tbody></table></div>
 
   <figure class="fig">
-    <svg viewBox="0 0 700 200" role="img" aria-label="Сравнение клиент-сервер и внутренние ГБДУ">
+    <svg viewBox="0 0 700 200" role="img" aria-label="Сравнение клиент-серверной и встраиваемой СУБД">
       <defs><marker id="m15ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#F2C14E"/></marker></defs>
       <g font-family="Fira Code, monospace" font-size="13" fill="currentColor">
-        <text x="170" y="20" text-anchor="middle" font-weight="700">Клиентский сервер (MySQL)</text>
-        <rect x="10" y="40" width="130" height="70" rx="12" fill="rgba(242,193,78,.12)" stroke="#F2C14E" stroke-width="2"/><text x="75" y="70" text-anchor="middle">Программа C++</text><text x="75" y="90" text-anchor="middle" font-size="11">+ libmysqlclient</text>
-        <rect x="200" y="40" width="130" height="70" rx="12" fill="rgba(52,211,153,.12)" stroke="#34D399" stroke-width="2"/><text x="265" y="70" text-anchor="middle">mysqld</text><text x="265" y="90" text-anchor="middle" font-size="11">сервер,:3306</text>
+        <text x="170" y="20" text-anchor="middle" font-weight="700">Клиент–сервер (MySQL)</text>
+        <rect x="10" y="40" width="130" height="70" rx="12" fill="rgba(242,193,78,.12)" stroke="#F2C14E" stroke-width="2"/><text x="75" y="70" text-anchor="middle">Программа на C++</text><text x="75" y="90" text-anchor="middle" font-size="11">+ libmysqlclient</text>
+        <rect x="200" y="40" width="130" height="70" rx="12" fill="rgba(52,211,153,.12)" stroke="#34D399" stroke-width="2"/><text x="265" y="70" text-anchor="middle">mysqld</text><text x="265" y="90" text-anchor="middle" font-size="11">сервер, :3306</text>
         <path d="M140 75 H195" stroke="#F2C14E" stroke-width="2" marker-end="url(#m15ar)"/><text x="168" y="130" text-anchor="middle" font-size="11">Сеть TCP/IP</text>
         <rect x="200" y="140" width="130" height="44" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/><text x="265" y="167" text-anchor="middle" font-size="12">файлы данных</text>
         <path d="M265 110 V136" stroke="#60A5FA" stroke-width="1.6" marker-end="url(#m15ar)"/>
-        <text x="530" y="20" text-anchor="middle" font-weight="700">Внутренний (SQLite)</text>
-        <rect x="420" y="40" width="220" height="90" rx="12" fill="rgba(242,193,78,.12)" stroke="#F2C14E" stroke-width="2"/><text x="530" y="66" text-anchor="middle">Процесс программы C++</text>
-        <rect x="445" y="80" width="170" height="38" rx="9" fill="rgba(226,85,79,.12)" stroke="#E2554F"/><text x="530" y="104" text-anchor="middle" font-size="12">Библиотека sqlite3</text>
-        <rect x="465" y="145" width="130" height="40" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/><text x="530" y="170" text-anchor="middle" font-size="12">агентство.db</text>
+        <text x="530" y="20" text-anchor="middle" font-weight="700">Встраиваемая (SQLite)</text>
+        <rect x="420" y="40" width="220" height="90" rx="12" fill="rgba(242,193,78,.12)" stroke="#F2C14E" stroke-width="2"/><text x="530" y="66" text-anchor="middle">Процесс программы на C++</text>
+        <rect x="445" y="80" width="170" height="38" rx="9" fill="rgba(226,85,79,.12)" stroke="#E2554F"/><text x="530" y="104" text-anchor="middle" font-size="12">библиотека sqlite3</text>
+        <rect x="465" y="145" width="130" height="40" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA"/><text x="530" y="170" text-anchor="middle" font-size="12">agentlik.db</text>
         <path d="M530 118 V141" stroke="#60A5FA" stroke-width="1.6" marker-end="url(#m15ar)"/>
       </g>
     </svg>
-    <figcaption><b>Рисунок 15.1 .</b> В модели клиент-сервер приложение подключается к серверу через сеть; в внутренней системе MBBT база данных записывается непосредственно в файл внутри приложения</figcaption>
+    <figcaption><b>Рис. 15.1.</b> В модели клиент–сервер программа подключается к серверу по сети; во встраиваемой СУБД база находится внутри программы и пишется прямо в файл</figcaption>
   </figure>
 
-  <h3>Общий алгоритм работы с любыми СВМД</h3>
-  <p>Независимо от библиотеки, приложение всегда будет следовать одному и тому же "протоколу расследования".</p>
-  <div class="w-order" data-title="Общий алгоритм" data-desc="Определите последовательность этапов работы программы C++ с MBBT."><script type="application/json">
+  <h3>Общий алгоритм работы с любой СУБД</h3>
+  <p>Какой бы ни была библиотека, программа всегда следует одному «протоколу следствия». Расставьте его по порядку:</p>
+  <div class="w-order" data-title="Общий алгоритм" data-desc="Расставьте этапы работы программы на C++ с СУБД в правильном порядке."><script type="application/json">
   ["Связать библиотеку: #include и файл библиотеки (linker)","Создание объекта соединения и подключение к серверу (хост, порт, логин, база данных)","Установка кодирования (utf8mb4)","Подготовка SQL- запроса (с параметрами)","Связать значения параметров","So‘rovni bajarish","Читать результат или подсчитывать влияющие строки","Задержание ошибок (исключение / код ошибки)","Результат, запрос и закрытие соединения"]
   </script></div>
 
-  <h3>Три этапа, три типа ошибок</h3>
-  <p>Многие студенты говорят, что "код не работает", но определить, на каком этапе произошла ошибка - это часть расследования.</p>
-  <div class="table-wrap"><div class="cap">Таблица 15.2 . Ошибки компиляции, подключения и запуска</div>
-  <table><thead><tr><th>Этап</th><th>Что нужно</th><th>Обычная ошибка</th><th>Лечение</th></tr></thead><tbody>
-    <tr><td>Компиляция</td><td>Файлы заголовка (<code>mysql.h</code>)</td><td><code>fatal error: mysql.h: No such file or directory</code></td><td><code>-I"…\MySQL Server 8.0\include"</code></td></tr>
-    <tr><td>Связывание (linking)</td><td>Библиотека (<code>libmysql.lib</code>, <code>-lmysqlclient</code>)</td><td><code>undefined reference to `mysql_init'</code></td><td><code>-L… -lmysqlclient</code> или добавить .lib в настройки проекта</td></tr>
-    <tr><td>Запустить</td><td>Динамическая библиотека (<code>libmysql.dll</code>)</td><td>Не найдено окно libmysql.dll</td><td>Вставить DLL рядом с .exe или в PATH</td></tr>
-    <tr><td>Подключение</td><td>Работающий сервер и права</td><td>коды No 2003 , 1045, 1049</td><td>См . таблицу по теме 15.2</td></tr>
+  <h3>Три этапа, три вида ошибок</h3>
+  <p>Многие студенты говорят «код не работает», но определить, на каком этапе возникла ошибка, — уже половина следствия. При работе с внешней библиотекой программа проходит три этапа:</p>
+  <div class="table-wrap"><div class="cap">Таблица 15.2. Ошибки компиляции, компоновки и запуска</div>
+  <table><thead><tr><th>Этап</th><th>Что нужно</th><th>Типичная ошибка</th><th>Лечение</th></tr></thead><tbody>
+    <tr><td>Компиляция</td><td>Заголовочные файлы (<code>mysql.h</code>)</td><td><code>fatal error: mysql.h: No such file or directory</code></td><td><code>-I"…\MySQL Server 8.0\include"</code></td></tr>
+    <tr><td>Компоновка (linking)</td><td>Библиотека (<code>libmysql.lib</code>, <code>-lmysqlclient</code>)</td><td><code>undefined reference to `mysql_init'</code></td><td><code>-L… -lmysqlclient</code> или добавление .lib в настройки проекта</td></tr>
+    <tr><td>Запуск</td><td>Динамическая библиотека (<code>libmysql.dll</code>)</td><td>Окно «libmysql.dll не найден»</td><td>Положите DLL рядом с .exe или в PATH</td></tr>
+    <tr><td>Подключение</td><td>Работающий сервер и права</td><td>Коды 2003, 1045, 1049</td><td>См. таблицу в теме 15.2</td></tr>
   </tbody></table></div>
 
-  <h3>RAII: позволить соединению закрыться самостоятельно</h3>
-  <p>В случае ошибки соединение должно быть закрыто в противном случае сервер будет переполнен отключенными соединениями (в MySQL это происходит по умолчанию <code>max_connections</code> лучший способ сделать это в C++ объекты , которые автоматически высвобождают ресурс деструктора:</p>
+  <h3>RAII: пусть подключение закрывается само</h3>
+  <p>Подключение обязательно должно закрываться даже при ошибке — иначе сервер заполнится «зависшими» подключениями (в MySQL есть ограничение <code>max_connections</code> по умолчанию). В C++ лучший способ для этого — объекты, у которых деструктор освобождает ресурс автоматически:</p>
   <pre class="code"><span class="code-cap">C++ · RAII-обёртка (для C API)</span><span class="tk">struct</span> MySqlUlanish {
     MYSQL* con = mysql_init(<span class="tk">nullptr</span>);
     ~MySqlUlanish() { mysql_close(con); }          <span class="tc">// istisno bo‘lsa ham chaqiriladi</span>
@@ -734,18 +734,18 @@ code{color:var(--accent)}
 <span class="tc">// Connector/C++ da tayyor: std::unique_ptr&lt;sql::Connection&gt; con(driver-&gt;connect(…));</span></pre>
 
   <div class="w-quiz" data-title="Быстрая проверка: тема 15.1"><script type="application/json">
-  [{"q":"На какой стадии происходит ошибка undefined reference to mysql_init?","o":["Связывание (linking)","Kompilyatsiya","Запустить","SQL bajarish"],"a":0,"e":"Найден заголовок, но нет файла библиотеки."},
+  [{"q":"На какой стадии происходит ошибка undefined reference to mysql_init?","o":["Компоновка (linking)","Kompilyatsiya","Запуск","SQL bajarish"],"a":0,"e":"Найден заголовок, но нет файла библиотеки."},
    {"q":"Что такое MBBT, который работает на одном файле без процесса сервера?","o":["SQLite","MySQL","Oracle","SQL Server"],"a":0,"e":"SQLite встроенный MBBT."},
    {"q":"Какой наиболее удобный способ перенести одно приложение из MySQL в PostgreSQL с минимальными изменениями?","o":["Стандартный интерфейс , как ODBC","libmysqlclient","Настраиваемые расширения MySQL","Перемещение файлов данных"],"a":0,"e":"В стандартном API обычно меняются только драйвер и строка соединения."}]
   </script></div>
 </section>
 
-<section class="sec" data-toc="Ссылка на MySQL" data-sub="Тема 15.2">
+<section class="sec" data-toc="Подключение к MySQL" data-sub="Тема 15.2">
   <h2>Ссылка на MySQL</h2>
-  <p class="lead-p">MySQL один из самых популярных в мире клиентов с открытым исходным кодомсервер MBBT: на нем работают многие веб-сайты, интернет-магазины и бэкенды мобильных приложений. <code>mysqld</code> процессом , и по умолчанию <b>3306</b>- слушает порт.</p>
+  <p class="lead-p">MySQL — одна из самых популярных в мире клиент-серверных СУБД с открытым кодом: на ней работает бэкенд многих сайтов, интернет-магазинов и мобильных приложений. Сервер работает как процесс <code>mysqld</code> и по умолчанию слушает порт <b>3306</b>.</p>
 
-  <h3>Шаг 1: Подготовка базы данных и пользователя на сервере</h3>
-  <p>Программа никогда не должна <code>root</code> Открывается только отдельным пользователем с необходимыми правами (принцип наименьших привилегий, вспомните статью 11).</p>
+  <h3>Шаг 1: подготовка базы и пользователя на сервере</h3>
+  <p>Программа никогда не должна подключаться от имени <code>root</code>. Для неё создают отдельного пользователя только с нужными правами (принцип наименьших привилегий, вспомните 11-ю лекцию).</p>
   <pre class="code"><span class="code-cap">MySQL · выполняет администратор</span><span class="tk">CREATE DATABASE</span> agentlik <span class="tk">CHARACTER SET</span> utf8mb4 <span class="tk">COLLATE</span> utf8mb4_unicode_ci;
 <span class="tk">CREATE USER</span> <span class="ts">'detektiv'</span>@<span class="ts">'localhost'</span> <span class="tk">IDENTIFIED BY</span> <span class="ts">'Maxfiy_2026'</span>;
 <span class="tk">GRANT SELECT, INSERT, UPDATE, DELETE ON</span> agentlik.* <span class="tk">TO</span> <span class="ts">'detektiv'</span>@<span class="ts">'localhost'</span>;
@@ -756,7 +756,7 @@ code{color:var(--accent)}
     tuman <span class="tk">VARCHAR</span>(<span class="tn">30</span>),
     yosh  <span class="tk">INT CHECK</span> (yosh <span class="tk">BETWEEN</span> <span class="tn">14</span> <span class="tk">AND</span> <span class="tn">120</span>)
 );</pre>
-  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>mysql проверка с клиентом командной строки</span></div><pre>$ mysql -u detektiv -p -h 127.0.0.1 -P 3306 agentlik
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>mysql — проверка клиентом командной строки</span></div><pre>$ mysql -u detektiv -p -h 127.0.0.1 -P 3306 agentlik
 Enter password: ***********
 mysql&gt; SELECT COUNT(*) FROM gumonlanuvchilar;
 +----------+
@@ -765,9 +765,9 @@ mysql&gt; SELECT COUNT(*) FROM gumonlanuvchilar;
 |        5 |
 +----------+
 1 row in set (0.00 sec)</pre></div>
-  <div class="callout tip"><span class="ct">Совет: utf8mb4</span><p>Старое в MySQL <code>utf8</code> (фактически <code>utf8mb3</code>) хранит не более 3 байтов на символ и исключает некоторые символы (например, эмодзи). <b>utf8mb4</b> используйте как в базе, так и при подключении (<code>mysql_set_character_set(con, "utf8mb4")</code>Гыйрат ) в <code>‘</code> символ ? может превращаться в .</p></div>
+  <div class="callout tip"><span class="ct">Совет: utf8mb4</span><p>Старый <code>utf8</code> в MySQL (на самом деле <code>utf8mb3</code>) хранит не более 3 байт на символ и не может записать некоторые символы (например, эмодзи). Всегда используйте <b>utf8mb4</b> — и в базе, и в подключении (<code>mysql_set_character_set(con, "utf8mb4")</code>). Иначе знак <code>‘</code> в имени «G‘ayrat» может превратиться в «?».</p></div>
 
-  <h3>Шаг 2: подключение двухстороннее</h3>
+  <h3>Шаг 2: подключение — два способа</h3>
   <div class="tabs">
     <div class="tab" data-label="MySQL C API (libmysqlclient)">
       <pre class="code"><span class="code-cap">C++ · MySQL C API</span><span class="tk">#include</span> &lt;mysql.h&gt;
@@ -822,35 +822,35 @@ g++ main.cpp -o agentlik.exe -I"C:\Program Files\MySQL\MySQL Server 8.0\include"
         std::cerr &lt;&lt; <span class="ts">"Xato "</span> &lt;&lt; e.getErrorCode() &lt;&lt; <span class="ts">" ["</span> &lt;&lt; e.getSQLState() &lt;&lt; <span class="ts">"]: "</span> &lt;&lt; e.what() &lt;&lt; <span class="ts">"\n"</span>;
     }
 }</pre>
-      <div class="term"><div class="tbar"><i></i><i></i><i></i><span>сборка</span></div><pre>g++ -std=c++17 main.cpp -o агентство -lmysqlcppconn</pre></div>
+      <div class="term"><div class="tbar"><i></i><i></i><i></i><span>сборка</span></div><pre>g++ -std=c++17 main.cpp -o agentlik -lmysqlcppconn</pre></div>
     </div>
   </div>
 
-  <div class="table-wrap"><div class="cap">Таблица 15.3 . Параметры mysql_real_connect</div>
+  <div class="table-wrap"><div class="cap">Таблица 15.3. Параметры mysql_real_connect</div>
   <table><thead><tr><th>№</th><th>Параметр</th><th>Пример</th><th>Примечание</th></tr></thead><tbody>
-    <tr><td>1</td><td><code>MYSQL*</code></td><td><code>con</code></td><td><code>mysql_init</code> возвращаемый объект</td></tr>
-    <tr><td>2</td><td>host</td><td><code>"127.0.0.1"</code></td><td><code>"localhost"</code> В Linux подключается через socket, IP TCP</td></tr>
-    <tr><td>3–4</td><td>пользователь, пароль</td><td><code>"detektiv"</code>, <code>"…"</code></td><td>Не записывать пароль в код файл настроек или переменный среды</td></tr>
-    <tr><td>5</td><td>db</td><td><code>"agentlik"</code></td><td>Первичная база (после <code>USE</code> также возможно)</td></tr>
-    <tr><td>6</td><td>port</td><td><code>3306</code></td><td>0 порт по тишине</td></tr>
-    <tr><td>7</td><td>unix_socket</td><td><code>nullptr</code></td><td>Файл сокетов в Linux</td></tr>
-    <tr><td>8</td><td>client_flag</td><td><code>0</code></td><td>Например, <code>CLIENT_MULTI_STATEMENTS</code> (Остерегайтесь!)</td></tr>
+    <tr><td>1</td><td><code>MYSQL*</code></td><td><code>con</code></td><td>Объект, возвращённый <code>mysql_init</code></td></tr>
+    <tr><td>2</td><td>host</td><td><code>"127.0.0.1"</code></td><td><code>"localhost"</code> в Linux подключается через socket, IP — через TCP</td></tr>
+    <tr><td>3–4</td><td>user, password</td><td><code>"detektiv"</code>, <code>"…"</code></td><td>Не пишите пароль в коде — используйте файл настроек или переменную окружения</td></tr>
+    <tr><td>5</td><td>db</td><td><code>"agentlik"</code></td><td>Начальная база (потом можно и <code>USE</code>)</td></tr>
+    <tr><td>6</td><td>port</td><td><code>3306</code></td><td>0 — порт по умолчанию</td></tr>
+    <tr><td>7</td><td>unix_socket</td><td><code>nullptr</code></td><td>Файл socket в Linux</td></tr>
+    <tr><td>8</td><td>client_flag</td><td><code>0</code></td><td>Например, <code>CLIENT_MULTI_STATEMENTS</code> (будьте осторожны!)</td></tr>
   </tbody></table></div>
 
-  <div class="w-match" data-title="Код ошибки и его причина" data-desc="Сопоставьте ошибки соединения и запроса MySQL с их причинами."><script type="application/json">
+  <div class="w-match" data-title="Код ошибки и его причина" data-desc="Сопоставьте ошибки подключения и запросов MySQL с их причинами."><script type="application/json">
   [["2003 Не удалось подключиться к серверу MySQL","Сервер не работает или порт закрыт"],["1045 Запрет доступа для пользователя","Неверный логин или пароль"],["1049 Unknown database","Имя базы данных неверное или не создано"],["2059 Плагин для аутентификации не может быть загружен","Библиотека клиента устарела, плагин для аутентификации сервера несовместим"],["1062 Duplicate entry","Повторяемое значение PRIMARY KEY или UNIQUE"],["1451 Cannot delete or update a parent row (Не удалось удалить или обновить родительскую строку)","Запись , которую вы удаляете , связана с другой таблицей FOREIGN KEY"]]
   </script></div>
 </section>
 
-<section class="sec" data-toc="Добавить, изменить, удалить" data-sub="Тема 15.3">
+<section class="sec" data-toc="Добавление, изменение, удаление" data-sub="Тема 15.3">
   <h2>Добавить, изменить и удалить данные</h2>
-  <p class="lead-p">Теперь основная часть работы агентства - это создание, обновление и удаление записей. В C++ все три этапа выполняются по одной схеме: <b>подготовка → параметр связывания → выполнение → проверка затрагиваемых строк</b>.</p>
+  <p class="lead-p">Подключение готово. Теперь основная часть работы агентства — создавать, обновлять и удалять записи. В C++ все три операции выполняются по одной схеме: <b>подготовить → привязать параметры → выполнить → проверить число затронутых строк</b>.</p>
 
-  <div class="table-wrap"><div class="cap">Таблица 15.4 Действия CRUD: SQL, Connector/C++ и C API</div>
-  <table><thead><tr><th>Операция</th><th>SQL</th><th>Connector/C++</th><th>Результат C API</th></tr></thead><tbody>
+  <div class="table-wrap"><div class="cap">Таблица 15.4. Операции CRUD: SQL, Connector/C++ и C API</div>
+  <table><thead><tr><th>Операция</th><th>SQL</th><th>Connector/C++</th><th>Результат в C API</th></tr></thead><tbody>
     <tr><td>Create</td><td><code>INSERT INTO … VALUES (?, ?)</code></td><td><code>ps-&gt;executeUpdate()</code> → 1</td><td><code>mysql_affected_rows()</code>, <code>mysql_insert_id()</code></td></tr>
-    <tr><td>Read</td><td><code>SELECT … WHERE x = ?</code></td><td><code>ps-&gt;executeQuery()</code> → Результатный набор</td><td><code>mysql_store_result()</code></td></tr>
-    <tr><td>Обновить</td><td><code>UPDATE … SET … WHERE id = ?</code></td><td><code>executeUpdate()</code> → 0..N</td><td><code>mysql_affected_rows()</code></td></tr>
+    <tr><td>Read</td><td><code>SELECT … WHERE x = ?</code></td><td><code>ps-&gt;executeQuery()</code> → ResultSet</td><td><code>mysql_store_result()</code></td></tr>
+    <tr><td>Update</td><td><code>UPDATE … SET … WHERE id = ?</code></td><td><code>executeUpdate()</code> → 0..N</td><td><code>mysql_affected_rows()</code></td></tr>
     <tr><td>Delete</td><td><code>DELETE FROM … WHERE id = ?</code></td><td><code>executeUpdate()</code> → 0..N</td><td><code>mysql_affected_rows()</code></td></tr>
   </tbody></table></div>
 
@@ -877,10 +877,10 @@ std::unique_ptr&lt;sql::PreparedStatement&gt; del(con-&gt;prepareStatement(
 del-&gt;setInt(<span class="tn">1</span>, <span class="tn">4</span>);
 std::cout &lt;&lt; del-&gt;executeUpdate() &lt;&lt; <span class="ts">" ta yozuv o‘chirildi\n"</span>;</pre>
 
-  <div class="callout warn"><span class="ct">Примечание: UPDATE и DELETE без WHERE</span><p><code>DELETE FROM gumonlanuvchilar</code> — <b>всю таблицу</b> Чистит командную строку в MySQL , чтобы избежать ошибок <code>--safe-updates</code> в режиме (отклоняет UPDATE/DELETE без столбца ключа). В программе защита означает , что ваш код: <code>executeUpdate()</code> и сравнить результат с ожидаемым.</p></div>
+  <div class="callout warn"><span class="ct">Внимание: UPDATE и DELETE без WHERE</span><p><code>DELETE FROM gumonlanuvchilar</code> очищает <b>всю таблицу</b>. В клиенте командной строки MySQL против этого есть режим <code>--safe-updates</code> (отклоняет UPDATE/DELETE без WHERE по ключевому столбцу). А в программе защита — ваш код: сравнивайте результат <code>executeUpdate()</code> с ожидаемым числом.</p></div>
 
-  <h3>SQL-инъекция: как происходит преступление</h3>
-  <p>В строкообразующем запросе пользовательский текст используется для описания <b>пункта 1 статьи 4 Закона</b>. При подготовленном запросе он всегда должен содержать <b>стоимость</b> сервер не расшифрует его как код. Сравните оба метода в одном и том же полигоне тестирования ниже. Попробуйте готовые атаки. Не волнуйтесь, это всего лишь симуляция.</p>
+  <h3>SQL-инъекция: как совершается преступление</h3>
+  <p>В запросе, собранном склеиванием строк, текст пользователя становится <b>частью SQL-кода</b>. В подготовленном запросе он всегда остаётся лишь <b>значением</b> — сервер не разбирает его как код. На «полигоне» ниже сравните оба способа на одном и том же вводе. Попробуйте и готовые атаки — не волнуйтесь, это всего лишь симуляция.</p>
   <div class="card" id="m15-crud">
     <style>
       #m15-crud .m15-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
@@ -895,18 +895,18 @@ std::cout &lt;&lt; del-&gt;executeUpdate() &lt;&lt; <span class="ts">" ta yozuv 
       #m15-crud .m15-pr{font-size:.8rem}
       #m15-crud table{font-size:.85rem}
     </style>
-    <h4 style="margin-top:0">Полигон инъекции SQL</h4>
+    <h4 style="margin-top:0">🧪 Полигон SQL-инъекций</h4>
     <div class="m15-row">
-      <label>Операция: <select class="m15-op"><option value="s">Поиск (SELECT)</option><option value="d">Удалить (DELETE)</option></select></label>
-      <label>Метод: <select class="m15-mode"><option value="c">Соединить строки (+)</option><option value="p">Готовый запрос (?)</option></select></label>
+      <label>Операция: <select class="m15-op"><option value="s">Поиск (SELECT)</option><option value="d">Удаление (DELETE)</option></select></label>
+      <label>Метод: <select class="m15-mode"><option value="c">Склеивание строк (+)</option><option value="p">Подготовленный запрос (?)</option></select></label>
     </div>
-    <div class="m15-row"><input type="text" class="m15-in" value="Aziz Karimov" aria-label="Имя"><button class="btn sm primary m15-go" type="button">▶ Выполнить</button><button class="btn sm m15-rs" type="button">Восстановление базы данных</button></div>
-    <div class="m15-row m15-pr">Готовые записи:
+    <div class="m15-row"><input type="text" class="m15-in" value="Aziz Karimov" aria-label="Имя"><button class="btn sm primary m15-go" type="button">▶ Выполнить</button><button class="btn sm m15-rs" type="button">⟲ Восстановить базу</button></div>
+    <div class="m15-row m15-pr">Готовые варианты ввода:
       <button class="btn sm" type="button" data-v="Aziz Karimov">Азиз Каримов</button>
       <button class="btn sm" type="button" data-v="G'ayrat Usmonov">G'ayrat Usmonov</button>
       <button class="btn sm" type="button" data-v="x' OR '1'='1">x' OR '1'='1</button>
       <button class="btn sm" type="button" data-v="' OR 1=1 -- ">' OR 1=1 -- </button>
-      <button class="btn sm" type="button" data-v="'; DROP TABLE gumonlanuvchilar; -- ">" DROP TABLE ... --</button>
+      <button class="btn sm" type="button" data-v="'; DROP TABLE gumonlanuvchilar; -- ">'; DROP TABLE … --</button>
     </div>
     <div class="m15-pre m15-cpp"></div>
     <div class="m15-v"></div>
@@ -963,10 +963,10 @@ std::cout &lt;&lt; del-&gt;executeUpdate() &lt;&lt; <span class="ts">" ta yozuv 
     tikla();
   })();
   </script>
-  <div class="callout info"><span class="ct">Знаете ли вы?</span><p>Ручная защита от инъекций Имеется также функция экранирования апострофов (C API <code>mysql_real_escape_string</code>Но когда вы забываете об одном месте, это открывает всю систему. <b>запросы с параметрами</b>Рекомендуется.</p></div>
+  <div class="callout info"><span class="ct">Знаете ли вы?</span><p>Есть и «ручная защита» от инъекций — функции экранирования апострофов (в C API — <code>mysql_real_escape_string</code>). Но достаточно забыть о ней в одном месте — и открыта вся система. Поэтому стандарты безопасности (OWASP) рекомендуют в качестве основной защиты <b>параметризованные запросы</b>.</p></div>
 
-  <h3>Транзакция: или все, или ничего</h3>
-  <p>Доказательство передается из хранилища для экспертизы: одно UPDATE и одно INSERT. Если второе ошибочно, то первое также должно быть отменено. В Connector/C++ выключается автокоммитация (autocommit):</p>
+  <h3>Транзакция: «или всё, или ничего»</h3>
+  <p>Улика передаётся из хранилища на экспертизу: один UPDATE и один INSERT. Если второй даст ошибку, должен отмениться и первый. В Connector/C++ отключают автоматическую фиксацию (autocommit):</p>
   <pre class="code"><span class="code-cap">C++ · транзакция</span>con-&gt;setAutoCommit(<span class="tk">false</span>);
 <span class="tk">try</span> {
     std::unique_ptr&lt;sql::PreparedStatement&gt; a(con-&gt;prepareStatement(
@@ -985,15 +985,15 @@ std::cout &lt;&lt; del-&gt;executeUpdate() &lt;&lt; <span class="ts">" ta yozuv 
 }
 con-&gt;setAutoCommit(<span class="tk">true</span>);</pre>
 
-  <h3>Стратегия отключения: жесткий или мягкий</h3>
+  <h3>Стратегия удаления: «жёсткое» или «мягкое»</h3>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0">Жесткое удаление</h4><p style="margin:0"><code>DELETE FROM …</code> запись будет полностью удалена. Связанные таблицы <code>FOREIGN KEY … ON DELETE RESTRICT</code> если да, то MySQL возвращает ошибку 1451; <code>ON DELETE CASCADE</code> Если это будет сделано, связанные записи также будут удалены.</p></div>
-    <div class="card"><h4 style="margin-top:0">Мягкое удаление</h4><p style="margin:0"><code>UPDATE … SET ochirilgan = 1</code> остается на месте записи, но невидимым. Удобный для архивирования, аудита и возможности возвращения: следственные документы никогда не должны теряться без следа.</p></div>
+    <div class="card"><h4 style="margin-top:0">🗑 Жёсткое удаление (hard delete)</h4><p style="margin:0"><code>DELETE FROM …</code> — запись исчезает полностью. Если в связанных таблицах <code>FOREIGN KEY … ON DELETE RESTRICT</code>, MySQL выдаёт ошибку 1451; если <code>ON DELETE CASCADE</code> — удаляются и связанные записи.</p></div>
+    <div class="card"><h4 style="margin-top:0">🗄 Мягкое удаление (soft delete)</h4><p style="margin:0"><code>UPDATE … SET ochirilgan = 1</code> — запись остаётся на месте, просто не показывается. Удобно для архива, аудита и возможности «вернуть»: документы следствия никогда не должны исчезать бесследно.</p></div>
   </div>
 
-  <h3>Обучение SQL</h3>
-  <p>Следующие три задания Программа C++ <code>executeUpdate()</code> Напишите их и проверьте с помощью .</p>
-  <div class="w-sql" data-title="Дело 15-А: новый свидетель (INSERT)" data-desc="Добавьте нового свидетеля: имя Нодира Алиева, район неизвестен (NULL), возраст 27. id не вводить самостоятельно AUTO INCREMENT (INTEGER PRIMARY KEY) автоматически." data-tekshir="SELECT id, ism, tuman, yosh FROM gumonlanuvchilar ORDER BY id">
+  <h3>Потренируйте SQL-часть</h3>
+  <p>Три задания ниже — это команды, которые программа на C++ отправляет через <code>executeUpdate()</code>. Напишите каждую и проверьте с помощью 🧪.</p>
+  <div class="w-sql" data-title="Дело 15-A: новый свидетель (INSERT)" data-desc="Добавьте нового свидетеля: имя Nodira Aliyeva, район неизвестен (NULL), возраст 27. id не задавайте — его выдаст AUTO INCREMENT (INTEGER PRIMARY KEY)." data-tekshir="SELECT id, ism, tuman, yosh FROM gumonlanuvchilar ORDER BY id">
   <script type="text/plain" class="baza">
 CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY AUTOINCREMENT, ism TEXT NOT NULL, tuman TEXT, yosh INTEGER CHECK (yosh BETWEEN 14 AND 120));
 INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34),('Malika Tursunova','Xonobod',29),('Bobur Rahimov','Andijon',41),('Dilnoza Ergasheva','Shahrixon',25),('Jasur Qodirov','Asaka',38);
@@ -1009,7 +1009,7 @@ VALUES ('Nodira Aliyeva', NULL, 27);
 SELECT * FROM gumonlanuvchilar;
   </script></div>
 
-  <div class="w-sql" data-title="Работа 15-Б: Закрытие работ (UPDATE)" data-desc="Обязательно закрывайте все открытые рабочие места в районе Асака и не трогайте работы в других районах." data-tekshir="SELECT id, nom, tuman, holat FROM ishlar ORDER BY id">
+  <div class="w-sql" data-title="Дело 15-B: закрытие дел (UPDATE)" data-desc="Переведите все открытые дела района Asaka в статус «yopilgan» (закрыто). Дела других районов не трогайте." data-tekshir="SELECT id, nom, tuman, holat FROM ishlar ORDER BY id">
   <script type="text/plain" class="baza">
 CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, tuman TEXT, holat TEXT CHECK (holat IN ('ochiq','yopilgan')));
 INSERT INTO ishlar VALUES (1,'Bozordagi o‘g‘rilik','Asaka','ochiq'),(2,'Yo‘qolgan noutbuk','Andijon','yopilgan'),(3,'Soxta chek','Xonobod','ochiq'),(4,'Tungi qo‘ng‘iroq','Asaka','ochiq'),(5,'Buzilgan qulf','Asaka','yopilgan');
@@ -1026,7 +1026,7 @@ WHERE tuman = 'Asaka' AND holat = 'ochiq';
 SELECT * FROM ishlar;
   </script></div>
 
-  <div class="w-sql" data-title="Дело 15-С: доказательства закрытых дел (DELETE)" data-desc="Удалить все доказательства , относящиеся к работам с закрытым статусом . Совет: WHERE ish_id IN (SELECT ...)." data-tekshir="SELECT id, ish_id, turi FROM dalillar ORDER BY id">
+  <div class="w-sql" data-title="Дело 15-C: улики закрытых дел (DELETE)" data-desc="Удалите все улики по делам со статусом «yopilgan» (закрыто). Подсказка: WHERE ish_id IN (SELECT …)." data-tekshir="SELECT id, ish_id, turi FROM dalillar ORDER BY id">
   <script type="text/plain" class="baza">
 CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, tuman TEXT, holat TEXT);
 CREATE TABLE dalillar(id INTEGER PRIMARY KEY, ish_id INTEGER REFERENCES ishlar(id), turi TEXT);
@@ -1044,9 +1044,9 @@ WHERE ish_id IN (SELECT id FROM ishlar WHERE holat = 'yopilgan');
 SELECT * FROM dalillar;
   </script></div>
 
-  <h3>Близнец Python: консольный CRUD</h3>
-  <p>Мы напишем логику приложения консоли с меню в C++ на Python синтаксис другой, шаги те же: параметрический запрос, <code>rowcount</code> (≈ <code>executeUpdate()</code> результаты), <code>lastrowid</code> (≈ <code>LAST_INSERT_ID()</code>).</p>
-  <div class="w-py" data-title="Задание: Агентская картотека (CRUD)" data-desc="Команды читаются до ИНД. ADD name;район;города → Добавлено: id=N. UPD id;города → Помощь получена или Не найдена. DEL id → Удалилось или Не обнаружено. LIST → каждая запись id name район age (в порядке ID). Только параметрические запросы!" data-stdin="ADD G'ayrat Usmonov;Marhamat;27\nUPD 2;30\nDEL 1\nDEL 9\nLIST\nEND">
+  <h3>Близнец на Python: консольная CRUD-программа</h3>
+  <p>Логику консольного приложения с меню на C++ напишем на Python — синтаксис другой, шаги те же: параметризованный запрос, <code>rowcount</code> (≈ результат <code>executeUpdate()</code>), <code>lastrowid</code> (≈ <code>LAST_INSERT_ID()</code>).</p>
+  <div class="w-py" data-title="Задание: картотека агентства (CRUD)" data-desc="Команды читаются до END. ADD ism;tuman;yosh → «Qo‘shildi: id=N». UPD id;yosh → «Yangilandi» или «Topilmadi». DEL id → «O‘chirildi» или «Topilmadi». LIST → по каждой записи «id ism tuman yosh» (в порядке id). Только параметризованные запросы!" data-stdin="ADD G'ayrat Usmonov;Marhamat;27\nUPD 2;30\nDEL 1\nDEL 9\nLIST\nEND">
   <script type="text/plain" class="kod">
 import sqlite3
 con = sqlite3.connect(":memory:")
@@ -1094,7 +1094,7 @@ while True:
   </script></div>
 
   <h3>Эксперименты</h3>
-  <div class="w-trials" data-title="Ловушки следователя CRUD"><script type="application/json">
+  <div class="w-trials" data-title="Ловушки для следователя CRUD"><script type="application/json">
   [{"t":"UPDATE ничего не затронул","task":"<pre class=\"code\">upd-&gt;setInt(1, 40); upd-&gt;setInt(2, 999);   // id = 999 yo‘q\nint n = upd-&gt;executeUpdate();</pre>","predict":{"q":"Nima bo‘ladi?","o":["sql::SQLException tashlanadi","n = 0, xato yo‘q","n = −1","Создать запись"],"a":1},"result":"<code>n = 0</code>, istisno yo‘q","why":"Если условие WHERE не соответствует ни одной строке, это не ошибка с точки зрения SQL просто изменилось 0 строк.","more":"Shuning uchun natijani tekshirish dasturchining vazifasi: <code>if (n == 0) …</code>"},
    {"t":"Takroriy kalit","task":"<pre class=\"code\">// id = 3 allaqachon bor\nst-&gt;executeUpdate(\"INSERT INTO gumonlanuvchilar(id, ism) VALUES (3, 'Ali')\");</pre>","predict":{"q":"Natija?","o":["Заменить старую запись новой","sql::SQLException 1062 Duplicate entry","Ikkita id = 3 paydo bo‘ladi","Только пропустить"],"a":1},"result":"<b>SQLException 1062 - исправление</b>: Duplicate entry ' 3 ' for key PRIMARY (SQLSTATE 23000) Недоступная ссылка","why":"Значения PRIMARY KEY не должны повторяться UNIX защищает целостность.","more":"Заменить нужно <code>UPDATE</code> или в MySQL <code>INSERT … ON DUPLICATE KEY UPDATE</code>."},
    {"t":"autocommit открыт, commit забыт","task":"<pre class=\"code\">con-&gt;setAutoCommit(false);\ndel-&gt;setInt(1, 4); del-&gt;executeUpdate();\n// dastur shu yerda tugadi, commit() yo‘q</pre>","predict":{"q":"Запись 4 удалена из базы данных?","o":["Ha, o‘chadi","Нет Транзакция отменяется при закрытии соединения","Yarim o‘chadi","Xato chiqadi"],"a":1},"result":"Нет, сохранение записи","why":"Не подтвержденная транзакция будет отменена при закрытии соединения .","more":"autocommit o‘chirilgan bo‘lsa, har muvaffaqiyatli blokdan keyin <code>commit()</code> shart."},
@@ -1105,30 +1105,30 @@ while True:
 <section class="sec" data-toc="Частые ошибки" data-sub="Предупреждение">
   <h2>Частые ошибки</h2>
   <div class="table-wrap"><table><thead><tr><th>Ошибка</th><th>Последствие</th><th>Правильный ответ</th></tr></thead><tbody>
-    <tr><td><code>"… WHERE ism = '" + ism + "'"</code></td><td>SQL- инъекция; ошибка 1064 в имени с апострофами</td><td>Подготовленный запрос и <code>setString</code></td></tr>
-    <tr><td>Программа <code>root</code> подключается от имени</td><td>В случае обнаружения уязвимости, весь сервер будет поврежден</td><td>Отдельный пользователь, только необходимый ГРАНТ</td></tr>
-    <tr><td>Пароль в исходном коде</td><td>Загрузка на GitHub Видима для всех</td><td>Файл настройки (.gitignore), переменная среды</td></tr>
-    <tr><td><code>utf8</code> кодирование или <code>set_character_set</code> ни одного</td><td>Увлечение → Увлеченность</td><td>utf8mb4 как в базе данных, так и при подключении</td></tr>
-    <tr><td><code>executeUpdate()</code> результат не проверяется</td><td>Это называется "обновление", но на самом деле ничего не изменилось.</td><td>Сравните возвращенное число с ожидаемым</td></tr>
-    <tr><td><code>mysql_free_result</code> / <code>mysql_close</code> забыты</td><td>Поток памяти, предел соединений заканчивается</td><td>ИПИ: <code>unique_ptr</code> или класс упаковки</td></tr>
-    <tr><td>UPDATE/DELETE без указания WHERE</td><td>Изменится вся таблица</td><td>Сначала попробуйте SELECT с помощью WHERE</td></tr>
+    <tr><td><code>"… WHERE ism = '" + ism + "'"</code></td><td>SQL-инъекция; ошибка 1064 на именах с апострофом</td><td>Подготовленный запрос и <code>setString</code></td></tr>
+    <tr><td>Программа подключается под <code>root</code></td><td>При уязвимости страдает весь сервер</td><td>Отдельный пользователь только с нужными GRANT</td></tr>
+    <tr><td>Пароль в исходном коде</td><td>Загрузите на GitHub — увидят все</td><td>Файл настроек (.gitignore), переменная окружения</td></tr>
+    <tr><td>Кодировка <code>utf8</code> или нет <code>set_character_set</code></td><td>«G‘ayrat» → «G?ayrat»</td><td>utf8mb4 и в базе, и в подключении</td></tr>
+    <tr><td>Результат <code>executeUpdate()</code> не проверяется</td><td>Пишется «Обновлено», а на деле ничего не изменилось</td><td>Сравните возвращённое число с ожидаемым</td></tr>
+    <tr><td>забыты <code>mysql_free_result</code> / <code>mysql_close</code></td><td>Утечка памяти, заканчивается лимит подключений</td><td>RAII: <code>unique_ptr</code> или класс-обёртка</td></tr>
+    <tr><td>UPDATE/DELETE без WHERE</td><td>Изменится вся таблица</td><td>Сначала проверьте SELECT с тем же WHERE</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="minut"><h4>// ЗАПОМНИТЕ ЗА 1 МИНУТУ</h4><ol>
-    <li>C++ → MBBT: native C API, ODBC/ADO, библиотеки C++, ORM.</li>
-    <li>Три этапа: заголовок (компиляция), .lib/-l (ссылка), .dll (запуск).</li>
+    <li>C++ → СУБД: нативный C API, ODBC/ADO, библиотеки C++, ORM.</li>
+    <li>Три этапа: заголовок (компиляция), .lib/-l (компоновка), .dll (запуск).</li>
     <li>MySQL: <code>mysql_real_connect(con, host, user, pass, db, 3306, …)</code> либо <code>driver-&gt;connect("tcp://…:3306", …)</code> + utf8mb4 .</li>
-    <li>КРУД: <code>prepareStatement("… ?")</code> → <code>setX()</code> → <code>executeUpdate()</code> → проверять.</li>
-    <li>Введенное значение <b>никогда</b> Невозможно подключиться к тексту SQL.</li>
-    <li>Соответствующие изменения: <code>setAutoCommit(false)</code> → <code>commit()</code> / <code>rollback()</code>.</li>
+    <li>CRUD: <code>prepareStatement("… ?")</code> → <code>setX()</code> → <code>executeUpdate()</code> → проверка числа.</li>
+    <li>Введённое значение <b>никогда</b> не склеивается с текстом SQL.</li>
+    <li>Связанные изменения: <code>setAutoCommit(false)</code> → <code>commit()</code> / <code>rollback()</code>.</li>
   </ol></div>
   <div class="hayot">
-    <div><span class="e">🛒</span><b>Магазин онлайн</b>Добавить в ящик INSERT, изменить количество UPDATE, удалить DELETE. Все с помощью параметрических запросов.</div>
-    <div><span class="e">🎓</span><b>HEMIS / студенческий портал</b>Оценка и изменение должны быть транзакционными: журнал и рейтинг обновляются вместе.</div>
-    <div><span class="e">🔐</span><b>Кибербезопасность</b>SQL-инъекционные атаки по сей день остаются одной из причин утечки реальных данных.</div>
+    <div><span class="e">🛒</span><b>Интернет-магазин</b>«Добавить в корзину» — INSERT, изменить количество — UPDATE, «убрать» — DELETE. Всё параметризованными запросами.</div>
+    <div><span class="e">🎓</span><b>HEMIS / портал студента</b>Выставление и изменение оценки должно идти в транзакции: журнал и рейтинг обновляются вместе.</div>
+    <div><span class="e">🔐</span><b>Кибербезопасность</b>Атаки SQL-инъекций и сегодня остаются одной из причин реальных утечек данных.</div>
   </div>
   <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
   [{"s":"Апостроф, введенный пользователем в готовом запросе, не нарушает синтаксис SQL.","a":true,"e":"Значение передается отдельно от текста SQL и не анализируется как код."},
@@ -1158,52 +1158,52 @@ while True:
 <section class="sec" data-toc="Контрольные вопросы" data-sub="Вопросы и ответы">
   <h2>Контрольные вопросы</h2>
   <div class="qa-list">
-    <details class="qa"><summary>Какие существуют способы подключения программы C++ к MBBT?</summary><p>Нативные C API MBBT (libmysqlclient, libpq, sqlite3), стандартные промежуточные интерфейсы (ODBC, ADO), библиотеки C++ (Connector/C++, libpqxx, SOCI, Qt SQL) и ОРМы.</p></details>
-    <details class="qa"><summary>Объясните разницу между клиентским сервером и внутренним ОСУ.</summary><p>На клиентесервере база работает в отдельном процессе сервера, а приложение подключается через сеть (MySQL). На внутреннем MBBT база действует как библиотека внутри приложения, обычно в одном файле (SQLite).</p></details>
-    <details class="qa"><summary>Какие три этапа могут привести к ошибкам в приложении с внешней библиотекой?</summary><p>Компиляция (заголовок не найден), ссылка (библиотека не подключена undefined reference), запуск (DLL не найдена); затем ошибки соединения.</p></details>
-    <details class="qa"><summary>Какие параметры необходимы для подключения к MySQL?</summary><p>Хост, порт (3306), пользователь, пароль, имя базы; дополнительное кодирование (utf8mb4), сокеты, флаги клиента.</p></details>
-    <details class="qa"><summary>Как прочитать результат SELECT в API C MySQL?</summary><p><code>mysql_query</code> → <code>mysql_store_result</code> → <code>while ((row = mysql_fetch_row(res)))</code> (row[i] char*, nullptr для NULL) → <code>mysql_free_result</code>.</p></details>
-    <details class="qa"><summary>Как выполняются действия CRUD в Connector/C++?</summary><p><code>con-&gt;prepareStatement("… ?")</code>, <code>setString/setInt/setNull</code>, для SELECT <code>executeQuery()</code> + <code>rs-&gt;next()</code>, для остальных <code>executeUpdate()</code> (количество строк).</p></details>
-    <details class="qa"><summary>Что такое SQL-инъекция и как защитить себя от нее?</summary><p>Атака, при которой введенный текст становится частью SQL-кода и изменяет значение запроса. Основная защита настраиваемые запросы; дополнительная пользователь с наименьшими привилегиями.</p></details>
-    <details class="qa"><summary>Почему приложение не должно подключаться как root?</summary><p>Принцип наименьшей привилегии: даже при наличии уязвимости, злоумышленник может действовать только в пределах прав, предоставленных этому пользователю.</p></details>
-    <details class="qa"><summary>В чем разница между твердым и мягким стиранием?</summary><p>Жесткий DELETE, запись будет удалена (влияют правила FOREIGN KEY). Мягкий UPDATE с отметкой удалённый, запись сохранена для истории.</p></details>
-    <details class="qa"><summary>Как управлять транзакциями в Connector/C++?</summary><p><code>setAutoCommit(false)</code>, затем действия, при успехе <code>commit()</code>, в блоке catch <code>rollback()</code>.</p></details>
+    <details class="qa"><summary>Какие есть способы связать программу на C++ с СУБД?</summary><p>Нативный C API СУБД (libmysqlclient, libpq, sqlite3), стандартные промежуточные интерфейсы (ODBC, ADO), библиотеки C++ (Connector/C++, libpqxx, SOCI, Qt SQL) и ORM.</p></details>
+    <details class="qa"><summary>Объясните разницу между клиент-серверной и встраиваемой СУБД.</summary><p>В клиент-серверной модели база работает в отдельном серверном процессе, а программа подключается по сети (MySQL). Во встраиваемой СУБД база находится внутри программы в виде библиотеки, обычно в одном файле (SQLite).</p></details>
+    <details class="qa"><summary>На каких трёх этапах может возникнуть ошибка в программе с внешней библиотекой?</summary><p>Компиляция (не найден заголовок), компоновка (библиотека не подключена — undefined reference), запуск (не найдена DLL); затем — ошибки подключения.</p></details>
+    <details class="qa"><summary>Какие параметры нужны для подключения к MySQL?</summary><p>Host, порт (3306), пользователь, пароль, имя базы; дополнительно — кодировка (utf8mb4), socket, флаги клиента.</p></details>
+    <details class="qa"><summary>Как читают результат SELECT в MySQL C API?</summary><p><code>mysql_query</code> → <code>mysql_store_result</code> → <code>while ((row = mysql_fetch_row(res)))</code> (row[i] — char*, для NULL — nullptr) → <code>mysql_free_result</code>.</p></details>
+    <details class="qa"><summary>Как выполняются операции CRUD в Connector/C++?</summary><p><code>con-&gt;prepareStatement("… ?")</code>, <code>setString/setInt/setNull</code>, для SELECT — <code>executeQuery()</code> + <code>rs-&gt;next()</code>, для остальных — <code>executeUpdate()</code> (число строк).</p></details>
+    <details class="qa"><summary>Что такое SQL-инъекция и как от неё защищаются?</summary><p>Атака, при которой введённый текст становится частью SQL-кода и меняет смысл запроса. Основная защита — параметризованные (подготовленные) запросы; дополнительно — пользователь с наименьшими привилегиями.</p></details>
+    <details class="qa"><summary>Почему программа не должна подключаться под root?</summary><p>Принцип минимальных привилегий: даже при наличии уязвимости злоумышленник может действовать только в пределах прав, выданных этому пользователю.</p></details>
+    <details class="qa"><summary>В чём разница между жёстким и мягким удалением?</summary><p>Жёсткое — это DELETE, запись исчезает (действуют правила FOREIGN KEY). Мягкое — это UPDATE, который ставит пометку «удалено», а запись сохраняется для истории.</p></details>
+    <details class="qa"><summary>Как управляют транзакцией в Connector/C++?</summary><p><code>setAutoCommit(false)</code>, затем операции, при успехе <code>commit()</code>, в блоке catch — <code>rollback()</code>.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Самостоятельная работа" data-sub="Задание">
   <h2>Самостоятельная работа</h2>
-  <p>Тема самостоятельного образования в программе предмета: <b>Добавление, изменение и удаление новых данных с помощью C++ и SQL</b> (6 часов).</p>
+  <p>Тема самостоятельной работы из программы дисциплины: <b>«Добавление, изменение и удаление данных средствами C++ и SQL»</b> (6 часов).</p>
   <ol class="num-list">
-    <li>Установите MySQL Server и MySQL Connector/C++ (или libmysqlclient). Создайте базу данных, двусвязанную таблицу и отдельных пользователей по своему усмотрению (только с правами SELECT, INSERT, UPDATE, DELETE).</li>
-    <li>Напишите консольную программу на C++: перечислять, добавлять, изменять, удалять с помощью меню. <b>подготовленный</b> bo‘lsin; <code>executeUpdate()</code> результат показан пользователю.</li>
-    <li>Выполните связанную операцию в варианте с транзакцией и докажите, что ошибка работает путем искусственного вызова.</li>
-    <li>Испытание инъекции в отчете: в поле поиска <code>x' OR '1'='1</code> чтобы показать, что приложение защищено.</li>
+    <li>Установите MySQL Server и MySQL Connector/C++ (или libmysqlclient). Для своего варианта создайте базу, две связанные таблицы и отдельного пользователя (только с правами SELECT, INSERT, UPDATE, DELETE).</li>
+    <li>Напишите консольную программу на C++: через меню — список, добавление, изменение, удаление. Все запросы должны быть <b>подготовленными</b>, а результат <code>executeUpdate()</code> нужно показывать пользователю.</li>
+    <li>Выполните «связанную операцию» из своего варианта в транзакции, затем искусственно вызовите ошибку и докажите, что rollback работает.</li>
+    <li>Проверка на инъекцию в отчёте: введите в поле поиска <code>x' OR '1'='1</code> и покажите, что ваша программа защищена.</li>
   </ol>
-  <div class="w-variant" data-title="Индивидуальное задание (таблицы и связанные действия)"><script type="application/json">
+  <div class="w-variant" data-title="Индивидуальное задание (таблицы и связанная операция)"><script type="application/json">
   ["Библиотека: книги, аренды. Связанное действие: при передаче книг добавляется запись на аренду и количество копий уменьшается.","Банк: счета, выписки. Связанное действие: перевод денег (два UPDATE + один INSERT).","Хранилище: продукты, операции. Связанные действия: запись расходов и уменьшение остатков.","Гостиница: номера, бронирование. Связанное действие: при добавлении бронирования номер становится band.","Поликлиника: пациенты, приёмы. Связанное действие: отмена приема освобождает время.","Автокласс: учащиеся, занятия.","Интернет-магазин: заказы, строка_заказа. Связанное действие: создание заказа и его рядов вместе.","Университет: студенты, оценки. Связанное действие: средний балл обновляется при вводе оценки.","Кинотеатр: сеансы, билеты. Связанное действие: по мере распродажи билетов количество свободных мест уменьшается.","Спортивный клуб: бонусы, скидки. Связанное действие: при принятии платежа срок абонентской подписки продлевается.","Детективное агентство: доказательства, экспертиза.","Кофе: меню, заказы. Связанное действие: добавление заказа уменьшает остаток ингредиентов."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
-    <tr><td>База данных, таблицы и отдельный пользователь созданы правильно (utf8mb4)</td><td>1</td></tr>
-    <tr><td>Подключение с C++ работает, ошибки ловятся</td><td>1</td></tr>
-    <tr><td>Добавление, изменение, удаление с готовыми запросами, количество результатов проверяется</td><td>1</td></tr>
-    <tr><td>Связанное действие совершено в транзакции, обратный ход подтвержден</td><td>1</td></tr>
-    <tr><td>Инъекционный тест и отчет (код комментариев, скриншоты)</td><td>1</td></tr>
+    <tr><td>База, таблицы и отдельный пользователь созданы правильно (utf8mb4)</td><td>1</td></tr>
+    <tr><td>Подключение из C++ работает, ошибки перехватываются</td><td>1</td></tr>
+    <tr><td>Добавление, изменение и удаление выполняются подготовленными запросами, число затронутых строк проверяется</td><td>1</td></tr>
+    <tr><td>Связанная операция выполняется в транзакции, работа rollback доказана</td><td>1</td></tr>
+    <tr><td>Проверка на инъекцию и отчёт (комментарии в коде, скриншоты)</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Итоги" data-sub="Завершение">
   <h2>Итоги</h2>
   <div class="takeaways">
-    <div><b>Ссылки</b>Native C API, ODBC/ADO, библиотеки C++, ORM выбираются в зависимости от задачи.</div>
-    <div><b>Три этапа</b>Поиск по заголовку, библиотеке (линкер) и уровню ошибки DLL .</div>
-    <div><b>Ссылка MySQL</b>например, порт 3306, отдельный пользователь и GRANT, utf8mb4.</div>
-    <div><b>Два API</b>C API: mysql_real_connect, mysql_query, mysql_fetch_row. Connector/C++: Connection, PreparedStatement, ResultSet (Связь, готовое заявление и результаты).</div>
-    <div><b>CRUD</b>ПодготовкаStatement → setX → executeUpdate/executeQuery → проверка результата.</div>
-    <div><b>Безопасность</b>Введенное значение передается только в качестве параметра без проблем с инъекцией и апострофами.</div>
-    <div><b>Транзакция</b>setAutoCommit ((false) → commit / rollback (недостоверно) - это то, что вы делаете.</div>
-    <div><b>RAII</b>Классы unique_ptr и wrap сами закрывают ресурсы.</div>
+    <div><b>Способы подключения</b>Native C API, ODBC/ADO, библиотеки C++, ORM — выбор зависит от задачи.</div>
+    <div><b>Три этапа</b>Заголовок, библиотека (компоновщик) и DLL — ищите, на каком этапе возникает ошибка.</div>
+    <div><b>MySQL</b>mysqld, порт 3306, отдельный пользователь и GRANT, utf8mb4.</div>
+    <div><b>Два API</b>C API: mysql_real_connect, mysql_query, mysql_fetch_row. Connector/C++: Connection, PreparedStatement, ResultSet.</div>
+    <div><b>CRUD</b>prepareStatement → setX → executeUpdate/executeQuery → проверка результата.</div>
+    <div><b>Безопасность</b>Введённое значение передаётся только как параметр — нет ни инъекций, ни проблем с апострофом.</div>
+    <div><b>Транзакция</b>setAutoCommit(false) → commit / rollback.</div>
+    <div><b>RAII</b>unique_ptr и классы-обёртки сами закрывают ресурсы.</div>
   </div>
 </section>
 <section class="final" id="natija">
