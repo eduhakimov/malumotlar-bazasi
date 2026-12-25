@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"SQLite amalgamation","d":"Butun SQLite kutubxonasi bitta <code>sqlite3.c</code> va bitta <code>sqlite3.h</code> faylida. Loyihaga qo‘shib kompilyatsiya qilinadi."},
-   {"t":"sqlite3*","d":"Показатель объекта открытой базы (соединения). <code>sqlite3_open</code> Он творит. <code>sqlite3_close</code> закрывается."},
-   {"t":"sqlite3_stmt*","d":"Скомпилированный оператор SQL. <code>sqlite3_prepare_v2</code> Он творит. <code>sqlite3_finalize</code> уничтожает."},
-   {"t":"sqlite3_bind_*","d":"<code>?</code> возвращает значение параметру. индекс <b>с 1</b> начинается с: bind_text, bind_int, bind_double, bind_null."},
-   {"t":"sqlite3_step","d":"Выполняет один шаг: если результат - строка SQLITE_ROW (100), то конец - SQLITE_DONE (101)."},
-   {"t":"sqlite3_column_*","d":"Занимает преимущество над текущей строкой. индекс <b>от 0</b> начинается с: column_int, column_text, column_double, column_type."},
-   {"t":"sqlite3_reset","d":"Возвращает оператор в начало с новыми значениями, которые могут быть выполнены повторно."},
-   {"t":"sqlite3_errmsg","d":"Текст последней ошибки при подключении: no such table: ..., UNIQUE constraint failed: ...."}
+   {"t":"SQLite amalgamation","d":"Вся библиотека SQLite — в одном файле <code>sqlite3.c</code> и одном <code>sqlite3.h</code>. Добавляется в проект и компилируется."},
+   {"t":"sqlite3*","d":"Указатель на объект открытой базы (соединения). Создаётся <code>sqlite3_open</code>, закрывается <code>sqlite3_close</code>."},
+   {"t":"sqlite3_stmt*","d":"Подготовленный (скомпилированный) SQL-оператор. Создаётся <code>sqlite3_prepare_v2</code>, уничтожается <code>sqlite3_finalize</code>."},
+   {"t":"sqlite3_bind_*","d":"Задаёт значение параметру <code>?</code>. Индекс начинается <b>с 1</b>: bind_text, bind_int, bind_double, bind_null."},
+   {"t":"sqlite3_step","d":"Выполняет оператор на один шаг: SQLITE_ROW (100), если есть строка результата, SQLITE_DONE (101), когда закончено."},
+   {"t":"sqlite3_column_*","d":"Берёт значение столбца из текущей строки. Индекс начинается <b>с 0</b>: column_int, column_text, column_double, column_type."},
+   {"t":"sqlite3_reset","d":"Возвращает оператор в начало — его можно выполнить снова с новыми значениями. Привязанные значения сохраняются."},
+   {"t":"sqlite3_errmsg","d":"Текст последней ошибки соединения: «no such table: …», «UNIQUE constraint failed: …»."}
   ]
   </script></div>
 </section>
@@ -698,10 +698,10 @@ code{color:var(--accent)}
     <tr><td><code>SQLITE_DONE</code></td><td>101</td><td><code>sqlite3_step</code>: выполнено, строки кончились</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"<code>sqlite3_bind_*</code> Индекс параметра начинается с 0.","a":false,"e":"Параметры с 1 по: первое <code>?</code> 1 , а столбцы (<code>sqlite3_column_*</code>) от 0."},
-   {"s":"Для каждой строки результата SELECT <code>sqlite3_step</code> Возвращает SQLITE_ROW.","a":true,"e":"Возвращает SQLITE_DONE после окончания ряда."},
-   {"s":"При выполнении INSERT <code>sqlite3_step</code> обычно возвращает SQLITE_DONE.","a":true,"e":"Никаких рядов результатов, оператор заканчивается на одном шаге."},
-   {"s":"Для работы SQLite требуется отдельный серверный процесс.","a":false,"e":"SQLite встроенная MBBT: библиотека, которая работает в процессе приложения."}]
+  [{"s":"В <code>sqlite3_bind_*</code> индекс параметра начинается с 0.","a":false,"e":"Параметры — с 1: первый <code>?</code> — это 1. А столбцы (<code>sqlite3_column_*</code>) — с 0."},
+   {"s":"Для каждой строки результата SELECT <code>sqlite3_step</code> возвращает SQLITE_ROW.","a":true,"e":"Когда строки кончаются, возвращается SQLITE_DONE."},
+   {"s":"При выполнении INSERT <code>sqlite3_step</code> обычно возвращает SQLITE_DONE.","a":true,"e":"Строк результата нет, оператор завершается за один шаг."},
+   {"s":"Для работы SQLite нужен отдельный серверный процесс.","a":false,"e":"SQLite — встраиваемая (embedded) СУБД: библиотека работает в процессе программы."}]
   </script></div>
 </section>
 
@@ -831,27 +831,27 @@ Jasur Qodirov (38)</pre></div>
       w.querySelectorAll('.a15-st span').forEach(function(s){s.className=s.getAttribute('data-s')===holat?'on':'';});
       if(rc!==undefined)Q('.a15-rc').textContent='rc = '+rc;
       if(iz!==undefined)Q('.a15-iz').textContent=iz;
-      Q('.a15-con').textContent=con||'(konsol bo‘sh)';
+      Q('.a15-con').textContent=con||'(консоль пуста)';
       Q('.a15-rb').disabled=(holat!=='tugagan'||k!=='reset');
     }
     var bosqich;
-    function boshla(){f=Q('.a15-bad').checked?'bad':'';bosqich='open';k='';qator=-1;holat='yo‘q';con='';chiz('—','Начните с следующего шага.');}
+    function boshla(){f=Q('.a15-bad').checked?'bad':'';bosqich='open';k='';qator=-1;holat='нет';con='';chiz('—','Начните с кнопки «Следующий шаг».');}
     function tanla(){var t=Q('.a15-t').value;qatorlar=BAZA.filter(function(r){return r[1]===t;}).sort(function(a,b){return a[0]<b[0]?-1:1;});}
     function keyingi(){
-      if(bosqich==='open'){qator=0;bosqich='prep';chiz('SQLITE_OK (0)','Файл базы данных открыт (если нет, будет создан). db указатель соединения.');return;}
+      if(bosqich==='open'){qator=0;bosqich='prep';chiz('SQLITE_OK (0)','Файл базы открыт (если не было — создан). db — указатель соединения.');return;}
       if(bosqich==='prep'){qator=1;
-        if(f==='bad'){bosqich='close';holat='yo‘q';con+='no such table: gumonlanuvchi\n';chiz('SQLITE_ERROR (1)','Tayyorlashda xato: jadval topilmadi. st = nullptr bo‘lib qoldi. sqlite3_errmsg(db) sababini aytadi. Endi faqat bazani yopish kerak.');return;}
-        bosqich='bind';holat='tayyor';chiz('SQLITE_OK (0)','SQL-текст был проанализирован и преобразован в исполняемый код. ? пока пустое значение NULL');return;}
-      if(bosqich==='bind'){qator=2;tanla();bosqich='step';holat='bog‘langan';k='';chiz('SQLITE_OK (0)','1-parametrga «'+Q('.a15-t').value+'связано. SQLITE_TRANSIENT Копирует значение в SQLite');return;}
+        if(f==='bad'){bosqich='close';holat='нет';con+='no such table: gumonlanuvchi\n';chiz('SQLITE_ERROR (1)','Ошибка подготовки: таблица не найдена. st осталась nullptr. sqlite3_errmsg(db) сообщит причину. Теперь остаётся только закрыть базу.');return;}
+        bosqich='bind';holat='tayyor';chiz('SQLITE_OK (0)','Текст SQL разобран и превращён в исполняемый код (bytecode). ? пока пуст — значение NULL.');return;}
+      if(bosqich==='bind'){qator=2;tanla();bosqich='step';holat='привязано';k='';chiz('SQLITE_OK (0)','1-parametrga «'+Q('.a15-t').value+'» привязано. SQLITE_TRANSIENT — SQLite берёт собственную копию значения.');return;}
       if(bosqich==='step'){
-        if(qator===3&&qatorlar.length&&k!=='out'){qator=4;k='out';var r=qatorlar.shift();con+=r[0]+' ('+r[2]+')\n';chiz(undefined,'column_text(st, 0) → «'+r[0]+'», column_int(st, 1) → '+r[2]+'. Ustun indekslari 0 dan!');return;}
+        if(qator===3&&qatorlar.length&&k!=='out'){qator=4;k='out';var r=qatorlar.shift();con+=r[0]+' ('+r[2]+')\n';chiz(undefined,'column_text(st, 0) → «'+r[0]+'», column_int(st, 1) → '+r[2]+'. Индексы столбцов — с 0!');return;}
         qator=3;k='';
-        if(qatorlar.length){holat='ishlamoqda';chiz('SQLITE_ROW (100)','Еще один ряд готовых циклов выполняется.');return;}
-        holat='tugagan';bosqich='reset';chiz('SQLITE_DONE (101)','Заканчиваются строки, цикл заканчивается. Оператор ещё жив может использовать его повторно или завершить.');return;}
-      if(bosqich==='reset'){qator=5;k='reset';bosqich='final';chiz('SQLITE_OK (0)','Оператор вернулся к началу. Связанное значение сохранено! Теперь попробуйте другой район с пересвязкой или продолжите.');return;}
-      if(bosqich==='final'){qator=6;k='';holat='yakunlangan';bosqich='close';chiz('SQLITE_OK (0)','Оператор удален из памяти. Ошибка в использовании st (SQLITE_MISUSE).');return;}
-      if(bosqich==='close'){qator=7;bosqich='end';chiz('SQLITE_OK (0)','База была закрыта. Если остался неоконченный оператор, sqlite3_close возвращал SQLITE_BUSY (5).');return;}
-      chiz(undefined,'Завершено. Возвращайтесь к и начните сначала.');
+        if(qatorlar.length){holat='ishlamoqda';chiz('SQLITE_ROW (100)','Готова ещё одна строка — выполняется тело цикла.');return;}
+        holat='tugagan';bosqich='reset';chiz('SQLITE_DONE (101)','Строки кончились, цикл останавливается. Оператор ещё жив — его можно использовать повторно или завершить.');return;}
+      if(bosqich==='reset'){qator=5;k='reset';bosqich='final';chiz('SQLITE_OK (0)','Оператор вернулся в начало. Привязанное значение сохранилось! Теперь попробуйте другой район кнопкой «🔁 Привязать заново» или продолжайте.');return;}
+      if(bosqich==='final'){qator=6;k='';holat='yakunlangan';bosqich='close';chiz('SQLITE_OK (0)','Оператор удалён из памяти. Использовать st теперь — ошибка (SQLITE_MISUSE).');return;}
+      if(bosqich==='close'){qator=7;bosqich='end';chiz('SQLITE_OK (0)','База закрыта. Останься незавершённый оператор, sqlite3_close вернул бы SQLITE_BUSY (5).');return;}
+      chiz(undefined,'Работа закрыта. Начните заново кнопкой «⟲ Заново».');
     }
     Q('.a15-nx').addEventListener('click',keyingi);
     Q('.a15-rs').addEventListener('click',boshla);
@@ -881,10 +881,10 @@ db.close()                                             # finalize + close
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Ловушки C API"><script type="application/json">
-  [{"t":"Indeks chalkashligi","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT ism FROM t WHERE tuman = ?\", -1, &amp;st, nullptr);\nint rc = sqlite3_bind_text(st, 0, \"Asaka\", -1, SQLITE_TRANSIENT);</pre>","predict":{"q":"Что такое rc?","o":["SQLITE_OK (0)","SQLITE_RANGE (25)","SQLITE_ROW (100)","SQLITE_MISUSE (21)"],"a":1},"result":"<code>SQLITE_RANGE</code> (25)","why":"Parametrlar 1 dan raqamlanadi; 0-indeksli parametr yo‘q.","more":"Помните: <b>bind 1, column 0</b>."},
-   {"t":"Yakunlanmagan operator","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT * FROM t\", -1, &amp;st, nullptr);\nsqlite3_step(st);\nint rc = sqlite3_close(db);   // finalize unutildi</pre>","predict":{"q":"Что такое rc?","o":["SQLITE_OK закрывает все","SQLITE_BUSY (5) не может закрыть базу данных","SQLITE_DONE","Программа обрывается"],"a":1},"result":"<code>SQLITE_BUSY</code>: unable to close due to unfinalized statements (не удалось закрыть из- за не доработанных заявлений)","why":"<code>sqlite3_close</code> Он не закрывает соединение, пока есть незавершенные операторы.","more":"Сначала все <code>sqlite3_finalize</code>. (отсроченное закрытие <code>sqlite3_close_v2</code> Есть и другие.)"},
-   {"t":"Вывести NULL текст","task":"<pre class=\"code\">// tuman ustuni NULL bo‘lgan qator\nconst unsigned char* t = sqlite3_column_text(st, 2);\nstd::cout &lt;&lt; (const char*)t;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Пустая строка","«NULL» chiqadi","Неизвестное поведение: частые сбои","Kompilyatsiya xatosi"],"a":2},"result":"<code>t == nullptr</code> → nullptr’ni oqimga chiqarish aniqlanmagan xulq","why":"Для значения NULL <code>sqlite3_column_text</code> возвращает nullptr.","more":"Tekshiring: <code>t ? (const char*)t : \"(noma’lum)\"</code> yoki <code>sqlite3_column_type(st, 2) == SQLITE_NULL</code>."},
-   {"t":"соединить после сброса","task":"<pre class=\"code\">sqlite3_bind_text(st, 1, \"Asaka\", -1, SQLITE_TRANSIENT);\nwhile (sqlite3_step(st) == SQLITE_ROW) { … }\nsqlite3_reset(st);\nwhile (sqlite3_step(st) == SQLITE_ROW) { … }   // yangi bind yo‘q</pre>","predict":{"q":"По какому району будет работать второй цикл?","o":["Ни один из параметров не будет NULL","Yana Asaka","Ошибка: SQLITE_MISUSE","Barcha tumanlar"],"a":1},"result":"Yana <b>Asaka</b>","why":"<code>sqlite3_reset</code> не удаляет связанные значения.","more":"Tozalash uchun — <code>sqlite3_clear_bindings(st)</code>."}]
+  [{"t":"Путаница с индексами","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT ism FROM t WHERE tuman = ?\", -1, &amp;st, nullptr);\nint rc = sqlite3_bind_text(st, 0, \"Asaka\", -1, SQLITE_TRANSIENT);</pre>","predict":{"q":"Чему равно rc?","o":["SQLITE_OK (0)","SQLITE_RANGE (25)","SQLITE_ROW (100)","SQLITE_MISUSE (21)"],"a":1},"result":"<code>SQLITE_RANGE</code> (25)","why":"Параметры нумеруются с 1; параметра с индексом 0 нет.","more":"Запомните: <b>bind — с 1, column — с 0</b>."},
+   {"t":"Yakunlanmagan operator","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT * FROM t\", -1, &amp;st, nullptr);\nsqlite3_step(st);\nint rc = sqlite3_close(db);   // finalize unutildi</pre>","predict":{"q":"Чему равно rc?","o":["SQLITE_OK — всё закроется","SQLITE_BUSY (5) — база не закроется","SQLITE_DONE","Программа аварийно завершится"],"a":1},"result":"<code>SQLITE_BUSY</code>: unable to close due to unfinalized statements","why":"<code>sqlite3_close</code> не закроет соединение, пока есть незавершённые операторы.","more":"Сначала всем <code>sqlite3_finalize</code>. (Есть и <code>sqlite3_close_v2</code>, закрывающий с отсрочкой.)"},
+   {"t":"Вывод текста NULL","task":"<pre class=\"code\">// строка, в которой столбец tuman равен NULL\nconst unsigned char* t = sqlite3_column_text(st, 2);\nstd::cout &lt;&lt; (const char*)t;</pre>","predict":{"q":"Что произойдёт?","o":["Выведется пустая строка","Выведется «NULL»","Неопределённое поведение: программа часто падает","Ошибка компиляции"],"a":2},"result":"<code>t == nullptr</code> → вывод nullptr в поток — неопределённое поведение","why":"Для значения NULL <code>sqlite3_column_text</code> возвращает nullptr.","more":"Проверяйте: <code>t ? (const char*)t : \"(noma’lum)\"</code> или <code>sqlite3_column_type(st, 2) == SQLITE_NULL</code>."},
+   {"t":"Привязка после reset","task":"<pre class=\"code\">sqlite3_bind_text(st, 1, \"Asaka\", -1, SQLITE_TRANSIENT);\nwhile (sqlite3_step(st) == SQLITE_ROW) { … }\nsqlite3_reset(st);\nwhile (sqlite3_step(st) == SQLITE_ROW) { … }   // yangi bind yo‘q</pre>","predict":{"q":"По какому району работает второй цикл?","o":["Ни по какому — параметр станет NULL","Снова Asaka","Ошибка: SQLITE_MISUSE","Все районы"],"a":1},"result":"Снова <b>Asaka</b>","why":"<code>sqlite3_reset</code> не удаляет привязанные значения.","more":"Для очистки — <code>sqlite3_clear_bindings(st)</code>."}]
   </script></div>
 </section>
 
@@ -1167,11 +1167,11 @@ else:
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Какова правильная конфигурация цикла чтения результата SELECT?","o":["while (sqlite3_step(st) == SQLITE_ROW)","while (sqlite3_step(st) == SQLITE_OK)","while (sqlite3_step(st) == SQLITE_DONE)","while (sqlite3_column_int(st, 0))"],"a":0,"e":"SQLITE_ROW (100) для каждой строки и SQLITE_DONE (101) в конце ."},
-   {"q":"Какая функция будет вызвана перед bind для повторного использования одного и того же INSERT с разными значениями?","o":["sqlite3_reset","sqlite3_finalize","sqlite3_close","sqlite3_open"],"a":0,"e":"reset operatorni boshiga qaytaradi; finalize esa uni o‘chiradi."},
-   {"q":"Где начинаются индексы параметров и столбцов?","o":["bind 1, column 0","ikkalasi 0 dan","ikkalasi 1 dan","bind от 0, column от 1"],"a":0,"e":"Классическая ловушка: ошибка SQLITE_RANGE."},
-   {"q":"sqlite3.c ni loyihaga qo‘shishning to‘g‘ri usuli?","o":["gcc -c sqlite3.c, keyin g++ … sqlite3.o","g++ sqlite3.c kartoteka.cpp","#include \"sqlite3.c\" har cpp faylda","sqlite3.c ni sqlite3.cpp deb nomlash"],"a":0,"e":"sqlite3.c — C kodi, C kompilyatori bilan yig‘iladi."},
-   {"q":"Самый простой способ ускорить 1000 INSERT?","o":["Включить все в COMMIT","sqlite3_close после каждого INSERT","Использовать sqlite3_exec","Indekslarni ko‘paytirish"],"a":0,"e":"Каждая команда записывается на диск каждый раз, когда это отдельная транзакция."}]
+  [{"q":"Какое условие цикла чтения результата SELECT верно?","o":["while (sqlite3_step(st) == SQLITE_ROW)","while (sqlite3_step(st) == SQLITE_OK)","while (sqlite3_step(st) == SQLITE_DONE)","while (sqlite3_column_int(st, 0))"],"a":0,"e":"Для каждой строки — SQLITE_ROW (100), в конце — SQLITE_DONE (101)."},
+   {"q":"Какую функцию вызывают перед bind, чтобы повторно использовать один INSERT с другими значениями?","o":["sqlite3_reset","sqlite3_finalize","sqlite3_close","sqlite3_open"],"a":0,"e":"reset возвращает оператор в начало, а finalize удаляет его."},
+   {"q":"С чего начинаются индексы параметров и столбцов?","o":["bind — с 1, column — с 0","оба с 0","оба с 1","bind — с 0, column — с 1"],"a":0,"e":"Классическая ловушка: отсюда и ошибка SQLITE_RANGE."},
+   {"q":"Как правильно добавить sqlite3.c в проект?","o":["gcc -c sqlite3.c, затем g++ … sqlite3.o","g++ sqlite3.c kartoteka.cpp","#include \"sqlite3.c\" в каждом cpp-файле","Переименовать sqlite3.c в sqlite3.cpp"],"a":0,"e":"sqlite3.c — код на C, он собирается компилятором C."},
+   {"q":"Самый простой способ ускорить 1000 INSERT?","o":["Заключить все в BEGIN … COMMIT","sqlite3_close после каждого INSERT","Использовать sqlite3_exec","Добавить больше индексов"],"a":0,"e":"Если каждая команда — отдельная транзакция, запись на диск происходит каждый раз."}]
   </script></div>
 </section>
 
@@ -1193,7 +1193,7 @@ else:
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Программа на C++ для организации обращения к базе данных»</b> (6 часов). По своему варианту напишите консольную программу на C++ с использованием SQLite C API: создание таблицы, ввод не менее 8 записей одним подготовленным INSERT, два разных параметрических поиска, статистический запрос и обработка ошибок.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Kutubxona: kitoblar(id, nom, muallif, yil). Qidiruv: muallif bo‘yicha; yillar oralig‘i bo‘yicha. Statistika: har muallifning kitoblari soni.","Poliklinika: bemorlar(id, fio, tuman, tugilgan_yil). Qidiruv: tuman; yosh oralig‘i. Statistika: tumanlar bo‘yicha bemorlar.","Avtoturargoh: avtomobillar(id, raqam, model, rang). Qidiruv: rang; raqam qismi (LIKE ?). Statistika: modellar bo‘yicha.","Talabalar: talabalar(id, fio, guruh, gpa). Qidiruv: guruh; GPA oralig‘i. Statistika: guruhlar bo‘yicha o‘rtacha GPA.","Ombor: mahsulotlar(id, nom, toifa, qoldiq). Qidiruv: toifa; qoldiq chegarasi. Statistika: toifalar bo‘yicha jami qoldiq.","Kinoteatr: filmlar(id, nom, janr, davomiylik). Qidiruv: janr; davomiylik oralig‘i. Statistika: janrlar bo‘yicha.","Sport klubi: azolar(id, ism, abonement, yosh). Qidiruv: abonement turi; yosh oralig‘i. Statistika: abonementlar bo‘yicha.","Pochta: posilkalar(id, kimga, shahar, vazn). Qidiruv: shahar; vazn oralig‘i. Statistika: shaharlar bo‘yicha jami vazn.","Mehmonxona: xonalar(id, raqam, turi, narx). Qidiruv: turi; narx oralig‘i. Statistika: turlar bo‘yicha o‘rtacha narx.","Avtobus parki: reyslar(id, yonalish, haydovchi, masofa). Qidiruv: haydovchi; masofa oralig‘i. Statistika: yo‘nalishlar bo‘yicha.","Detektiv agentligi: dalillar(id, ish_id, turi, topilgan). Qidiruv: turi; ish raqami. Statistika: turlar bo‘yicha dalillar.","Kafe: taomlar(id, nom, toifa, narx). Qidiruv: toifa; narx oralig‘i. Statistika: toifalar bo‘yicha taomlar soni."]
+  ["Kutubxona: kitoblar(id, nom, muallif, yil). Qidiruv: muallif bo‘yicha; yillar oralig‘i bo‘yicha. Statistika: har muallifning kitoblari soni.","Poliklinika: bemorlar(id, fio, tuman, tugilgan_yil). Qidiruv: tuman; yosh oralig‘i. Statistika: tumanlar bo‘yicha bemorlar.","Avtoturargoh: avtomobillar(id, raqam, model, rang). Qidiruv: rang; raqam qismi (LIKE ?). Statistika: modellar bo‘yicha.","Talabalar: talabalar(id, fio, guruh, gpa). Qidiruv: guruh; GPA oralig‘i. Statistika: guruhlar bo‘yicha o‘rtacha GPA.","Ombor: mahsulotlar(id, nom, toifa, qoldiq). Qidiruv: toifa; qoldiq chegarasi. Statistika: toifalar bo‘yicha jami qoldiq.","Kinoteatr: filmlar(id, nom, janr, davomiylik). Qidiruv: janr; davomiylik oralig‘i. Statistika: janrlar bo‘yicha.","Спортклуб: azolar(id, ism, abonement, yosh). Поиск: тип абонемента; диапазон возраста. Статистика: по абонементам.","Pochta: posilkalar(id, kimga, shahar, vazn). Qidiruv: shahar; vazn oralig‘i. Statistika: shaharlar bo‘yicha jami vazn.","Mehmonxona: xonalar(id, raqam, turi, narx). Qidiruv: turi; narx oralig‘i. Statistika: turlar bo‘yicha o‘rtacha narx.","Автобусный парк: reyslar(id, yonalish, haydovchi, masofa). Поиск: водитель; диапазон расстояния. Статистика: по маршрутам.","Детективное агентство: dalillar(id, ish_id, turi, topilgan). Поиск: тип; номер дела. Статистика: улики по типам.","Kafe: taomlar(id, nom, toifa, narx). Qidiruv: toifa; narx oralig‘i. Statistika: toifalar bo‘yicha taomlar soni."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1545,7 +1545,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

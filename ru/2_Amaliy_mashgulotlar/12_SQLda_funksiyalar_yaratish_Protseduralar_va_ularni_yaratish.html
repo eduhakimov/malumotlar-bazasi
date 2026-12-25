@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Встроенная функция","d":"MBBT bilan birga keladigan tayyor funksiya: <code>upper()</code>, <code>round()</code>, <code>date()</code>, <code>coalesce()</code>…"},
-   {"t":"Функция пользователя (UDF)","d":"User-Defined Function Функция, созданная программистом. <code>CREATE FUNCTION</code>, из приложения в SQLite <code>create_function</code>."},
-   {"t":"Skalyar funksiya","d":"Har bir qator uchun bitta qiymat qaytaradi: <code>harf_baho(85)</code> → 'A'."},
-   {"t":"Agregat funksiya","d":"Одно значение из группы строк: <code>COUNT</code>, <code>SUM</code>, <code>AVG</code> (Мы сами создаем в процедуре 13)."},
-   {"t":"RETURNS / RETURN","d":"Функция MySQL: <code>RETURNS</code> тип возврата в объявлении, <code>RETURN</code> возвращает значение тела."},
-   {"t":"CASE ifodasi","d":"SQL’ning «if-elif-else»i: <code>CASE WHEN ball &gt;= 86 THEN 'A' … ELSE 'F' END</code>."},
-   {"t":"create_function","d":"Python sqlite3: <code>con.create_function(\"nom\", argumentlar_soni, funksiya)</code> — Python funksiyasini SQL’ga ulaydi."},
-   {"t":"«Protsedura-trigger»","d":"SQLite usuli: bo‘sh VIEW + INSTEAD OF INSERT trigger. <code>INSERT INTO cmd_x VALUES (…)</code> ≈ <code>CALL x(…)</code>."}
+   {"t":"Встроенная функция (built-in)","d":"Готовая функция, поставляемая с СУБД: <code>upper()</code>, <code>round()</code>, <code>date()</code>, <code>coalesce()</code>…"},
+   {"t":"Пользовательская функция (UDF)","d":"User-Defined Function — функция, созданная программистом. В MySQL — <code>CREATE FUNCTION</code>, в SQLite — <code>create_function</code> из программы."},
+   {"t":"Скалярная функция","d":"Возвращает одно значение для каждой строки: <code>harf_baho(85)</code> → 'A'."},
+   {"t":"Агрегатная функция","d":"Одно значение из группы строк: <code>COUNT</code>, <code>SUM</code>, <code>AVG</code> (на 13-м практическом занятии создадим свои)."},
+   {"t":"RETURNS / RETURN","d":"В функции MySQL: <code>RETURNS</code> — тип результата в объявлении, <code>RETURN</code> — возврат значения в теле."},
+   {"t":"CASE ifodasi","d":"«if-elif-else» языка SQL: <code>CASE WHEN ball &gt;= 86 THEN 'A' … ELSE 'F' END</code>."},
+   {"t":"create_function","d":"Python sqlite3: <code>con.create_function(\"nom\", argumentlar_soni, funksiya)</code> — подключает функцию Python к SQL."},
+   {"t":"«Protsedura-trigger»","d":"Способ SQLite: пустое представление VIEW + триггер INSTEAD OF INSERT. <code>INSERT INTO cmd_x VALUES (…)</code> ≈ <code>CALL x(…)</code>."}
   ]
   </script></div>
 </section>
@@ -683,10 +683,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout info"><span class="ct">В MySQL другие названия</span><p><code>substr</code> ↔ <code>SUBSTRING</code>, <code>||</code> ↔ <code>CONCAT()</code> (в MySQL <code>||</code> по умолчанию — «OR»!), <code>iif</code> ↔ <code>IF()</code>, <code>julianday</code> ↔ <code>DATEDIFF()</code>, <code>strftime</code> ↔ <code>DATE_FORMAT()</code>. Идея одна, названия зависят от диалекта.</p></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"<code>SELECT length('Ma’lumot')</code> natijasi 8.","a":true,"e":"SQLite length() satr uchun belgilarni (baytlarni emas) sanaydi: M,a,’,l,u,m,o,t — 8 ta."},
-   {"s":"<code>round(2.5)</code> SQLite’da 2 beradi.","a":false,"e":"SQLite round() 0.5 ni noldan uzoqlashtirib yaxlitlaydi: 3.0."},
-   {"s":"Функция MySQL находится внутри SELECT, а процедура вызывается только CALL.","a":true,"e":"Функция - это выражение, процедура - отдельная команда."},
-   {"s":"В SQLite <code>CREATE FUNCTION</code> У него есть приказ.","a":false,"e":"Нет. Функция должна быть зарегистрирована в программе, использующей SQLite (Python, C)."}]
+  [{"s":"Результат <code>SELECT length('Ma’lumot')</code> равен 8.","a":true,"e":"length() в SQLite для строки считает символы (а не байты): M,a,’,l,u,m,o,t — 8 штук."},
+   {"s":"<code>round(2.5)</code> в SQLite даёт 2.","a":false,"e":"round() в SQLite округляет 0.5 от нуля: 3.0."},
+   {"s":"Функцию MySQL вызывают внутри SELECT, а процедуру — только через CALL.","a":true,"e":"Функция — это выражение, процедура — отдельная команда."},
+   {"s":"В SQLite есть команда <code>CREATE FUNCTION</code>.","a":false,"e":"Нет. Функция регистрируется из программы (Python, C), использующей SQLite."}]
   </script></div>
 </section>
 
@@ -833,27 +833,27 @@ ORDER BY qarz DESC;
     function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
     var TESTS=[[1,10000],[3,10000],[4,12500],[7,20000],[10,27500]];
     function compile(body,p){
-      var src=body.replace(/\s+/g,' ').trim(); if(!src) throw 'Bo‘sh ifoda';
+      var src=body.replace(/\s+/g,' ').trim(); if(!src) throw 'Пустое выражение';
       var re=new RegExp('^(\\s*(\\d+(\\.\\d+)?|'+p+'|IF|ROUND|LEAST|GREATEST|ABS|AND|OR|NOT|<=|>=|<>|!=|=|<|>|\\+|-|\\*|/|\\(|\\)|,))+\\s*$','i');
-      if(!re.test(src)) throw "Неизвестный символ или название. "+p+"IF, ROUND, LEAST, GREATEST, ABS, AND, OR, NOT, сравнение и арифметика.";
+      if(!re.test(src)) throw "Есть неизвестный символ или имя. Разрешено: числа, "+p+", IF, ROUND, LEAST, GREATEST, ABS, AND, OR, NOT, сравнения и арифметика.";
       var js=src.replace(/<>/g,'!=').replace(/([^<>!=])=(?!=)/g,'$1==').replace(/\bAND\b/gi,'&&').replace(/\bOR\b/gi,'||').replace(/\bNOT\b/gi,'!')
         .replace(/\bIF\s*\(/gi,'_IF(').replace(/\bROUND\s*\(/gi,'_R(').replace(/\bLEAST\s*\(/gi,'Math.min(').replace(/\bGREATEST\s*\(/gi,'Math.max(').replace(/\bABS\s*\(/gi,'Math.abs(');
       return new Function(p,'_IF','_R','return ('+js+');');
     }
     function IF(c,a,b){return c?a:b;} function R(x,d){var m=Math.pow(10,d||0);return Math.round(x*m)/m;}
-    q('.a12-hint').addEventListener('click',function(){q('.a12-out').innerHTML='<span class="w">💡 3 km gacha — qat’iy 10000. Qolgan holatda: 10000 + (km - 3) * 2500. Bitta IF yetarli: IF(km &lt;= 3, …, …). RETURNS — INT, DETERMINISTIC belgisini qo‘ying: bir xil km — doim bir xil narx.</span>';});
+    q('.a12-hint').addEventListener('click',function(){q('.a12-out').innerHTML='<span class="w">💡 До 3 км — ровно 10000. Иначе: 10000 + (km - 3) * 2500. Достаточно одного IF: IF(km &lt;= 3, …, …). RETURNS — INT, поставьте признак DETERMINISTIC: одинаковый km — всегда одна и та же цена.</span>';});
     q('.a12-ap').addEventListener('click',function(){
       var n=q('.a12-n').value.trim(),p=q('.a12-p').value.trim(),pt=q('.a12-pt').value,rt=q('.a12-rt').value,d=q('.a12-d').checked,b=q('.a12-b').value.trim(),o=q('.a12-out'),t=q('.a12-tst');
       var sql='DELIMITER $$\nCREATE FUNCTION '+n+'('+p+' '+pt+')\n'+(rt?'RETURNS '+rt+'\n':'')+(d?'DETERMINISTIC\n':'')+'BEGIN\n  RETURN '+b+';\nEND$$\nDELIMITER ;';
       var h=esc(sql)+'\n\n'; t.innerHTML='';
-      if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(n)||!/^[A-Za-z_][A-Za-z0-9_]*$/.test(p)){o.innerHTML=h+'<span class="e">ERROR 1064 (42000): You have an error in your SQL syntax имя должно состоять только из латинской буквы, цифры и _ .</span>';return;}
-      if(!rt){o.innerHTML=h+'<span class="e">ERROR 1064 (42000): You have an error in your SQL syntax … near \'BEGIN\' — funksiyada RETURNS majburiy!</span>';return;}
+      if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(n)||!/^[A-Za-z_][A-Za-z0-9_]*$/.test(p)){o.innerHTML=h+'<span class="e">ERROR 1064 (42000): You have an error in your SQL syntax — имя должно состоять только из латинских букв, цифр и _.</span>';return;}
+      if(!rt){o.innerHTML=h+'<span class="e">ERROR 1064 (42000): You have an error in your SQL syntax … near \'BEGIN\' — в функции RETURNS обязателен!</span>';return;}
       if(!d){o.innerHTML=h+'<span class="e">ERROR 1418 (HY000): This function has none of DETERMINISTIC, NO SQL, or READS SQL DATA in its declaration and binary logging is enabled.</span>';return;}
       var f; try{f=compile(b,p);}catch(e){o.innerHTML=h+'<span class="e">ERROR 1064 (42000): '+esc(e)+'</span>';return;}
-      if(pt.indexOf('VARCHAR')===0){o.innerHTML=h+'<span class="w">Warning: расстояние объявлено как текст выберите INT или DECIMAL для арифметики с цифрами.</span>';return;}
+      if(pt.indexOf('VARCHAR')===0){o.innerHTML=h+'<span class="w">Warning: расстояние объявлено как текст — для арифметики с числами выберите INT или DECIMAL.</span>';return;}
       o.innerHTML=h+'<span class="o">Query OK, 0 rows affected (0.01 sec)</span>';
       var ok=0,rows=TESTS.map(function(c){var v;try{v=f(c[0],IF,R);}catch(e){v='xato';}var g=(+v===c[1]);if(g)ok++;return '<tr><td>SELECT '+esc(n)+'('+c[0]+')</td><td>'+esc(v)+'</td><td>'+c[1]+'</td><td class="'+(g?'ok':'no')+'">'+(g?'✓':'✕')+'</td></tr>';}).join('');
-      t.innerHTML='<table><thead><tr><th>испытание</th><th>результат</th><th>ожидаемое</th><th></th></tr></thead><tbody>'+rows+'</tbody></table><p style="font-weight:700;color:'+(ok===TESTS.length?'var(--ok)':'var(--bad)')+'">'+(ok===TESTS.length?'Функция прошла все тесты! Теперь она может использоваться в SELECT. +20 XP':ok+' / '+TESTS.length+' Проверьте границу (3 км) и формулу.')+'</p>';
+      t.innerHTML='<table><thead><tr><th>тест</th><th>результат</th><th>ожидалось</th><th></th></tr></thead><tbody>'+rows+'</tbody></table><p style="font-weight:700;color:'+(ok===TESTS.length?'var(--ok)':'var(--bad)')+'">'+(ok===TESTS.length?'🎉 Функция прошла все тесты! Теперь её можно использовать в SELECT. +20 XP':ok+' / '+TESTS.length+' тест. пройдено. Проверьте границу (3 км) и формулу.')+'</p>';
     });
   })();
   </script>
@@ -941,9 +941,9 @@ for ism, n in con.execute("SELECT ism, niqob(tel) FROM mijoz ORDER BY ism"):
   </script></div>
 
   <div class="w-trials" data-title="Проверочные задания: функции"><script type="application/json">
-  [{"t":"NULL argument","task":"<p><code>SELECT upper(NULL), length(NULL), coalesce(NULL, 'yo‘q');</code></p>","predict":{"q":"Natija?","o":["NULL, NULL, нет","'', 0, yo‘q","Ошибка","NULL, 0, NULL"],"a":0},"result":"<code>NULL | NULL | yo‘q</code>","why":"Если множественная скалярная функция NULL, она возвращает NULL. coalesce возвращает первый не-NULL аргумент."},
-   {"t":"Butun bo‘lish","task":"<p><code>SELECT 7 / 2, 7 / 2.0, CAST(7.9 AS INTEGER);</code></p>","predict":{"q":"Natija?","o":["3, 3.5, 7","3.5, 3.5, 8","3, 3.5, 8","4, 3.5, 7"],"a":0},"result":"<code>3 | 3.5 | 7</code>","why":"Если оба операнда целые, то будет целое. CAST отбрасывает дробь (не включает).","more":"Foiz hisoblashda ehtiyot bo‘ling: <code>tolangan / kontrakt * 100</code> butun sonlarda 0 beradi! <code>tolangan * 100.0 / kontrakt</code> yozing."},
-   {"t":"Argumentlar soni","task":"<p>Python: <code>con.create_function(\"narx\", 1, f)</code>, SQL: <code>SELECT narx(5, 2);</code></p>","predict":{"q":"Nima bo‘ladi?","o":["Ошибка: неправильное количество аргументов","f(5) chaqiriladi","f(5, 2) chaqiriladi","NULL"],"a":0},"result":"<b>OperationalError</b>: wrong number of arguments to function narx()","why":"Количество регистрационных аргументов фиксировано (любое число , если = -1)."}]
+  [{"t":"NULL argument","task":"<p><code>SELECT upper(NULL), length(NULL), coalesce(NULL, 'yo‘q');</code></p>","predict":{"q":"Natija?","o":["NULL, NULL, yo‘q","'', 0, нет","Ошибка","NULL, 0, NULL"],"a":0},"result":"<code>NULL | NULL | yo‘q</code>","why":"Многие скалярные функции, получив NULL, возвращают NULL. coalesce возвращает первый аргумент, не равный NULL."},
+   {"t":"Целочисленное деление","task":"<p><code>SELECT 7 / 2, 7 / 2.0, CAST(7.9 AS INTEGER);</code></p>","predict":{"q":"Natija?","o":["3, 3.5, 7","3.5, 3.5, 8","3, 3.5, 8","4, 3.5, 7"],"a":0},"result":"<code>3 | 3.5 | 7</code>","why":"Если оба операнда целые — деление целочисленное. CAST отбрасывает дробную часть (не округляет).","more":"Осторожнее с процентами: <code>tolangan / kontrakt * 100</code> на целых числах даёт 0! Пишите <code>tolangan * 100.0 / kontrakt</code>."},
+   {"t":"Число аргументов","task":"<p>Python: <code>con.create_function(\"narx\", 1, f)</code>, SQL: <code>SELECT narx(5, 2);</code></p>","predict":{"q":"Что произойдёт?","o":["Ошибка: wrong number of arguments","Вызывается f(5)","Вызывается f(5, 2)","NULL"],"a":0},"result":"<b>OperationalError</b>: wrong number of arguments to function narx()","why":"При регистрации число аргументов задаётся строго (если указать −1 — любое)."}]
   </script></div>
 </section>
 
@@ -1014,9 +1014,9 @@ SELECT * FROM talaba;
   </script></div>
 
   <div class="w-trials" data-title="Проверочные задания: процедуры"><script type="application/json">
-  [{"t":"OUT parametr","task":"<p>MySQL: <code>CALL guruh_statistika('KI-22', 5, @avg);</code></p>","predict":{"q":"Nima bo‘ladi?","o":["Ошибка: аргумент OUT должен быть переменным","На 5 записывается результат","Обновление как @ avg, так и 5","Hech narsa"],"a":0},"result":"<b>Ошибка 1414</b>: OUT или INOUT argument 2 ... is not a variable","why":"Вместо OUT , чтобы записывать результат процедуры (<code>@n</code>) обязательно."},
-   {"t":"WHERE 0 ko‘rinish","task":"<p><code>SELECT * FROM cmd_baho;</code> (namunadagi ko‘rinish, ikki «chaqiruv»dan keyin)</p>","predict":{"q":"Сколько строк будет возвращено?","o":["0","2","3","Ошибка"],"a":0},"result":"<b>0 ta qator</b>","why":"Посмотреть <code>WHERE 0</code> Данные, полученные с помощью триггера в оригинальные таблицы, были переданы из первой строки."},
-   {"t":"АБОРТ и неполная работа","task":"<p>Trigger tanasida avval <code>INSERT INTO baho …</code>, keyin <code>SELECT RAISE(ABORT, …) WHERE NEW.ball &gt; 100</code> yozilgan. Chaqiruv: ball = 120.</p>","predict":{"q":"остается запись в таблице оценок?","o":["Нет Отменить весь вызов","Да INSERT выполнен ранее","Только баллы с NULL","Xato chiqmaydi"],"a":0},"result":"<b>qolmaydi</b>","why":"RAISE(ABORT) butun INSERT buyrug‘ini (trigger ichidagi barcha amallar bilan) orqaga qaytaradi.","more":"Тем не менее, написать валидацию на голове тела - хорошая практика: код понятнее."}]
+  [{"t":"Параметр OUT","task":"<p>MySQL: <code>CALL guruh_statistika('KI-22', 5, @avg);</code></p>","predict":{"q":"Что произойдёт?","o":["Ошибка: OUT-аргумент должен быть переменной","Результат запишется в 5","Обновятся и @avg, и 5","Ничего"],"a":0},"result":"<b>ERROR 1414</b>: OUT or INOUT argument 2 … is not a variable","why":"Чтобы процедура записала результат, на месте OUT должна стоять переменная (<code>@n</code>)."},
+   {"t":"Представление с WHERE 0","task":"<p><code>SELECT * FROM cmd_baho;</code> (представление из примера, после двух «вызовов»)</p>","predict":{"q":"Сколько строк вернётся?","o":["0","2","3","Ошибка"],"a":0},"result":"<b>0 строк</b>","why":"Представление задано с <code>WHERE 0</code> — оно никогда не хранит данные, это лишь «дверь для вызова». Данные попали в настоящие таблицы через триггер."},
+   {"t":"ABORT и наполовину сделанная работа","task":"<p>В теле триггера сначала записано <code>INSERT INTO baho …</code>, затем <code>SELECT RAISE(ABORT, …) WHERE NEW.ball &gt; 100</code>. Вызов: ball = 120.</p>","predict":{"q":"Останется ли запись в таблице baho?","o":["Нет — отменяется весь вызов","Да — INSERT уже выполнен раньше","Только с ball NULL","Ошибка не возникает"],"a":0},"result":"<b>не остаётся</b>","why":"RAISE(ABORT) откатывает всю команду INSERT (со всеми действиями внутри триггера).","more":"И всё же писать проверку в начале тела — хорошая привычка: код понятнее."}]
   </script></div>
 
   <h3>Самостоятельные задания: процедуры</h3>
@@ -1168,11 +1168,11 @@ SELECT * FROM stipendiya;
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"<code>SELECT coalesce(NULL, NULL, 5, 7);</code> natijasi?","o":["5","NULL","7","Ошибка"],"a":0,"e":"Первый аргумент не NULL."},
-   {"q":"Какая часть декларации функции MySQL является обязательной?","o":["RETURNS tur","OUT parametr","LIMIT внутри DELIMITER","CALL"],"a":0,"e":"Функция должна декларировать тип возврата."},
-   {"q":"Python’da <code>con.create_function(\"f\", 2, g)</code> nimani bildiradi?","o":["SQL’dagi f(a, b) chaqiruvi Python’dagi g(a, b) ni ishlatadi","функция g вызывается 2 раза","Таблица f создается с графой 2","результат g умножается на 2"],"a":0,"e":"Название SQL, количество аргументов, функция Python."},
-   {"q":"SQLite’da «CALL baho_qoyish(2, 'MB', 91)» ga eng yaqin ekvivalent?","o":["INSERT INTO cmd_baho VALUES (2, 'MB', 91); — INSTEAD OF trigger bilan","SELECT baho_qoyish(2, 'MB', 91);","EXEC baho_qoyish 2, 'MB', 91;","PRAGMA baho_qoyish(2, 'MB', 91);"],"a":0,"e":"Пустой VIEW + INSTEAD OF триггер."},
-   {"q":"Как посмотреть значение параметра OUT в MySQL?","o":["CALL p(…, @x); SELECT @x;","SELECT p(…);","SHOW OUT p;","RETURN @x;"],"a":0,"e":"Результат OUT записывается в переменную сеанса."}]
+  [{"q":"<code>SELECT coalesce(NULL, NULL, 5, 7);</code> natijasi?","o":["5","NULL","7","Ошибка"],"a":0,"e":"Первый аргумент, не равный NULL."},
+   {"q":"Какая часть обязательна в объявлении функции MySQL?","o":["RETURNS tur","Параметр OUT","LIMIT внутри DELIMITER","CALL"],"a":0,"e":"Функция обязана объявить тип возвращаемого значения."},
+   {"q":"Что означает <code>con.create_function(\"f\", 2, g)</code> в Python?","o":["Вызов f(a, b) в SQL выполняет g(a, b) из Python","Функция g вызывается 2 раза","Создаётся таблица f с 2 столбцами","Результат g умножается на 2"],"a":0,"e":"Имя в SQL, число аргументов, функция Python."},
+   {"q":"Ближайший эквивалент «CALL baho_qoyish(2, 'MB', 91)» в SQLite?","o":["INSERT INTO cmd_baho VALUES (2, 'MB', 91); — с триггером INSTEAD OF","SELECT baho_qoyish(2, 'MB', 91);","EXEC baho_qoyish 2, 'MB', 91;","PRAGMA baho_qoyish(2, 'MB', 91);"],"a":0,"e":"Пустое представление VIEW + триггер INSTEAD OF."},
+   {"q":"Как в MySQL посмотреть значение OUT-параметра?","o":["CALL p(…, @x); SELECT @x;","SELECT p(…);","SHOW OUT p;","RETURN @x;"],"a":0,"e":"Результат OUT записывается в сессионную переменную."}]
   </script></div>
 </section>
 
@@ -1200,7 +1200,7 @@ SELECT * FROM stipendiya;
     <li>Реализуйте ту же логику в SQLite (create_function + триггер INSTEAD OF) и сравните два подхода в таблице.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Funksiya: harf_baho(ball). Protsedura: baho_qoyish(talaba, fan, ball, OUT harf).","Funksiya: yetkazish_narxi(km). Protsedura: buyurtma_yarat(mijoz, manzil, km, OUT narx).","Funksiya: komissiya(summa). Protsedura: pul_otkazish(kimdan, kimga, summa, OUT holat).","Funksiya: yosh(tug_sana). Protsedura: talaba_qabul(fio, tug_sana, guruh, OUT talaba_id) (16 yoshdan kichik — rad).","Funksiya: kitob_jarimasi(kechikkan_kun). Protsedura: kitob_qaytarish(ijara_id, OUT jarima).","Funksiya: taksi_tarifi(km, soat). Protsedura: safar_yakunla(safar_id, km, OUT narx).","Funksiya: kommunal_tarif(kvt). Protsedura: hisob_chiqar(abonent, oy, kvt, OUT summa).","Funksiya: chegirma(summa, karta_turi). Protsedura: xarid(mijoz, summa, OUT tolanadigan).","Funksiya: mehmonxona_narxi(tunlar, xona_turi). Protsedura: bron_qil(mijoz, xona, kirish, chiqish, OUT narx).","Funksiya: soliq(oylik). Protsedura: oylik_hisobla(xodim, oy, OUT qolga_tegadi).","Funksiya: reyting_balli(ball, vaqt). Protsedura: natija_kirit(ishtirokchi, masala, ball, vaqt, OUT ball).","Funksiya: parkovka_haqi(daqiqa). Protsedura: chiqish_qayd(avto_raqam, OUT tolov)."]
+  ["Функция: harf_baho(ball). Процедура: baho_qoyish(talaba, fan, ball, OUT harf).","Funksiya: yetkazish_narxi(km). Protsedura: buyurtma_yarat(mijoz, manzil, km, OUT narx).","Функция: komissiya(summa). Процедура: pul_otkazish(kimdan, kimga, summa, OUT holat).","Функция: yosh(tug_sana). Процедура: talaba_qabul(fio, tug_sana, guruh, OUT talaba_id) (младше 16 лет — отказ).","Функция: kitob_jarimasi(kechikkan_kun). Процедура: kitob_qaytarish(ijara_id, OUT jarima).","Funksiya: taksi_tarifi(km, soat). Protsedura: safar_yakunla(safar_id, km, OUT narx).","Funksiya: kommunal_tarif(kvt). Protsedura: hisob_chiqar(abonent, oy, kvt, OUT summa).","Funksiya: chegirma(summa, karta_turi). Protsedura: xarid(mijoz, summa, OUT tolanadigan).","Функция: mehmonxona_narxi(tunlar, xona_turi). Процедура: bron_qil(mijoz, xona, kirish, chiqish, OUT narx).","Функция: soliq(oylik). Процедура: oylik_hisobla(xodim, oy, OUT qolga_tegadi).","Funksiya: reyting_balli(ball, vaqt). Protsedura: natija_kirit(ishtirokchi, masala, ball, vaqt, OUT ball).","Funksiya: parkovka_haqi(daqiqa). Protsedura: chiqish_qayd(avto_raqam, OUT tolov)."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1432,7 +1432,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' или ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1543,7 +1543,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

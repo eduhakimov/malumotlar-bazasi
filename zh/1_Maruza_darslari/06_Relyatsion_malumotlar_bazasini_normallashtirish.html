@@ -621,7 +621,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/06_Relyatsion_malumotlar_bazasini_normallashtirish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/1_Maruza_darslari/06_Relyatsion_malumotlar_bazasini_normallashtirish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/1_Maruza_darslari/06_Relyatsion_malumotlar_bazasini_normallashtirish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/1_Maruza_darslari/06_Relyatsion_malumotlar_bazasini_normallashtirish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/06_Relyatsion_malumotlar_bazasini_normallashtirish.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "M06", "kind": "maruza", "num": 6, "prog": "mb", "title": "关系数据库的规范化", "lead": "一张庞大的Excel表是侦探的敌人：电话号码在一处更新了，另一处还是旧的；删掉一行，整个员工就“失踪”了。这些罪行叫<b>异常</b>，对付它们的武器是<b>规范化</b>。本课你将让一张表依次接受1NF、2NF、3NF各阶段的“审讯”，并学会用ER图的语言绘制设计方案。", "duration": "2 个学时（80 分钟）", "goals": ["举例展示插入、更新和删除异常，并解释其原因", "识别函数依赖（X → Y）以及完全、部分和传递依赖", "将表规范化到第一、第二和第三范式", "用 SQL 完成分解，并用 JOIN 验证分解是无损的", "给 ER 模型的基本概念（实体、属性、联系、基数）下定义，并绘制简单的 ER 图", "运用将 ER 图转换为关系表的规则"], "plan": ["第一范式", "第二范式", "第三范式", "ER（Entity-Relationship）模型的基本概念"], "file": "06_Relyatsion_malumotlar_bazasini_normallashtirish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M06", "kind": "maruza", "num": 6, "prog": "mb", "title": "关系数据库的规范化", "lead": "一张庞大的Excel表是侦探的敌人：电话号码在一处更新了，另一处还是旧的；删掉一行，整个员工就“失踪”了。这些罪行叫<b>异常</b>，对付它们的武器是<b>规范化</b>。本课你将让一张表依次接受1NF、2NF、3NF各阶段的“审讯”，并学会用ER图的语言绘制设计方案。", "duration": "2课时（80分钟）", "goals": ["举例展示插入、更新和删除异常，并解释其原因", "识别函数依赖（X → Y）以及完全、部分和传递依赖", "将表规范化到第一、第二和第三范式", "用 SQL 完成分解，并用 JOIN 验证分解是无损的", "给 ER 模型的基本概念（实体、属性、联系、基数）下定义，并绘制简单的 ER 图", "运用将 ER 图转换为关系表的规则"], "plan": ["第一范式", "第二范式", "第三范式", "ER（Entity-Relationship）模型的基本概念"], "file": "06_Relyatsion_malumotlar_bazasini_normallashtirish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
@@ -660,16 +660,16 @@ code{color:var(--accent)}
   <p class="lead-p">规范化有自己的一部“刑法典”。先自己回忆术语，再点击卡片。</p>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"Normallashtirish (normalization)","d":"根据规则 （正常形式） 的序列将表格分成块，以避免多重复和异常."},
-   {"t":"Anomaliya","d":"在错误的表格中添加，更改或删除数据时出现冲突或丢失数据."},
-   {"t":"Funksional bog‘liqlik X → Y","d":"每个 X 的值，一个 Y <b>只有一个</b> 值是对的.例如： <code>talaba_id → ism</code>."},
-   {"t":"Qisman bog‘liqlik","d":"没有锁定属性只能使用结构密钥 <b>部分内容</b> 关联： （学生_id，粉丝_id） 在密钥中 <code>talaba_id → ism</code>."},
-   {"t":"Tranzitiv bog‘liqlik","d":"属性通过非关键的属性与密钥相关： <code>talaba_id → guruh → kurator</code>."},
-   {"t":"Atomar qiymat","d":"Ma’no jihatidan bo‘linmaydigan qiymat. «Jasur, Sardor» yoki «90-123-45-67; 93-…» — atomar emas."},
-   {"t":"Dekompozitsiya","d":"将一个表分解成几个小表. <b>没有损失</b> 需要： JOIN 将恢复原来的表格."},
-   {"t":"Mohiyat (entity)","d":"存储数据的实体或抽象对象类型：学生，调查员，刑事案件."},
-   {"t":"Aloqa (relationship)","d":"环境之间的联系： 调查员 <i>带走一个</i> 自己的工作."},
-   {"t":"Kardinallik","d":"Aloqada bir mohiyat nusxasiga ikkinchisining nechta nusxasi mos kelishi: 1:1, 1:N, M:N."}
+   {"t":"规范化（normalization）","d":"按照一系列规则（范式）把表逐步分解，以消除冗余和异常的过程。"},
+   {"t":"Anomaliya","d":"在结构不良的表中插入、修改或删除数据时出现的矛盾或数据丢失。"},
+   {"t":"函数依赖 X → Y","d":"X 的每个值只对应 Y 的<b>唯一一个</b>值。例如：<code>talaba_id → ism</code>。"},
+   {"t":"部分依赖","d":"非键属性只依赖于复合键的<b>一部分</b>：键为 (talaba_id, fan_id) 时，<code>talaba_id → ism</code>。"},
+   {"t":"传递依赖","d":"属性通过另一个非键属性依赖于键：<code>talaba_id → guruh → kurator</code>。"},
+   {"t":"Atomar qiymat","d":"语义上不可再分的值。“Jasur, Sardor”或“90-123-45-67; 93-…”都不是原子值。"},
+   {"t":"Dekompozitsiya","d":"把一张表分成几张小表。分解必须是<b>无损</b>的：做 JOIN 后能原样还原原表。"},
+   {"t":"Mohiyat (entity)","d":"需要存储数据的现实或抽象对象类型：学生、侦查员、刑事案件。"},
+   {"t":"联系（relationship）","d":"实体之间的联系：侦查员<i>办理</i>案件。"},
+   {"t":"Kardinallik","d":"联系中一个实体实例对应另一个实体实例的数量：1:1、1:N、M:N。"}
   ]
   </script></div>
 </section>
@@ -736,7 +736,7 @@ SELECT DISTINCT tergovchi, bolim FROM jurnal;
   (function(){
     var w=document.getElementById('m06-fd'); if(!w) return;
     var C=['talaba_id','ism','guruh','kurator','fan','oqituvchi','baho'];
-    var D=[[1,'Aziz','KI-21','Karimov','Ma’lumotlar bazasi','Yunusov',5],[1,'Aziz','KI-21','Karimov','Algoritmlar','Hakimov',4],[2,'Malika','KI-21','Karimov','Ma’lumotlar bazasi','Yunusov',5],[3,'Sardor','KI-22','Rahimova','Ma’lumotlar bazasi','Yunusov',3],[3,'Sardor','KI-22','Rahimova','Tarmoqlar','Qosimov',4],[4,'Nodira','KI-22','Rahimova','Algoritmlar','Hakimov',5]];
+    var D=[[1,'Aziz','KI-21','Karimov','数据库','Yunusov',5],[1,'Aziz','KI-21','Karimov','Algoritmlar','Hakimov',4],[2,'Malika','KI-21','Karimov','数据库','Yunusov',5],[3,'Sardor','KI-22','Rahimova','数据库','Yunusov',3],[3,'Sardor','KI-22','Rahimova','网络','Qosimov',4],[4,'Nodira','KI-22','Rahimova','Algoritmlar','Hakimov',5]];
     function q(c){return w.querySelector(c);}
     q('.m06-X').innerHTML+=C.map(function(c,i){return '<label><input type="checkbox" value="'+i+'"'+(i===0?' checked':'')+'> '+c+'</label>';}).join('');
     q('.m06-Y').innerHTML+=C.map(function(c,i){return '<label><input type="radio" name="m06y" value="'+i+'"'+(i===3?' checked':'')+'> '+c+'</label>';}).join('');
@@ -745,12 +745,12 @@ SELECT DISTINCT tergovchi, bolim FROM jurnal;
       q('.m06-tab').innerHTML=h+'</tbody></table></div>';}
     function go(){
       var X=[].map.call(w.querySelectorAll('.m06-X input:checked'),function(x){return +x.value;}),yEl=w.querySelector('.m06-Y input:checked'),y=yEl?+yEl.value:-1,res=q('.m06-res');res.hidden=false;
-      if(!X.length||y<0){res.className='m06-res no';res.textContent='选择至少一个 X 的列和一个 Y 的列.';draw([],-1);return;}
+      if(!X.length||y<0){res.className='m06-res no';res.textContent='请为 X 至少选一列，为 Y 选一列。';draw([],-1);return;}
       var nom='{'+X.map(function(i){return C[i];}).join(', ')+'} → '+C[y];
-      if(X.indexOf(y)>=0){res.className='m06-res ok';res.textContent=nom+' 平淡的关系：在Y和X之间，它总是会被执行.';draw([],-1);return;}
+      if(X.indexOf(y)>=0){res.className='m06-res ok';res.textContent=nom+' ——平凡依赖：Y 包含于 X，它总是成立。';draw([],-1);return;}
       var bad=[];for(var a=0;a<D.length;a++)for(var b=a+1;b<D.length;b++){if(X.every(function(i){return D[a][i]===D[b][i];})&&D[a][y]!==D[b][y]){bad=[a,b];a=D.length;break;}}
-      if(bad.length){res.className='m06-res no';res.textContent='✕ '+nom+' BAJARILMAYDI. Guvohlar: '+(bad[0]+1)+' va '+(bad[1]+1)+'- 列中X是相同的'+X.map(function(i){return D[bad[0]][i];}).join(', ')+'), lekin '+C[y]+' har xil: «'+D[bad[0]][y]+'» va «'+D[bad[1]][y]+'».';}
-      else{res.className='m06-res ok';res.textContent='✓ Ushbu ma’lumotlarda '+nom+' 注意：这并不能证明 FD！只有当它是业务规则时 （例如"，每个团队只有一位监督员"） 才算为有效的 FD.';}
+      if(bad.length){res.className='m06-res no';res.textContent='✕ '+nom+' 不成立。反例： '+(bad[0]+1)+' va '+(bad[1]+1)+'行的 X 相同（'+X.map(function(i){return D[bad[0]][i];}).join(', ')+'），但 '+C[y]+' 不同：«'+D[bad[0]][y]+'”和“'+D[bad[1]][y]+'».';}
+      else{res.className='m06-res ok';res.textContent='✓ 在这些数据中 '+nom+' 未被违反。注意：这并不能证明该 FD 成立！只有当它是业务规则（例如“每个班组只有一名辅导员”）时，才算真正的 FD。';}
       draw(bad,y);
     }
     q('.m06-go').addEventListener('click',go);go();
@@ -775,9 +775,9 @@ SELECT DISTINCT tergovchi, bolim FROM jurnal;
   <p>请注意：1NF <b>并没有减少</b>冗余，反而增加了冗余（日期和侦查员现在写了两遍）。1NF 只是“整齐的表”的条件。对付冗余的主要战斗在 2NF 和 3NF 中进行。</p>
 
   <div class="w-quiz" data-title="1NF 检查"><script type="application/json">
-  [{"q":"哪个列会违反1NF？","o":["<code>telefonlar = '90-111-22-33, 93-555-44-11'</code>","<code>telefon = '90-111-22-33'</code>","<code>yosh = 19</code>","<code>shahar = 'Andijon'</code>"],"a":0,"e":"两个电话在一个单元格中，这个值是非原子的."},
-   {"q":"<code>fan1, fan2, fan3</code> 什么问题在列表中？","o":["重复组  1NF 有损","没有任何问题","3NF被破坏了，而1NF已经完成.","只有没有主键"],"a":0,"e":"重复的列组违反了1NF. 为了添加第四个学科，我们需要改变表格结构."},
-   {"q":"<code>tugilgan_sana = '2006-05-14'</code> atomar qiymatmi?","o":["是  通常使用日期作为一个值","不，你必须把它分成年份，月份和天.","只有在 MySQL 中使用 atomar","日期永远不会是原子"],"a":0,"e":"原子性取决于意义：如果我们总是把数字当成一个整体，那么它就是原子."}]
+  [{"q":"哪一列违反了 1NF？","o":["<code>telefonlar = '90-111-22-33, 93-555-44-11'</code>","<code>telefon = '90-111-22-33'</code>","<code>yosh = 19</code>","<code>shahar = 'Andijon'</code>"],"a":0,"e":"一个单元格里有两个电话号码——值不是原子的。解决办法：单独建电话表。"},
+   {"q":"含有 <code>fan1, fan2, fan3</code> 列的表有什么问题？","o":["重复组——违反 1NF","没有任何问题","违反 3NF，但满足 1NF","只是缺少主键"],"a":0,"e":"重复列组违反 1NF。要添加第四门课程，就得改变表结构。"},
+   {"q":"<code>tugilgan_sana = '2006-05-14'</code> atomar qiymatmi?","o":["是——日期通常作为单个值使用","否——必须拆分为年、月、日","只在 MySQL 中是原子的","日期从来不是原子的"],"a":0,"e":"原子性取决于语义：如果我们总是把日期当作整体使用，它就是原子的。把姓和名存在一列中通常也可以接受。"}]
   </script></div>
 </section>
 
@@ -911,18 +911,18 @@ BOLIM     (<u>bolim_id</u>, nomi, telefon)</pre>
   <script>
   (function(){
     var w=document.getElementById('m06-nf'); if(!w) return;
-    var T=['to‘liq bog‘liq ✓','qisman (2NF ✕)','tranzitiv (3NF ✕)'];
+    var T=['完全依赖 ✓','部分依赖（2NF ✕）','tranzitiv (3NF ✕)'];
     var P=[
       {sx:'BAHOLAR(<u>talaba_id</u>, <u>fan_id</u>, ism, fan_nomi, baho)',fd:'talaba_id → ism\nfan_id → fan_nomi\n(talaba_id, fan_id) → baho',a:[['ism',1],['fan_nomi',1],['baho',0]],res:'TALABA(talaba_id, ism)\nFAN(fan_id, fan_nomi)\nBAHO(talaba_id, fan_id, baho)'},
-      {sx:'TALABA(<u>talaba_id</u>, ism, guruh, kurator, kurator_tel)',fd:'talaba_id → ism, guruh\nguruh → kurator\nkurator → kurator_tel',a:[['ism',0],['guruh',0],['kurator',2],['kurator_tel',2]],res:'TALABA(talaba_id, ism, guruh)\nGURUH(guruh, kurator)\nKURATOR(kurator, kurator_tel)\n\nKalit bitta ustun — qisman bog‘liqlik bo‘lishi mumkin emas, jadval 2NF da edi.'},
-      {sx:'BUYURTMA_QATORI(<u>buyurtma_id</u>, <u>mahsulot_id</u>, soni, mahsulot_nomi, narx, buyurtma_sanasi)',fd:'buyurtma_id → buyurtma_sanasi\nmahsulot_id → mahsulot_nomi, narx\n(buyurtma_id, mahsulot_id) → soni',a:[['soni',0],['mahsulot_nomi',1],['narx',1],['buyurtma_sanasi',1]],res:'BUYURTMA(buyurtma_id, buyurtma_sanasi)\nMAHSULOT(mahsulot_id, mahsulot_nomi, narx)\nBUYURTMA_QATORI(buyurtma_id, mahsulot_id, soni)\n\nAmaliy eslatma: agar narx keyinchalik o‘zgarsa, eski buyurtmadagi narxni saqlash uchun «sotilgan_narx» ni BUYURTMA_QATORI ga qo‘shish mumkin — bu boshqa fakt, takror emas.'},
+      {sx:'TALABA(<u>talaba_id</u>, ism, guruh, kurator, kurator_tel)',fd:'talaba_id → ism, guruh\nguruh → kurator\nkurator → kurator_tel',a:[['ism',0],['guruh',0],['kurator',2],['kurator_tel',2]],res:'TALABA(talaba_id, ism, guruh)\nGURUH(guruh, kurator)\nKURATOR(kurator, kurator_tel)\n\n键只有一列——不可能存在部分依赖，该表原本就满足 2NF。'},
+      {sx:'BUYURTMA_QATORI(<u>buyurtma_id</u>, <u>mahsulot_id</u>, soni, mahsulot_nomi, narx, buyurtma_sanasi)',fd:'buyurtma_id → buyurtma_sanasi\nmahsulot_id → mahsulot_nomi, narx\n(buyurtma_id, mahsulot_id) → soni',a:[['soni',0],['mahsulot_nomi',1],['narx',1],['buyurtma_sanasi',1]],res:'BUYURTMA(buyurtma_id, buyurtma_sanasi)\nMAHSULOT(mahsulot_id, mahsulot_nomi, narx)\nBUYURTMA_QATORI(buyurtma_id, mahsulot_id, soni)\n\n实践提示：如果价格日后可能变动，为保留旧订单中的价格，可在 BUYURTMA_QATORI 中添加“sotilgan_narx”——这是另一条事实，并非重复。'},
       {sx:'ISH(<u>ish_id</u>, sana, tergovchi_id, tergovchi_fio, bolim_id, bolim_nomi)',fd:'ish_id → sana, tergovchi_id\ntergovchi_id → tergovchi_fio, bolim_id\nbolim_id → bolim_nomi',a:[['sana',0],['tergovchi_id',0],['tergovchi_fio',2],['bolim_id',2],['bolim_nomi',2]],res:'ISH(ish_id, sana, tergovchi_id)\nTERGOVCHI(tergovchi_id, tergovchi_fio, bolim_id)\nBOLIM(bolim_id, bolim_nomi)'}
     ];
     var k=0,tan=[];
     function q(c){return w.querySelector(c);}
     function show(){
       var p=P[k];tan=p.a.map(function(){return -1;});q('.m06-no').textContent='Jadval '+(k+1)+' / '+P.length;
-      q('.m06-sx').innerHTML=p.sx;q('.m06-fd').textContent='Bog‘liqliklar:\n'+p.fd;q('.m06-out').style.display='none';
+      q('.m06-sx').innerHTML=p.sx;q('.m06-fd').textContent='依赖关系：\n'+p.fd;q('.m06-out').style.display='none';
       var h='';p.a.forEach(function(x,i){h+='<div class="m06-r" data-i="'+i+'"><b>'+x[0]+'</b><div class="m06-bt">'+T.map(function(t,j){return '<button type="button" class="btn sm" data-j="'+j+'">'+t+'</button>';}).join('')+'</div></div>';});
       q('.m06-rows').innerHTML=h;
       [].forEach.call(w.querySelectorAll('.m06-r'),function(r){var i=+r.getAttribute('data-i');[].forEach.call(r.querySelectorAll('button'),function(b){b.addEventListener('click',function(){tan[i]=+b.getAttribute('data-j');[].forEach.call(r.querySelectorAll('button'),function(x){x.classList.remove('on');});b.classList.add('on');r.className='m06-r';});});});
@@ -930,7 +930,7 @@ BOLIM     (<u>bolim_id</u>, nomi, telefon)</pre>
     q('.m06-chk').addEventListener('click',function(){
       var p=P[k],ok=0;[].forEach.call(w.querySelectorAll('.m06-r'),function(r){var i=+r.getAttribute('data-i'),g=tan[i]===p.a[i][1];if(g) ok++;r.className='m06-r '+(g?'ok':'no');});
       var o=q('.m06-out');o.style.display='block';
-      o.textContent=ok===p.a.length?'✅ To‘g‘ri! 3NF dagi dekompozitsiya:\n\n'+p.res:'❌ '+ok+' / '+p.a.length+' 好吧. 再看一下红色的属性. 问：这个属性是关键的一部分，还是关键之外的其他属性？';
+      o.textContent=ok===p.a.length?'✅ 正确！分解到 3NF 的结果：\n\n'+p.res:'❌ '+ok+' / '+p.a.length+' 正确。请重新检查红色属性。问一问：该属性依赖于整个键、键的一部分，还是另一个非键属性？';
     });
     q('.m06-nx').addEventListener('click',function(){k=(k+1)%P.length;show();});
     show();
@@ -969,9 +969,9 @@ UPDATE guruhlar SET kurator = 'Abdullayev' WHERE guruh = 'KI-21';
   <div class="callout info"><span class="ct">你知道吗？3NF 之后还有天地</span><p>博伊斯-科德范式（<b>BCNF</b>，1974 年）是 3NF 的更严格版本：每个决定因素（函数依赖的左侧）都必须是候选键。4NF 和 5NF 处理多值依赖和连接依赖。实践中，对大多数数据库来说，<b>做到 3NF 就足够了</b>。有时为了提高报表速度，会有意进行<b>反规范化</b>（例如在数据仓库中）——但这必须是经过考虑的决定，而不是疏忽。</p></div>
 
   <div class="w-trials" data-title="猜一猜：这是第几范式？"><script type="application/json">
-  [{"t":"一键表","task":"<p><code>TALABA(<u>id</u>, ism, telefon)</code>, bog‘liqliklar: <code>id → ism, telefon</code>. Barcha qiymatlar atomar.</p>","predict":{"q":"最高的正常形式？","o":["1NF","2NF","3NF","Normallashmagan"],"a":2},"result":"3NF","why":"Kalit bitta ustun → qisman bog‘liqlik yo‘q (2NF); ism va telefon bir-biriga bog‘liq emas → tranzitiv yo‘q (3NF)."},
-   {"t":"城市和地区","task":"<p><code>MIJOZ(<u>id</u>, ism, shahar, viloyat)</code>, <code>id → shahar</code>, <code>shahar → viloyat</code>.</p>","predict":{"q":"哪一个形式会被打破？","o":["1NF","2NF","3NF","Hech biri"],"a":2},"result":"3NF 失效 （表在 2NF）","why":"id → shahar → viloyat — tranzitiv zanjir. Yechim: SHAHAR(shahar, viloyat) jadvali.","more":"安第市永远在安第省，这一事实应该被保存下来."},
-   {"t":"结构键和部分依赖","task":"<p><code>DAVOMAT(<u>talaba_id</u>, <u>sana</u>, keldi, talaba_ismi)</code>, <code>talaba_id → talaba_ismi</code>.</p>","predict":{"q":"最高的正常形式？","o":["1NF","2NF","3NF","BCNF"],"a":0},"result":"1NF","why":"student_name仅与一个密钥 （student_id） 相关，这是2NF的错误."}]
+  [{"t":"单列键的表","task":"<p><code>TALABA(<u>id</u>, ism, telefon)</code>，依赖关系：<code>id → ism, telefon</code>。所有值都是原子的。</p>","predict":{"q":"最高满足第几范式？","o":["1NF","2NF","3NF","Normallashmagan"],"a":2},"result":"3NF","why":"键只有一列 → 无部分依赖（2NF）；姓名和电话互不依赖 → 无传递依赖（3NF）。"},
+   {"t":"城市与州","task":"<p><code>MIJOZ(<u>id</u>, ism, shahar, viloyat)</code>, <code>id → shahar</code>, <code>shahar → viloyat</code>.</p>","predict":{"q":"违反了哪个范式？","o":["1NF","2NF","3NF","Hech biri"],"a":2},"result":"违反 3NF（表满足 2NF）","why":"id → shahar → viloyat — tranzitiv zanjir. Yechim: SHAHAR(shahar, viloyat) jadvali.","more":"安集延市总是属于安集延州——这一事实只应存储一次。"},
+   {"t":"复合键与部分依赖","task":"<p><code>DAVOMAT(<u>talaba_id</u>, <u>sana</u>, keldi, talaba_ismi)</code>, <code>talaba_id → talaba_ismi</code>.</p>","predict":{"q":"最高满足第几范式？","o":["1NF","2NF","3NF","BCNF"],"a":0},"result":"1NF","why":"talaba_ismi 只依赖于键的一部分（talaba_id）——违反 2NF。"}]
   </script></div>
 </section>
 
@@ -1065,7 +1065,7 @@ CREATE TABLE ish_gumondor (
   </script></div>
 
   <div class="w-match" data-title="判断基数"><script type="application/json">
-  [["学生 学生证 （有效）","1 : 1"],["Guruh — Talaba","1 : N"],["学生 学科 （正在学习）","M : N"],["Viloyat — Tuman","1 : N"],["Aktyor — Film","M : N"]]
+  [["学生——学生证（现行有效）","1 : 1"],["Guruh — Talaba","1 : N"],["学生——课程（学习）","M : N"],["Viloyat — Tuman","1 : N"],["Aktyor — Film","M : N"]]
   </script></div>
   <div class="callout note"><span class="ct">ER 与规范化是好搭档</span><p>由正确绘制的 ER 图得到的表，通常已经接近 3NF。规范化则是<b>检验</b> ER 设计的工具：如果表中发现部分依赖或传递依赖，说明 ER 图里“藏”着一个没画出来的实体。绘制详细的 ER 图你已经在实践课 1 中练习过；这里我们巩固了它的理论基础。</p></div>
 </section>
@@ -1099,27 +1099,27 @@ CREATE TABLE ish_gumondor (
     <div><span class="e">🎓</span><b>HEMIS</b>学生 → 班级 → 班主任链条：班主任存放在班级表中（3NF）。</div>
   </div>
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
-  [{"s":"任何一个3NF的表，也都在2NF.","a":true,"e":"正常形式是3NF  2NF  1NF."},
-   {"s":"一个 1NF 表，其中一个列只有一个初级密钥，自动进入 2NF.","a":true,"e":"没有关键的部分，不能有部分关系."},
-   {"s":"<code>guruh → kurator</code> 这种关系在学生表中违反了2NF.","a":false,"e":"这种过渡性关系 （学生_id → 组 → 监护人）  3NF."},
-   {"s":"皮特·陈在1976年提出了ER模型.","a":true,"e":"关于\"实体关系模型\"的文章."},
-   {"s":"M:N aloqa jadvallarga o‘tkazilganda bog‘lovchi jadval hosil bo‘ladi.","a":true,"e":"连接表存储了实体密钥和连接属性."}]
+  [{"s":"任何满足 3NF 的表也满足 2NF。","a":true,"e":"范式层层嵌套：3NF ⊂ 2NF ⊂ 1NF。"},
+   {"s":"主键只有一列的 1NF 表自动满足 2NF。","a":true,"e":"键没有“部分”——不可能存在部分依赖。"},
+   {"s":"依赖 <code>guruh → kurator</code> 使学生表违反 2NF。","a":false,"e":"这是传递依赖（talaba_id → guruh → kurator）——违反的是 3NF。"},
+   {"s":"ER 模型由 Peter Chen 于 1976 年提出。","a":true,"e":"论文《The Entity-Relationship Model — Toward a Unified View of Data》。"},
+   {"s":"把 M:N 联系转换为表时会产生连接表。","a":true,"e":"连接表保存两个实体的键以及联系的属性。"}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 6 结业测试"><script type="application/json">
-  [{"q":"调查人员的电话号码在表格中重复了40行，但只有一行被更新.","o":["修改异常","Qo‘shish anomaliyasi","删除异常","Anomaliya emas"],"a":0,"e":"一个事实是，在许多地方，更新的矛盾."},
-   {"q":"<code>X → Y</code> nimani bildiradi?","o":["值X唯一确定了Y的值","定义了y的值X","X va Y teng","外部密钥到XY"],"a":0,"e":"一样的X  一样的Y."},
-   {"q":"1NF的要求是什么？","o":["每个单元格的原子值","没有过渡关系","没有部分关联","每个标识符的键"],"a":0,"e":"其余的都是2NF，3NF和BCNF."},
-   {"q":"在哪些表中可以有部分相关性？","o":["结构主密钥","只有一个列","Kalitsiz","仅在 3NF 中"],"a":0,"e":"关键的部分只存在于结构密钥中."},
-   {"q":"<code>MIJOZ(<u>id</u>, shahar, viloyat)</code>, <code>shahar → viloyat</code>. Qaysi forma buzilgan?","o":["3NF","1NF","2NF","Hech biri"],"a":0,"e":"过渡关系是id → city → region."},
-   {"q":"什么是不丢失的分解？","o":["如果将块 JOIN，则会恢复原始表格","部分总体小","分数不能为NULL","不超过2个字节"],"a":0,"e":"没有过多的假行和丢失的重建."},
-   {"q":"在陈记法中，连接的形式是什么？","o":["Romb","To‘rtburchak","Oval","Qo‘sh oval"],"a":0,"e":"四角形是本质，圆柱体是属性."},
-   {"q":"如何将多值属性 （如电话） 转移到表中？","o":["作为单独的表格","在一个垂直的列中","列 tel1，tel2，tel3 的时间","Umuman saqlanmaydi"],"a":0,"e":"根据 1NF 的要求，它是一个单独的表."},
-   {"q":"1： 在N连接中，外部密钥将被放置在哪个表？","o":["在n （多） 边的表格中","1 tomondagi jadvalga","Ikkalasiga","Bog‘lovchi jadvalga"],"a":0,"e":"每个案件都会保留调查人员的身份."},
-   {"q":"关键，全关键和唯一的关键是什么？","o":["在 1NF，2NF 和 3NF 中","SQL sintaksisini","ER notatsiyasini","Indekslash qoidalarini"],"a":0,"e":"关键在 1NF 中，整个关键在 2NF 中，只有关键在 3NF 中."}]
+  [{"q":"表中某侦查员的电话重复出现在 40 行里，却只更新了其中一行。这是哪种异常？","o":["修改异常","插入异常","删除异常","不是异常"],"a":0,"e":"同一事实存于多处——更新时产生矛盾。"},
+   {"q":"<code>X → Y</code> 表示什么？","o":["X 的值唯一决定 Y 的值","Y 的值决定 X","X 与 Y 相等","X 是指向 Y 的外键"],"a":0,"e":"X 相同则 Y 相同。"},
+   {"q":"1NF 的要求是什么？","o":["每个单元格都是原子值","没有传递依赖","没有部分依赖","每个决定因素都是键"],"a":0,"e":"其余是 2NF、3NF、BCNF 的要求。"},
+   {"q":"哪些表中可能出现部分依赖？","o":["具有复合主键的表","只有单列键的表","Kalitsiz","只有满足 3NF 的表"],"a":0,"e":"只有复合键才有“部分”。"},
+   {"q":"<code>MIJOZ(<u>id</u>, shahar, viloyat)</code>，<code>shahar → viloyat</code>。违反了哪个范式？","o":["3NF","1NF","2NF","Hech biri"],"a":0,"e":"传递依赖 id → shahar → viloyat。"},
+   {"q":"分解是无损的意味着什么？","o":["各部分做 JOIN 后能原样还原原表","各部分的总大小很小","各部分中没有 NULL","部分数不超过两个"],"a":0,"e":"还原时既不产生多余的伪行，也不丢失数据。"},
+   {"q":"在 Chen 表示法中，联系画成什么形状？","o":["Romb","矩形","椭圆","双椭圆"],"a":0,"e":"矩形表示实体，椭圆表示属性。"},
+   {"q":"多值属性（如电话号码）如何转换到表中？","o":["作为单独的表","放在一列中，用逗号分隔","用 tel1、tel2、tel3 三列","完全不保存"],"a":0,"e":"按 1NF 要求单独建表。"},
+   {"q":"在 1 : N 联系中，外键放在哪张表？","o":["N（“多”）方的表","放在“1”端的表中","两边都放","连接表"],"a":0,"e":"每个案件保存其侦查员的 id。"},
+   {"q":"“键、整个键、只有键”这句话概括了什么？","o":["1NF、2NF 和 3NF 的要求","SQL sintaksisini","ER notatsiyasini","Indekslash qoidalarini"],"a":0,"e":"键——1NF，整个键——2NF，只有键——3NF。"}]
   </script></div>
 </section>
 
@@ -1150,7 +1150,7 @@ CREATE TABLE ish_gumondor (
     <li>在 SQLite 中建表，用 INSERT … SELECT 迁移数据，并通过 JOIN 展示原表可以无损还原。</li>
   </ol>
   <div class="w-variant" data-title="个人任务（原始的“杂乱”文档）"><script type="application/json">
-  ["考试记录：学生，组，策展人，科目，教师，系，评分","诊所的录取日志：患者，地址，医生，专业，病房，诊断，药物","图书馆表格：读者，教师，书籍，作者，出版社，发放日期和返回日期","在线商店的地图：客户，电话，产品，类别，卖家，价格，数量","汽车服务订单：客户，汽车，型号，制造商，厂家，服务，价格","酒店的身份证：客人，护照，房间，房间类型，价格，附加服务","足球记录：比赛，队伍，体育场，城市，进球者，分钟","出租车行程：司机，汽车，乘客，目的地，票价，支付方式","体育馆订阅：会员，教练，训练类型，体育馆，时间表，费用","电影院门票：影片，类型，导演，剧场，节目，地点，价格","仓库货单：供应商，城市，产品，单位，仓库，负责人","会议名单：参加者，学校，城市，讲座，节目，主席"]
+  ["考试成绩登记表：学生、班组、辅导员、课程、教师、教研室、成绩","门诊就诊记录：患者、地址、医生、专业、诊室、诊断、药品","图书借阅卡：读者、院系、图书、作者、出版社、借出和归还日期","网店小票：顾客、电话、商品、类别、卖家、价格、数量","汽修工单：客户、车辆、车型、制造商、技师、服务项目、价格","酒店预订单：客人、护照、客房、房型、价格、附加服务","足球比赛记录：比赛、球队、体育场、城市、进球者、分钟","出租车行程：司机、车辆、乘客、地址、资费、支付方式","健身卡：会员、教练、训练类型、场馆、课表、缴费","电影票：影片、类型、导演、影厅、场次、座位、票价","仓库货运单：供应商、城市、商品、计量单位、仓库、负责人","会议名单：参会者、高校、城市、报告、分会场、主席"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1348,7 +1348,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1362,7 +1362,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1494,7 +1494,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

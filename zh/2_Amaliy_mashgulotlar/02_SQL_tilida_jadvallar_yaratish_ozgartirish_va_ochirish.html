@@ -621,7 +621,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/02_SQL_tilida_jadvallar_yaratish_ozgartirish_va_ochirish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/2_Amaliy_mashgulotlar/02_SQL_tilida_jadvallar_yaratish_ozgartirish_va_ochirish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/2_Amaliy_mashgulotlar/02_SQL_tilida_jadvallar_yaratish_ozgartirish_va_ochirish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/2_Amaliy_mashgulotlar/02_SQL_tilida_jadvallar_yaratish_ozgartirish_va_ochirish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/02_SQL_tilida_jadvallar_yaratish_ozgartirish_va_ochirish.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "A02", "kind": "amaliy", "num": 2, "prog": "mb", "title": "用 SQL 创建、修改和删除表", "lead": "实践作业№A2。市警察局的证物库要迁到新数据库。旧系统里，证物可以不带编号录入，案件状态栏里能随便写“半结案”之类的词，没用的表多年不删。你是证物库的架构师：用CREATE TABLE创建带约束的表，用ALTER TABLE修改结构，用DROP TABLE删除多余内容。自动检查通过比对模式为你的每条命令评分。", "duration": "2 个学时（80 分钟）", "goals": ["编写带数据类型和约束（PRIMARY KEY、NOT NULL、UNIQUE、DEFAULT、CHECK、FOREIGN KEY）的 CREATE TABLE 命令", "试验约束如何拦截错误数据", "使用 ALTER TABLE 重命名表和列、添加和删除列", "用“新建表 → 复制 → 替换”的方法完成 SQLite 中 ALTER TABLE 无法实现的修改", "解释 DROP TABLE、DELETE 和（MySQL 中的）TRUNCATE 的区别", "了解 SQLite 与 MySQL 在 DDL 语法上的主要区别"], "plan": ["用 SQL 语言创建表", "修改与删除"], "file": "02_SQL_tilida_jadvallar_yaratish_ozgartirish_va_ochirish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A02", "kind": "amaliy", "num": 2, "prog": "mb", "title": "用 SQL 创建、修改和删除表", "lead": "实践作业№A2。市警察局的证物库要迁到新数据库。旧系统里，证物可以不带编号录入，案件状态栏里能随便写“半结案”之类的词，没用的表多年不删。你是证物库的架构师：用CREATE TABLE创建带约束的表，用ALTER TABLE修改结构，用DROP TABLE删除多余内容。自动检查通过比对模式为你的每条命令评分。", "duration": "2课时（80分钟）", "goals": ["编写带数据类型和约束（PRIMARY KEY、NOT NULL、UNIQUE、DEFAULT、CHECK、FOREIGN KEY）的 CREATE TABLE 命令", "试验约束如何拦截错误数据", "使用 ALTER TABLE 重命名表和列、添加和删除列", "用“新建表 → 复制 → 替换”的方法完成 SQLite 中 ALTER TABLE 无法实现的修改", "解释 DROP TABLE、DELETE 和（MySQL 中的）TRUNCATE 的区别", "了解 SQLite 与 MySQL 在 DDL 语法上的主要区别"], "plan": ["用 SQL 语言创建表", "修改与删除"], "file": "02_SQL_tilida_jadvallar_yaratish_ozgartirish_va_ochirish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"DDL（Data Definition Language，数据定义语言）","d":"指令确定了基地的结构： <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>."},
-   {"t":"CREATE TABLE","d":"创建一个新的表格，包括名称，列，类别和限制."},
-   {"t":"Cheklov (constraint)","d":"这是一个对表格数据的规则. 违反该规则将被拒绝 INSERT/UPDATE ."},
-   {"t":"DEFAULT","d":"没有值时 ，自动写入的值是： <code>holat TEXT DEFAULT 'ochiq'</code>."},
-   {"t":"CHECK","d":"任意逻辑条件： <code>CHECK (xavf BETWEEN 1 AND 5)</code>."},
-   {"t":"ALTER TABLE","d":"修改已有的表格结构：命名，添加/删除列或更名."},
-   {"t":"DROP TABLE","d":"永久删除表格及其结构和所有数据. 不能重置！"},
-   {"t":"如果不存在 / 如果存在","d":"如果表已经存在 （或不存在），则可以通过它而不会产生错误."}
+   {"t":"DDL（Data Definition Language，数据定义语言）","d":"定义数据库结构的命令：<code>CREATE</code>、<code>ALTER</code>、<code>DROP</code>。"},
+   {"t":"CREATE TABLE","d":"创建新表：包括名称、列、类型和约束。"},
+   {"t":"约束（constraint）","d":"对写入表中数据施加的规则。违反它的 INSERT/UPDATE 会被拒绝。"},
+   {"t":"DEFAULT","d":"未给值时自动写入的值：<code>holat TEXT DEFAULT 'ochiq'</code>。"},
+   {"t":"CHECK","d":"任意的逻辑条件：<code>CHECK (xavf BETWEEN 1 AND 5)</code>。"},
+   {"t":"ALTER TABLE","d":"修改现有表的结构：表名、添加/删除/重命名列。"},
+   {"t":"DROP TABLE","d":"连同结构和全部数据彻底删除表。无法撤销！"},
+   {"t":"IF NOT EXISTS / IF EXISTS","d":"附加子句：表已存在（或不存在）时不报错，直接跳过。"}
   ]
   </script></div>
 </section>
@@ -775,7 +775,7 @@ SELECT * FROM ishlar;
   (function(){
     var w=document.getElementById('a02-qr'); if(!w) return;
     var rows, nid;
-    function reset(){ rows=[[1,'D-001','Kutubxona daftari',2,1],[2,'D-002','Qalam',1,1],[3,'D-003','Video yozuv',4,2]]; nid=4; draw(-1); w.querySelector('.a02q-m').textContent=''; w.querySelectorAll('.a02q-g span').forEach(function(s){s.className='';}); }
+    function reset(){ rows=[[1,'D-001','图书馆登记本',2,1],[2,'D-002','铅笔',1,1],[3,'D-003','录像',4,2]]; nid=4; draw(-1); w.querySelector('.a02q-m').textContent=''; w.querySelectorAll('.a02q-g span').forEach(function(s){s.className='';}); }
     function esc(v){ return v===null?'<i style="color:var(--muted)">NULL</i>':String(v).replace(/</g,'&lt;'); }
     function draw(n){ w.querySelector('.a02q-b').innerHTML=rows.map(function(r,i){ return '<tr'+(i===n?' class="new"':'')+'>'+r.map(function(v){return '<td>'+esc(v)+'</td>';}).join('')+'</tr>'; }).join(''); }
     function val(c){ var v=w.querySelector(c).value.trim(); return v===''?null:v; }
@@ -787,13 +787,13 @@ SELECT * FROM ishlar;
       G.ck = x===null || (Number.isInteger(xn) && xn>=1 && xn<=5);
       G.fk = i===null || ['1','2','3'].indexOf(i)>=0;
       w.querySelectorAll('.a02q-g span').forEach(function(s){ s.className=G[s.dataset.g]?'ok':'no'; });
-      if(!G.nn) msg='NOT NULL 的约束失败： '+(r===null?'dalillar.raqam':'dalillar.ish_id')+' 是强制性的空格.';
-      else if(!G.uq) msg='⛔ UNIQUE constraint failed: dalillar.raqam — «'+r+'我们已经有了数字证据.';
-      else if(!G.ck) msg='CHECK constraint failed： 在 1 和 5 之间的约束'+x+'» ruxsat etilmagan.';
-      else if(!G.fk) msg='FOREIGN KEY限制失败了 '+i+'- 没有数字化工作.';
+      if(!G.nn) msg='⛔ NOT NULL constraint failed: '+(r===null?'dalillar.raqam':'dalillar.ish_id')+' ——必填字段为空。';
+      else if(!G.uq) msg='⛔ UNIQUE constraint failed: dalillar.raqam——编号为“'+r+'”的证据已存在。';
+      else if(!G.ck) msg='⛔ CHECK constraint failed: xavf BETWEEN 1 AND 5 — «'+x+'» ruxsat etilmagan.';
+      else if(!G.fk) msg='⛔ FOREIGN KEY constraint failed——编号为 '+i+'的案件不存在。';
       if(msg){ w.querySelector('.a02q-m').innerHTML='<span style="color:var(--bad)">'+msg.replace(/</g,'&lt;')+'</span>'; return; }
       rows.push([nid++,r,t,xn,Number(i)]); draw(rows.length-1);
-      w.querySelector('.a02q-m').innerHTML='<span style="color:var(--ok)">✅增加1行所有守卫都允许.</span>';
+      w.querySelector('.a02q-m').innerHTML='<span style="color:var(--ok)">✅ 已添加 1 行——所有守卫都放行了。</span>';
     });
     w.querySelector('.a02q-rs').addEventListener('click',reset);
     reset();
@@ -810,10 +810,10 @@ SELECT * FROM ishlar;
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="DDL 陷阱"><script type="application/json">
-  [{"t":"UNIQUE 与 NULL","task":"<pre class=\"code\">CREATE TABLE t (raqam TEXT UNIQUE);\nINSERT INTO t VALUES (NULL);\nINSERT INTO t VALUES (NULL);</pre>","predict":{"q":"第二条 INSERT 会怎样？","o":["UNIQUE xatosi","成功的存储了两个NULL","第二个NULL自动变为0","Jadval o‘chadi"],"a":1},"result":"添加两个行","why":"NULL 未知值两个未知值是不等的，因此UNIQUE不能重复计算它们.","more":"如果数字是强制性的 <code>NOT NULL UNIQUE</code> 它们可以被拼写在一起."},
-   {"t":"什么时候使用DEFAULT？","task":"<pre class=\"code\">CREATE TABLE ishlar (id INTEGER PRIMARY KEY, holat TEXT DEFAULT 'ochiq');\nINSERT INTO ishlar (id, holat) VALUES (1, NULL);\nSELECT holat FROM ishlar;</pre>","predict":{"q":"Natija?","o":["ochiq","NULL","错误","bo‘sh satr"],"a":1},"result":"<code>NULL</code>","why":"只有在 INSERT 列中 <b>没有显示</b> 如果写出一个明确的NULL，则将保存为NULL.","more":"为了防止这种情况发生： <code>holat TEXT NOT NULL DEFAULT 'ochiq'</code>."},
-   {"t":"Avtoraqam","task":"<pre class=\"code\">CREATE TABLE t (id INTEGER PRIMARY KEY, x TEXT);\nINSERT INTO t (x) VALUES ('a'), ('b');\nSELECT id FROM t;</pre>","predict":{"q":"在id列中会发生什么？","o":["NULL, NULL","1, 2","0, 1","错误：没有指定 id"],"a":1},"result":"<code>1</code>, <code>2</code>","why":"在 SQLite 中 <code>INTEGER PRIMARY KEY</code> 如果不给出值，则它会取下一个数字.","more":"在MySQL中为此 <code>AUTO_INCREMENT</code> 这样就好了."},
-   {"t":"没有表单的FK","task":"<pre class=\"code\">PRAGMA foreign_keys = ON;\nCREATE TABLE dalillar (id INTEGER PRIMARY KEY, ish_id INTEGER REFERENCES ishlar(id));</pre><p>(<code>ishlar</code> jadvali hali yaratilmagan)</p>","predict":{"q":"创建表格可以执行吗？","o":["是的，将创建一个表","没有，直接错误"],"a":0},"result":"Jadval yaratiladi","why":"在创建数据表时，SQLite会检查FK，而不是在输入数据的时候. <code>dalillar</code> 在 INSERT 时会出现错误：no such table：工作.","more":"而MySQL 不允许创建链接到不存在的表 （如果 foreign_key_checks 已启用）."}]
+  [{"t":"UNIQUE 与 NULL","task":"<pre class=\"code\">CREATE TABLE t (raqam TEXT UNIQUE);\nINSERT INTO t VALUES (NULL);\nINSERT INTO t VALUES (NULL);</pre>","predict":{"q":"第二条 INSERT 会怎样？","o":["UNIQUE 错误","成功——保存两个 NULL","第二个 NULL 自动变为 0","表被删除"],"a":1},"result":"两行都会添加","why":"NULL 表示“未知”——两个未知值不视为相等，所以 UNIQUE 不把它们当作重复。","more":"若编号必须填写，就同时写 <code>NOT NULL UNIQUE</code>。"},
+   {"t":"DEFAULT 何时生效？","task":"<pre class=\"code\">CREATE TABLE ishlar (id INTEGER PRIMARY KEY, holat TEXT DEFAULT 'ochiq');\nINSERT INTO ishlar (id, holat) VALUES (1, NULL);\nSELECT holat FROM ishlar;</pre>","predict":{"q":"Natija?","o":["ochiq","NULL","错误","空字符串"],"a":1},"result":"<code>NULL</code>","why":"只有当 INSERT 中<b>完全没有写出</b>该列时 DEFAULT 才生效。若显式写了 NULL，就保存 NULL。","more":"要避免这种情况：<code>holat TEXT NOT NULL DEFAULT 'ochiq'</code>。"},
+   {"t":"Avtoraqam","task":"<pre class=\"code\">CREATE TABLE t (id INTEGER PRIMARY KEY, x TEXT);\nINSERT INTO t (x) VALUES ('a'), ('b');\nSELECT id FROM t;</pre>","predict":{"q":"id 列中会是什么？","o":["NULL, NULL","1, 2","0, 1","报错：未给出 id"],"a":1},"result":"<code>1</code>, <code>2</code>","why":"在 SQLite 中，<code>INTEGER PRIMARY KEY</code> 列是内部行号（rowid）的别名——不给值时自动取下一个编号。","more":"在 MySQL 中要为此写 <code>AUTO_INCREMENT</code>。"},
+   {"t":"没有父表的 FK","task":"<pre class=\"code\">PRAGMA foreign_keys = ON;\nCREATE TABLE dalillar (id INTEGER PRIMARY KEY, ish_id INTEGER REFERENCES ishlar(id));</pre><p>（<code>ishlar</code> 表尚未创建）</p>","predict":{"q":"CREATE TABLE 能执行吗？","o":["能，表会创建","不能，立即报错"],"a":0},"result":"表会创建","why":"SQLite 不是在建表时、而是在写入数据时检查 FK。但向 <code>dalillar</code> 执行 INSERT 时会报“no such table: ishlar”错误。","more":"而 MySQL 不允许创建引用不存在的表的表（当 foreign_key_checks 开启时）。"}]
   </script></div>
 </section>
 
@@ -1091,11 +1091,11 @@ CREATE TABLE dalil_tarixi (
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"哪个命令 （在 SQLite 中） 将删除所有行而保持表格结构 ？","o":["<code>DELETE FROM t;</code>","<code>DROP TABLE t;</code>","<code>TRUNCATE TABLE t;</code>","<code>ALTER TABLE t DROP ROWS;</code>"],"a":0,"e":"SQLite’da TRUNCATE yo‘q; DROP esa jadvalning o‘zini o‘chiradi."},
-   {"q":"<code>ALTER TABLE t ADD COLUMN x TEXT NOT NULL;</code> nima uchun xato beradi (t da qatorlar bor)?","o":["已有的行没有x值 需要 DEFAULT","无法添加 TEXT 分类","在 SQLite 中没有 ADD COLUMN","列名太短了"],"a":0,"e":"Yangi NOT NULL ustun mavjud qatorlarda NULL bo‘lib qolardi; DEFAULT bilan to‘ldiriladi."},
-   {"q":"<code>holat TEXT DEFAULT 'ochiq'</code> 在本文中 <code>INSERT … (holat) VALUES (NULL)</code> 什么才会留下来？","o":["NULL","'ochiq'","错误","''"],"a":0,"e":"只有当没有指定列时，DEFAULT才会工作."},
-   {"q":"在 SQLite 中更改列类别的正确方法？","o":["新表 → 复制 → 删除旧表 → 重命名","<code>ALTER TABLE t MODIFY …</code>","<code>ALTER TABLE t ALTER COLUMN …</code>","根本无法更改类型"],"a":0,"e":"MODIFY — MySQL sintaksisi; SQLite’da jadval qayta quriladi."},
-   {"q":"为了使一个证据数不重复且没有空白，哪个写法是正确的？","o":["<code>raqam TEXT NOT NULL UNIQUE</code>","<code>raqam TEXT UNIQUE</code>","<code>raqam TEXT DEFAULT 'D'</code>","<code>raqam TEXT CHECK (raqam)</code>"],"a":0,"e":"UNIQUE yolg‘iz NULL larga yo‘l qo‘yadi; NOT NULL bilan birga ishlatiladi."}]
+  [{"q":"哪个命令删除所有行但保留表结构（SQLite 中）？","o":["<code>DELETE FROM t;</code>","<code>DROP TABLE t;</code>","<code>TRUNCATE TABLE t;</code>","<code>ALTER TABLE t DROP ROWS;</code>"],"a":0,"e":"SQLite 没有 TRUNCATE；DROP 则会删除表本身。"},
+   {"q":"为什么 <code>ALTER TABLE t ADD COLUMN x TEXT NOT NULL;</code> 会报错（t 中有数据行）？","o":["现有行没有 x 的值——需要 DEFAULT","不能添加 TEXT 类型","SQLite 没有 ADD COLUMN","列名太短"],"a":0,"e":"新的 NOT NULL 列在现有行中会是 NULL；用 DEFAULT 填充。"},
+   {"q":"对 <code>holat TEXT DEFAULT 'ochiq'</code> 列执行 <code>INSERT … (holat) VALUES (NULL)</code> 时，会保存什么？","o":["NULL","'ochiq'","错误","''"],"a":0,"e":"只有完全没有写出该列时 DEFAULT 才生效。"},
+   {"q":"在 SQLite 中修改列类型的正确方法是什么？","o":["建新表 → 复制数据 → 删除旧表 → 重命名","<code>ALTER TABLE t MODIFY …</code>","<code>ALTER TABLE t ALTER COLUMN …</code>","类型根本无法修改"],"a":0,"e":"MODIFY 是 MySQL 语法；SQLite 中要重建表。"},
+   {"q":"要让证据编号既不重复又不为空，哪种写法正确？","o":["<code>raqam TEXT NOT NULL UNIQUE</code>","<code>raqam TEXT UNIQUE</code>","<code>raqam TEXT DEFAULT 'D'</code>","<code>raqam TEXT CHECK (raqam)</code>"],"a":0,"e":"单独的 UNIQUE 允许 NULL；要与 NOT NULL 一起使用。"}]
   </script></div>
 </section>
 
@@ -1123,7 +1123,7 @@ CREATE TABLE dalil_tarixi (
     <li>研究一项现代功能并举例说明：SQLite 的 <code>STRICT</code> 表、生成列（<code>GENERATED ALWAYS AS</code>）或数据库迁移工具（Flyway、Liquibase、Alembic）。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["图书馆：书籍，作者，读者，租","诊所：患者，医生，接待和诊断","汽车学校：学生，教练，汽车，活动","互联网商店：客户，商品，订单","酒店：客人，房间，旅馆","电影院：电影，剧场，演出和门票","健身俱乐部：奖金，订阅，教练，参观","出租车：司机，汽车，客户，旅行","餐厅：菜，桌子，服务员，订单","药房：药品，制造商，销售，分店","大学：学生，团队，科目和成绩","足球联赛：球队，球员，比赛，进球"]
+  ["图书馆：图书、作者、读者、借阅","综合门诊：患者、医生、就诊、诊断","驾校：学员、教练、车辆、课程","网上商店：mijozlar、tovarlar、buyurtmalar、buyurtma_tarkibi","酒店：mehmonlar、xonalar、bronlar、tolovlar","电影院：影片、影厅、场次、电影票","健身俱乐部：azolar、abonementlar、murabbiylar、tashriflar","出租车：haydovchilar、avtomobillar、mijozlar、safarlar","餐厅：taomlar、stollar、ofitsiantlar、buyurtmalar","药店：dorilar、ishlab_chiqaruvchilar、sotuvlar、filiallar","大学：学生、班组、课程、成绩","足球联赛：jamoalar、oyinchilar、oyinlar、gollar"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1320,7 +1320,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1334,7 +1334,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1466,7 +1466,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

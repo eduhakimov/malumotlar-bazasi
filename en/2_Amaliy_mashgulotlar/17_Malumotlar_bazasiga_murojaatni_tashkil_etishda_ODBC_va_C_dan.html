@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"BufferLength","d":"SQLBindCol/SQLGetData ga beriladigan bufer o‘lchami <b>baytlarda</b>, satr uchun yakunlovchi <code>\\0</code> ham shunga kiradi."},
-   {"t":"StrLen_or_Ind (indicator) is","d":"Drayver yozadigan SQLLEN: qaytarilishi mumkin bo‘lgan ma’lumot uzunligi (baytda, \\0 siz) yoki SQL_NULL_DATA (−1)."},
-   {"t":"01004","d":"SQLSTATE: String data, right truncated The string could not be buffered and was cut."},
-   {"t":"22002","d":"SQLSTATE: Indicator variable required but not supplied NULL value received, but no indicator provided."},
-   {"t":"Catalog functions","d":"The ODBC functions that query the database structure are: SQLTables, SQLColumns, SQLPrimaryKeys, and SQLStatistics. The result is fetched as a simple SELECT."},
-   {"t":"SQLDescribeCol","d":"Returns the result column name, SQL type, size and whether it can be NULL required for universal output."},
-   {"t":"SQLEndTran","d":"Complete the transaction when autocommit is disabled: SQL_COMMIT or SQL_ROLLBACK."},
-   {"t":"RAII o‘rami","d":"A C++ class that separates the descriptor in a constructor and deletes it in a destructor. Objects are destroyed in reverse order Exactly as required by ODBC."}
+   {"t":"BufferLength","d":"The buffer size given to SQLBindCol/SQLGetData is <b>in bytes</b>, and for a string it includes the terminating <code>\\0</code>."},
+   {"t":"StrLen_or_Ind (indicator)","d":"An SQLLEN written by the driver: the length of the data available to be returned (in bytes, without \\0) or SQL_NULL_DATA (−1)."},
+   {"t":"01004","d":"SQLSTATE: String data, right truncated — the string did not fit in the buffer and was cut off. The function returns SQL_SUCCESS_WITH_INFO."},
+   {"t":"22002","d":"SQLSTATE: Indicator variable required but not supplied — a NULL value arrived but no indicator was given."},
+   {"t":"Catalog functions","d":"ODBC functions that query the database structure: SQLTables (tables), SQLColumns (columns), SQLPrimaryKeys, SQLStatistics. The result is fetched like an ordinary SELECT."},
+   {"t":"SQLDescribeCol","d":"Returns a result column’s name, SQL type, size and whether it can be NULL — needed for universal output."},
+   {"t":"SQLEndTran","d":"Ends a transaction when autocommit is off: SQL_COMMIT or SQL_ROLLBACK."},
+   {"t":"RAII wrapper","d":"A C++ class that allocates a handle in the constructor and frees it in the destructor. Objects are destroyed in reverse order — exactly what ODBC requires."}
   ]
   </script></div>
 </section>
@@ -688,10 +688,10 @@ code{color:var(--accent)}
     <tr><td>The value is NULL, no indicator</td><td>—</td><td>—</td><td>SQL_ERROR, 22002</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"When the cut-off is (01004), a shortened length written to the buffer will be recorded on the indicator.","a":false,"e":"The full length of the data is written to the pointer so you know what size buffer you need."},
-   {"s":"The bound buffer may contain the value of the previous row after a NULL string.","a":true,"e":"If it's NULL, the driver doesn't touch the buffer but just writes -1 to the indicator."},
-   {"s":"The output of SQLTables is read as a simple result set by SQLFetch.","a":true,"e":"The directory functions also generate a result set on the operator (STMT): TABLE_CAT, TABLE_SCHEM, TABLE_NAME, TABLE_TYPE, REMARKS."},
-   {"s":"If autocommit is disabled, changes may not be visible to other connections until SQLEndTran is called.","a":true,"e":"The transaction is not verified Depending on the level of isolation, it's invisible to others."}]
+  [{"s":"On truncation (01004) the indicator receives the shortened length written into the buffer.","a":false,"e":"The indicator receives the full length of the data — that is how you find out the buffer size needed."},
+   {"s":"After a NULL row, the bound buffer may still hold the previous row’s value.","a":true,"e":"For NULL the driver does not touch the buffer, it only writes −1 to the indicator. So check the indicator first."},
+   {"s":"The result of SQLTables is read with SQLFetch like an ordinary result set.","a":true,"e":"Catalogue functions also create a result set on a statement (STMT): TABLE_CAT, TABLE_SCHEM, TABLE_NAME, TABLE_TYPE, REMARKS."},
+   {"s":"If autocommit is off, changes may be invisible to other connections until SQLEndTran is called.","a":true,"e":"The transaction is not committed — depending on the isolation level, others do not see it."}]
   </script></div>
 </section>
 
@@ -874,23 +874,23 @@ id | nom | holat
       var buf='',h='',kerak=0,yomon=0,xato=false;
       QATOR.forEach(function(v,i){
         var b,iv,rc,cl,yangi;
-        if(xato){h+='<tr><td>'+(i+1)+'</td><td>'+(v===null?'<i>NULL</i>':esc(v))+'</td><td>—</td><td>—</td><td>—</td><td class="e">not read (cycle stopped)</td></tr>';return;}
+        if(xato){h+='<tr><td>'+(i+1)+'</td><td>'+(v===null?'<i>NULL</i>':esc(v))+'</td><td>—</td><td>—</td><td>—</td><td class="e">not read (the loop stopped)</td></tr>';return;}
         if(v===null){
           if(!ind){b='—';iv='—';rc='SQL_ERROR · 22002';cl='e';xato=true;}
-          else{b='<span class="a17-old">'+esc(buf||'(bo‘sh)')+'</span> (o‘zgarmadi)';iv='- 1 (SQL_NULL_DATA) is the value of';rc='SQL_SUCCESS';cl='ok';}
+          else{b='<span class="a17-old">'+esc(buf||'(empty)')+'</span> (unchanged)';iv='−1 (SQL_NULL_DATA)';rc='SQL_SUCCESS';cl='ok';}
           h+='<tr><td>'+(i+1)+'</td><td><i>NULL</i></td><td>—</td><td class="a17-b">'+b+'</td><td>'+iv+'</td><td class="'+cl+'">'+rc+'</td></tr>';return;}
         var L=bayt(v,t);kerak=Math.max(kerak,L+term);
         if(L+term<=n){yangi=v;rc='SQL_SUCCESS';cl='ok';}
-        else{yangi=kes(v,t,n);rc='SQL_SUCCESS_WITH_INFO · 01004 This is the';cl='w';yomon++;}
+        else{yangi=kes(v,t,n);rc='SQL_SUCCESS_WITH_INFO · 01004';cl='w';yomon++;}
         buf=yangi;
         h+='<tr><td>'+(i+1)+'</td><td>'+esc(v)+'</td><td>'+L+' + '+term+'</td><td class="a17-b">«'+esc(yangi)+'»</td><td>'+(ind?L:'—')+'</td><td class="'+cl+'">'+rc+'</td></tr>';
       });
       Q('.a17-tb').innerHTML=h;
-      var x='Required for maximum value: '+kerak+' bayt. ';
-      if(xato)x+='22002 The search failed because the NULL row does not contain an indicator. ';
-      if(yomon)x+='⚠ '+yomon+' if the row is cut (01004). zoom in on the buffer by the full length of the indicator.';
-      else if(!xato)x+='✅ All rows are full.'+(n===kerak?' This is the smallest buffer we have!':'');
-      if(t==='c')x+=' (UTF-8 da ‘ belgisi 3 bayt; kesish ko‘p baytli belgi o‘rtasiga tushsa, «�» chiqishi mumkin.)';
+      var x='Needed for the longest value: '+kerak+' bytes. ';
+      if(xato)x+='⛔ 22002 on the NULL row — fetch stopped with an error because no indicator was given. ';
+      if(yomon)x+='⚠ '+yomon+' row(s) truncated (01004). Enlarge the buffer according to the full length in the indicator.';
+      else if(!xato)x+='✅ All rows fitted completely.'+(n===kerak?' This is the smallest sufficient buffer! 🎯':'');
+      if(t==='c')x+=' (In UTF-8 the ‘ character takes 3 bytes; if the cut falls in the middle of a multi-byte character, “�” may appear.)';
       Q('.a17-x').textContent=x;
     }
     w.querySelectorAll('input,select').forEach(function(e){e.addEventListener('input',chiz);e.addEventListener('change',chiz);});
@@ -900,10 +900,10 @@ id | nom | holat
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="ODBC buffer pitfalls"><script type="application/json">
-  [{"t":"Linked parameter and buffer","task":"<pre class=\"code\">char t[31] = \"Asaka\";\nSQLBindParameter(st, 1, …, t, sizeof t, &amp;tInd);\nstrcpy_s(t, \"Xonobod\");\nSQLExecute(st);</pre>","predict":{"q":"Which district will be surveyed?","o":["Asaka current value","Inside the buffer at run time","Error: need to reconnect","Bo‘sh satr"],"a":1},"result":"<b>Xonobod</b>","why":"SQLBindParameter qiymatni emas, bufer manzilini eslab qoladi; drayver qiymatni SQLExecute paytida o‘qiydi (kechiktirilgan bufer).","more":"So all you have to do in a loop is change the buffer, but the buffer has to be alive until it's done."},
-   {"t":"Truncated line and indicator","task":"<pre class=\"code\">char ism[10]; SQLLEN ind;\nSQLBindCol(st, 1, SQL_C_CHAR, ism, sizeof ism, &amp;ind);\nSQLFetch(st);   // qiymat: \"Malika Tursunova\" (16 bayt)</pre>","predict":{"q":"What's the name?","o":["ind = 9, ism = \"Malika Tu\"","ind = 16, ism = \"Malika Tu\"","ind = 10, ism = \"Malika Tur\"","SQL_ERROR"],"a":1},"result":"<code>ind = 16</code>, <code>ism = \"Malika Tu\"</code> (9 belgi + \\0), rc = SQL_SUCCESS_WITH_INFO (01004)","why":"Buferga BufferLength−1 bayt va \\0 yoziladi; indikator esa to‘liq uzunlikni ko‘rsatadi.","more":"Kerakli bufer = ind + 1. SQLDescribeCol’dagi ustun o‘lchamidan ham foydalaning."},
-   {"t":"Column in the catalog result","task":"<pre class=\"code\">SQLTables(st, NULL, 0, NULL, 0, NULL, 0, (SQLCHAR*)\"TABLE\", SQL_NTS);\nSQLBindCol(st, 1, SQL_C_CHAR, nom, sizeof nom, &amp;ind);\n// fetch siklida nom ni chiqaramiz</pre>","predict":{"q":"What's in a name?","o":["Jadval nomlari","Catalog (TABLE_CAT) name of the database or NULL","Ustun nomlari","Type of table TABLE"],"a":1},"result":"TABLE_CAT name of the directory / database (or NULL)","why":"The columns of the SQLTables result are: 1 TABLE_CAT, 2 TABLE_SCHEM, 3 TABLE_NAME, 4 TABLE_TYPE, and 5 REMARKS.","more":"Link column 3 for the table name."},
-   {"t":"Commit unutildi","task":"<pre class=\"code\">SQLSetConnectAttr(dbc, SQL_ATTR_AUTOCOMMIT, (SQLPOINTER)SQL_AUTOCOMMIT_OFF, SQL_IS_UINTEGER);\nSQLExecDirect(st, (SQLCHAR*)\"DELETE FROM dalillar WHERE id = 5\", SQL_NTS);\nSQLDisconnect(dbc);</pre>","predict":{"q":"Nima bo‘ladi?","o":["The record is deleted, the connection will be closed","SQLDisconnect returns SQL_ERROR (25000) There is an open transaction","Record erases, then returns","Dastur qulaydi"],"a":1},"result":"<code>SQL_ERROR</code>and SQLSTATE <b>25000</b> Invalid transaction state","why":"ODBC does not allow termination of an unfinished transaction in manual confirmation mode.","more":"Avval <code>SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT)</code> yoki <code>SQL_ROLLBACK</code>."}]
+  [{"t":"Bound parameter and buffer","task":"<pre class=\"code\">char t[31] = \"Asaka\";\nSQLBindParameter(st, 1, …, t, sizeof t, &amp;tInd);\nstrcpy_s(t, \"Xonobod\");\nSQLExecute(st);</pre>","predict":{"q":"With which district is the query executed?","o":["Asaka — the value at the time of binding","Xonobod — the buffer content at execution time","Error: it must be bound again","An empty string"],"a":1},"result":"<b>Xonobod</b>","why":"SQLBindParameter remembers the address of the buffer, not the value; the driver reads the value at SQLExecute time (deferred buffer).","more":"So in a loop it is enough to change only the buffer content. But the buffer must stay “alive” until execution — a local variable that goes out of scope is dangerous."},
+   {"t":"A truncated string and the indicator","task":"<pre class=\"code\">char ism[10]; SQLLEN ind;\nSQLBindCol(st, 1, SQL_C_CHAR, ism, sizeof ism, &amp;ind);\nSQLFetch(st);   // qiymat: \"Malika Tursunova\" (16 bayt)</pre>","predict":{"q":"What will ind and ism be?","o":["ind = 9, ism = \"Malika Tu\"","ind = 16, ism = \"Malika Tu\"","ind = 10, ism = \"Malika Tur\"","SQL_ERROR"],"a":1},"result":"<code>ind = 16</code>, <code>ism = \"Malika Tu\"</code> (9 belgi + \\0), rc = SQL_SUCCESS_WITH_INFO (01004)","why":"BufferLength−1 bytes and \\0 are written to the buffer, while the indicator shows the full length.","more":"The buffer needed = ind + 1. Also use the column size from SQLDescribeCol."},
+   {"t":"A column in the catalogue result","task":"<pre class=\"code\">SQLTables(st, NULL, 0, NULL, 0, NULL, 0, (SQLCHAR*)\"TABLE\", SQL_NTS);\nSQLBindCol(st, 1, SQL_C_CHAR, nom, sizeof nom, &amp;ind);\n// fetch siklida nom ni chiqaramiz</pre>","predict":{"q":"What goes into nom?","o":["Table names","The catalogue (TABLE_CAT) — the database name or NULL","Column names","The table type “TABLE”"],"a":1},"result":"TABLE_CAT — the catalogue/database name (or NULL)","why":"The columns of the SQLTables result: 1 TABLE_CAT, 2 TABLE_SCHEM, 3 TABLE_NAME, 4 TABLE_TYPE, 5 REMARKS.","more":"Bind column 3 for the table name."},
+   {"t":"Commit unutildi","task":"<pre class=\"code\">SQLSetConnectAttr(dbc, SQL_ATTR_AUTOCOMMIT, (SQLPOINTER)SQL_AUTOCOMMIT_OFF, SQL_IS_UINTEGER);\nSQLExecDirect(st, (SQLCHAR*)\"DELETE FROM dalillar WHERE id = 5\", SQL_NTS);\nSQLDisconnect(dbc);</pre>","predict":{"q":"What happens?","o":["The record is deleted, the connection closes","SQLDisconnect returns SQL_ERROR (25000) — there is an open transaction","The record is deleted and then restored","The program crashes"],"a":1},"result":"<code>SQL_ERROR</code>, SQLSTATE <b>25000</b> — Invalid transaction state","why":"In manual commit mode, ODBC does not allow disconnecting with an unfinished transaction.","more":"First <code>SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT)</code> or <code>SQL_ROLLBACK</code>."}]
   </script></div>
 </section>
 
@@ -1226,11 +1226,11 @@ print("Oqish: " + ", ".join(qolgan) if qolgan else "Oqish yo‘q")
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"The longest value on the top is 30 bytes (SQL_C_CHAR).","o":["31","30","29","60"],"a":0,"e":"Yakunlovchi \\0 uchun yana 1 bayt."},
-   {"q":"What is written on the indicator when there's an interrupt?","o":["Total length of data","Length written to buffer","−1","0"],"a":0,"e":"This value can be used to determine the required buffer size."},
-   {"q":"Why are RAII packages particularly useful in ODBC?","o":["C++ destroys objects in reverse order this is the STMT → DBC → ENV requirement","They speed up SQL query","They encrypt the password","They will change SQLSTATE"],"a":0,"e":"Everything is done in the right order."},
-   {"q":"What column does the table name appear in SQLTables?","o":["3 (TABLE_NAME)","1 (TABLE_CAT)","2 (TABLE_SCHEM)","4 (TABLE_TYPE)"],"a":0,"e":"1 is a catalogue, 2 is an outline, 3 is a name, 4 is a type, and 5 is a description."},
-   {"q":"Confirm changes in the off-autocommit mode?","o":["SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT)","SQLCommit(dbc)","SQLExecDirect(st, \"COMMIT\") — yagona yo‘l","SQLFreeHandle(SQL_HANDLE_STMT, st)"],"a":0,"e":"The standard transaction function of the ODBC."}]
+  [{"q":"The longest value in the column is 30 bytes (SQL_C_CHAR). The smallest sufficient BufferLength?","o":["31","30","29","60"],"a":0,"e":"One more byte for the terminating \\0."},
+   {"q":"What is written to the indicator on truncation?","o":["The full length of the data","The length written into the buffer","−1","0"],"a":0,"e":"From this value you can determine the buffer size needed."},
+   {"q":"Why are RAII wrappers especially convenient in ODBC?","o":["C++ destroys objects in reverse order — this matches the STMT → DBC → ENV requirement","They speed up the SQL query","They encrypt the password","They change SQLSTATE"],"a":0,"e":"Even if there is an exception, everything is released in the correct order."},
+   {"q":"In which column of the SQLTables result is the table name?","o":["3 (TABLE_NAME)","1 (TABLE_CAT)","2 (TABLE_SCHEM)","4 (TABLE_TYPE)"],"a":0,"e":"1 — catalogue, 2 — schema, 3 — name, 4 — type, 5 — remarks."},
+   {"q":"The call that commits changes when autocommit is off?","o":["SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT)","SQLCommit(dbc)","SQLExecDirect(st, \"COMMIT\") — the only way","SQLFreeHandle(SQL_HANDLE_STMT, st)"],"a":0,"e":"ODBC’s standard transaction function."}]
   </script></div>
 </section>
 
@@ -1252,7 +1252,7 @@ print("Oqish: " + ", ".join(qolgan) if qolgan else "Oqish yo‘q")
   <h2>Independent work</h2>
   <p>Independent work topic from the course syllabus: <b>“Using ODBC and C++ to organize database access; using SQL queries”</b> (6 hours). Based on the sample “odbc_tergov.cpp”, write a program for your variant’s database: RAII wrappers, a list of tables (SQLTables), executing your variant’s parameterized query with at least 3 different values using one prepared statement, universal output of an arbitrary SELECT, and performing a related operation in a transaction (show ROLLBACK as well).</p>
   <div class="w-variant" data-title="Individual assignment (parameterized query and related operation)"><script type="application/json">
-  ["Kutubxona: muallif bo‘yicha kitoblar soni; kitob berish (nusxa −1, ijara +1).","Bank: mijoz bo‘yicha hisoblar soni; o‘tkazma (balans −/+).","Ombor: toifa bo‘yicha qoldiq; chiqim (qoldiq −, harakat +).","Mehmonxona: qavat bo‘yicha bo‘sh xonalar; bron (xona band, bron +).","Poliklinika: shifokor bo‘yicha qabullar; qabulni ko‘chirish (eski vaqt bo‘sh, yangisi band).","Universitet: guruh bo‘yicha talabalar; baho qo‘yish (baho +, reyting yangilanadi).","Kinoteatr: film bo‘yicha seanslar; chipta sotish (o‘rin −1, chipta +).","Avtosalon: model bo‘yicha avtomobillar; sotuv (avtomobil «sotilgan», sotuv +).","Pochta: shahar bo‘yicha posilkalar; posilkani filialga o‘tkazish (sig‘im tekshiruvi bilan).","Sport klubi: abonement turi bo‘yicha a’zolar; to‘lov (muddat +30 kun, to‘lov +).","Detektiv agentligi: tuman bo‘yicha ochiq ishlar; dalilni ko‘chirish (joylar sig‘imi bilan).","Kafe: toifa bo‘yicha taomlar; buyurtma (ingredient −, buyurtma +)."]
+  ["Library: number of books by author; lending a book (copies −1, loan +1).","Bank: number of accounts by customer; transfer (balance −/+).","Warehouse: stock by category; issue (stock −, movement +).","Hotel: free rooms by floor; booking (room occupied, booking +).","Clinic: appointments by doctor; rescheduling an appointment (old time free, new one taken).","University: students by group; giving a grade (grade +, rating updated).","Cinema: screenings by film; ticket sale (seats −1, ticket +).","Car dealership: cars by model; sale (car marked “sold”, sale +).","Post office: parcels by city; moving a parcel to a branch (with a capacity check).","Sports club: members by membership type; payment (term +30 days, payment +).","Detective agency: open cases by district; moving evidence (with place capacity).","Café: dishes by category; order (ingredient −, order +)."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1605,7 +1605,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

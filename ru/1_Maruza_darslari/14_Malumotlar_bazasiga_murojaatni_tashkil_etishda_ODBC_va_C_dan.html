@@ -659,16 +659,16 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
-   {"t":"Подключение к открытой базе данных","d":"Стандартный C-функциональный интерфейс (API) для обращения к базам данных. Приложение использует один API, а с конкретным MBBT работает драйвер."},
-   {"t":"Диспетчер драйверов","d":"Ilova va drayverlar orasidagi vositachi: kerakli drayverni yuklaydi, chaqiriqlarni unga uzatadi, ba’zi tekshiruvlarni o‘zi bajaradi. Windows’da — odbc32.dll, Linux’da — unixODBC yoki iODBC."},
-   {"t":"ODBC drayveri","d":"Библиотека для конкретной MBBT (например, MySQL Connector/ODBC, ODBC Driver for SQL Server). Преобразует вызовы ODBC в протокол MBBT."},
-   {"t":"DSN (Data Source Name)","d":"Ulanish sozlamalari (drayver, server, port, baza) saqlangan nomli yozuv. Dastur faqat nomni beradi: DSN=AgentlikDSN."},
-   {"t":"Deskriptor (handle)","d":"Ссылка на объект ODBC: SQLHENV (среда), SQLHDBC (соединение), SQLHSTMT (оператор), SQLHDESC (описатель)."},
-   {"t":"SQLRETURN","d":"Код, который возвращает каждая функция ODBC: SQL_SUCCESS (0), SQL_SUCCESS_WITH_INFO (1), SQL_NO_DATA (100), SQL_ERROR (−1), SQL_INVALID_HANDLE (−2)..."},
-   {"t":"SQLSTATE","d":"Код стандартной ошибки 5 знаков: 08001 не удалось загрузить, 28000 авторизационная ошибка, 42S02 отсутствует таблица, 23000 нарушена целостность."},
-   {"t":"SQL_NTS","d":"Null-Terminated String: заменяет длину строки Считайте ее до нуля"},
-   {"t":"Связать столбец (SQLBindCol)","d":"Подключение колонки результатов к буферу программы: каждый SQLFetch записывает значение в буфер автоматически."},
-   {"t":"Индикатор (StrLen_or_Ind)","d":"Переменная SQLLEN рядом с связанным буфером: длина значения или SQL_NULL_DATA (−1) , где NULL."}
+   {"t":"ODBC (Open Database Connectivity)","d":"Стандартный интерфейс (API) функций C для доступа к базам данных. Программа использует один API, а с конкретной СУБД работает драйвер."},
+   {"t":"Диспетчер драйверов (Driver Manager)","d":"Посредник между приложением и драйверами: загружает нужный драйвер, передаёт ему вызовы, часть проверок выполняет сам. В Windows — odbc32.dll, в Linux — unixODBC или iODBC."},
+   {"t":"ODBC drayveri","d":"Библиотека для конкретной СУБД (например, MySQL Connector/ODBC, ODBC Driver for SQL Server). Переводит вызовы ODBC в протокол СУБД."},
+   {"t":"DSN (Data Source Name)","d":"Именованная запись с настройками подключения (драйвер, сервер, порт, база). Программа указывает только имя: DSN=AgentlikDSN."},
+   {"t":"Deskriptor (handle)","d":"«Ярлык», указывающий на объект ODBC: SQLHENV (окружение), SQLHDBC (соединение), SQLHSTMT (оператор), SQLHDESC (описатель)."},
+   {"t":"SQLRETURN","d":"Код, возвращаемый каждой функцией ODBC: SQL_SUCCESS (0), SQL_SUCCESS_WITH_INFO (1), SQL_NO_DATA (100), SQL_ERROR (−1), SQL_INVALID_HANDLE (−2)…"},
+   {"t":"SQLSTATE","d":"Стандартный код ошибки из 5 символов: 08001 — не удалось подключиться, 28000 — ошибка авторизации, 42S02 — нет таблицы, 23000 — нарушена целостность."},
+   {"t":"SQL_NTS","d":"Null-Terminated String: передаётся вместо длины строки — «посчитай длину до нулевого символа сам»."},
+   {"t":"Привязка столбца (SQLBindCol)","d":"Связывание столбца результата с буфером программы: при каждом SQLFetch значение автоматически записывается в буфер."},
+   {"t":"Индикатор (StrLen_or_Ind)","d":"Переменная SQLLEN рядом с привязанным буфером: длина значения или SQL_NULL_DATA (−1) — «здесь NULL»."}
   ]
   </script></div>
 </section>
@@ -750,17 +750,17 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('m14-dsn'); if(!w) return;
     function v(c){return w.querySelector(c).value.trim();}
-    function cs(){w.querySelector('.m14-cs').textContent='Mos DSN’siz satr: DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER='+v('.m14-srv')+';PORT='+v('.m14-port')+';DATABASE='+(v('.m14-db')||'?')+';UID='+v('.m14-usr')+';PWD='+(v('.m14-pwd')?'••••':'')+';';}
+    function cs(){w.querySelector('.m14-cs').textContent='Соответствующая строка без DSN: DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER='+v('.m14-srv')+';PORT='+v('.m14-port')+';DATABASE='+(v('.m14-db')||'?')+';UID='+v('.m14-usr')+';PWD='+(v('.m14-pwd')?'••••':'')+';';}
     function test(){
       var r=w.querySelector('.m14-res'),x=[];
       if(!v('.m14-srv'))x.push('[HY000] Unknown MySQL server host \'\' (server ko‘rsatilmagan)');
-      if(!/^\d+$/.test(v('.m14-port')))x.push('Должен быть номер порта (обычно 3306 для MySQL)');
+      if(!/^\d+$/.test(v('.m14-port')))x.push('Порт должен быть числом (для MySQL обычно 3306)');
       else if(v('.m14-port')!=='3306')x.push('[HY000] Can\'t connect to MySQL server on \''+v('.m14-srv')+':'+v('.m14-port')+'\' (10061) — bu portda server tinglamayapti');
       if(!v('.m14-usr'))x.push('Имя пользователя пустое');
       if(v('.m14-usr')&&!v('.m14-pwd'))x.push('[28000] Access denied for user \''+v('.m14-usr')+'\'@\'localhost\' (using password: NO)');
-      if(!x.length&&!v('.m14-db'))x.push('Подключение есть, но база данных не выбрана DSN хранится без имени базы данных');
+      if(!x.length&&!v('.m14-db'))x.push('Подключение есть, но Database не выбрана — DSN сохраняется без имени базы');
       r.className='m14-res '+(x.length?'no':'ok');
-      r.textContent=x.length?('Connection Failed\n'+x.join('\n')):'Connection Successful ✔\nDSN «'+v('.m14-dsnn')+'» endi dasturda shunday ishlatiladi: SQLConnect(dbc, L"'+v('.m14-dsnn')+'", SQL_NTS, …)';
+      r.textContent=x.length?('Connection Failed\n'+x.join('\n')):'Connection Successful ✔\nDSN «'+v('.m14-dsnn')+'» теперь используется в программе так: SQLConnect(dbc, L"'+v('.m14-dsnn')+'", SQL_NTS, …)';
       cs();
     }
     w.querySelector('.m14-test').addEventListener('click',test);
@@ -794,10 +794,10 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
   </div>
 
   <div class="w-tf" data-title="Быстрая проверка: тема 14.1"><script type="application/json">
-  [{"s":"Приложение не разговаривает напрямую с водителем, а со своим менеджером.","a":true,"e":"Ilova odbc32.dll (yoki unixODBC) funksiyalarini chaqiradi, menejer esa kerakli drayverni yuklab, chaqiriqni unga uzatadi."},
-   {"s":"Система DSN видна только пользователю, создавшему ее.","a":false,"e":"Это функция User DSN. System DSN доступен для всех пользователей и служб компьютера."},
-   {"s":"Все настройки для подключения без DSN указаны в строке соединения.","a":true,"e":"Masalan: DRIVER={…};SERVER=…;DATABASE=…;UID=…;PWD=…;"},
-   {"s":"32-битная программа может просматривать DSN, созданный в 64-битном администраторе.","a":false,"e":"Разряды должны совпадать, иначе появляется ошибка IM002."}]
+  [{"s":"Приложение общается не с драйвером напрямую, а с диспетчером драйверов.","a":true,"e":"Приложение вызывает функции odbc32.dll (или unixODBC), а диспетчер загружает нужный драйвер и передаёт ему вызов."},
+   {"s":"System DSN виден только создавшему его пользователю.","a":false,"e":"Это свойство User DSN. System DSN виден всем пользователям и службам компьютера."},
+   {"s":"При подключении без DSN все настройки задаются в строке подключения.","a":true,"e":"Masalan: DRIVER={…};SERVER=…;DATABASE=…;UID=…;PWD=…;"},
+   {"s":"32-битная программа видит DSN, созданный в 64-битном администраторе.","a":false,"e":"Разрядность должна совпадать, иначе возникает ошибка IM002."}]
   </script></div>
 </section>
 
@@ -928,32 +928,32 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
     var seq,i,h,buf;
     function S(k,iz,yol,rc,op,b){return {k:k,iz:iz,yol:yol,rc:rc,op:op||'',b:b};}
     function tozala(st,con){var a=[];
-      if(st)a.push(S('SQLFreeHandle(SQL_HANDLE_STMT, stmt);','Описание оператора освобождено (включая результаты и ссылки).',['app','dm','drv'],'SQL_SUCCESS','-STMT'));
-      if(con)a.push(S('SQLDisconnect(dbc);','Соединение с сервером было прервано. Теперь можно разгрузить DBC.',['app','dm','drv','db'],'SQL_SUCCESS','-CON'));
-      a.push(S('SQLFreeHandle(SQL_HANDLE_DBC, dbc);','Описатель соединения освобожден.',['app','dm'],'SQL_SUCCESS','-DBC'));
-      a.push(S('SQLFreeHandle(SQL_HANDLE_ENV, env);','Окружающая среда освобождена расследование закрыто. Порядок освобождения обратный выделению: STMT → DBC → ENV.',['app','dm'],'SQL_SUCCESS','-ENV'));
+      if(st)a.push(S('SQLFreeHandle(SQL_HANDLE_STMT, stmt);','Дескриптор оператора освобождён (результат и привязки тоже).',['app','dm','drv'],'SQL_SUCCESS','-STMT'));
+      if(con)a.push(S('SQLDisconnect(dbc);','Связь с сервером закрыта. Теперь можно освободить DBC.',['app','dm','drv','db'],'SQL_SUCCESS','-CON'));
+      a.push(S('SQLFreeHandle(SQL_HANDLE_DBC, dbc);','Дескриптор соединения освобождён.',['app','dm'],'SQL_SUCCESS','-DBC'));
+      a.push(S('SQLFreeHandle(SQL_HANDLE_ENV, env);','Окружение освобождено — расследование закрыто. Порядок освобождения обратен выделению: STMT → DBC → ENV.',['app','dm'],'SQL_SUCCESS','-ENV'));
       return a;}
     function qur(f){
-      var a=[S('SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &env);','Описатель среды выделен. ещё не загружены драйверы работает только менеджер',['app','dm'],'SQL_SUCCESS','+ENV'),
-        S('SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, 0);','Menejerga «men ODBC 3.x qoidalari bo‘yicha ishlayman» deyildi. Bu qadamsiz DBC ajratib bo‘lmaydi (HY010).',['app','dm'],'SQL_SUCCESS'),
-        S('SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc);','Описатель соединения выделен в ENV. Связь с сервером пока не установлена.',['app','dm'],'SQL_SUCCESS','+DBC')];
+      var a=[S('SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &env);','Выделен дескриптор окружения. Ни один драйвер ещё не загружен — работал только диспетчер.',['app','dm'],'SQL_SUCCESS','+ENV'),
+        S('SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, 0);','Диспетчеру сообщено: «я работаю по правилам ODBC 3.x». Без этого шага DBC выделить нельзя (HY010).',['app','dm'],'SQL_SUCCESS'),
+        S('SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc);','Дескриптор соединения выделен внутри ENV. Связи с сервером пока нет.',['app','dm'],'SQL_SUCCESS','+DBC')];
       var dsn=f==='dsn'?'AgentDSN':'AgentlikDSN';
-      if(f==='dsn'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','Menejer «'+dsn+'Поиск DNS не удалось найти. Запрос даже не достиг драйвера!',['app','dm'],'SQL_ERROR'));
-        a.push(S('SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, state, &native, msg, …);','Guvoh so‘roq qilindi:\nSQLSTATE = IM002\n[Microsoft][ODBC Driver Manager] Data source name not found and no default driver specified',['app','dm'],'SQL_SUCCESS'));
+      if(f==='dsn'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','Menejer «'+dsn+'» — DSN с таким именем искали и не нашли. Запрос даже не дошёл до драйвера!',['app','dm'],'SQL_ERROR'));
+        a.push(S('SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, state, &native, msg, …);','Свидетель допрошен:\nSQLSTATE = IM002\n[Microsoft][ODBC Driver Manager] Data source name not found and no default driver specified',['app','dm'],'SQL_SUCCESS'));
         return a.concat(tozala(false,false));}
-      if(f==='parol'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','Менеджер загрузил драйвер, который отправился на сервер Сервер отклонил пароль.',['app','dm','drv','db'],'SQL_ERROR'));
-        a.push(S('SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, state, &native, msg, …);','Guvoh so‘roq qilindi:\nSQLSTATE = 28000, native = 1045\n[MySQL][ODBC 8.0(w) Driver]Access denied for user \'detektiv\'@\'localhost\' (using password: YES)',['app','dm','drv'],'SQL_SUCCESS'));
+      if(f==='parol'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','Диспетчер загрузил драйвер, драйвер дошёл до сервера — сервер отклонил пароль.',['app','dm','drv','db'],'SQL_ERROR'));
+        a.push(S('SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, state, &native, msg, …);','Свидетель допрошен:\nSQLSTATE = 28000, native = 1045\n[MySQL][ODBC 8.0(w) Driver]Access denied for user \'detektiv\'@\'localhost\' (using password: YES)',['app','dm','drv'],'SQL_SUCCESS'));
         return a.concat(tozala(false,false));}
-      a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','Менеджер загрузил драйвер MySQL, прочитав имя драйвера из DSN. Драйвер подключился к серверу на порту 3306.',['app','dm','drv','db'],'SQL_SUCCESS','+CON'));
-      a.push(S('SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt);','Описатель оператора выделен SQL готов к отправке.',['app','dm','drv'],'SQL_SUCCESS','+STMT'));
+      a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','Диспетчер прочитал имя драйвера из DSN и загрузил драйвер MySQL. Драйвер подключился к серверу на порту 3306.',['app','dm','drv','db'],'SQL_SUCCESS','+CON'));
+      a.push(S('SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt);','Дескриптор оператора выделен — готов к отправке SQL.',['app','dm','drv'],'SQL_SUCCESS','+STMT'));
       var jad=f==='jadval'?'gumonlanuvchi':'gumonlanuvchilar';
-      if(f==='jadval'){a.push(S('SQLExecDirect(stmt, L"SELECT id, ism FROM '+jad+'", SQL_NTS);','Запрос поступил на сервер, но такой таблицы нет.',['app','dm','drv','db'],'SQL_ERROR'));
-        a.push(S('SQLGetDiagRec(SQL_HANDLE_STMT, stmt, 1, state, &native, msg, …);','Guvoh so‘roq qilindi:\nSQLSTATE = 42S02, native = 1146\n[MySQL][ODBC 8.0(w) Driver][mysqld-8.0]Table \'agentlik.gumonlanuvchi\' doesn\'t exist',['app','dm','drv'],'SQL_SUCCESS'));
+      if(f==='jadval'){a.push(S('SQLExecDirect(stmt, L"SELECT id, ism FROM '+jad+'", SQL_NTS);','Запрос дошёл до сервера, но такой таблицы нет.',['app','dm','drv','db'],'SQL_ERROR'));
+        a.push(S('SQLGetDiagRec(SQL_HANDLE_STMT, stmt, 1, state, &native, msg, …);','Свидетель допрошен:\nSQLSTATE = 42S02, native = 1146\n[MySQL][ODBC 8.0(w) Driver][mysqld-8.0]Table \'agentlik.gumonlanuvchi\' doesn\'t exist',['app','dm','drv'],'SQL_SUCCESS'));
         return a.concat(tozala(true,true));}
-      a.push(S('SQLExecDirect(stmt, L"SELECT id, ism FROM '+jad+'", SQL_NTS);','Запрос выполнен на сервере, результат (3 строки) ожидает курсора. Пока ни одна строка не пришла в программу!',['app','dm','drv','db'],'SQL_SUCCESS'));
-      a.push(S('SQLBindCol(stmt, 1, SQL_C_SLONG, &id, 0, &idInd);\nSQLBindCol(stmt, 2, SQL_C_WCHAR, ism, sizeof(ism), &ismInd);','Столбцы привязаны к буферам программы. Нет обращения к серверу это просто указание драйверу где писать.',['app','dm','drv'],'SQL_SUCCESS','',{bog:1}));
-      QATOR.forEach(function(r,n){a.push(S('SQLFetch(stmt);   // '+(n+1)+'-aylanish','Keyingi qator buferlarga yozildi. while (SQL_SUCCEEDED(SQLFetch(stmt))) sikli davom etadi.',['app','dm','drv'],'SQL_SUCCESS','',{id:r[0],ism:r[1]}));});
-      a.push(S('SQLFetch(stmt);   // 4-aylanish','Выход строки: SQL_NO_DATA (100). Это не ошибка сигнал прекращения цикла.',['app','dm','drv'],'SQL_NO_DATA','',{tugadi:1}));
+      a.push(S('SQLExecDirect(stmt, L"SELECT id, ism FROM '+jad+'", SQL_NTS);','Запрос выполнен на сервере, результат (3 строки) ждёт в курсоре. Ни одна строка в программу ещё не пришла!',['app','dm','drv','db'],'SQL_SUCCESS'));
+      a.push(S('SQLBindCol(stmt, 1, SQL_C_SLONG, &id, 0, &idInd);\nSQLBindCol(stmt, 2, SQL_C_WCHAR, ism, sizeof(ism), &ismInd);','Столбцы привязаны к буферам программы. Обращения к серверу нет — это лишь указание драйверу, «куда писать».',['app','dm','drv'],'SQL_SUCCESS','',{bog:1}));
+      QATOR.forEach(function(r,n){a.push(S('SQLFetch(stmt);   // '+(n+1)+'-й проход','Следующая строка записана в буферы. Цикл while (SQL_SUCCEEDED(SQLFetch(stmt))) продолжается.',['app','dm','drv'],'SQL_SUCCESS','',{id:r[0],ism:r[1]}));});
+      a.push(S('SQLFetch(stmt);   // 4-й проход','Строки закончились: SQL_NO_DATA (100). Это не ошибка — сигнал остановить цикл.',['app','dm','drv'],'SQL_NO_DATA','',{tugadi:1}));
       return a.concat(tozala(true,true));
     }
     function rcCls(r){return r==='SQL_SUCCESS'?'ok':r==='SQL_NO_DATA'?'nd':'no';}
@@ -964,16 +964,16 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
       w.querySelectorAll('.m14-lay div').forEach(function(d){d.className=s&&s.yol.indexOf(d.getAttribute('data-l'))>=0?'on':'';});
       w.querySelectorAll('.m14-h span').forEach(function(d){var k=d.getAttribute('data-h');d.className=h[k]===1?'t':h[k]===2?'f':'';});
       Q('.m14-rc').textContent=s?s.rc+(s.rc==='SQL_SUCCESS'?' (0)':s.rc==='SQL_ERROR'?' (−1)':' (100)'):'—';Q('.m14-rc').className='m14-rc '+(s?rcCls(s.rc):'');
-      Q('.m14-iz').textContent=s?s.iz:'Нажмите На следующий шаг: расследование начинается с выделения ENV-дескриптора.';
+      Q('.m14-iz').textContent=s?s.iz:'Нажмите «Следующий шаг»: расследование начинается с выделения дескриптора ENV.';
       Q('.m14-cnt').textContent=(i+1>seq.length?seq.length:Math.max(i+1,0))+' / '+seq.length;
       Q('.m14-buf').textContent=buf;
     }
-    function qadam(){if(i>=seq.length-1){Q('.m14-iz').textContent='Заканчивается цепь. Нажмите Назад или выберите другую сцену.';return;}
+    function qadam(){if(i>=seq.length-1){Q('.m14-iz').textContent='Цепочка пройдена. Нажмите «Заново» или выберите другую сцену.';return;}
       i++;var s=seq[i];
       if(s.op){var k=s.op.slice(1);h[k]=s.op[0]==='+'?1:2;}
-      if(s.b){if(s.b.bog)buf='id    = (bo‘sh)   idInd  = —\nism   = (bo‘sh)   ismInd = —';
-        else if(s.b.tugadi)buf+='\n— buferlar oxirgi qiymatda qoldi, yangi qator yo‘q —';
-        else buf='id    = '+s.b.id+'\nism   = "'+s.b.ism+'"\nidInd = 4 (bayt)   ismInd = '+(s.b.ism.length*2)+' (bayt, UTF-16)';}
+      if(s.b){if(s.b.bog)buf='id    = (пусто)   idInd  = —\nism   = (пусто)   ismInd = —';
+        else if(s.b.tugadi)buf+='\n— в буферах остались последние значения, новой строки нет —';
+        else buf='id    = '+s.b.id+'\nism   = "'+s.b.ism+'"\nidInd = 4 (bayt)   ismInd = '+(s.b.ism.length*2)+' (байт, UTF-16)';}
       chiz();}
     function boshla(){seq=qur(Q('.m14-f').value);i=-1;h={};buf='Привязанные буферы: пока нет';chiz();}
     Q('.m14-nx').addEventListener('click',qadam);
@@ -985,11 +985,11 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
   </script>
 
   <div class="w-order" data-title="Восстановите цепочку: порядок выполнения SELECT" data-desc="Расставьте вызовы ODBC в программе на C++ в правильном порядке."><script type="application/json">
-  ["SQLAllocHandle(SQL_HANDLE_ENV, …)","SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, …)","SQLAllocHandle(SQL_HANDLE_DBC, …)","SQLDriverConnect(dbc, …)","SQLAllocHandle(SQL_HANDLE_STMT, …)","SQLExecDirect(stmt, \"SELECT …\")","SQLBindCol(…) — har ustun uchun","while (SQLFetch(stmt) …)","SQLFreeHandle(SQL_HANDLE_STMT, …)","SQLDisconnect(dbc)","SQLFreeHandle(SQL_HANDLE_DBC, …) va ENV"]
+  ["SQLAllocHandle(SQL_HANDLE_ENV, …)","SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, …)","SQLAllocHandle(SQL_HANDLE_DBC, …)","SQLDriverConnect(dbc, …)","SQLAllocHandle(SQL_HANDLE_STMT, …)","SQLExecDirect(stmt, \"SELECT …\")","SQLBindCol(…) — для каждого столбца","while (SQLFetch(stmt) …)","SQLFreeHandle(SQL_HANDLE_STMT, …)","SQLDisconnect(dbc)","SQLFreeHandle(SQL_HANDLE_DBC, …) и ENV"]
   </script></div>
 
   <div class="w-match" data-title="Функция и её назначение"><script type="application/json">
-  [["SQLPrepare","Подготовка текста SQL один раз"],["SQLBindParameter","Привязать переменную вместо ?"],["SQLFetch","Буфер следующего ряда"],["SQLRowCount","Количество затронутых строк"],["SQLGetDiagRec","SQLSTATE и текст ошибки"],["SQLEndTran","COMMIT или ROLLBACK"]]
+  [["SQLPrepare","Подготовить текст SQL один раз"],["SQLBindParameter","Привязать переменную вместо ?"],["SQLFetch","Получить следующую строку в буферы"],["SQLRowCount","Число затронутых строк"],["SQLGetDiagRec","Получить SQLSTATE и текст ошибки"],["SQLEndTran","COMMIT или ROLLBACK"]]
   </script></div>
 </section>
 
@@ -1142,10 +1142,10 @@ print(f"Qo‘shildi: {n} ta qator")
 
   <h3>Эксперименты</h3>
   <div class="w-trials" data-title="Ловушки для следователя ODBC"><script type="application/json">
-  [{"t":"Versiyasiz muhit","task":"<pre class=\"code\">SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &amp;env);\n// SQLSetEnvAttr unutildi!\nrc = SQLAllocHandle(SQL_HANDLE_DBC, env, &amp;dbc);</pre>","predict":{"q":"Что такое rc?","o":["SQL_SUCCESS","SQL_ERROR (HY010 ошибка последовательности функций)","SQL_NO_DATA","Программа обрывается"],"a":1},"result":"<code>SQL_ERROR</code>, SQLSTATE <b>HY010</b>","why":"ODBC 3.x da DBC ajratishdan oldin muhitga SQL_ATTR_ODBC_VERSION o‘rnatilishi shart.","more":"Har dastur boshida: <code>SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, 0);</code>"},
-   {"t":"Только SQL_SUCCESS с условием цикла fetch","task":"<pre class=\"code\">while (SQLFetch(st) == SQL_SUCCESS) { … }\n// 3-qatordagi ism buferdan uzun</pre>","predict":{"q":"Nima bo‘ladi?","o":["Вывести все строки","Цикл останавливается на 3-й строке, остальные не выходят","Программа обрывается","Cheksiz sikl"],"a":1},"result":"в строке 3 <code>SQL_SUCCESS_WITH_INFO</code> возвращает (01004) и останавливает цикл","why":"Перерезанная строка предупреждение, а не ошибка. Если условие только SQL_SUCCESS, то она будет воспринята как ошибка.","more":"To‘g‘risi: <code>while (SQL_SUCCEEDED(rc = SQLFetch(st)))</code> va bufer o‘lchamini yetarli qiling."},
-   {"t":"NULL- столбец и индикатор","task":"<pre class=\"code\">SQLBindCol(st, 3, SQL_C_WCHAR, tuman, sizeof(tuman), NULL);\n// tuman ustunida NULL bor</pre>","predict":{"q":"Что произойдет, когда он достигнет строки NULL?","o":["район - пустая строка","SQL_ERROR, SQLSTATE 22002","\"NULL\" so‘zi yoziladi","Пропустить строку"],"a":1},"result":"<code>SQL_ERROR</code>, <b>22002</b> Indicator variable required but not supplied (необходима но не поставлена переменная индикатора)","why":"Для того, чтобы указать NULL, драйвер должен написать SQL_NULL_DATA в индикаторную переменную, но она не предусмотрена.","more":"Для каждого столбца , который может быть NULL <code>SQLLEN</code> Дайте мне индикатор."},
-   {"t":"Bo‘shatish tartibi","task":"<pre class=\"code\">SQLFreeHandle(SQL_HANDLE_ENV, env);   // birinchi!\nSQLFreeHandle(SQL_HANDLE_DBC, dbc);</pre>","predict":{"q":"Результат первого звонка?","o":["SQL_SUCCESS освобождает все","SQL_ERROR (HY010): существует соединение в среде","SQL_NO_DATA","Kompilyatsiya xatosi"],"a":1},"result":"<code>SQL_ERROR</code>, <b>HY010</b>","why":"Родительский дескриптор не может быть освобожден, пока детки живут.","more":"Порядок: STMT → SQLDisconnect → DBC → ENV."}]
+  [{"t":"Окружение без версии","task":"<pre class=\"code\">SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &amp;env);\n// SQLSetEnvAttr unutildi!\nrc = SQLAllocHandle(SQL_HANDLE_DBC, env, &amp;dbc);</pre>","predict":{"q":"Чему будет равен rc?","o":["SQL_SUCCESS","SQL_ERROR (HY010 — ошибка последовательности функций)","SQL_NO_DATA","Программа аварийно завершится"],"a":1},"result":"<code>SQL_ERROR</code>, SQLSTATE <b>HY010</b>","why":"В ODBC 3.x перед выделением DBC обязательно установить SQL_ATTR_ODBC_VERSION для окружения.","more":"В начале каждой программы: <code>SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, 0);</code>"},
+   {"t":"В условии цикла Fetch только SQL_SUCCESS","task":"<pre class=\"code\">while (SQLFetch(st) == SQL_SUCCESS) { … }\n// 3-qatordagi ism buferdan uzun</pre>","predict":{"q":"Что произойдёт?","o":["Выведутся все строки","Цикл остановится на 3-й строке, остальные не выведутся","Программа аварийно завершится","Бесконечный цикл"],"a":1},"result":"На 3-й строке вернётся <code>SQL_SUCCESS_WITH_INFO</code> (01004), и цикл остановится","why":"Обрезанная строка — предупреждение, а не ошибка. Если условие — только SQL_SUCCESS, оно принимается за «ошибку».","more":"Правильно: <code>while (SQL_SUCCEEDED(rc = SQLFetch(st)))</code> и достаточный размер буфера."},
+   {"t":"Столбец NULL и индикатор","task":"<pre class=\"code\">SQLBindCol(st, 3, SQL_C_WCHAR, tuman, sizeof(tuman), NULL);\n// tuman ustunida NULL bor</pre>","predict":{"q":"Что произойдёт, когда дойдём до строки с NULL?","o":["tuman станет пустой строкой","SQL_ERROR, SQLSTATE 22002","Запишется слово \"NULL\"","Строка будет пропущена"],"a":1},"result":"<code>SQL_ERROR</code>, <b>22002</b> — Indicator variable required but not supplied","why":"Чтобы сообщить о NULL, драйвер должен записать SQL_NULL_DATA в переменную-индикатор, но место для неё не дано.","more":"Для каждого столбца, который может быть NULL, задавайте индикатор <code>SQLLEN</code>."},
+   {"t":"Порядок освобождения","task":"<pre class=\"code\">SQLFreeHandle(SQL_HANDLE_ENV, env);   // birinchi!\nSQLFreeHandle(SQL_HANDLE_DBC, dbc);</pre>","predict":{"q":"Результат первого вызова?","o":["SQL_SUCCESS — всё освободится","SQL_ERROR (HY010): в окружении ещё есть соединение","SQL_NO_DATA","Ошибка компиляции"],"a":1},"result":"<code>SQL_ERROR</code>, <b>HY010</b>","why":"Родительский дескриптор нельзя освободить, пока живы дочерние.","more":"Порядок: STMT → SQLDisconnect → DBC → ENV."}]
   </script></div>
 </section>
 
@@ -1178,27 +1178,27 @@ print(f"Qo‘shildi: {n} ta qator")
     <div><span class="e">🔁</span><b>Миграция</b>При переносе базы из Access в MySQL в ODBC-приложении часто меняется только строка подключения.</div>
   </div>
   <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
-  [{"s":"SQL_NO_DATA является ошибкой в цикле поиска и должна быть прочитана диагностика.","a":false,"e":"Это обычный случай, когда заканчивает строки, цикл останавливается."},
-   {"s":"После выполнения SQLExecDirect строки результатов сразу же попадают в буферы приложения.","a":false,"e":"Строки записываются в буфер только при вызове SQLFetch (или SQLGetData)."},
-   {"s":"Внутри одной ЭНС может быть несколько DBC (соединений с различными базами).","a":true,"e":"Например, параллельное подключение к MySQL и Oracle в одном приложении."},
-   {"s":"SQLBindParameter создает новую строку, связывая значения с текстом SQL.","a":false,"e":"Значение параметра передается отдельно от текста SQL , поэтому нет риска инъекции."},
-   {"s":"SQLSTATE 28000 сообщает об ошибке логина или пароля.","a":true,"e":"Спецификация авторизации недействительна"}]
+  [{"s":"SQL_NO_DATA в цикле fetch — признак ошибки, нужно читать диагностику.","a":false,"e":"Это обычная ситуация — строки закончились, цикл останавливается."},
+   {"s":"После выполнения SQLExecDirect строки результата сразу попадают в буферы программы.","a":false,"e":"Строки записываются в буфер только при вызове SQLFetch (или SQLGetData)."},
+   {"s":"В одном ENV может быть несколько DBC (подключений к разным базам).","a":true,"e":"Например, параллельное подключение к MySQL и Oracle в одной программе."},
+   {"s":"SQLBindParameter склеивает значения с текстом SQL и строит новую строку.","a":false,"e":"Значение параметра передаётся отдельно от текста SQL — поэтому риска инъекции нет."},
+   {"s":"SQLSTATE 28000 означает ошибку логина или пароля.","a":true,"e":"Invalid authorization specification."}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 14"><script type="application/json">
-  [{"q":"На основании какой спецификации создана ODBC?","o":["SQL Access Group CLI (в дальнейшем ISO SQL/CLI)","HTTP/1.1","База данных COM/OLE","POSIX"],"a":0,"e":"Call Level Interface интерфейс уровня вызова функций."},
-   {"q":"Компонент, который перенаправляет вызовы приложений на нужный драйвер?","o":["Drayverlar menejeri","Ma’lumotlar manbai","SQL parser","Indeks"],"a":0,"e":"Windows’da odbc32.dll."},
-   {"q":"Тип DSN, видимый для всех пользователей и служб компьютера?","o":["System DSN","User DSN","File DSN","Temp DSN"],"a":0,"e":"Сохраняется в компьютерной части реестра."},
-   {"q":"Правильный порядок выделения дескрипторов?","o":["ENV → DBC → STMT","СВП → ДБК → ЕНВ","DBC → ENV → STMT","Tartib ahamiyatsiz"],"a":0,"e":"Каждый ребенок выделяется внутри отца-описателя."},
-   {"q":"Код, указывающий на окончание строки в цикле fetch?","o":["SQL_NO_DATA (100)","SQL_ERROR (−1)","SQL_SUCCESS (0)","SQL_INVALID_HANDLE (−2) - это"],"a":0,"e":"Это не ошибка, это просто конец."},
-   {"q":"Какой наиболее эффективный способ выполнять один и тот же INSERT несколько раз с различными значениями?","o":["SQLPrepare + SQLBindParameter + SQLExecute","Создавать новую строку SQLExecDirect каждый раз","SQLFetch","SQLGetDiagRec"],"a":0,"e":"Раз настроившись, можно обмениваться параметрами быстро и безопасно."},
-   {"q":"Как определить значение NULL в связанном столбце?","o":["Изменная индикатора равна SQL_NULL_DATA","Bufer \"NULL\" satrini oladi","SQLFetch SQL_ERROR qaytaradi","Bufer 0 bo‘ladi"],"a":0,"e":"Indikator = −1 (SQL_NULL_DATA)."},
-   {"q":"Что означает SQLSTATE 42S02?","o":["Не удалось найти таблицу или вид","Parol xato","Satr kesildi","Ulanish uzildi"],"a":0,"e":"Базовая таблица или вид не найдены"},
-   {"q":"Макросы, которые проверяют совместные SQL_SUCCESS и SQL_SUCCESS_WITH_INFO как успех?","o":["SQL_SUCCEEDED(rc)","SQL_OK(rc)","FAILED(rc)","SQL_CHECK(rc)"],"a":0,"e":"sqltypes/sql.h dagi makros."},
-   {"q":"Какой ключ добавляется при сборке программы ODBC в MinGW g++?","o":["-lodbc32","-lsqlite3","-lmysqlclient","-lado"],"a":0,"e":"Связаться с библиотекой odbc32 в Windows (на Linux -lodbc)."}]
+  [{"q":"На основе какой спецификации создан ODBC?","o":["SQL Access Group CLI (позже ISO SQL/CLI)","HTTP/1.1","COM/OLE DB","POSIX"],"a":0,"e":"Call Level Interface — интерфейс на уровне вызовов функций."},
+   {"q":"Какой компонент направляет вызовы приложения нужному драйверу?","o":["Диспетчер драйверов","Источник данных","SQL parser","Индекс"],"a":0,"e":"В Windows — odbc32.dll."},
+   {"q":"Какой тип DSN виден всем пользователям и службам компьютера?","o":["System DSN","User DSN","File DSN","Temp DSN"],"a":0,"e":"Хранится в машинной части реестра."},
+   {"q":"Каков правильный порядок выделения дескрипторов?","o":["ENV → DBC → STMT","STMT → DBC → ENV","DBC → ENV → STMT","Порядок не важен"],"a":0,"e":"Каждый дочерний дескриптор выделяется внутри родительского."},
+   {"q":"Какой код в цикле Fetch сообщает, что строки закончились?","o":["SQL_NO_DATA (100)","SQL_ERROR (−1)","SQL_SUCCESS (0)","SQL_INVALID_HANDLE (−2)"],"a":0,"e":"Это не ошибка, а обычный сигнал окончания."},
+   {"q":"Какой способ лучше всего подходит, чтобы многократно выполнить один INSERT с разными значениями?","o":["SQLPrepare + SQLBindParameter + SQLExecute","Каждый раз строить новую строку для SQLExecDirect","SQLFetch","SQLGetDiagRec"],"a":0,"e":"Готовится один раз, меняются параметры — быстро и безопасно."},
+   {"q":"Как определить значение NULL в привязанном столбце?","o":["Переменная-индикатор равна SQL_NULL_DATA","Буфер получит строку \"NULL\"","SQLFetch SQL_ERROR qaytaradi","Буфер станет равен 0"],"a":0,"e":"Indikator = −1 (SQL_NULL_DATA)."},
+   {"q":"Что означает SQLSTATE 42S02?","o":["Таблица или view не найдены","Неверный пароль","Строка обрезана","Соединение разорвано"],"a":0,"e":"Base table or view not found."},
+   {"q":"Какой макрос считает SQL_SUCCESS и SQL_SUCCESS_WITH_INFO вместе «успехом»?","o":["SQL_SUCCEEDED(rc)","SQL_OK(rc)","FAILED(rc)","SQL_CHECK(rc)"],"a":0,"e":"Макрос из sqltypes/sql.h."},
+   {"q":"Какой ключ добавляют при сборке ODBC-программы в MinGW g++?","o":["-lodbc32","-lsqlite3","-lmysqlclient","-lado"],"a":0,"e":"Линковка с библиотекой odbc32 в Windows (в Linux — -lodbc)."}]
   </script></div>
 </section>
 
@@ -1228,7 +1228,7 @@ print(f"Qo‘shildi: {n} ta qator")
     <li>Проверяйте все вызовы через <code>ok()</code>/<code>diag()</code>; специально сделайте 2 ошибки (неверный пароль, неверное имя таблицы) и запишите полученные SQLSTATE в отчёт.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание (задача на SELECT и INSERT)"><script type="application/json">
-  ["Kutubxona: kitoblar va ijaralar. Hozir ijarada turgan kitoblar ro‘yxati; yangi ijara qo‘shish.","Poliklinika: shifokorlar va qabullar. Bugungi qabullar soni har shifokor bo‘yicha; yangi qabul yozish.","Avtosalon: avtomobillar va sotuvlar. Oy bo‘yicha sotuv summasi; yangi sotuv qo‘shish.","Universitet: talabalar va baholar. GPA bo‘yicha eng yaxshi 5 talaba; yangi baho kiritish.","Mehmonxona: xonalar va bronlar. Bo‘sh xonalar; yangi bron qo‘shish.","Kinoteatr: seanslar va chiptalar. Har seansda sotilgan chiptalar; chipta sotish.","Pochta: posilkalar va filiallar. Yetkazilmagan posilkalar; yangi posilka ro‘yxatga olish.","Fitnes klub: a’zolar va tashriflar. Oy davomida tashrif buyurmaganlar; tashrif qayd etish.","Internet do‘kon: mahsulotlar va buyurtmalar. Qoldig‘i 5 dan kam mahsulotlar; buyurtma qo‘shish.","Taksi xizmati: haydovchilar va safarlar. Haydovchi reytingi va safarlar soni; yangi safar.","Detektiv agentligi: ishlar va dalillar. Dalili yo‘q ochiq ishlar; yangi dalil qo‘shish.","Kutubxona-kafe: mijozlar va buyurtmalar. Eng faol 3 mijoz; yangi buyurtma."]
+  ["Библиотека: книги и выдачи. Список книг, находящихся на руках; добавить новую выдачу.","Поликлиника: врачи и приёмы. Число сегодняшних приёмов по каждому врачу; записать новый приём.","Автосалон: автомобили и продажи. Сумма продаж по месяцам; добавить новую продажу.","Университет: студенты и оценки. 5 лучших студентов по GPA; внести новую оценку.","Гостиница: номера и брони. Свободные номера; добавить новую бронь.","Кинотеатр: сеансы и билеты. Проданные билеты по каждому сеансу; продажа билета.","Почта: посылки и отделения. Недоставленные посылки; зарегистрировать новую посылку.","Фитнес-клуб: члены и посещения. Не приходившие в течение месяца; отметить посещение.","Интернет-магазин: товары и заказы. Товары с остатком меньше 5; добавить заказ.","Служба такси: водители и поездки. Рейтинг водителя и число поездок; новая поездка.","Детективное агентство: дела и улики. Открытые дела без улик; добавить новую улику.","Библиотека-кафе: клиенты и заказы. 3 самых активных клиента; новый заказ."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1573,7 +1573,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

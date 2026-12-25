@@ -659,16 +659,16 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
-   {"t":"Stored procedure","d":"Nomi bilan bazada saqlanadigan va <code>CALL nom(…)</code> bilan chaqiriladigan SQL va boshqaruv operatorlari to‘plami. Rus. <i>хранимая процедура</i>."},
-   {"t":"Saqlanadigan funksiya (stored function)","d":"Bitta qiymat qaytaradigan, ifodalar ichida (SELECT, WHERE) ishlatiladigan bazadagi dastur: <code>SELECT chegirma(narx) FROM …</code>."},
-   {"t":"The IN / OUT / INOUT setting","d":"IN — protseduraga kiruvchi qiymat; OUT — protsedura natijani shunga yozadi; INOUT — ikkala yo‘nalishda."},
-   {"t":"CALL","d":"Protsedurani chaqirish buyrug‘i: <code>CALL pul_otkazish(1, 2, 50000, @holat);</code>"},
-   {"t":"DELIMITER","d":"MySQL mijozida buyruq oxiri belgisini vaqtincha almashtirish (<code>$$</code>), protsedura tanasidagi <code>;</code> buyruqni uzib qo‘ymasligi uchun."},
-   {"t":"DECLARE","d":"Declare a local variable, condition, cursor or error handler within the procedure."},
-   {"t":"SIGNAL","d":"MySQL’da xato chiqarish: <code>SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '…';</code>"},
-   {"t":"PL/SQL, PL/pgSQL and T-SQL","d":"It is also known as the Oracle PL/SQL, PostgreSQL PL/pgSQL and SQL Server T-SQL."},
-   {"t":"DETERMINISTIC","d":"A property that says a function always returns the same result in the same arguments. In MySQL, this is one of the mandatory properties for declaring a function if you have enabled binary logs."},
-   {"t":"Business logic","d":"Tashkilot qoidalari: «balansdan ko‘p yechib bo‘lmaydi», «talabaga stipendiya GPA 4.0 dan yuqori bo‘lsa». Protseduralar uni bazada saqlaydi."}
+   {"t":"Stored procedure","d":"A set of SQL and control statements stored in the database under a name and called with <code>CALL nom(…)</code>. Russian: <i>хранимая процедура</i>."},
+   {"t":"Stored function","d":"A program in the database that returns one value and is used inside expressions (SELECT, WHERE): <code>SELECT chegirma(narx) FROM …</code>."},
+   {"t":"IN / OUT / INOUT parameter","d":"IN — a value passed into the procedure; OUT — the procedure writes the result into it; INOUT — both directions."},
+   {"t":"CALL","d":"The command that calls a procedure: <code>CALL pul_otkazish(1, 2, 50000, @holat);</code>"},
+   {"t":"DELIMITER","d":"Temporarily changing the end-of-command marker in the MySQL client (<code>$$</code>), so that <code>;</code> in the procedure body does not cut the command off."},
+   {"t":"DECLARE","d":"Declaring a local variable, condition, cursor or error handler inside a procedure."},
+   {"t":"SIGNAL","d":"Raising an error in MySQL: <code>SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '…';</code>"},
+   {"t":"PL/SQL, PL/pgSQL, T-SQL","d":"Procedural extensions: Oracle — PL/SQL, PostgreSQL — PL/pgSQL, SQL Server — T-SQL. The standard is SQL/PSM."},
+   {"t":"DETERMINISTIC","d":"A marker that the function always returns the same result for the same arguments. In MySQL with binary logging enabled, it is one of the characteristics required in a function declaration."},
+   {"t":"Business logic","d":"An organisation's rules: “you cannot withdraw more than the balance”, “a student gets a scholarship if GPA is above 4.0”. Procedures keep them in the database."}
   ]
   </script></div>
 </section>
@@ -735,11 +735,11 @@ code{color:var(--accent)}
   <p>The procedural part of the SQL standard is <b>SQL/PSM</b> (Persistent Stored Modules, 1996). But in practice each DBMS uses its own language: Oracle — <b>PL/SQL</b>, PostgreSQL — <b>PL/pgSQL</b> (also PL/Python and others), SQL Server — <b>T-SQL</b>, MySQL — its own syntax close to SQL/PSM. The ideas are the same: variable, condition, loop, error handler.</p>
   <div class="callout info"><span class="ct">SQLite has no procedures — why?</span><p>SQLite is not a server but a library “embedded” into a program. It lacks the main benefit of procedures (fewer network round trips, a single centre for clients): the database and the program run in one process. So in SQLite the role of a procedure is taken by <b>the program itself</b> (a Python or C++ function), while inside the database the closest equivalents are <b>VIEW</b> (a saved query), an <b>INSTEAD OF trigger</b> (a parameterised action) and a <b>function registered from the program</b> (<code>create_function</code>). We will try them in topic 12.2.</p></div>
   <div class="w-tf" data-title="Quick check: Topic 12.1"><script type="application/json">
-  [{"s":"The function can be called inside SELECT, but the procedure cannot.","a":true,"e":"Funksiya qiymat qaytaradi va ifodaning bir qismi bo‘la oladi; protsedura alohida CALL bilan chaqiriladi."},
-   {"s":"A procedure can only return one value.","a":false,"e":"The procedure can return multiple OUT parameters and even multiple result tables."},
-   {"s":"The user can only be granted permission to execute the procedure without giving any rights to the table.","a":true,"e":"GRANT EXECUTE ON PROCEDURE ... is a powerful method of security."},
-   {"s":"The MySQL procedure runs unchanged in PostgreSQL.","a":false,"e":"Protsedurali tillar MBBT’ga xos; ko‘chirishda qayta yozish kerak bo‘ladi."},
-   {"s":"SQLite has a CREATE PROCEDURE command.","a":false,"e":"No. Replaced by application code, VIEW, INSTEAD OF trigger and create_function"}]
+  [{"s":"A function can be called inside a SELECT, but a procedure cannot.","a":true,"e":"A function returns a value and can be part of an expression; a procedure is called separately with CALL."},
+   {"s":"A procedure can return only one value.","a":false,"e":"A procedure can return several OUT parameters and even several result sets. A single value is a property of a function."},
+   {"s":"A user can be given the right only to execute a procedure, without any rights on the table.","a":true,"e":"GRANT EXECUTE ON PROCEDURE … — a powerful security technique."},
+   {"s":"A MySQL procedure runs in PostgreSQL without changes.","a":false,"e":"Procedural languages are specific to each DBMS; porting requires rewriting."},
+   {"s":"SQLite has a CREATE PROCEDURE command.","a":false,"e":"No. It is replaced by application code, a VIEW, an INSTEAD OF trigger and create_function."}]
   </script></div>
 </section>
 
@@ -865,7 +865,7 @@ code{color:var(--accent)}
     function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
     function draw(){
       q('.m12-tb').innerHTML=H.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td class="'+(chg[r[0]]?'ch':'')+'">'+fmt(r[2])+'</td></tr>';}).join('');
-      q('.m12-j').innerHTML=J.length?J.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+fmt(r[2])+'</td></tr>';}).join(''):'<tr><td colspan="3" style="color:var(--muted)">(bo‘sh)</td></tr>';
+      q('.m12-j').innerHTML=J.length?J.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+fmt(r[2])+'</td></tr>';}).join(''):'<tr><td colspan="3" style="color:var(--muted)">(empty)</td></tr>';
     }
     function vars(v){q('.m12-v').innerHTML='p_kimdan = '+v.a+'<br>p_kimga = '+v.b+'<br>p_summa = '+fmt(v.s)+'<br>v_balans = '+(v.bal===undefined?'NULL':fmt(v.bal))+'<br>p_holat = '+(v.h?"'"+v.h+"'":'NULL')+'<br>tranzaksiya: '+(v.tx||'—');}
     function hl(i,c){var sp=w.querySelectorAll('.m12-code span');sp.forEach(function(s){s.className='';});if(i>=0&&sp[i])sp[i].className=c||'on';}
@@ -874,17 +874,17 @@ code{color:var(--accent)}
     function plan(){
       var v={a:+q('.m12-a').value,b:+q('.m12-b').value,s:parseInt(q('.m12-s').value,10)||0}, snap=H.map(function(r){return r.slice();}), st=[];
       st.push([0,function(){vars(v);}]); st.push([1,function(){vars(v);}]); st.push([2]);
-      if(v.s<=0||v.a===v.b){st.push([3,function(){},'err',"ERROR 1644 (45000): Incorrect request The procedure has stopped, nothing changed."]);return st;}
+      if(v.s<=0||v.a===v.b){st.push([3,function(){},'err',"✖ ERROR 1644 (45000): Noto‘g‘ri so‘rov — the procedure stopped, nothing changed."]);return st;}
       st.push([4]); st.push([5,function(){v.tx='ochiq';vars(v);}]);
       st.push([6,function(){v.bal=find(v.a)[2];vars(v);}]); st.push([7]);
-      if(find(v.a)[2]<v.s){st.push([8,function(){v.tx='ROLLBACK';vars(v);},'err',"ERROR 1644 (45000): There is not enough funding EXIT HANDLER: ROLLBACK."]);return st;}
+      if(find(v.a)[2]<v.s){st.push([8,function(){v.tx='ROLLBACK';vars(v);},'err',"✖ ERROR 1644 (45000): Mablag‘ yetarli emas — EXIT HANDLER: ROLLBACK."]);return st;}
       st.push([9]);
       st.push([10,function(){find(v.a)[2]-=v.s;chg={};chg[v.a]=1;draw();}]);
       st.push([11,function(){find(v.b)[2]+=v.s;chg[v.b]=1;draw();}]);
       st.push([12,function(){J.push([v.a,v.b,v.s]);draw();}]);
       st.push([13,function(){v.tx='COMMIT ✓';vars(v);}]);
       st.push([14,function(){v.h='OK';vars(v);}]);
-      st.push([15,function(){},'ok',"✔ Query OK. SELECT @ h → 'OK'. Across the network: 1 CALL (there would be 5 separate queries without a procedure)."]);
+      st.push([15,function(){},'ok',"✔ Query OK. SELECT @h → 'OK'. Across the network: 1 CALL (without a procedure there would be 5 separate queries)."]);
       return st;
     }
     function step(){
@@ -1116,23 +1116,23 @@ SELECT * FROM hisob;
     <div><span class="e">🚆</span><b>Ticket sales</b>A “seat reservation” procedure: is the seat free → reserve it → wait for payment — in one transaction.</div>
   </div>
   <div class="w-match" data-title="Task ↔ most suitable tool"><script type="application/json">
-  [["Calculate the cost of delivery for each order in SELECT","Saqlanadigan funksiya"],["Order processing: checking the balance, reducing it, writing a payment","Saqlanadigan protsedura"],["Automatically recording each price change in the table","Trigger"],["Running Python functions in SQLite within SQL","con.create_function()"],["Similar to SQLite action with parameter CALL","INSTEAD OF trigger + empty VIEW is not displayed"]]
+  [["Calculating each order's delivery price inside a SELECT","Stored function"],["Processing an order: check the stock, reduce it, record the payment","Saqlanadigan protsedura"],["Automatically writing every price change to a history table","Trigger"],["Using a Python function inside SQL in SQLite","con.create_function()"],["An action like a parameterised “CALL” in SQLite","INSTEAD OF trigger + empty VIEW"]]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 12"><script type="application/json">
-  [{"q":"What is the stored procedure (MySQL) called ?","o":["CALL nom(…);","SELECT nom(…);","EXECUTE TRIGGER nom;","RUN nom;"],"a":0,"e":"CALL — protsedura; SELECT ichida — funksiya."},
-   {"q":"What type of parameter returns a result from the procedure to the caller?","o":["OUT","IN","RETURN","DEFAULT"],"a":0,"e":"The OUT (or INOUT) parameter is written to the invoking variable."},
-   {"q":"What's the main difference between a function and a procedure?","o":["Returns a single value and can be used in SQL expressions","Parameter not accepted","Available only in Oracle","Starts automatically with an event"],"a":0,"e":"RETURNS/RETURN is the function symbol."},
-   {"q":"MySQL’da <code>DELIMITER $$</code> nima uchun yoziladi?","o":["Protsedura tanasidagi ; buyruqni uzib qo‘ymasligi uchun","To speed up the procedure","To separate the parameters","To write a comment"],"a":0,"e":"Mijoz buyruq oxirini $$ deb biladi."},
-   {"q":"What operator is used to generate a custom error in a MySQL procedure?","o":["SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '…'","RAISE(ABORT, '…')","THROW 50001","PRINT ERROR"],"a":0,"e":"RAISE() — SQLite trigger, THROW — SQL Server."},
-   {"q":"<code>WHERE id = id</code> (parametr nomi ham id) nima qiladi?","o":["Matches all rows","Matches only the id in the parameter","Gives syntax error","Does not match any rows"],"a":0,"e":"Both id's are understood to belong to the column condition is always true. Use prefixes."},
-   {"q":"The security advantage of the procedure?","o":["A user can only be granted EXECUTE privileges, not tables","The procedure is stored encrypted","No one can delete the procedure","The procedure will run without a password"],"a":0,"e":"A user cannot bypass a rule and directly modify the table."},
-   {"q":"What is the procedural language in Oracle called?","o":["PL/SQL","T-SQL","PL/pgSQL","SQL/PSM"],"a":0,"e":"It is also known as PostgreSQL PL/pgSQL, SQL Server T-SQL, standard SQL/PSM."},
-   {"q":"What do you do in SQLite to use a Python function in SQL?","o":["con.create_function(\"nom\", n, funksiya)","This is a list of Python programs .","CALL python(\"nom\")","PRAGMA function = nom"],"a":0,"e":"The function is registered to the application connection."},
-   {"q":"When is a function selected instead of a procedure?","o":["If you want a calculated value in SELECT for each row (e.g., commission)","If you need to change multiple tables in a single transaction","If multiple result tables are to be returned","If you want to COMMIT inside"],"a":0,"e":"The function is for the calculation inside the expression."}]
+  [{"q":"How is a stored procedure called (MySQL)?","o":["CALL nom(…);","SELECT nom(…);","EXECUTE TRIGGER nom;","RUN nom;"],"a":0,"e":"CALL — protsedura; SELECT ichida — funksiya."},
+   {"q":"Which parameter type returns a result from a procedure to the caller?","o":["OUT","IN","RETURN","DEFAULT"],"a":0,"e":"An OUT (or INOUT) parameter is written into the caller's variable."},
+   {"q":"What is the main difference between a function and a procedure?","o":["It returns exactly one value and is used inside SQL expressions","It accepts no parameters","It exists only in Oracle","It is fired automatically by an event"],"a":0,"e":"RETURNS/RETURN is the mark of a function."},
+   {"q":"Why is <code>DELIMITER $$</code> written in MySQL?","o":["So that ; in the procedure body does not cut the command off","To speed up the procedure","To separate the parameters","To write a comment"],"a":0,"e":"The client treats $$ as the end of the command."},
+   {"q":"Which statement raises a custom error in a MySQL procedure?","o":["SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '…'","RAISE(ABORT, '…')","THROW 50001","PRINT ERROR"],"a":0,"e":"RAISE() — SQLite trigger, THROW — SQL Server."},
+   {"q":"What does <code>WHERE id = id</code> do (the parameter is also named id)?","o":["Matches all rows","Matches only the id in the parameter","Raises a syntax error","Matches no row"],"a":0,"e":"Both ids are taken to be the column — the condition is always true. Use a prefix."},
+   {"q":"What is a procedure's advantage for security?","o":["A user can be given only the EXECUTE right, not rights on the table","The procedure is stored encrypted","Nobody can delete the procedure","The procedure runs without a password"],"a":0,"e":"The user cannot bypass the rules and change the table directly."},
+   {"q":"What is Oracle's procedural language called?","o":["PL/SQL","T-SQL","PL/pgSQL","SQL/PSM"],"a":0,"e":"PostgreSQL — PL/pgSQL, SQL Server — T-SQL, the standard — SQL/PSM."},
+   {"q":"What do you do to use a Python function in SQL in SQLite?","o":["con.create_function(\"nom\", n, funksiya)","CREATE FUNCTION … LANGUAGE python","CALL python(\"nom\")","PRAGMA function = nom"],"a":0,"e":"The function is registered with the program's connection."},
+   {"q":"In which case is a function chosen instead of a procedure?","o":["When a calculated value is needed for every row in a SELECT (for example, a commission)","When several tables must be changed in one transaction","When several result sets must be returned","When a COMMIT must be done inside"],"a":0,"e":"A function is for calculation inside an expression."}]
   </script></div>
 </section>
 
@@ -1162,7 +1162,7 @@ SELECT * FROM hisob;
     <li>Write <code>GRANT EXECUTE</code> commands for the roles and answer the question “why were no direct rights on the table given?”.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Bank: pul_otkazish(kimdan, kimga, summa, OUT holat) va komissiya(summa) funksiyasi.","Onlayn do‘kon: buyurtma_rasmiylashtirish(mijoz, mahsulot, soni, OUT buyurtma_id) va yetkazish_narxi(masofa_km) funksiyasi.","Dekanat: baho_qoyish(talaba, fan, ball) (0..100 tekshiruvi) va harf_baho(ball) funksiyasi (A/B/C…).","Kutubxona: kitob_berish(kitobxon, kitob, OUT qaytarish_sanasi) va jarima(kechikkan_kun) funksiyasi.","Mehmonxona: xona_bron(mijoz, xona, kirish, chiqish, OUT bron_id) va tun_soni(kirish, chiqish) funksiyasi.","Fitnes klub: abonement_sotish(azo, tur, OUT tugash_sanasi) va chegirma_foizi(oy_soni) funksiyasi.","Taksi: safar_yakunlash(safar, masofa, OUT narx) va tarif(soat, masofa) funksiyasi.","Ombor: tovar_chiqim(tovar, soni, OUT qoldiq) (qoldiq tekshiruvi) va qayta_buyurtma_kerakmi(qoldiq, min) funksiyasi.","Avtoturargoh: chiqish_qayd(avto, OUT tolov) va turish_haqi(daqiqa) funksiyasi.","Kommunal xizmat: hisob_yaratish(abonent, oy) va tarif_hisobi(kvt_soat) pog‘onali funksiyasi.","Kinoteatr: chipta_sotish(seans, orin, OUT chipta_id) (o‘rin bandligi tekshiruvi) va chipta_narxi(seans_vaqti, yosh) funksiyasi.","Olimpiada tizimi: natija_kiritish(ishtirokchi, masala, ball) va reyting_balli(ball, vaqt_daqiqa) funksiyasi."]
+  ["Bank: pul_otkazish(kimdan, kimga, summa, OUT holat) and the komissiya(summa) function.","Online shop: buyurtma_rasmiylashtirish(mijoz, mahsulot, soni, OUT buyurtma_id) and the yetkazish_narxi(masofa_km) function.","Dean's office: baho_qoyish(talaba, fan, ball) (0..100 check) and the harf_baho(ball) function (A/B/C…).","Library: kitob_berish(kitobxon, kitob, OUT qaytarish_sanasi) and the jarima(kechikkan_kun) function.","Hotel: xona_bron(mijoz, xona, kirish, chiqish, OUT bron_id) and the tun_soni(kirish, chiqish) function.","Fitness club: abonement_sotish(azo, tur, OUT tugash_sanasi) and the chegirma_foizi(oy_soni) function.","Taxi: safar_yakunlash(safar, masofa, OUT narx) and the tarif(soat, masofa) function.","Warehouse: tovar_chiqim(tovar, soni, OUT qoldiq) (stock check) and the qayta_buyurtma_kerakmi(qoldiq, min) function.","Car park: chiqish_qayd(avto, OUT tolov) and the turish_haqi(daqiqa) function.","Utilities: hisob_yaratish(abonent, oy) and the tiered tarif_hisobi(kvt_soat) function.","Cinema: chipta_sotish(seans, orin, OUT chipta_id) (seat occupancy check) and the chipta_narxi(seans_vaqti, yosh) function.","Olympiad system: natija_kiritish(ishtirokchi, masala, ball) and the reyting_balli(ball, vaqt_daqiqa) function."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1395,7 +1395,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1506,7 +1506,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

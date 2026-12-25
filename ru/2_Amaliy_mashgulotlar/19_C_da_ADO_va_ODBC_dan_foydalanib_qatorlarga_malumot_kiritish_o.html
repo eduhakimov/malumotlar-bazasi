@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов — словарь следователя"><script type="application/json">
   [
-   {"t":"Объекты данных ActiveX","d":"Microsoft’ning COM asosidagi ma’lumotlarga murojaat kutubxonasi (msado15.dll). Asosiy obyektlar: Connection, Command, Recordset, Field. C++ da <code>#import</code> orqali ulanadi."},
-   {"t":"Recordset","d":"So‘rov natijasi + unda yuruvchi kursor. Joriy qator ustida AddNew, Update, Delete bajariladi; MoveFirst/MoveNext bilan siljiladi."},
-   {"t":"BOF / EOF","d":"Курсор перед первым слоем (BOF) или последним (EOF). Читать или изменять поле в этом случае Ошибка 3021"},
-   {"t":"CursorType","d":"Тип курсора: adOpenForwardOnly (0, только вперед), adOpenKeyset (1, набор ключей заполнен), adOpenDynamic (2), adOpenStatic (3, экземпляр)."},
-   {"t":"LockType","d":"Закрытие: adLockReadOnly (1, только для чтения), adLockPessimistic (2 , блокируется при начале редактирования), adLockOptimistic (3, только во время обновления), adLockBatchOptimistic (с пакетами 4)."},
-   {"t":"Схема обработки ODBC","d":"В ODBC все происходит через руководство: среда (SQL_HANDLE_ENV) → соединение (SQL_HANDle_DBC) → запрос (SQL_HANDLe_STMT)."},
-   {"t":"BindingSource / BindingNavigator","d":"В Windows Forms ▶ - это интерфейс между источником данных (DataTable) и элементами управления , а также панель навигации ."},
-   {"t":"DataRow.RowState","d":"Qatorning holati: Unchanged, Added, Modified, Deleted. <code>DataAdapter::Update</code> aynan shu holatga qarab INSERT, UPDATE yoki DELETE yuboradi."}
+   {"t":"ADO (ActiveX Data Objects)","d":"COM-библиотека Microsoft для доступа к данным (msado15.dll). Основные объекты: Connection, Command, Recordset, Field. В C++ подключается через <code>#import</code>."},
+   {"t":"Recordset","d":"Результат запроса + курсор, который по нему ходит. Над текущей строкой выполняются AddNew, Update, Delete; перемещение — MoveFirst/MoveNext."},
+   {"t":"BOF / EOF","d":"Курсор перед первой строкой (BOF) или после последней (EOF). Чтение или изменение поля в этом состоянии — ошибка 3021."},
+   {"t":"CursorType","d":"Тип курсора: adOpenForwardOnly (0, только вперёд), adOpenKeyset (1, набор ключей зафиксирован), adOpenDynamic (2), adOpenStatic (3, копия)."},
+   {"t":"LockType","d":"Блокировка: adLockReadOnly (1, только чтение), adLockPessimistic (2, блокировка с начала правки), adLockOptimistic (3, только во время Update), adLockBatchOptimistic (4, пакетная)."},
+   {"t":"Дескриптор ODBC (handle)","d":"В ODBC всё идёт через дескриптор: окружение (SQL_HANDLE_ENV) → соединение (SQL_HANDLE_DBC) → запрос (SQL_HANDLE_STMT)."},
+   {"t":"BindingSource / BindingNavigator","d":"В Windows Forms — «посредник» между источником данных (DataTable) и элементами управления и его панель навигации (◀ ▶ ➕ ✖)."},
+   {"t":"DataRow.RowState","d":"Состояние строки: Unchanged, Added, Modified, Deleted. <code>DataAdapter::Update</code> именно по этому состоянию отправляет INSERT, UPDATE или DELETE."}
   ]
   </script></div>
 </section>
@@ -695,10 +695,10 @@ code{color:var(--accent)}
     <tr><td>Сколько строк?</td><td><code>Execute(…, &amp;n, …)</code> RecordsAffected</td><td><code>SQLRowCount(st, &amp;n)</code></td><td><code>int n = adapter-&gt;Update(t);</code></td><td>—</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"Когда ADO Recordset открыт , курсор обычно находится на первой строке (если она существует).","a":true,"e":"Bo‘sh bo‘lmagan recordset birinchi yozuvda ochiladi; bo‘sh bo‘lsa BOF va EOF ikkalasi ham true."},
-   {"s":"<code>adLockReadOnly</code> в Recordset , открытом с <code>AddNew</code> Это работает.","a":false,"e":"Запрещено изменение замка только для чтения. AddNew/Update сообщает об ошибке (обычно 3251: Рекордсет не поддерживает обновление)."},
-   {"s":"SQLExecute возвращает SQL_NO_DATA для UPDATE , который не является строкой, соответствующей условию поиска в ODBC.","a":true,"e":"ODBC 3.x da qidiruvli UPDATE/DELETE hech bir qatorga tegmasa, SQL_NO_DATA (100) qaytadi — xato emas, lekin tekshirish kerak."},
-   {"s":"В DataGridView изменение значения автоматически отправляет UPDATE в базу данных.","a":false,"e":"O‘zgarish avval DataTable’da (xotirada) qoladi, RowState = Modified bo‘ladi. Bazaga faqat <code>adapter-&gt;Update()</code> chaqirilganda boradi."}]
+  [{"s":"При открытии ADO Recordset курсор обычно стоит на первой строке (если строки есть).","a":true,"e":"Непустой recordset открывается на первой записи; если пуст — BOF и EOF оба true."},
+   {"s":"В Recordset, открытом с <code>adLockReadOnly</code>, работает <code>AddNew</code>.","a":false,"e":"Блокировка только для чтения — изменения запрещены. AddNew/Update дают ошибку (обычно 3251: Recordset не поддерживает обновление)."},
+   {"s":"В ODBC для UPDATE, под условие поиска которого не подошла ни одна строка, SQLExecute возвращает SQL_NO_DATA.","a":true,"e":"В ODBC 3.x, если поисковый UPDATE/DELETE не затронул ни одной строки, возвращается SQL_NO_DATA (100) — не ошибка, но проверять нужно."},
+   {"s":"Само изменение значения в DataGridView отправляет UPDATE в базу.","a":false,"e":"Изменение сначала остаётся в DataTable (в памяти), RowState = Modified. В базу оно попадает только при вызове <code>adapter-&gt;Update()</code>."}]
   </script></div>
 </section>
 
@@ -826,15 +826,15 @@ code{color:var(--accent)}
     function reset(){ db=BOSH.map(function(r){return r.slice();}); keys=db.map(function(r){return r[0];}); pos=0; mode=0; buf={}; nid=5; saw3021=false; $('#a19-log').innerHTML=''; log('<span class="c">rs-&gt;Open("SELECT id, fio, manzil, holat FROM gumonlanuvchilar", …)</span>'); draw(); }
     function bof(){return pos<0;} function eof(){return pos>=keys.length;}
     function curDel(){ return !bof()&&!eof()&&!row(keys[pos]); }
-    function err3021(){ saw3021=true; log('<span class="e">_com_error 0x800A0BCD (3021): Either BOF or EOF is True, или текущий запись была удалена.</span>'); }
+    function err3021(){ saw3021=true; log('<span class="e">✖ _com_error 0x800A0BCD (3021): Either BOF or EOF is True, or the current record has been deleted.</span>'); }
     function draw(){
       var h='';
       keys.forEach(function(k,i){ var r=row(k), c=(i===pos?'cur ':'');
-        if(!r) h+='<tr class="'+c+'del"><td>'+(i===pos?'▶':'')+'</td><td>'+k+'</td><td colspan="3">(o‘chirilgan)</td></tr>';
+        if(!r) h+='<tr class="'+c+'del"><td>'+(i===pos?'▶':'')+'</td><td>'+k+'</td><td colspan="3">(удалено)</td></tr>';
         else { var v=r.slice(); if(i===pos&&mode===1){ F.forEach(function(f,j){ if(f in buf) v[j+1]=buf[f]; }); }
           h+='<tr class="'+c+'"><td>'+(i===pos?'▶':'')+'</td><td>'+r[0]+'</td><td>'+esc(v[1])+'</td><td>'+esc(v[2])+'</td><td>'+esc(v[3])+'</td></tr>'; }
       });
-      if(mode===2) h+='<tr class="cur mark"><td>▶</td><td>(yangi)</td><td>'+esc(buf.fio)+'</td><td>'+esc(buf.manzil)+'</td><td>'+esc(buf.holat)+'</td></tr>';
+      if(mode===2) h+='<tr class="cur mark"><td>▶</td><td>(новая)</td><td>'+esc(buf.fio)+'</td><td>'+esc(buf.manzil)+'</td><td>'+esc(buf.holat)+'</td></tr>';
       $('#a19-tb').innerHTML=h;
       var EM=['adEditNone (0)','adEditInProgress (1)','adEditAdd (2)'];
       $('#a19-st').innerHTML='<span class="'+(bof()&&mode!==2?'on':'')+'">BOF = '+(bof()&&mode!==2)+'</span><span class="'+(eof()&&mode!==2?'on':'')+'">EndOfFile = '+(eof()&&mode!==2)+'</span><span>EditMode = '+EM[mode]+'</span><span>RecordCount = '+keys.filter(function(k){return row(k);}).length+'</span>';
@@ -842,14 +842,14 @@ code{color:var(--accent)}
       for(var i=0;i<4;i++) M[i].className=ok[i]?'ok':'';
     }
     function update(auto){
-      if(mode===0){ log('<span class="c">rs-&gt;Update()</span>  — o‘zgarish yo‘q, SQL yuborilmadi'); return; }
+      if(mode===0){ log('<span class="c">rs-&gt;Update()</span>  — изменений нет, SQL не отправлялся'); return; }
       if(mode===2){
-        if(!buf.fio){ log('<span class="e">[ODBC] NOT NULL constraint: фио не может быть пустым</span>'); return; }
+        if(!buf.fio){ log('<span class="e">✖ [ODBC] NOT NULL constraint: fio не может быть пустым</span>'); return; }
         var r=[nid++,buf.fio||'',buf.manzil==null?null:buf.manzil,buf.holat||'qidiruvda']; db.push(r); keys.push(r[0]); pos=keys.length-1;
-        log('<span class="c">rs-&gt;Update()'+(auto?'  (avtomatik!)':'')+'</span>\n<span class="s">  INSERT INTO gumonlanuvchilar (fio, manzil, holat) VALUES ('+q(r[1])+', '+(r[2]==null?'NULL':q(r[2]))+', '+q(r[3])+')</span>');
+        log('<span class="c">rs-&gt;Update()'+(auto?'  (автоматически!)':'')+'</span>\n<span class="s">  INSERT INTO gumonlanuvchilar (fio, manzil, holat) VALUES ('+q(r[1])+', '+(r[2]==null?'NULL':q(r[2]))+', '+q(r[3])+')</span>');
       } else {
         var r2=row(keys[pos]), sets=[]; F.forEach(function(f,j){ if(f in buf){ sets.push(f+' = '+q(buf[f])); r2[j+1]=buf[f]; } });
-        log('<span class="c">rs-&gt;Update()'+(auto?'  (kursor siljiganda ADO o‘zi chaqirdi!)':'')+'</span>\n<span class="s">  UPDATE gumonlanuvchilar SET '+sets.join(', ')+' WHERE id = '+r2[0]+'</span>');
+        log('<span class="c">rs-&gt;Update()'+(auto?'  (ADO сам вызвал его при перемещении курсора!)':'')+'</span>\n<span class="s">  UPDATE gumonlanuvchilar SET '+sets.join(', ')+' WHERE id = '+r2[0]+'</span>');
       }
       mode=0; buf={};
     }
@@ -868,18 +868,18 @@ code{color:var(--accent)}
       else if(a==='set'){
         var f=b.getAttribute('data-f'), v=$('#a19-'+f).value;
         if(mode!==2 && (bof()||eof()||curDel())){ log('<span class="c">rs-&gt;Fields-&gt;GetItem(L"'+f+'")-&gt;Value = …</span>'); err3021(); }
-        else { if(mode===0) mode=1; buf[f]=v; log('<span class="c">rs-&gt;Fields-&gt;GetItem(L"'+f+'")-&gt;Value = L"'+esc(v)+'"</span>  (faqat buferda)'); }
+        else { if(mode===0) mode=1; buf[f]=v; log('<span class="c">rs-&gt;Fields-&gt;GetItem(L"'+f+'")-&gt;Value = L"'+esc(v)+'"</span>  (только в буфере)'); }
       }
-      else if(a==='AddNew'){ if(mode!==0) update(true); mode=2; buf={}; log('<span class="c">rs-&gt;AddNew()</span>  — bo‘sh bufer, EditMode = adEditAdd'); }
+      else if(a==='AddNew'){ if(mode!==0) update(true); mode=2; buf={}; log('<span class="c">rs-&gt;AddNew()</span>  — пустой буфер, EditMode = adEditAdd'); }
       else if(a==='Update'){ if(mode===0&&(bof()||eof())){ log('<span class="c">rs-&gt;Update()</span>'); err3021(); } else update(false); }
-      else if(a==='CancelUpdate'){ mode=0; buf={}; if(eof()&&keys.length) pos=keys.length-1; log('<span class="c">rs-&gt;CancelUpdate()</span>  — bufer bekor qilindi, SQL yo‘q'); }
+      else if(a==='CancelUpdate'){ mode=0; buf={}; if(eof()&&keys.length) pos=keys.length-1; log('<span class="c">rs-&gt;CancelUpdate()</span>  — буфер отменён, SQL нет'); }
       else if(a==='Delete'){
         log('<span class="c">rs-&gt;Delete(adAffectCurrent)</span>');
-        if(mode===2){ mode=0; buf={}; log('  новая (не сохраненная) строка отменена'); }
+        if(mode===2){ mode=0; buf={}; log('  новая (несохранённая) строка отменена'); }
         else if(bof()||eof()||curDel()) err3021();
         else { var id=keys[pos]; db=db.filter(function(r){return r[0]!==id;}); mode=0; buf={}; log('<span class="s">  DELETE FROM gumonlanuvchilar WHERE id = '+id+'</span>'); }
       }
-      else if(a==='Requery'){ if(mode!==0) update(true); keys=db.map(function(r){return r[0];}); pos=0; log('<span class="c">rs-&gt;Requery()</span>\n<span class="s">  SELECT id, fio, manzil, holat FROM gumonlanuvchilar</span>  (o‘chirilganlar ro‘yxatdan ketdi)'); }
+      else if(a==='Requery'){ if(mode!==0) update(true); keys=db.map(function(r){return r[0];}); pos=0; log('<span class="c">rs-&gt;Requery()</span>\n<span class="s">  SELECT id, fio, manzil, holat FROM gumonlanuvchilar</span>  (удалённые ушли из списка)'); }
       draw();
     });
     reset();
@@ -948,10 +948,10 @@ print(con.execute("SELECT id, fio, holat FROM gumonlanuvchilar").fetchall())
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"MoveNext после EOF","task":"<pre class=\"code\">while (!rs-&gt;EndOfFile) rs-&gt;MoveNext();\nrs-&gt;MoveNext();</pre>","predict":{"q":"Что делает последний ряд?","o":["Ничто не останется в положении курсора","Ошибка 3021 (_ com_error)","Возвращение к первоначальной записи","Создание пустой записи"],"a":1},"result":"<code>_com_error</code> 3021: Either BOF or EOF is True...","why":"EOF holatida joriy yozuv yo‘q; undan keyinga o‘tish mumkin emas.","more":"Ошибка <code>try/catch (_com_error&amp;)</code> или закончить цикл с EOF."},
-   {"t":"Standart Recordset","task":"<pre class=\"code\">rs-&gt;Open(L\"SELECT * FROM gumonlanuvchilar\", _variant_t((IDispatch*)con, true),\n         adOpenForwardOnly, adLockReadOnly, adCmdText);\nrs-&gt;AddNew();</pre>","predict":{"q":"Nima bo‘ladi?","o":["Добавить новую строку","Ошибка: запись не поддерживает обновление","Добавить только в памяти","Добавить копия последней записи в строку"],"a":1},"result":"<code>_com_error</code> (3251): Current Recordset не поддерживает обновление...","why":"Запрещено изменять замок ReadOnly . Это настройка ADO по умолчанию!","more":"Не менее , чем для редактирования <code>adOpenKeyset, adLockOptimistic</code>."},
-   {"t":"ODBC: ни к кому не прикасается UPDATE","task":"<pre class=\"code\">// id = 999 yo‘q\nrc = SQLExecute(st);   // UPDATE … WHERE id = ?</pre>","predict":{"q":"Что такое rc?","o":["SQL_SUCCESS (0)","SQL_NO_DATA (100)","SQL_ERROR (-1)","SQL_INVALID_HANDLE (-2) - это"],"a":1},"result":"<code>SQL_NO_DATA</code>","why":"ODBC 3.x: qidiruvli UPDATE/DELETE hech bir qatorga ta’sir qilmasa, SQL_NO_DATA qaytaradi. <code>SQL_SUCCEEDED</code> makrosi uni muvaffaqiyat deb hisoblamaydi.","more":"Поэтому результат <code>rc</code> и <code>SQLRowCount</code> Вместе проанализируйте эти вопросы."},
-   {"t":"Сохранить без выхода из ячейки","task":"<pre class=\"code\">// Foydalanuvchi DataGridView katagini tahrirladi, Enter bosmadi\nint n = adapter-&gt;Update(jadval);</pre>","predict":{"q":"На что может равняться n?","o":["0 редактирование еще не в DataTable","1","Xato chiqadi","-1"],"a":0},"result":"<code>0</code> ta qator","why":"Tahrir katak/qator darajasida «ochiq» turibdi; DataRow hali Modified emas.","more":"Saqlashdan oldin <code>dataGridView1-&gt;EndEdit(); bindingSource-&gt;EndEdit();</code> chaqiring."}]
+  [{"t":"MoveNext после EOF","task":"<pre class=\"code\">while (!rs-&gt;EndOfFile) rs-&gt;MoveNext();\nrs-&gt;MoveNext();</pre>","predict":{"q":"Что делает последняя строка?","o":["Ничего — курсор остаётся на месте","Ошибка 3021 (_com_error)","Вернётся к первой записи","Создаст пустую запись"],"a":1},"result":"<code>_com_error</code> 3021: Either BOF or EOF is True…","why":"В состоянии EOF текущей записи нет; двигаться дальше нельзя.","more":"Перехватите ошибку через <code>try/catch (_com_error&amp;)</code> или правильно завершайте цикл по EOF."},
+   {"t":"Стандартный Recordset","task":"<pre class=\"code\">rs-&gt;Open(L\"SELECT * FROM gumonlanuvchilar\", _variant_t((IDispatch*)con, true),\n         adOpenForwardOnly, adLockReadOnly, adCmdText);\nrs-&gt;AddNew();</pre>","predict":{"q":"Что произойдёт?","o":["Добавится новая строка","Ошибка: recordset не поддерживает обновление","Добавится только в памяти","Строка добавится копией последней записи"],"a":1},"result":"<code>_com_error</code> (3251): Current Recordset does not support updating…","why":"Блокировка ReadOnly — изменения запрещены. А это настройка ADO по умолчанию (default)!","more":"Для редактирования нужно как минимум <code>adOpenKeyset, adLockOptimistic</code>."},
+   {"t":"ODBC: UPDATE, никого не затронувший","task":"<pre class=\"code\">// id = 999 нет\nrc = SQLExecute(st);   // UPDATE … WHERE id = ?</pre>","predict":{"q":"Чему будет равен rc?","o":["SQL_SUCCESS (0)","SQL_NO_DATA (100)","SQL_ERROR (-1)","SQL_INVALID_HANDLE (-2)"],"a":1},"result":"<code>SQL_NO_DATA</code>","why":"ODBC 3.x: если поисковый UPDATE/DELETE не затронул ни одной строки, возвращается SQL_NO_DATA. Макрос <code>SQL_SUCCEEDED</code> не считает это успехом.","more":"Поэтому анализируйте результат по <code>rc</code> и <code>SQLRowCount</code> вместе."},
+   {"t":"Сохранение без выхода из ячейки","task":"<pre class=\"code\">// Пользователь отредактировал ячейку DataGridView и не нажал Enter\nint n = adapter-&gt;Update(jadval);</pre>","predict":{"q":"Чему может быть равно n?","o":["0 — правка ещё не попала в DataTable","1","Возникнет ошибка","-1"],"a":0},"result":"<code>0</code> строк","why":"Правка пока «открыта» на уровне ячейки/строки; DataRow ещё не Modified.","more":"Перед сохранением вызовите <code>dataGridView1-&gt;EndEdit(); bindingSource-&gt;EndEdit();</code>."}]
   </script></div>
 </section>
 
@@ -1067,12 +1067,12 @@ BindingSource^   bs;
     function vis(){ return rows; }
     function draw(){
       var h=''; rows.forEach(function(r,i){
-        h+='<tr class="'+r.st+(i===pos?' sel':'')+'" data-i="'+i+'"><td>'+(i===pos?'▶':'')+'</td><td>'+(r.id==null?'<i style="opacity:.6">(yangi)</i>':r.id)+'</td>'+
+        h+='<tr class="'+r.st+(i===pos?' sel':'')+'" data-i="'+i+'"><td>'+(i===pos?'▶':'')+'</td><td>'+(r.id==null?'<i style="opacity:.6">(новая)</i>':r.id)+'</td>'+
           r.cur.map(function(v,j){ return '<td contenteditable="true" data-j="'+j+'">'+esc(v)+'</td>'; }).join('')+'<td><span class="st">'+r.st+'</span></td></tr>';
       });
-      $('#a19-gr').innerHTML=h||'<tr><td colspan="6" style="color:var(--muted)">(bo‘sh)</td></tr>';
+      $('#a19-gr').innerHTML=h||'<tr><td colspan="6" style="color:var(--muted)">(пусто)</td></tr>';
       $('#a19-pos').textContent=(rows.length?pos+1:0)+' / '+rows.length;
-      $('#a19-delq').textContent=dels.length?'Удалить (Удаленный, все еще в базе): '+dels.map(function(d){return '#'+d.id+' '+d.orig[0];}).join(', '):'';
+      $('#a19-delq').textContent=dels.length?'Удалённые (Deleted, пока в базе): '+dels.map(function(d){return '#'+d.id+' '+d.orig[0];}).join(', '):'';
       var r=rows[pos]; $('#a19-tf').value=r?r.cur[0]:''; $('#a19-th').value=r?r.cur[2]:'';
     }
     function setVal(i,j,v){ var r=rows[i]; if(!r||r.cur[j]===v) return; r.cur[j]=v; if(r.st==='Unchanged') r.st='Modified'; }
@@ -1087,7 +1087,7 @@ BindingSource^   bs;
       if(n==='first') pos=0; else if(n==='prev') pos=Math.max(0,pos-1); else if(n==='next') pos=Math.min(rows.length-1,pos+1); else if(n==='last') pos=rows.length-1;
       else if(n==='add'){ rows.push({id:null,cur:['','','qidiruvda'],orig:null,st:'Added'}); pos=rows.length-1; }
       else if(n==='del'){ var r=rows[pos]; if(!r) return; rows.splice(pos,1); if(r.st!=='Added'){ r.st='Deleted'; dels.push(r); } pos=Math.max(0,Math.min(pos,rows.length-1)); }
-      else if(n==='reset'){ fill(); $('#a19-out').innerHTML='adapter-&gt;Fill(jadval) — barcha o‘zgarishlar tashlandi, ma’lumot bazadan qayta yuklandi.'; return; }
+      else if(n==='reset'){ fill(); $('#a19-out').innerHTML='adapter-&gt;Fill(jadval) — все изменения отброшены, данные заново загружены из базы.'; return; }
       else if(n==='save'){ save(); }
       draw();
     });
@@ -1097,18 +1097,18 @@ BindingSource^   bs;
       var navbat=rows.concat(dels);
       for(var k=0;k<navbat.length;k++){ var r=navbat[k];
         if(r.st==='Unchanged') continue;
-        if(r.st==='Added'){ if(!r.cur[0]){ xato='OdbcException: NOT NULL constraint failed: gumonlanuvchilar.fio (yangi qatorda fio bo‘sh)'; break; }
-          r.id=nid++; out.push('<span class="s">INSERT INTO подозреваемые (фио, адрес, состояние) VALUES ('+r.cur.map(q).join(', ')+')</span>   → 1 qator'); n++; }
+        if(r.st==='Added'){ if(!r.cur[0]){ xato='OdbcException: NOT NULL constraint failed: gumonlanuvchilar.fio (в новой строке fio пусто)'; break; }
+          r.id=nid++; out.push('<span class="s">INSERT INTO gumonlanuvchilar (fio, manzil, holat) VALUES ('+r.cur.map(q).join(', ')+')</span>   → 1 qator'); n++; }
         else if(r.st==='Modified'){ out.push('<span class="s">UPDATE gumonlanuvchilar SET fio = '+q(r.cur[0])+', manzil = '+q(r.cur[1])+', holat = '+q(r.cur[2])+'\n   '+where(r)+'</span>');
-          if(konf && r.id===1){ out.push('   → 0 qator!'); xato='DBConcurrencyException: Concurrency violation: the UpdateCommand affected 0 of the expected 1 records (Недостатки совместимости: затронуто 0 из ожидаемых 1 записи).'; break; }
+          if(konf && r.id===1){ out.push('   → 0 qator!'); xato='DBConcurrencyException: Concurrency violation: the UpdateCommand affected 0 of the expected 1 records.'; break; }
           out[out.length-1]+='   → 1 qator'; n++; }
-        else if(r.st==='Deleted'){ out.push('<span class="s">DELETE FROM подозреваемые '+where(r)+'</span>');
-          if(konf && r.id===1){ out.push('   → 0 qator!'); xato='DBConcurrencyException: Concurrency violation: the DeleteCommand affected 0 of the expected 1 records (Недостатки совместимости):'; break; }
+        else if(r.st==='Deleted'){ out.push('<span class="s">DELETE FROM gumonlanuvchilar '+where(r)+'</span>');
+          if(konf && r.id===1){ out.push('   → 0 qator!'); xato='DBConcurrencyException: Concurrency violation: the DeleteCommand affected 0 of the expected 1 records.'; break; }
           out[out.length-1]+='   → 1 qator'; n++; }
         r.done=true;
       }
-      if(xato){ out.push('<span class="e">✖ '+esc(xato)+'</span>\n<span class="e">  Oldingi muvaffaqiyatli qatorlar saqlandi, qolganlari kutmoqda (ContinueUpdateOnError = false).</span>'); }
-      else out.push('<span class="o">MessageBox: «'+n+' сохранённые строки</span>'+(n===0?'  Нет изменений (или забыто EndEdit)':''));
+      if(xato){ out.push('<span class="e">✖ '+esc(xato)+'</span>\n<span class="e">  Предыдущие успешные строки сохранены, остальные ждут (ContinueUpdateOnError = false).</span>'); }
+      else out.push('<span class="o">MessageBox: «'+n+' стр. сохранено»</span>'+(n===0?'  — изменений не было (или забыт EndEdit)':''));
       rows.concat(dels).forEach(function(r){ if(r.done){ r.orig=r.cur.slice(); r.st='Unchanged'; delete r.done; } });
       dels=dels.filter(function(d){ return d.st==='Deleted'; });
       $('#a19-out').innerHTML=out.join('\n');
@@ -1119,7 +1119,7 @@ BindingSource^   bs;
 
   <h3>Проверочное дело: сопоставьте элементы</h3>
   <div class="w-match" data-title="Windows Forms: кто что делает?"><script type="application/json">
-  [["DataGridView","Показать и редактировать таблицу в ячейках"],["BindingSource","Знает текущий ряд, посредник между источником и элементами"],["BindingNavigator","|◀ ◀ ▶ ▶| ➕ ✖ tugmalari paneli"],["OdbcDataAdapter","Загрузка с заполнением, возвращение в базу данных с обновлением"],["OdbcCommandBuilder","Создает INSERT/UPDATE/DELETE на основе SELECT"],["DataRow.RowState","Определяет , какая команда SQL нужна"]]
+  [["DataGridView","Показывает таблицу в ячейках и даёт её редактировать"],["BindingSource","Знает текущую строку, посредник между источником и элементами"],["BindingNavigator","Панель кнопок |◀ ◀ ▶ ▶| ➕ ✖"],["OdbcDataAdapter","Загружает через Fill, возвращает в базу через Update"],["OdbcCommandBuilder","Строит INSERT/UPDATE/DELETE на основе SELECT"],["DataRow.RowState","Определяет, какая SQL-команда нужна"]]
   </script></div>
 </section>
 
@@ -1128,11 +1128,11 @@ BindingSource^   bs;
   <p class="lead-p">8 заданий, от простого к сложному. Все проверяются автоматически: расстановка по порядку и сопоставление, скрытый SQL за ADO/Forms (w-sql), Python-двойники логики Recordset и DataAdapter (w-py).</p>
 
   <div class="w-order" data-title="1. ADO: восстановите правильный порядок"><script type="application/json">
-  ["CoInitialize(nullptr) — COM’ni ishga tushirish","_ConnectionPtr yaratish va con->Open(\"Provider=MSDASQL;DSN=politsiya;\")","_RecordsetPtr yaratish va rs->Open(SELECT…, con, adOpenKeyset, adLockOptimistic)","rs->AddNew() — yangi bufer","Fields->GetItem(\"fio\")->Value = … — maydonlarni to‘ldirish","rs->Update() — INSERT bazaga ketadi","rs->Close(); con->Close();","CoUninitialize()"]
+  ["CoInitialize(nullptr) — инициализация COM","Создать _ConnectionPtr и con->Open(\"Provider=MSDASQL;DSN=politsiya;\")","Создать _RecordsetPtr и rs->Open(SELECT…, con, adOpenKeyset, adLockOptimistic)","rs->AddNew() — новый буфер","Fields->GetItem(\"fio\")->Value = … — заполнение полей","rs->Update() — INSERT уходит в базу","rs->Close(); con->Close();","CoUninitialize()"]
   </script></div>
 
   <div class="w-match" data-title="2. Константы и методы ADO"><script type="application/json">
-  [["adOpenKeyset","Соединяется при открытии набора ключей, курсор свободен"],["adOpenForwardOnly","Самый быстрый (стандартный) курсор только вперед"],["adLockOptimistic","Закрыть только при вызове обновления"],["adLockReadOnly","Запрещено изменение (стандартный замок)"],["rs->Delete(adAffectCurrent)","Удалить текущую запись"],["rs->CancelUpdate()","Отменить изменения буфера"],["rs->EndOfFile","Показать , что курсор находится после последней записи"]]
+  [["adOpenKeyset","Набор ключей фиксируется при открытии, курсор ходит свободно"],["adOpenForwardOnly","Только вперёд, самый быстрый курсор (по умолчанию)"],["adLockOptimistic","Блокировка ставится только при вызове Update"],["adLockReadOnly","Изменения запрещены (блокировка по умолчанию)"],["rs->Delete(adAffectCurrent)","Удаляет текущую запись"],["rs->CancelUpdate()","Отменяет изменения в буфере"],["rs->EndOfFile","Сообщает, что курсор стоит после последней записи"]]
   </script></div>
 
   <div class="w-sql" data-title="3. Восстановите SQL по журналу Recordset" data-desc="Журнал программы следователя: (1) rs-&gt;AddNew(); fio = «Botir Sobirov», manzil = «Asaka»; rs-&gt;Update(); (2) Find(«fio = 'Jasur Karimov'»); holat = «ushlandi»; rs-&gt;Update(); (3) Find(«fio = 'Anvar Toshev'»); rs-&gt;Delete(adAffectCurrent). Напишите три SQL-команды, отправленные ADO (в новой строке столбец holat получает значение DEFAULT)." data-tekshir="SELECT fio, manzil, holat FROM gumonlanuvchilar ORDER BY id">
@@ -1443,11 +1443,11 @@ con.commit()
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Какова правильная последовательность добавления новой строки в ADO Recordset?","o":["<code>AddNew</code> → величина квадратов → <code>Update</code>","<code>Update</code> → <code>AddNew</code>","<code>Insert</code> → <code>Commit</code>","<code>MoveLast</code> → значение квадратов"],"a":0,"e":"AddNew открывает буфер, а Update отправляет INSERT. Последний вариант изменяет существующую строку."},
-   {"q":"Как открыть Recordset, чтобы можно было его редактировать?","o":["<code>adOpenKeyset, adLockOptimistic</code>","<code>adOpenForwardOnly, adLockReadOnly</code>","исключительно <code>adCmdText</code> bilan","<code>adOpenStatic, adLockReadOnly</code>"],"a":0,"e":"ReadOnly qulf bilan o‘zgartirish taqiqlangan; ForwardOnly+ReadOnly — standart."},
-   {"q":"<code>OdbcDataAdapter::Update</code> qaysi qatorlar uchun DELETE yuboradi?","o":["RowState = Deleted bo‘lganlar uchun","Для всех строк , которые не отображаются в форме","RowState = Modified bo‘lganlar uchun","Никогда не записывать DELETE вручную"],"a":0,"e":"Адаптер смотрит на RowState каждой строки: Added → INSERT, Modified → UPDATE, Deleted → DELETE."},
-   {"q":"<code>DBConcurrencyException</code> что это значит?","o":["UPDATE/DELETE повлияло на 0 строк вместо ожидаемого 1 строка была изменена или удалена другим пользователем","Ulanish uzildi","Ошибка синтаксиса SQL","В DataGridView есть свободная ячейка"],"a":0,"e":"Оптимистический замок: исходные значения в WHERE не совпадают с данными из базы данных."},
-   {"q":"Как управлять транзакциями вручную на ODBC?","o":["<code>SQL_ATTR_AUTOCOMMIT</code> (порядок введения <code>SQL_AUTOCOMMIT_OFF</code> и в конце <code>SQLEndTran</code>","<code>SQLExecute</code> дважды вызвать","<code>SQLRowCount</code> chaqirish","<code>SQLFreeHandle</code> chaqirish"],"a":0,"e":"Avtokommit o‘chirilgach, SQLEndTran(SQL_COMMIT yoki SQL_ROLLBACK) tranzaksiyani yakunlaydi."}]
+  [{"q":"Какова правильная последовательность добавления новой строки в ADO Recordset?","o":["<code>AddNew</code> → значения в поля → <code>Update</code>","<code>Update</code> → <code>AddNew</code>","<code>Insert</code> → <code>Commit</code>","<code>MoveLast</code> → значения в поля"],"a":0,"e":"AddNew открывает буфер, а Update отправляет INSERT. Последний вариант изменяет существующую строку."},
+   {"q":"Как нужно открыть Recordset, чтобы было возможно редактирование?","o":["<code>adOpenKeyset, adLockOptimistic</code>","<code>adOpenForwardOnly, adLockReadOnly</code>","только с <code>adCmdText</code>","<code>adOpenStatic, adLockReadOnly</code>"],"a":0,"e":"При блокировке ReadOnly изменения запрещены; ForwardOnly+ReadOnly — значения по умолчанию."},
+   {"q":"Для каких строк <code>OdbcDataAdapter::Update</code> отправляет DELETE?","o":["Для строк с RowState = Deleted","Для всех строк, не видимых на форме","Для строк с RowState = Modified","Никогда — DELETE нужно писать вручную"],"a":0,"e":"Адаптер смотрит на RowState каждой строки: Added → INSERT, Modified → UPDATE, Deleted → DELETE."},
+   {"q":"Что означает <code>DBConcurrencyException</code>?","o":["UPDATE/DELETE затронул 0 строк вместо ожидаемой 1 — строку изменил или удалил другой пользователь","Соединение разорвано","Синтаксическая ошибка SQL","В DataGridView есть пустая ячейка"],"a":0,"e":"Оптимистичная блокировка: исходные значения в WHERE не совпали с теми, что в базе."},
+   {"q":"Что делают для ручного управления транзакцией в ODBC?","o":["Установить <code>SQL_ATTR_AUTOCOMMIT</code> в <code>SQL_AUTOCOMMIT_OFF</code>, а в конце вызвать <code>SQLEndTran</code>","Вызвать <code>SQLExecute</code> дважды","Вызвать <code>SQLRowCount</code>","Вызвать <code>SQLFreeHandle</code>"],"a":0,"e":"После отключения автокоммита транзакцию завершает SQLEndTran (SQL_COMMIT или SQL_ROLLBACK)."}]
   </script></div>
 </section>
 
@@ -1470,18 +1470,18 @@ con.commit()
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Добавление, изменение и удаление данных средствами C++ и SQL»</b> (6 часов). По своему варианту: (1) создайте ODBC DSN; (2) добавление, изменение и удаление в консольной программе через ADO Recordset или ODBC API; (3) окно Windows Forms на C++/CLI: DataGridView + BindingNavigator + не менее 2 связанных TextBox + «Сохранить» (EndEdit, Update, сообщение о конфликте). В отчёт включите скриншоты окна и SQL, отправленный в базу при каждом действии (например, из журнала СУБД или из команд CommandBuilder).</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Поиск автомобилей: автомобили (номер, марка, цвет, состояние). Форма преобразования статуса в в поиске → найдено.",
-   "Бюро утраченных документов: документы и владельцы . Передача найденного документа владельцу (состояние + дата).",
-   "Студенческая последовательность: студенты и пропущенные занятия.",
-   "Библиотечный фонд: книги и экземпляры. Удалить экземпляр (DELETE) и изменить инвентарный номер.",
-   "Спортивный клуб: спортсмены и соревнования. Введите результат и удалите дисквалифицированный результат.",
-   "Аптека: список лекарств, редактирование остатков, добавление нового препарата, удаление из продажи.",
-   "Арендные дома: квартиры и арендаторы. Смена арендодателя, обновление месячной платы.",
-   "Avtoservis: buyurtmalar. Buyurtma holati (qabul → ta’mir → tayyor) bo‘yicha BindingSource->Filter bilan saralangan forma.",
-   "Mehmonxona: xonalar va bronlar. Bron qo‘shish, sanani o‘zgartirish, bekor qilish; konfliktni ko‘rsatish.",
-   "Кафедра университета: преподаватели и предметы . Прикрепление предмета к преподавателю (INSERT), изменение часов (UPDATE).",
-   "Телефонная книга: контакты. Поле поиска (фильтр) + добавление/изменение/удаление.",
-   "Ombor: mahsulotlar. Kirim/chiqim bilan qoldiqni o‘zgartirish; qoldiq manfiy bo‘lsa saqlashni rad etish."]
+  ["Розыск автомобилей: автомобили (номер, марка, цвет, статус). Форма смены статуса «в розыске → найден».",
+   "Бюро утерянных документов: документы и владельцы. Выдача найденного документа владельцу (статус + дата).",
+   "Посещаемость студентов: студенты и пропущенные занятия. Редактирование отметки «по уважительной/неуважительной причине».",
+   "Фонд библиотеки: книги и экземпляры. Списание экземпляра (DELETE) и изменение инвентарного номера.",
+   "Спортклуб: спортсмены и соревнования. Ввод результата и удаление дисквалифицированного результата.",
+   "Аптека: список лекарств. Редактирование остатка, добавление нового лекарства, удаление снятого с продажи.",
+   "Арендное жильё: квартиры и жильцы. Замена жильца, обновление ежемесячной платы.",
+   "Автосервис: заказы. Форма с отбором по статусу заказа (принят → ремонт → готов) через BindingSource->Filter.",
+   "Гостиница: номера и брони. Добавление брони, изменение даты, отмена; показ конфликта.",
+   "Кафедра университета: преподаватели и предметы. Закрепление предмета за преподавателем (INSERT), изменение часов (UPDATE).",
+   "Телефонный справочник: контакты. Поле поиска (Filter) + добавление/изменение/удаление.",
+   "Склад: товары. Изменение остатка приходом/расходом; отказ в сохранении, если остаток отрицательный."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1713,7 +1713,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' или ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1824,7 +1824,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

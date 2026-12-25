@@ -621,7 +621,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/13_Malumotlar_bazasiga_murojaatni_tashkil_etishda_C_dasturi.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/1_Maruza_darslari/13_Malumotlar_bazasiga_murojaatni_tashkil_etishda_C_dasturi.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/1_Maruza_darslari/13_Malumotlar_bazasiga_murojaatni_tashkil_etishda_C_dasturi.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/1_Maruza_darslari/13_Malumotlar_bazasiga_murojaatni_tashkil_etishda_C_dasturi.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/13_Malumotlar_bazasiga_murojaatni_tashkil_etishda_C_dasturi.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "M13", "kind": "maruza", "num": 13, "prog": "mb", "title": "用 C++ 程序组织对数据库的访问", "lead": "<b>案件13：“档案室里的卡片库”。</b>在机构的老式Windows程序中打开一张嫌疑人卡片，点“下一条”看下一条记录，改动字段后点“保存”，改动就写入数据库。这个窗体背后是<b>ADO</b>（ActiveX Data Objects）和C++。本课我们调查如何在程序与数据库之间架设“桥梁”、把窗体字段绑定到表的列，并用C++修改记录。", "duration": "2 个学时（80 分钟）", "goals": ["解释程序与 DBMS 之间的中间层（ADO、OLE DB、ODBC）的作用", "区分 ADO 对象（Connection、Command、Recordset、Field、Error）的职责", "用 C++ 编写连接字符串、打开 Recordset 并读取字段值", "用两种方式将字段绑定到变量：Fields 集合和 IADORecordBinding", "使用 AddNew、PutValue、Update、CancelUpdate、Delete 修改记录", "通过 _com_error 捕获错误，并用事务加以保护"], "plan": ["ADO 技术的字段绑定", "使用 C++ 语言修改字段"], "file": "13_Malumotlar_bazasiga_murojaatni_tashkil_etishda_C_dasturi.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M13", "kind": "maruza", "num": 13, "prog": "mb", "title": "用 C++ 程序组织对数据库的访问", "lead": "<b>案件13：“档案室里的卡片库”。</b>在机构的老式Windows程序中打开一张嫌疑人卡片，点“下一条”看下一条记录，改动字段后点“保存”，改动就写入数据库。这个窗体背后是<b>ADO</b>（ActiveX Data Objects）和C++。本课我们调查如何在程序与数据库之间架设“桥梁”、把窗体字段绑定到表的列，并用C++修改记录。", "duration": "2课时（80分钟）", "goals": ["解释程序与 DBMS 之间的中间层（ADO、OLE DB、ODBC）的作用", "区分 ADO 对象（Connection、Command、Recordset、Field、Error）的职责", "用 C++ 编写连接字符串、打开 Recordset 并读取字段值", "用两种方式将字段绑定到变量：Fields 集合和 IADORecordBinding", "使用 AddNew、PutValue、Update、CancelUpdate、Delete 修改记录", "通过 _com_error 捕获错误，并用事务加以保护"], "plan": ["ADO 技术的字段绑定", "使用 C++ 语言修改字段"], "file": "13_Malumotlar_bazasiga_murojaatni_tashkil_etishda_C_dasturi.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
@@ -660,16 +660,16 @@ code{color:var(--accent)}
   <p class="lead-p">每个术语都是案件中的一件证据。先自己回忆它的含义，再翻开卡片核对。</p>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"ADO （ActiveX数据对象）","d":"微软的高级COM对象库，用于访问数据. 使用C++， C#， VB和VBScript等同样的对象."},
-   {"t":"OLE DB","d":"ADO ostidagi past darajali interfeys. Har bir MBBT uchun alohida <b>provayder</b> (provider) bo‘ladi: SQLOLEDB, Microsoft.ACE.OLEDB.12.0, MSDASQL (ODBC orqali)."},
-   {"t":"组件对象模型 （COM）","d":"Windows’dagi komponentlar texnologiyasi. ADO obyektlari COM obyektlari, shuning uchun ishlatishdan oldin <code>CoInitialize()</code> chaqiriladi."},
-   {"t":"Connection (ulanish)","d":"与数据源的开放连接. 通过连接字符串打开，交易也在该对象中进行处理."},
-   {"t":"记录集","d":"查询结果中的行和该行的指针. 只能同时访问一个 <b>当前记录</b> 现在，你知道的."},
-   {"t":"Field (maydon)","d":"当前记录中的一个列值：名称，类型，大小和 <code>Value</code> 字段是所有字段的集合."},
-   {"t":"Kursor (cursor)","d":"指标，沿着结果行移动.类型：ForwardOnly，静态，键盘，动态 可以显示动作和变化."},
-   {"t":"BOF / EOF","d":"文件的开始/结束：指针在第一个记录之前或之后. 在空的记录集中，两者都是true"},
-   {"t":"链接到字段","d":"自动将一个列值与程序变量或形式元素联系起来. 在C++中， <code>IADORecordBinding</code> 它们的接口."},
-   {"t":"_com_error","d":"C++ da ADO xatolari tashlaydigan istisno (exception) klassi. <code>e.Description()</code> — xato matni, <code>e.Error()</code> — HRESULT kodi."}
+   {"t":"ADO（ActiveX Data Objects）","d":"Microsoft 用于数据访问的高级 COM 对象库。C++、C#、VB、VBScript 都使用同一套对象。"},
+   {"t":"OLE DB","d":"ADO 底层的低级接口。每种 DBMS 有单独的<b>提供程序</b>（provider）：SQLOLEDB、Microsoft.ACE.OLEDB.12.0、MSDASQL（通过 ODBC）。"},
+   {"t":"COM（Component Object Model）","d":"Windows 的组件技术。ADO 对象是 COM 对象，所以使用前要调用 <code>CoInitialize()</code>。"},
+   {"t":"Connection（连接）","d":"与数据源的打开的连接。用连接字符串（connection string）打开，事务也在该对象上管理。"},
+   {"t":"Recordset（记录集）","d":"查询结果的行集合及其游标。任一时刻只有一条<b>当前记录</b>。"},
+   {"t":"Field (maydon)","d":"当前记录中某一列的值：名称、类型、大小和 <code>Value</code> 属性。Fields 是全部字段的集合。"},
+   {"t":"游标（cursor）","d":"在结果行中移动的“指针”。类型有 ForwardOnly、Static、Keyset、Dynamic，决定移动能力以及能否看到改动。"},
+   {"t":"BOF / EOF","d":"Begin/End Of File：游标在第一条记录之前或最后一条之后。空 Recordset 中两者都为 True。"},
+   {"t":"字段绑定（binding）","d":"把列值与程序变量或窗体控件自动关联。在 C++ 中使用 <code>IADORecordBinding</code> 接口。"},
+   {"t":"_com_error","d":"C++ 中 ADO 错误抛出的异常（exception）类。<code>e.Description()</code> 是错误文本，<code>e.Error()</code> 是 HRESULT 代码。"}
   ]
   </script></div>
 </section>
@@ -918,31 +918,31 @@ for row in rs:                                                          # while 
       var em=ed?(ed.mode==='add'?'adEditAdd':'adEditInProgress'):'adEditNone';
       var ap=(ed&&ed.mode==='add')||del?'adPosUnknown (-1)':bof()?'adPosBOF (-2)':eof()?'adPosEOF (-3)':(pos+1);
       q('.m13-st').innerHTML=chip('BOF',bof())+chip('EOF',eof())+'<span>AbsolutePosition: <b>'+ap+'</b></span><span>RecordCount: <b>'+db.length+'</b></span><span>EditMode: <b class="'+(ed?'m13-hot':'')+'">'+em+'</b></span>';
-      q('.m13-msg').textContent=ed?(ed.mode==='add'?'只有在缓存中新增记录. 请填写这些字段，然后单击更新':'缓冲区已经改变，但尚未写入服务器.'):del?'当前记录已被删除. 在指针空中，点击Move...':(bof()&&eof())?'Recordset bo‘sh: BOF = EOF = True.':bof()?'标签从第一个记录中取出 （BOF）.':eof()?'标记符从最后一个记录中 KEYINDA （EOF）  while （！EndOfFile） 的循环结束.':'格式字段与当前记录相关.';
-      var h='<thead><tr><th>id 是一个</th><th>名字</th><th>东海区</th><th>年龄</th></tr></thead><tbody>';
+      q('.m13-msg').textContent=ed?(ed.mode==='add'?'新记录只在缓冲区中。填写字段后请点击 Update。':'缓冲区已改变，但尚未写入服务器——需要 Update。'):del?'当前记录已删除。游标处于“空档”——请点击任一 Move… 按钮。':(bof()&&eof())?'Recordset 为空：BOF = EOF = True。':bof()?'游标在第一条记录之前（BOF）。':eof()?'游标在最后一条记录之后（EOF）——while (!EndOfFile) 循环在此停止。':'窗体字段已绑定到当前记录。';
+      var h='<thead><tr><th>id</th><th>ism</th><th>tuman</th><th>yosh</th></tr></thead><tbody>';
       db.forEach(function(x,i){h+='<tr class="'+(i===pos&&!del&&!(ed&&ed.mode==='add')?'m13-cur':'')+'"><td>'+x.id+'</td><td>'+esc(x.ism)+'</td><td>'+esc(x.tuman)+'</td><td>'+x.yosh+'</td></tr>';});
-      if(!db.length)h+='<tr><td colspan="4">(jadval bo‘sh)</td></tr>';
+      if(!db.length)h+='<tr><td colspan="4">（表为空）</td></tr>';
       q('.m13-tb').innerHTML=h+'</tbody>';
     }
     function updKod(){return mode==='f'?'pRs->Update();':'picRs->Update(&rec);';}
     function update(auto){
-      if(!ed){cpp(updKod());izoh('EditMode = adEditNone: saqlanadigan o‘zgarish yo‘q.');return true;}
+      if(!ed){cpp(updKod());izoh('EditMode = adEditNone：没有待保存的改动。');return true;}
       var b=ed.buf;
-      if(auto)izoh('Tahrirlangan yozuvdan chiqilmoqda → ADO Update() ni o‘zi chaqiradi!');
+      if(auto)izoh('离开已编辑的记录 → ADO 会自动调用 Update()！');
       cpp(updKod());
-      if(!String(b.ism).trim()){xato('_ com_error： 不能存储号字段的 NOT NULL 空值.记录被缓冲 （我们进入了捕获区块）.');return false;}
-      if(!/^\d{1,3}$/.test(String(b.yosh).trim())){xato('_ com_error 0x80040E21： 多步 OLE DB 操作生成错误. （年龄必须是整数）');return false;}
+      if(!String(b.ism).trim()){xato('_com_error：“ism”列为 NOT NULL——不能保存空值。记录仍在缓冲区（进入了 catch 块）。');return false;}
+      if(!/^\d{1,3}$/.test(String(b.yosh).trim())){xato('_com_error 0x80040E21: Multiple-step OLE DB operation generated errors.（yosh 必须是整数）');return false;}
       b.yosh=parseInt(b.yosh,10);b.ism=String(b.ism).trim();b.tuman=String(b.tuman).trim();
-      if(ed.mode==='add'){db.push(b);pos=db.length-1;izoh('供应商发送的： INSERT INTO 被疑人VALUES （'+b.id+'新的条目已被执行.');}
-      else{db[pos]=b;izoh('Provayder yubordi: UPDATE gumonlanuvchilar SET … WHERE id = '+b.id);}
+      if(ed.mode==='add'){db.push(b);pos=db.length-1;izoh('提供程序发送：INSERT INTO gumonlanuvchilar VALUES ('+b.id+', …)。新记录成为当前记录。');}
+      else{db[pos]=b;izoh('提供程序发送：UPDATE gumonlanuvchilar SET … WHERE id = '+b.id);}
       ed=null;return true;
     }
     function move(k){
       if(ed&&!update(true)){render();return;}
       var nm={first:'MoveFirst',last:'MoveLast',next:'MoveNext',prev:'MovePrevious'}[k];
-      cpp('pRs->'+nm+'();'+(mode==='b'?'   // rec a’zolari avtomatik to‘ladi':''));
-      if(k==='next'&&!del&&eof()){xato('_com_error 0x800A0BCD （3021）： Either BOF or EOF is True，或当前记录已被删除. 无法在EOF之后进行MoveNext！');render();return;}
-      if(k==='prev'&&!del&&bof()){xato('_com_error 0x800A0BCD (3021): BOF = True — undan oldinga yurib bo‘lmaydi.');render();return;}
+      cpp('pRs->'+nm+'();'+(mode==='b'?'   // rec 的成员会自动填充':''));
+      if(k==='next'&&!del&&eof()){xato('_com_error 0x800A0BCD (3021): Either BOF or EOF is True, or the current record has been deleted. EOF 之后不能再 MoveNext！');render();return;}
+      if(k==='prev'&&!del&&bof()){xato('_com_error 0x800A0BCD (3021): BOF = True——无法再向前移动。');render();return;}
       if(k==='first')pos=0;else if(k==='last')pos=Math.max(db.length-1,0);else if(k==='next')pos=del?pos:pos+1;else pos=pos-1;
       del=false;render();
     }
@@ -954,20 +954,20 @@ for row in rs:                                                          # while 
         if(ed&&!update(true)){render();return;}
         var mx=db.reduce(function(m,x){return Math.max(m,x.id);},0);
         ed={mode:'add',buf:{id:mx+1,ism:'',tuman:'',yosh:''},prev:pos};del=false;
-        cpp('pRs->AddNew();');izoh('创建了一个新的空记录缓冲区 （服务器上还没有）.');render();return;
+        cpp('pRs->AddNew();');izoh('已创建一个空的新记录缓冲区（服务器上还没有）。');render();return;
       }
       if(a==='cancel'){
         cpp('pRs->CancelUpdate();');
-        if(!ed)izoh('没有可撤销的更改.');
-        else if(ed.mode==='add'){pos=ed.prev;ed=null;izoh('已删除新条目，重置到AddNew之前的条目.');}
-        else{ed=null;izoh('返回服务器上的原始值.');}
+        if(!ed)izoh('没有可撤销的改动。');
+        else if(ed.mode==='add'){pos=ed.prev;ed=null;izoh('新记录已丢弃，返回到 AddNew 之前的记录。');}
+        else{ed=null;izoh('字段已恢复为服务器上的原始值。');}
         render();return;
       }
       if(a==='del'){
-        if(ed){xato('正在编辑：请先更新或取消更新.');return;}
+        if(ed){xato('正在编辑中：请先执行 Update 或 CancelUpdate。');return;}
         cpp('pRs->Delete(adAffectCurrent);');
-        if(!joriy()){xato('_com_error 0x800A0BCD （3021）：没有当前记录 无法删除');return;}
-        izoh('Provayder yubordi: DELETE FROM gumonlanuvchilar WHERE id = '+db[pos].id);
+        if(!joriy()){xato('_com_error 0x800A0BCD (3021)：没有当前记录——无法删除。');return;}
+        izoh('提供程序发送：DELETE FROM gumonlanuvchilar WHERE id = '+db[pos].id);
         db.splice(pos,1);del=true;render();
       }
     }
@@ -978,16 +978,16 @@ for row in rs:                                                          # while 
       if(!ed){if(!joriy()){render();return;}ed={mode:'edit',buf:{id:db[pos].id,ism:db[pos].ism,tuman:db[pos].tuman,yosh:db[pos].yosh}};}
       ed.buf[f]=i.value;
       if(mode==='f')cpp('pRs->Fields->GetItem("'+f+'")->PutValue(_variant_t('+(f==='yosh'?(i.value||'0')+'L':'L"'+i.value+'"')+'));');
-      else cpp(f==='yosh'?'rec.m_yosh = '+(i.value||'0')+';':'strcpy_s(rec.m_'+f+', "'+i.value+'");   // bog‘langan bufer');
+      else cpp(f==='yosh'?'rec.m_yosh = '+(i.value||'0')+';':'strcpy_s(rec.m_'+f+', "'+i.value+'");   // 已绑定的缓冲区');
       render();});});
     w.querySelectorAll('[data-a]').forEach(function(b){b.addEventListener('click',function(){act(b.getAttribute('data-a'));});});
-    q('.m13-mode').addEventListener('change',function(){mode=this.value;izoh(mode==='b'?'现在，字段通过 IADORecordBinding 与变量相关联.':'现在我们可以通过Fields集合来访问这些字段.');if(mode==='b')cpp('picRs->BindToRecordset(&rec);');});
+    q('.m13-mode').addEventListener('change',function(){mode=this.value;izoh(mode==='b'?'现在字段已通过 IADORecordBinding 绑定到变量。':'现在通过 Fields 集合访问字段。');if(mode==='b')cpp('picRs->BindToRecordset(&rec);');});
     reset();
   })();
   </script>
 
   <div class="w-match" data-title="让证据各归其位：ADO 对象及其职责"><script type="application/json">
-  [["Connection","源连接和交易"],["Recordset","结果行和指针"],["Field","当前记录中的单个列值"],["Command","运行有参数的 SQL 指令"],["_com_error","C++ 的 ADO 异常"],["OLE 数据库提供者","确切地说出了MBBT的层"]]
+  [["Connection","与数据源的连接和事务"],["Recordset","结果行与游标"],["Field","当前记录中某一列的值"],["Command","执行参数化 SQL 命令"],["_com_error","C++ 中的 ADO 异常"],["OLE DB 提供程序","与具体 DBMS 通信的层"]]
   </script></div>
 
   <div class="w-py" id="py-2" data-title="任务：按区查询卡片" data-desc="输入一个区名。按 id 顺序以“ism (yosh)”的形式输出该区的嫌疑人。如果没有任何人，输出“Topilmadi”。查询中使用 ? 参数。" data-stdin="Asaka">
@@ -1197,10 +1197,10 @@ else:
   <h3>测试：先预测，再验证</h3>
   <p>你可以在上面的 Recordset 模拟器中验证自己的预测。</p>
   <div class="w-trials" data-title="ADO 调查员的陷阱"><script type="application/json">
-  [{"t":"切换到没有更新的记录","task":"<pre class=\"code\">pRs-&gt;Fields-&gt;GetItem(\"tuman\")-&gt;PutValue(_variant_t(L\"Bo‘z\"));\npRs-&gt;MoveNext();   // Update() chaqirilmadi!</pre>","predict":{"q":"变更是否会被记录在数据库中？","o":["否，更改将丢失","Ha, ADO Update() ni o‘zi chaqiradi","Kompilyatsiya xatosi","MoveNext 返回一个错误"],"a":1},"result":"是  会保存更改","why":"根据ADO文件，当你从正在编辑的录音中退出 （Move...） <code>Update</code> 这很方便，但又危险：随机变化也会被保留下来.","more":"Xohlamagan o‘zgarishni bekor qilish uchun ko‘chishdan oldin <code>CancelUpdate()</code> chaqiring."},
-   {"t":"MoveNext’siz sikl","task":"<pre class=\"code\">while (!pRs-&gt;EndOfFile) {\n    std::wcout &lt;&lt; (const wchar_t*)_bstr_t(pRs-&gt;Fields-&gt;GetItem(\"ism\")-&gt;Value);\n}</pre>","predict":{"q":"应用程序可以做些什么？","o":["一次删除所有名称","无限重复前名","没有输出","Kompilyatsiya xatosi"],"a":1},"result":"无限循环： 同一个名字重复出现","why":"标签不会移动，所以 <code>EndOfFile</code> 永远不会是True.","more":"Siklning oxirida <code>pRs-&gt;MoveNext();</code> albatta bo‘lishi shart."},
-   {"t":"将 NULL 值转换为行","task":"<pre class=\"code\">// tuman ustuni NULL bo‘lgan yozuv\n_bstr_t t = pRs-&gt;Fields-&gt;GetItem(\"tuman\")-&gt;Value;</pre>","predict":{"q":"Nima bo‘ladi?","o":["t 是一个空行","t = \"NULL\" bo‘ladi","丢弃了com_error的异常","0 qaytadi"],"a":2},"result":"<b>_com_error</b> （无法将 VT_ NULL 转换为 BSTR）","why":"<code>_variant_t</code> ichida <code>VT_NULL</code> turi turadi; uni satrga majburan aylantirish istisno beradi.","more":"Avval tekshiring: <code>if (v.vt == VT_NULL) …</code>"},
-   {"t":"ForwardOnly kursor","task":"<pre class=\"code\">pRs-&gt;Open(sql, conn, adOpenForwardOnly, adLockReadOnly, adCmdText);\npRs-&gt;MoveLast();\npRs-&gt;MovePrevious();</pre>","predict":{"q":"Natija?","o":["将最后一个记录当做最新的","错误： 滑鼠无法向后移动","BOF = True bo‘ladi","重新打开记录集"],"a":1},"result":"<b>_com_error</b>操作： 在此类型的指针上不支持","why":"只向前 只能向前移动一次. 回溯需要一个静态或键盘指针.","more":"通常用于编辑表单 <code>adOpenKeyset</code> + <code>adLockOptimistic</code>."}]
+  [{"t":"不调用 Update 就移到另一条记录","task":"<pre class=\"code\">pRs-&gt;Fields-&gt;GetItem(\"tuman\")-&gt;PutValue(_variant_t(L\"Bo‘z\"));\npRs-&gt;MoveNext();   // 没有调用 Update()！</pre>","predict":{"q":"改动会写入数据库吗？","o":["不会，改动丢失","会，ADO 会自动调用 Update()","编译错误","MoveNext 会报错"],"a":1},"result":"是的——改动被保存","why":"根据 ADO 文档，离开正在编辑的记录（Move…）时会自动调用 <code>Update</code>。这很方便，但有风险：误改也会被保存。","more":"若要放弃不想要的改动，请在移动之前调用 <code>CancelUpdate()</code>。"},
+   {"t":"没有 MoveNext 的循环","task":"<pre class=\"code\">while (!pRs-&gt;EndOfFile) {\n    std::wcout &lt;&lt; (const wchar_t*)_bstr_t(pRs-&gt;Fields-&gt;GetItem(\"ism\")-&gt;Value);\n}</pre>","predict":{"q":"程序会做什么？","o":["把所有姓名各输出一次","无限重复第一个姓名","什么也不输出","编译错误"],"a":1},"result":"死循环：同一个姓名一遍遍地输出","why":"游标原地不动，因此 <code>EndOfFile</code> 永远不会为 True。","more":"循环末尾必须有 <code>pRs-&gt;MoveNext();</code>。"},
+   {"t":"把 NULL 值转换为字符串","task":"<pre class=\"code\">// tuman 列为 NULL 的记录\n_bstr_t t = pRs-&gt;Fields-&gt;GetItem(\"tuman\")-&gt;Value;</pre>","predict":{"q":"会发生什么？","o":["t 为空字符串","t = \"NULL\"","抛出 _com_error 异常","返回 0"],"a":2},"result":"<b>_com_error</b>（VT_NULL 无法转换为 BSTR）","why":"<code>_variant_t</code> 内部是 <code>VT_NULL</code> 类型；强行转换为字符串会抛出异常。","more":"Avval tekshiring: <code>if (v.vt == VT_NULL) …</code>"},
+   {"t":"ForwardOnly 游标","task":"<pre class=\"code\">pRs-&gt;Open(sql, conn, adOpenForwardOnly, adLockReadOnly, adCmdText);\npRs-&gt;MoveLast();\npRs-&gt;MovePrevious();</pre>","predict":{"q":"Natija?","o":["倒数第二条记录成为当前记录","错误：游标不能向后移动","BOF 变为 True","Recordset 重新打开"],"a":1},"result":"<b>_com_error</b>：此游标类型不支持该操作","why":"ForwardOnly——只能向前、一次性遍历。向后移动需要 Static 或 Keyset 游标。","more":"编辑表单通常使用 <code>adOpenKeyset</code> + <code>adLockOptimistic</code>。"}]
   </script></div>
 </section>
 
@@ -1233,27 +1233,27 @@ else:
     <div><span class="e">📦</span><b>仓库记账</b>入库和出库放在一个事务中：<code>BeginTrans … CommitTrans</code>。</div>
   </div>
   <div class="w-tf" data-title="调查员核查：这样对吗？"><script type="application/json">
-  [{"s":"<code>PutValue</code> 在服务器上立即改变值.","a":false,"e":"PutValue faqat tahrir buferini o‘zgartiradi; serverga <code>Update()</code> (yoki boshqa yozuvga o‘tish) paytida yuboriladi."},
-   {"s":"在空的记录集中，BOF和EOF都是True.","a":true,"e":"目前没有条目  指针在开始和结束."},
-   {"s":"<code>IADORecordBinding</code> da har <code>MoveNext()</code> dan keyin bog‘langan o‘zgaruvchilar avtomatik yangilanadi.","a":true,"e":"一次链接 <code>BindToRecordset</code> 接着是 ADO 自己填写."},
-   {"s":"它只能使用微软的SQL服务器.","a":false,"e":"通过 OLE 数据库提供商，它还可以与 Access，Oracle，Excel，ODBC 和 MySQL 等数据库合作."},
-   {"s":"在使用相同规则对多个记录进行更改时，Command + SQL通常比Recordset编辑速度快.","a":true,"e":"每个命令只在服务器上执行一次，而不是通过网络传输每条记录."}]
+  [{"s":"一调用 <code>PutValue</code>，服务器上的值就立即改变。","a":false,"e":"PutValue 只修改编辑缓冲区；在 <code>Update()</code>（或移到其他记录）时才发送到服务器。"},
+   {"s":"空 Recordset 中 BOF 和 EOF 都为 True。","a":true,"e":"没有当前记录——游标既在开头又在末尾。"},
+   {"s":"使用 <code>IADORecordBinding</code> 时，每次 <code>MoveNext()</code> 后绑定的变量都会自动更新。","a":true,"e":"用 <code>BindToRecordset</code> 绑定一次，之后由 ADO 自动填充。"},
+   {"s":"ADO 只能用于 Microsoft SQL Server。","a":false,"e":"通过 OLE DB 提供程序可访问 Access、Oracle、Excel，通过 ODBC 还可访问 MySQL 等。"},
+   {"s":"按同一规则修改大量记录时，Command + SQL 通常比编辑 Recordset 更快。","a":true,"e":"一条命令在服务器上执行一次，不必把每条记录在网络上来回“搬运”。"}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 13 结业测试"><script type="application/json">
-  [{"q":"在什么技术基础上构建了ADO？","o":["组件对象模型 （COM）","在 Java 虚拟机中","HTTP REST","POSIX sockets"],"a":0,"e":"ADO 对象是 COM 对象，因此需要 CoInitialize."},
-   {"q":"在C++中，什么是Recordset对象的智能指标类型？","o":["_RecordsetPtr","RecordSet*","std::recordset","CRecordset&lt;T&gt;"],"a":0,"e":"#import yaratgan smart pointer: _RecordsetPtr."},
-   {"q":"<code>#import</code> da <code>rename(\"EOF\", \"EndOfFile\")</code> nima uchun yoziladi?","o":["为了避免名称与 C 中的 EOF 宏发生冲突","为了加快","为了支持 Unicode","这不是强制性的，只是一种方式."],"a":0,"e":"stdio.h dagi EOF makrosi ADO xossasi nomini buzadi."},
-   {"q":"在什么条件下将读取记录中的所有记录的循环？","o":["虽然 （！pRs-&gt;没有任何文件","在 （pRs-&gt;（BOF） 的","for (i = 0; i &lt; 10; i++)","while (pRs-&gt;Update())"],"a":0,"e":"在每一步到达 EOF 之前， MoveNext."},
-   {"q":"在C++中，如何检查字段值是否为NULL？","o":["v.vt == VT_NULL","v == 0","v.empty()","v == \"NULL\""],"a":0,"e":"_ 变量_t 的vt （变量类型） 会员"},
-   {"q":"添加新记录的正确顺序是什么？","o":["添加新 → 值 ... → 更新","更新 → 新增 → PutValue","PutValue → AddNew","删除 → 新增 → 更新"],"a":0,"e":"AddNew 打开一个空的缓冲区，填写 PutValue，并将其发送到 Update 服务器."},
-   {"q":"已编辑但未保存的更改将被重置？","o":["CancelUpdate","Rollback","Undo","Close"],"a":0,"e":"取消更新将缓冲区恢复到原始状态 （RollbackTrans 事务）."},
-   {"q":"在 IADORecordBinding 中，哪个宏将列与变量绑定？","o":["ADO_VARIABLE_LENGTH_ENTRY2","BIND_COLUMN","SQLBindCol","DDX_Text"],"a":0,"e":"在 ADO_FIXED_LENGTH_ENTRY2 和 ADO_VARIABLE_LENGTH_ ENTRY2  BEGIN_ADO_BINDING 中."},
-   {"q":"在 ADO 中，两个命令要么同时执行，要么同时被取消时使用什么？","o":["开始转移 / 承诺转移 / 回归转移","Update / CancelUpdate","Open / Close","MoveFirst / MoveLast"],"a":0,"e":"连接对象中的交易方法."},
-   {"q":"编辑表单最适合的鼠标和锁对是什么？","o":["adOpenKeyset + adLockOptimistic","adOpenForwardOnly + adLockReadOnly","adOpenStatic + adLockReadOnly","adOpenForwardOnly + adLockBatchOptimistic"],"a":0,"e":"只有在更新时才能锁定双向移动和编辑."}]
+  [{"q":"ADO 基于哪种技术构建？","o":["COM（Component Object Model）","Java Virtual Machine","HTTP REST","POSIX sockets"],"a":0,"e":"ADO 对象是 COM 对象，因此需要 CoInitialize。"},
+   {"q":"在 C++ 中，Recordset 对象使用哪种“智能指针”类型？","o":["_RecordsetPtr","RecordSet*","std::recordset","CRecordset&lt;T&gt;"],"a":0,"e":"#import yaratgan smart pointer: _RecordsetPtr."},
+   {"q":"在 <code>#import</code> 中为什么要写 <code>rename(\"EOF\", \"EndOfFile\")</code>？","o":["避免与 C 语言的 EOF 宏重名","为了让 EOF 更快","为了支持 Unicode","并非必须，只是风格"],"a":0,"e":"stdio.h 中的 EOF 宏会破坏 ADO 属性名。"},
+   {"q":"读取 Recordset 全部记录的循环用什么条件？","o":["while (!pRs-&gt;EndOfFile)","while (pRs-&gt;BOF)","for (i = 0; i &lt; 10; i++)","while (pRs-&gt;Update())"],"a":0,"e":"直到 EOF 为止，每一步都 MoveNext。"},
+   {"q":"在 C++ 中如何检查字段值是否为 NULL？","o":["v.vt == VT_NULL","v == 0","v.empty()","v == \"NULL\""],"a":0,"e":"_variant_t 的 vt（variant type）成员。"},
+   {"q":"添加新记录的正确顺序是什么？","o":["AddNew → PutValue … → Update","Update → AddNew → PutValue","PutValue → AddNew","Delete → AddNew → Update"],"a":0,"e":"AddNew 打开空缓冲区，PutValue 填充，Update 发送到服务器。"},
+   {"q":"哪个方法撤销已编辑但尚未保存的改动？","o":["CancelUpdate","Rollback","Undo","Close"],"a":0,"e":"CancelUpdate 把缓冲区恢复原状（RollbackTrans 用于事务）。"},
+   {"q":"IADORecordBinding 中哪个宏把列绑定到变量？","o":["ADO_VARIABLE_LENGTH_ENTRY2","BIND_COLUMN","SQLBindCol","DDX_Text"],"a":0,"e":"ADO_FIXED_LENGTH_ENTRY2 和 ADO_VARIABLE_LENGTH_ENTRY2——写在 BEGIN_ADO_BINDING 内部。"},
+   {"q":"在 ADO 中，用什么使两条命令要么一起执行、要么一起撤销？","o":["BeginTrans / CommitTrans / RollbackTrans","Update / CancelUpdate","Open / Close","MoveFirst / MoveLast"],"a":0,"e":"Connection 对象的事务方法。"},
+   {"q":"最适合编辑表单的游标与锁组合是哪个？","o":["adOpenKeyset + adLockOptimistic","adOpenForwardOnly + adLockReadOnly","adOpenStatic + adLockReadOnly","adOpenForwardOnly + adLockBatchOptimistic"],"a":0,"e":"可双向移动并编辑，仅在 Update 时加锁。"}]
   </script></div>
 </section>
 
@@ -1284,7 +1284,7 @@ else:
     <li>如果你的电脑上没有 Visual Studio：用 Python 的 <code>sqlite3</code> 模块实现同样的逻辑，并把逐行注释的 C++ 代码附到报告中。</li>
   </ol>
   <div class="w-variant" data-title="个人任务（数据表与编辑任务）"><script type="application/json">
-  ["Kutubxona: kitoblar(id, nom, muallif, yil, nusxa). Nusxasi 0 bo‘lgan kitoblarni «tugagan» deb belgilang.","Poliklinika: bemorlar(id, fio, tugilgan_yil, tuman, telefon). Telefoni NULL bo‘lganlarni chiqaring va bittasini to‘ldiring.","Avtoturargoh: avtomobillar(id, raqam, model, egasi, kirish_vaqti). Yangi kirgan avtomobilni AddNew bilan qo‘shing.","Talabalar turar joyi: xonalar(id, qavat, sigim, band). Bo‘sh joyi bor xonalarni chiqaring va bittasining «band» maydonini oshiring.","Do‘kon ombori: mahsulotlar(id, nom, narx, qoldiq). Barcha narxlarni 5% ga oshiruvchi Command buyrug‘ini yozing.","Sport klubi: azolar(id, ism, abonement, tugash_sana). Muddati o‘tganlarni Recordset sikli bilan toping va o‘chiring.","Avtobus parki: reyslar(id, yonalish, haydovchi, jonash_vaqti). Bitta reysning haydovchisini almashtiring.","Kinoteatr: seanslar(id, film, zal, vaqt, chipta_narxi). Yangi seans qo‘shing va CancelUpdate ni sinang.","Bank filiali: hisoblar(id, mijoz, balans). Ikki hisob orasida pul o‘tkazishni tranzaksiya bilan yozing.","Maktab: oquvchilar(id, fio, sinf, ortacha_baho). Sinf bo‘yicha filtrlab, maydonlarni IADORecordBinding orqali chiqaring.","Pochta: posilkalar(id, kimga, manzil, vazn, holat). Holati «yetkazildi» bo‘lganlarni o‘chiring.","Detektiv agentligi: dalillar(id, ish_id, turi, joyi). Dalilni «ombor»dan «ekspertiza»ga o‘tkazishni tranzaksiyada bajaring."]
+  ["图书馆：kitoblar(id, nom, muallif, yil, nusxa)。把册数为 0 的图书标记为“tugagan”。","综合门诊：bemorlar(id, fio, tugilgan_yil, tuman, telefon)。列出电话为 NULL 的记录，并补填其中一条。","停车场：avtomobillar(id, raqam, model, egasi, kirish_vaqti)。用 AddNew 添加新进场的车辆。","学生公寓：xonalar(id, qavat, sigim, band)。列出有空位的房间，并增加其中一间的“band”字段。","商店仓库：mahsulotlar(id, nom, narx, qoldiq)。编写一个把所有价格提高 5% 的 Command 命令。","体育俱乐部：azolar(id, ism, abonement, tugash_sana)。用 Recordset 循环找出过期记录并删除。","公交车场：reyslar(id, yonalish, haydovchi, jonash_vaqti)。更换某一班次的司机。","电影院：seanslar(id, film, zal, vaqt, chipta_narxi)。添加一个新场次并试用 CancelUpdate。","银行支行：hisoblar(id, mijoz, balans)。用事务编写两个账户间的转账。","学校：oquvchilar(id, fio, sinf, ortacha_baho)。按班级筛选，通过 IADORecordBinding 输出字段。","邮局：posilkalar(id, kimga, manzil, vazn, holat)。删除状态为“yetkazildi”的记录。","侦探社：dalillar(id, ish_id, turi, joyi)。在事务中把一件证据从“ombor”转到“ekspertiza”。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1483,7 +1483,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1497,7 +1497,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1518,7 +1518,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' 或 ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1629,7 +1629,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

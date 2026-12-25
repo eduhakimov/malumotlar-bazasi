@@ -621,7 +621,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/10_SQL_tilida_INDEX_yaratish_SQLda_triggerlar_yaratish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/2_Amaliy_mashgulotlar/10_SQL_tilida_INDEX_yaratish_SQLda_triggerlar_yaratish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/2_Amaliy_mashgulotlar/10_SQL_tilida_INDEX_yaratish_SQLda_triggerlar_yaratish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/2_Amaliy_mashgulotlar/10_SQL_tilida_INDEX_yaratish_SQLda_triggerlar_yaratish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/10_SQL_tilida_INDEX_yaratish_SQLda_triggerlar_yaratish.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "A10", "kind": "amaliy", "num": 10, "prog": "mb", "title": "在 SQL 中创建 INDEX。在 SQL 中创建触发器", "lead": "要在20 000笔付款中找出一张卡的踪迹。没有索引，数据库每次都要翻遍整个档案；有了索引，就像查图书馆目录一样，几步即可找到。今天你将创建<b>INDEX</b>，通过查询计划（EXPLAIN QUERY PLAN）亲眼看到提速效果，然后给数据库派上“哨兵”：自动记录每次改动、拒绝错误数据的<b>触发器</b>。", "duration": "2 个学时（80 分钟）", "goals": ["用 CREATE INDEX、CREATE UNIQUE INDEX 创建索引，包括复合（多列）索引和部分（带 WHERE）索引", "读懂 EXPLAIN QUERY PLAN 结果中的 SCAN 和 SEARCH … USING INDEX，证明索引确实在起作用", "解释索引何时无效（LIKE '%…'、函数中的列、缺少最左前缀的复合索引）以及何时有害", "使用 NEW 和 OLD 值编写 BEFORE / AFTER、INSERT / UPDATE / DELETE 触发器", "创建用于审计日志、归档和自动更新余额的触发器", "用RAISE(ABORT)和RAISE(IGNORE)阻止错误数据进入数据库", "将 MySQL/Oracle 的触发器语法与 SQLite 的对应写法进行比较"], "plan": ["在 SQL 中创建 INDEX", "在 SQL 中创建触发器"], "file": "10_SQL_tilida_INDEX_yaratish_SQLda_triggerlar_yaratish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A10", "kind": "amaliy", "num": 10, "prog": "mb", "title": "在 SQL 中创建 INDEX。在 SQL 中创建触发器", "lead": "要在20 000笔付款中找出一张卡的踪迹。没有索引，数据库每次都要翻遍整个档案；有了索引，就像查图书馆目录一样，几步即可找到。今天你将创建<b>INDEX</b>，通过查询计划（EXPLAIN QUERY PLAN）亲眼看到提速效果，然后给数据库派上“哨兵”：自动记录每次改动、拒绝错误数据的<b>触发器</b>。", "duration": "2课时（80分钟）", "goals": ["用 CREATE INDEX、CREATE UNIQUE INDEX 创建索引，包括复合（多列）索引和部分（带 WHERE）索引", "读懂 EXPLAIN QUERY PLAN 结果中的 SCAN 和 SEARCH … USING INDEX，证明索引确实在起作用", "解释索引何时无效（LIKE '%…'、函数中的列、缺少最左前缀的复合索引）以及何时有害", "使用 NEW 和 OLD 值编写 BEFORE / AFTER、INSERT / UPDATE / DELETE 触发器", "创建用于审计日志、归档和自动更新余额的触发器", "用RAISE(ABORT)和RAISE(IGNORE)阻止错误数据进入数据库", "将 MySQL/Oracle 的触发器语法与 SQLite 的对应写法进行比较"], "plan": ["在 SQL 中创建 INDEX", "在 SQL 中创建触发器"], "file": "10_SQL_tilida_INDEX_yaratish_SQLda_triggerlar_yaratish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"Indeks (index)","d":"排序的表列值和行索引. 这类似于书底上的\"预设索引\"：你不需要翻页，而是跳转到所需位置."},
-   {"t":"B-daraxt (B-Tree)","d":"在大多数数据库系统 （SQLite，MySQL InnoDB，PostgreSQL，Oracle） 中使用的标准索引结构.平衡树：即使在数百万行中，搜索也只需要几次\"点击\"."},
-   {"t":"全扫描 （全扫描）","d":"如果索引不存在或无法运行，请使用表格 <b>每一个</b> 在 EXPLAIN QUERY PLAN 中 <code>SCAN</code> 这样做是很有帮助的."},
-   {"t":"EXPLAIN QUERY PLAN","d":"这是一个 SQLite 命令，它说明了如何执行一个查询 （计划）. 在 MySQL/ PostgreSQL 中， <code>EXPLAIN</code>在Oracle中 <code>EXPLAIN PLAN FOR</code>."},
-   {"t":"结构索引 （复合）","d":"多列索引： <code>(shahar, sana)</code>. 列的顺序很重要 没有左边列就不行."},
-   {"t":"Trigger","d":"在表中发生INSERT，UPDATE或DELETE <b>自动使用</b> 这是一个可执行的 SQL 块."},
-   {"t":"NEW 和 OLD","d":"Trigger ichida yangi qator (<code>NEW.ustun</code>, INSERT/UPDATE) va eski qator (<code>OLD.ustun</code>, UPDATE/DELETE) qiymatlari."},
-   {"t":"RAISE()","d":"SQLite trigger funksiyasi: <code>RAISE(ABORT,'xabar')</code> — amalni xato bilan bekor qiladi; <code>RAISE(IGNORE)</code> — joriy qatorni jimgina tashlab yuboradi."}
+   {"t":"Indeks (index)","d":"表中某列值的有序副本，并带有指向各行的指针。它就像书末的主题索引：不用逐页翻找，直接跳到需要的位置。"},
+   {"t":"B 树（B-Tree）","d":"许多 DBMS（SQLite、MySQL InnoDB、PostgreSQL、Oracle）的标准索引结构。它是平衡树：即使有数百万行，查找也只需几次“跳跃”。"},
+   {"t":"全表扫描（full scan）","d":"当没有索引或无法使用索引时，检查表的<b>每一</b>行。在 EXPLAIN QUERY PLAN 中显示为 <code>SCAN</code>。"},
+   {"t":"EXPLAIN QUERY PLAN","d":"SQLite 中显示查询将如何执行（执行计划）的命令。MySQL/PostgreSQL 中是 <code>EXPLAIN</code>，Oracle 中是 <code>EXPLAIN PLAN FOR</code>。"},
+   {"t":"复合索引（composite）","d":"多列索引：<code>(shahar, sana)</code>。列的顺序很重要——缺少最左列就无法使用。"},
+   {"t":"Trigger","d":"当表上发生 INSERT、UPDATE 或 DELETE 时<b>自动</b>执行的 SQL 代码块。"},
+   {"t":"NEW 和 OLD","d":"触发器中新行（<code>NEW.ustun</code>，INSERT/UPDATE）和旧行（<code>OLD.ustun</code>，UPDATE/DELETE）的值。"},
+   {"t":"RAISE()","d":"SQLite 的触发器函数：<code>RAISE(ABORT,'xabar')</code> 以报错方式取消操作；<code>RAISE(IGNORE)</code> 静默跳过当前行。"}
   ]
   </script></div>
 </section>
@@ -703,10 +703,10 @@ DROP TRIGGER [IF EXISTS] nom;</pre></div>
     <tr><td>选择性高的列（卡号、电话）</td><td>选择性低的列（holat：«ok»/«shubhali»，几乎全都一样）</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"索引越高，数据库的运行速度也就越快.","a":false,"e":"读取速度会加快，但每次写入都会更新所有索引. 不必要的索引是重载."},
-   {"s":"自动创建DBMS索引以满足PRIMARY KEY和UNIQUE的限制.","a":true,"e":"它们提供了一个索引 （SQLite中的 INTEGER PRIMARY KEY  行目录） 来快速检查重复性 ."},
-   {"s":"Trigger’ni foydalanuvchi qo‘lda chaqiradi: <code>CALL trg_nom()</code>.","a":false,"e":"Trigger hodisaga (INSERT/UPDATE/DELETE) javoban o‘zi ishga tushadi; uni to‘g‘ridan-to‘g‘ri chaqirib bo‘lmaydi."},
-   {"s":"在 DELETE 触发器上 <code>NEW</code> 没有列.","a":true,"e":"删除只包含旧行 <code>OLD</code>在INSERT中 ，只有 <code>NEW</code>."}]
+  [{"s":"索引越多，数据库运行越快。","a":false,"e":"读取变快了，但每次写操作都要更新所有索引。多余的索引就是额外负担。"},
+   {"s":"DBMS 会自动为 PRIMARY KEY 和 UNIQUE 约束创建索引。","a":true,"e":"它们依靠索引来快速检查重复（在 SQLite 中，INTEGER PRIMARY KEY 就是行的 rowid）。"},
+   {"s":"触发器由用户手动调用：<code>CALL trg_nom()</code>。","a":false,"e":"触发器响应事件（INSERT/UPDATE/DELETE）而自动启动；无法直接调用。"},
+   {"s":"DELETE 触发器中不存在 <code>NEW</code> 行。","a":true,"e":"删除时只有旧行——<code>OLD</code>。INSERT 时只有 <code>NEW</code>。"}]
   </script></div>
 </section>
 
@@ -774,7 +774,7 @@ DROP TRIGGER [IF EXISTS] nom;</pre></div>
     var sl=w.querySelector('input[type=range]');
     function est(){ var p=+sl.value, N=Math.pow(10,p); w.querySelector('.a10-N').textContent=N.toLocaleString('ru-RU').replace(/,/g,' ');
       var lv=Math.max(1,Math.ceil(p/2)); var cmp=lv*7;
-      w.querySelector('.a10-est').innerHTML='SCAN: o‘rtacha <b>'+(N/2).toLocaleString('ru-RU')+'</b> 显示所有行 （如果没有 ，则全部）.<br>B-树 （每节点100个键）： <b>'+lv+'</b> 达级 → 大约 <b>'+cmp+'</b> 进行比较 （每个节点的二元搜索）<br>'+(p>=6?'🕵️ Farq — '+Math.round(N/2/cmp).toLocaleString('ru-RU')+' marta! Shuning uchun bank, Uzum, my.gov.uz bazalari indekssiz yashay olmaydi.':'在一个小的表格上，你不会感觉到差异指数会带来更大的利.'); }
+      w.querySelector('.a10-est').innerHTML='SCAN：平均 <b>'+(N/2).toLocaleString('ru-RU')+'</b> 行被查看（找不到则查看全部）。<br>B 树（每个节点约 100 个键）：<b>'+lv+'</b> 层 → 约 <b>'+cmp+'</b> 次比较（每个节点内二分查找约 7 次）。<br>'+(p>=6?'🕵️ 差别—— '+Math.round(N/2/cmp).toLocaleString('ru-RU')+' 倍！因此银行、Uzum、my.gov.uz 的数据库离不开索引。':'在小表上看不出差别——索引的好处在数据量大时才显现。'); }
     sl.addEventListener('input',est); est();
   })();
   </script>
@@ -851,10 +851,10 @@ EXPLAIN PLAN FOR SELECT * FROM tolovlar WHERE karta = '8600 0370';</pre>
 
   <h3>测验任务：索引起作用了吗？</h3>
   <div class="w-trials" data-title="SCAN 还是 SEARCH？"><script type="application/json">
-  [{"t":"Boshida % belgisi","task":"<pre class=\"code\">CREATE INDEX idx_tolov_karta ON tolovlar(karta);\nEXPLAIN QUERY PLAN\nSELECT * FROM tolovlar WHERE karta LIKE '%0370';</pre>","predict":{"q":"他们的计划是什么？","o":["搜索 ... 在USING INDEX中","SCAN tolovlar","错误","搜索主键"],"a":1},"result":"<code>SCAN tolovlar</code>","why":"B-树值 <b>从头开始</b> 搜索\"\"的结尾，就像在字典中查找那些以...lik结束的话：你需要翻遍整个词典.","more":"如果需要经常搜索末尾，则使用反向值附加列或全文索引 （FTS）."},
-   {"t":"函数中的列","task":"<pre class=\"code\">CREATE INDEX idx_tolov_karta ON tolovlar(karta);\nEXPLAIN QUERY PLAN\nSELECT * FROM tolovlar WHERE lower(karta) = '8600 0370';</pre>","predict":{"q":"Indeks ishlatiladimi?","o":["Ha","Yo‘q — SCAN","Faqat qisman","Xato chiqadi"],"a":1},"result":"<code>SCAN tolovlar</code>","why":"Indeksda <code>karta</code> qiymatlari saqlangan, <code>lower(karta)</code> emas. Optimizator har qator uchun funksiyani hisoblashga majbur.","more":"Yechim — ifoda bo‘yicha indeks: <code>CREATE INDEX idx_lower ON tolovlar(lower(karta));</code> (SQLite, PostgreSQL, Oracle qo‘llaydi)."},
-   {"t":"没有左前的结构索引","task":"<pre class=\"code\">CREATE INDEX idx_tolov_shahar_sana ON tolovlar(shahar, sana);\nEXPLAIN QUERY PLAN\nSELECT * FROM tolovlar WHERE sana = '2026-03-01';</pre>","predict":{"q":"Natija?","o":["SEARCH USING INDEX idx_tolov_shahar_sana (sana=?)","SCAN tolovlar","错误","SEARCH USING INDEX (shahar=?)"],"a":1},"result":"<code>SCAN tolovlar</code>","why":"索引的第一个列是市.如果没有指定城市，则日期顺序被划分为区，因此无法使用它.","more":"有时 SQLite 可能会跳过扫描 （如果有 ANALYZE 统计数据），但不要依赖它."},
-   {"t":"GROUP BY 和覆盖索引","task":"<pre class=\"code\">CREATE INDEX idx_tolov_karta ON tolovlar(karta);\nEXPLAIN QUERY PLAN\nSELECT karta, COUNT(*) FROM tolovlar GROUP BY karta;</pre>","predict":{"q":"Reja?","o":["SCAN tolovlar USING COVERING INDEX idx_tolov_karta","SCAN 标记 + 临时排序","SEARCH … (karta=?)","错误"],"a":0},"result":"<code>SCAN tolovlar USING COVERING INDEX idx_tolov_karta</code>","why":"只有一个查询 <code>karta</code> 并且没有引用该索引中的表本身 （封闭式索引）. 该索引已经被排序了，不需要分别进行排序来分组.","more":"SCAN也不是很糟糕：它更小，更有条理的索引正在翻页."}]
+  [{"t":"开头带 % 符号","task":"<pre class=\"code\">CREATE INDEX idx_tolov_karta ON tolovlar(karta);\nEXPLAIN QUERY PLAN\nSELECT * FROM tolovlar WHERE karta LIKE '%0370';</pre>","predict":{"q":"执行计划会是什么？","o":["SEARCH … USING INDEX","SCAN tolovlar","错误","SEARCH USING PRIMARY KEY"],"a":1},"result":"<code>SCAN tolovlar</code>","why":"B 树按值<b>从开头</b>排序。按结尾查找就像在词典里找以“……性”结尾的词：得把整本词典翻一遍。","more":"如果经常需要按结尾查找，可增加一个存放反转值的列，或使用全文索引（FTS）。"},
+   {"t":"函数中的列","task":"<pre class=\"code\">CREATE INDEX idx_tolov_karta ON tolovlar(karta);\nEXPLAIN QUERY PLAN\nSELECT * FROM tolovlar WHERE lower(karta) = '8600 0370';</pre>","predict":{"q":"是否使用索引？","o":["Ha","不会——SCAN","仅部分使用","会报错"],"a":1},"result":"<code>SCAN tolovlar</code>","why":"索引中保存的是 <code>karta</code> 的值，而不是 <code>lower(karta)</code> 的值。优化器只能对每一行计算该函数。","more":"解决办法是表达式索引：<code>CREATE INDEX idx_lower ON tolovlar(lower(karta));</code>（SQLite、PostgreSQL、Oracle 支持）。"},
+   {"t":"缺少最左前缀的复合索引","task":"<pre class=\"code\">CREATE INDEX idx_tolov_shahar_sana ON tolovlar(shahar, sana);\nEXPLAIN QUERY PLAN\nSELECT * FROM tolovlar WHERE sana = '2026-03-01';</pre>","predict":{"q":"Natija?","o":["SEARCH USING INDEX idx_tolov_shahar_sana (sana=?)","SCAN tolovlar","错误","SEARCH USING INDEX (shahar=?)"],"a":1},"result":"<code>SCAN tolovlar</code>","why":"索引的第一列是 shahar。如果没有给出城市，按日期的顺序就是“分成一段段”的，无法利用。","more":"有时 SQLite 能做“跳跃扫描”（skip-scan，前提是有 ANALYZE 统计信息），但不要指望它。"},
+   {"t":"GROUP BY 与覆盖索引","task":"<pre class=\"code\">CREATE INDEX idx_tolov_karta ON tolovlar(karta);\nEXPLAIN QUERY PLAN\nSELECT karta, COUNT(*) FROM tolovlar GROUP BY karta;</pre>","predict":{"q":"执行计划？","o":["SCAN tolovlar USING COVERING INDEX idx_tolov_karta","SCAN tolovlar + 临时排序","SEARCH … (karta=?)","错误"],"a":0},"result":"<code>SCAN tolovlar USING COVERING INDEX idx_tolov_karta</code>","why":"查询只需要 <code>karta</code>，而它就在索引里——无需访问表本身（覆盖索引）。索引已经有序，分组时不需要另外排序。","more":"虽然是“SCAN”，但这并不坏：扫描的是更小且有序的索引。"}]
   </script></div>
   <div class="w-sql" data-title="索引实验室" data-desc="在这里完成测验任务。每次测试前点击“↺ 原始查询”或替换代码（每次执行都会重新创建数据库）。" data-rows="5">
   <script type="text/plain" class="baza">
@@ -1022,9 +1022,9 @@ DROP INDEX idx_k;
   (function(){
     var w=document.getElementById('a10-tz'); if(!w) return;
     var H, J, n, q=[], t=null;
-    function init(){ H=[{id:1,e:'Aziz',b:500000},{id:2,e:'Malika',b:1200000},{id:3,e:'Jasur',b:80000}]; J=0; n=0; w.querySelector('.a10-log').innerHTML='<div class="on" style="color:#8F826C">-- 事件正在发生...</div>'; tab(); }
+    function init(){ H=[{id:1,e:'Aziz',b:500000},{id:2,e:'Malika',b:1200000},{id:3,e:'Jasur',b:80000}]; J=0; n=0; w.querySelector('.a10-log').innerHTML='<div class="on" style="color:#8F826C">-- 等待事件……</div>'; tab(); }
     function f(x){ return x.toLocaleString('ru-RU'); }
-    function tab(){ w.querySelector('.a10-tab').innerHTML='<div class="table-wrap"><table><thead><tr><th>id 是一个</th><th>这里是</th><th>资产负债</th></tr></thead><tbody>'+H.map(function(h){return '<tr><td>'+h.id+'</td><td>'+h.e+'</td><td>'+f(h.b)+'</td></tr>';}).join('')+'</tbody></table></div><small>audit jurnalida: <b>'+J+'</b> 记录 · 发送： <b>'+n+'</b></small>'; }
+    function tab(){ w.querySelector('.a10-tab').innerHTML='<div class="table-wrap"><table><thead><tr><th>id</th><th>egasi</th><th>balans</th></tr></thead><tbody>'+H.map(function(h){return '<tr><td>'+h.id+'</td><td>'+h.e+'</td><td>'+f(h.b)+'</td></tr>';}).join('')+'</tbody></table></div><small>audit jurnalida: <b>'+J+'</b> 条记录 · otkazmalar：<b>'+n+'</b></small>'; }
     function log(ph,txt,fn){ q.push([ph,txt,fn]); }
     function run(){ if(t) return; var L=w.querySelector('.a10-log');
       t=setInterval(function(){ if(!q.length){clearInterval(t);t=null;return;} var x=q.shift(); var d=document.createElement('div');
@@ -1033,14 +1033,14 @@ DROP INDEX idx_k;
     function upd(h,delta){ var old=h.b; log('r','UPDATE hisoblar SET balans = '+f(old+delta)+' WHERE id = '+h.id,function(){h.b=old+delta;});
       log('a','trg_audit: INSERT INTO audit (eski='+f(old)+', yangi='+f(old+delta)+')',function(){J++;}); }
     function act(a){
-      var L=w.querySelector('.a10-log'); L.appendChild(Object.assign(document.createElement('div'),{className:'on',innerHTML:'<br><span style="color:#F2C14E">▶ yangi amal</span>'}));
+      var L=w.querySelector('.a10-log'); L.appendChild(Object.assign(document.createElement('div'),{className:'on',innerHTML:'<br><span style="color:#F2C14E">▶ 新操作</span>'}));
       if(a==='ok'||a==='neg'){ var s=a==='ok'?50000:-5000;
-        log('','INSERT INTO 投资 （从谁，向谁，总额） 的 VALUES （1， 2， '+f(s)+');');
-        log('b','trg_tekshir: WHEN NEW.summa &lt;= 0 → '+(s<=0?'<b>rost</b>':'错误，可以跳过'));
-        if(s<=0){ log('x','RAISE(ABORT, \'Summa musbat bo‘lishi shart\') — qator yozilmadi, AFTER triggerlar ishlamaydi'); }
-        else { log('r','otkazmalar ga qator qo‘shildi (NEW.id = '+(n+1)+')',function(){n++;}); log('a','开始trg_ balance：'); upd(H[0],-s); upd(H[1],s); log('','✔ 1个INSERT → 2个UPDATE → 2个审计记录'); }
+        log('','INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, '+f(s)+');');
+        log('b','trg_tekshir: WHEN NEW.summa &lt;= 0 → '+(s<=0?'<b>真</b>':'为假，跳过'));
+        if(s<=0){ log('x','RAISE(ABORT, \'Summa musbat bo‘lishi shart\')——该行未写入，AFTER 触发器不执行'); }
+        else { log('r','otkazmalar 中已添加一行（NEW.id = '+(n+1)+')',function(){n++;}); log('a','trg_balans 已触发：'); upd(H[0],-s); upd(H[1],s); log('','✔ 1 次 INSERT → 2 次 UPDATE → 2 条审计记录'); }
       } else if(a==='upd'){ log('','UPDATE hisoblar SET balans = balans + 20 000 WHERE id = 3;'); upd(H[2],20000); }
-      else if(a==='name'){ log('','UPDATE hisoblar SET egasi = \'Malika Y.\' WHERE id = 2;'); log('r','egasi o‘zgardi',function(){H[1].e='Malika Y.';}); log('a','检查时间： <b>OF 余额</b>： 余额没有变化，触发器静止'); }
+      else if(a==='name'){ log('','UPDATE hisoblar SET egasi = \'Malika Y.\' WHERE id = 2;'); log('r','egasi 已修改',function(){H[1].e='Malika Y.';}); log('a','trg_audit 是 UPDATE <b>OF balans</b>：balans 未变化，触发器不动作'); }
       run();
     }
     w.querySelectorAll('.a10-btns button').forEach(function(b){ b.addEventListener('click',function(){ var a=b.getAttribute('data-a'); if(a==='reset'){ q=[]; if(t){clearInterval(t);t=null;} init(); } else act(a); }); });
@@ -1136,10 +1136,10 @@ END;
 
   <h3>测验任务：触发器做了什么？</h3>
   <div class="w-trials" data-title="守卫的行为"><script type="application/json">
-  [{"t":"RAISE(IGNORE) va jurnal","task":"<pre class=\"code\">CREATE TRIGGER t1 BEFORE INSERT ON otkazmalar\nWHEN NEW.summa &lt;= 0\nBEGIN\n  INSERT INTO rad_etilgan VALUES (NEW.summa, 'manfiy');\n  SELECT RAISE(IGNORE);\nEND;\nINSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, -100);\nSELECT (SELECT COUNT(*) FROM otkazmalar), (SELECT COUNT(*) FROM rad_etilgan);</pre>","predict":{"q":"Natija qanday?","o":["0 | 1","1 | 1","0 | 0","Xato chiqadi"],"a":0},"result":"<code>0 | 1</code>","why":"RAISE(IGNORE) dan oldin bajarilgan ichki INSERT saqlanib qoladi (bekor qilinmaydi), o‘tkazmaning o‘zi esa jimgina tashlab yuboriladi.","more":"RAISE(ABORT) bo‘lganida esa butun buyruq, shu jumladan rad_etilgan ga yozuv ham bekor qilinardi."},
-   {"t":"在 DELETE 和 NEW 之后","task":"<pre class=\"code\">CREATE TRIGGER t2 AFTER DELETE ON hisoblar\nBEGIN\n  INSERT INTO arxiv_hisoblar VALUES (NEW.id, NEW.egasi, NEW.balans, 'x');\nEND;\nDELETE FROM hisoblar WHERE id = 3;</pre>","predict":{"q":"Nima bo‘ladi?","o":["编写到档案","错误： DELETE触发器没有NEW","将NULL写入存档","Hech narsa"],"a":1},"result":"<b>错误发生</b>在 DELETE 触发器中不能访问 NEW","why":"删除的行只有旧状态 OLD.","more":"To‘g‘risi: <code>VALUES (OLD.id, OLD.egasi, OLD.balans, 'x')</code>."},
-   {"t":"一个 UPDATE 有多少触发电话？","task":"<pre class=\"code\">CREATE TRIGGER t3 AFTER UPDATE OF balans ON hisoblar\nBEGIN\n  INSERT INTO audit (jadval, amal, yozuv_id) VALUES ('hisoblar','UPDATE',NEW.id);\nEND;\nUPDATE hisoblar SET balans = balans + 1000;\nSELECT COUNT(*) FROM audit;</pre>","predict":{"q":"审计中有多少条记录？","o":["1","3","0","错误"],"a":1},"result":"<code>3</code>","why":"SQLite的触发器是行级：UPDATE触及了3个行，触发器发生了3次.","more":"而在MS SQL Server中 ，触发器通常是指令级 （一次），并且 <code>inserted</code>/<code>deleted</code> 查看假表."},
-   {"t":"触发和指数价格","task":"<p>这里有5个索引和2个AFTER INSERT触发器. 有10，000行正在加载中.</p>","predict":{"q":"每个INSERT的功能是什么？","o":["仅写入表格","更新表 + 5个索引 + 2个触发体","索引将在以后更新","触发器只能在最后一个时间点击一次"],"a":1},"result":"每行1 + 5 + 2个额外的工作","why":"索引和触发器是免费的，所以在大型进口之前，索引有时会被暂时删除然后重新创建.","more":"这是一个阅读速度与写作速度的平衡."}]
+  [{"t":"RAISE(IGNORE) 与日志","task":"<pre class=\"code\">CREATE TRIGGER t1 BEFORE INSERT ON otkazmalar\nWHEN NEW.summa &lt;= 0\nBEGIN\n  INSERT INTO rad_etilgan VALUES (NEW.summa, 'manfiy');\n  SELECT RAISE(IGNORE);\nEND;\nINSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, -100);\nSELECT (SELECT COUNT(*) FROM otkazmalar), (SELECT COUNT(*) FROM rad_etilgan);</pre>","predict":{"q":"Natija qanday?","o":["0 | 1","1 | 1","0 | 0","会报错"],"a":0},"result":"<code>0 | 1</code>","why":"在 RAISE(IGNORE) 之前执行的内部 INSERT 会保留（不回滚），而转账本身被静默丢弃。","more":"如果用 RAISE(ABORT)，整条命令（包括写入 rad_etilgan 的记录）都会被撤销。"},
+   {"t":"AFTER DELETE 与 NEW","task":"<pre class=\"code\">CREATE TRIGGER t2 AFTER DELETE ON hisoblar\nBEGIN\n  INSERT INTO arxiv_hisoblar VALUES (NEW.id, NEW.egasi, NEW.balans, 'x');\nEND;\nDELETE FROM hisoblar WHERE id = 3;</pre>","predict":{"q":"会发生什么？","o":["Jasur 被写入归档","报错：DELETE 触发器中没有 NEW","归档中写入 NULL","什么都没有"],"a":1},"result":"<b>错误</b>：DELETE 触发器中不能引用 NEW","why":"被删除的行只有旧状态——OLD。","more":"正确写法：<code>VALUES (OLD.id, OLD.egasi, OLD.balans, 'x')</code>。"},
+   {"t":"一条 UPDATE——触发器被调用几次？","task":"<pre class=\"code\">CREATE TRIGGER t3 AFTER UPDATE OF balans ON hisoblar\nBEGIN\n  INSERT INTO audit (jadval, amal, yozuv_id) VALUES ('hisoblar','UPDATE',NEW.id);\nEND;\nUPDATE hisoblar SET balans = balans + 1000;\nSELECT COUNT(*) FROM audit;</pre>","predict":{"q":"audit 中有几条记录？","o":["1","3","0","错误"],"a":1},"result":"<code>3</code>","why":"SQLite 的触发器是行级的：UPDATE 涉及 3 行，触发器就执行了 3 次。","more":"而在 MS SQL Server 中，触发器通常是语句级的（执行一次），看到的是 <code>inserted</code>/<code>deleted</code> 伪表。"},
+   {"t":"触发器和索引的代价","task":"<p>表上有 5 个索引和 2 个 AFTER INSERT 触发器。正在导入 10 000 行。</p>","predict":{"q":"每次 INSERT 要做哪些工作？","o":["只写入表","写表 + 更新 5 个索引 + 执行 2 个触发器体","索引稍后更新","触发器只在最后执行一次"],"a":1},"result":"每一行有 1 + 5 + 2 项额外工作","why":"索引和触发器并非免费。因此在大批量导入之前，有时会暂时删除索引，之后再重建。","more":"这就是“读取速度 ↔ 写入速度”的权衡。"}]
   </script></div>
   <div class="w-sql" data-title="触发器实验室" data-desc="在这里执行测验任务中的脚本。数据库中有：hisoblar、otkazmalar、audit、rad_etilgan、arxiv_hisoblar。" data-rows="9">
   <script type="text/plain" class="baza">
@@ -1415,11 +1415,11 @@ SELECT * FROM hisoblar;
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"在 EXPLAIN QUERY PLAN 中 <code>SCAN talabalar</code> 这意味着什么？","o":["顺序查看表中的所有行","根据索引搜索","查询存在错误","Natija bo‘sh"],"a":0,"e":"SCAN — to‘liq skanerlash; SEARCH … USING INDEX — indeks orqali qidiruv."},
-   {"q":"<code>CREATE INDEX i ON t(a, b)</code>. Qaysi so‘rov bu indeksdan foydalana <b>olmaydi</b>?","o":["<code>WHERE b = 5</code>","<code>WHERE a = 1</code>","<code>WHERE a = 1 AND b = 5</code>","<code>WHERE a = 1 AND b &gt; 5</code>"],"a":0,"e":"左边前规则：如果第一个列 （a） 是无条件的，那么索引就不起作用."},
-   {"q":"哪个列最有用？","o":["几乎每一个值都是独一无二的，经常被搜索的电话号码.","只有双值的ins列","永远不会在 WHERE 中使用的注释","10 行表中的每个列"],"a":0,"e":"选择性高且经常被过的列是最佳候选."},
-   {"q":"在将被删除的行归档的触发器中，哪个记录是正确的？","o":["<code>AFTER DELETE … VALUES (OLD.id, OLD.nomi)</code>","<code>AFTER DELETE … VALUES (NEW.id, NEW.nomi)</code>","<code>BEFORE INSERT … VALUES (OLD.id)</code>","<code>AFTER UPDATE … VALUES (NEW.id)</code>"],"a":0,"e":"在 DELETE 中，只有 OLD."},
-   {"q":"<code>RAISE(ABORT, '…')</code> va <code>RAISE(IGNORE)</code> farqi?","o":["ABORT — buyruqni xato bilan bekor qiladi; IGNORE — qatorni jimgina tashlab, xatosiz davom etadi","两者相同","IGNORE  将取消整个交易","只有在MySQL中使用ABORT"],"a":0,"e":"ABORT foydalanuvchiga xato qaytaradi va shu buyruq o‘zgarishlarini bekor qiladi; IGNORE xabarsiz o‘tkazib yuboradi."}]
+  [{"q":"EXPLAIN QUERY PLAN 的结果中出现了 <code>SCAN talabalar</code>。这表示什么？","o":["依次检查表中的所有行","按索引查找","查询中有错误","结果为空"],"a":0,"e":"SCAN 是全表扫描；SEARCH … USING INDEX 是通过索引查找。"},
+   {"q":"<code>CREATE INDEX i ON t(a, b)</code>。哪个查询<b>无法</b>使用该索引？","o":["<code>WHERE b = 5</code>","<code>WHERE a = 1</code>","<code>WHERE a = 1 AND b = 5</code>","<code>WHERE a = 1 AND b &gt; 5</code>"],"a":0,"e":"最左前缀原则：如果第一列（a）没有条件，索引就不起作用。"},
+   {"q":"在哪一列上建索引收益最大？","o":["电话号码：值几乎唯一且经常被查询","只有两种取值的“性别”列","从不出现在 WHERE 中的备注","10 行小表的每一列"],"a":0,"e":"选择性高且经常用于过滤的列是最佳候选。"},
+   {"q":"在把被删除行写入归档的触发器中，哪种写法正确？","o":["<code>AFTER DELETE … VALUES (OLD.id, OLD.nomi)</code>","<code>AFTER DELETE … VALUES (NEW.id, NEW.nomi)</code>","<code>BEFORE INSERT … VALUES (OLD.id)</code>","<code>AFTER UPDATE … VALUES (NEW.id)</code>"],"a":0,"e":"DELETE 时只有 OLD 存在。"},
+   {"q":"<code>RAISE(ABORT, '…')</code> 与 <code>RAISE(IGNORE)</code> 有什么区别？","o":["ABORT 报错并取消命令；IGNORE 静默丢弃该行，不报错继续执行","两者相同","IGNORE 取消整个事务","只有 MySQL 有 ABORT"],"a":0,"e":"ABORT 向用户返回错误并撤销该命令的更改；IGNORE 不给任何提示地跳过。"}]
   </script></div>
 </section>
 
@@ -1447,7 +1447,7 @@ SELECT * FROM hisoblar;
     <li>撰写简短综述（1～2 页）：B-Tree、Hash、全文（FTS）、列存（columnar）和向量索引分别用于哪些 DBMS、解决什么问题；现代系统中替代触发器的做法（CDC——以数据流传递变更、事件队列）。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Uzum-ga o‘xshash do‘kon: buyurtmalar(mijoz, sana, holat); indekslar: mijoz, (holat, sana); trigger: buyurtma bekor qilinsa ombor qoldig‘ini tiklash.",
+  ["类似 Uzum 的商店：buyurtmalar(mijoz, sana, holat)；索引：mijoz、(holat, sana)；触发器：订单取消时恢复库存。",
    "Universitet: baholar(talaba, fan, ball); indeks: (fan, ball); trigger: yopilgan vedomostdagi bahoni o‘zgartirishni RAISE(ABORT) bilan taqiqlash.",
    "Kutubxona: ijaralar(kitobxon, kitob, qaytarish_sana); qisman indeks: qaytarilmaganlar; trigger: kitob qaytarilganda mavjud nusxalar sonini oshirish.",
    "Metro: kirishlar(karta, bekat, vaqt); indeks: (karta, vaqt); trigger: kirishda karta balansidan yo‘l haqini ayirish.",
@@ -1455,10 +1455,10 @@ SELECT * FROM hisoblar;
    "Taksi: safarlar(haydovchi, masofa, narx); indeks: haydovchi; trigger: safar qo‘shilganda haydovchi reytingi va daromadini yangilash.",
    "Bank: tranzaksiyalar(karta, summa, shahar); qisman indeks: summa > 10 mln; trigger: bir kunda limitdan oshgan o‘tkazmani rad etish.",
    "Mehmonxona: bronlar(xona, kirish, chiqish); indeks: (xona, kirish); trigger: band xonaga ikkinchi bronni rad etish.",
-   "Sport zali: tashriflar(a’zo, sana); indeks: (a’zo, sana); trigger: abonementdagi qolgan tashriflar sonini kamaytirish.",
+   "健身房：tashriflar(a’zo, sana)；索引：(a’zo, sana)；触发器：减少会员卡剩余到访次数。",
    "Kinoteatr: chiptalar(seans, joy); UNIQUE indeks: (seans, joy); trigger: sotilgan chiptalar sonini seanslar jadvalida yangilash.",
-   "Ijtimoiy tarmoq: postlar(muallif, vaqt, matn); indeks: (muallif, vaqt); trigger: post o‘chirilganda arxivga yozish va muallifning post sonini kamaytirish.",
-   "Elektron hukumat (my.gov.uz uslubida): murojaatlar(fuqaro, holat, sana); qisman indeks: holat = 'ko‘rib chiqilmoqda'; trigger: holat o‘zgarishlari jurnali."]
+   "社交网络：postlar(muallif, vaqt, matn)；索引：(muallif, vaqt)；触发器：帖子删除时写入归档，并减少作者的帖子数。",
+   "电子政务（my.gov.uz 风格）：murojaatlar(fuqaro, holat, sana)；部分索引：holat = 'ko‘rib chiqilmoqda'；触发器：状态变更日志。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1657,7 +1657,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1671,7 +1671,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1803,7 +1803,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

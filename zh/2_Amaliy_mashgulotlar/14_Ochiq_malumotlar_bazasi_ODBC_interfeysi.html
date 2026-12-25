@@ -621,7 +621,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/14_Ochiq_malumotlar_bazasi_ODBC_interfeysi.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/2_Amaliy_mashgulotlar/14_Ochiq_malumotlar_bazasi_ODBC_interfeysi.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/2_Amaliy_mashgulotlar/14_Ochiq_malumotlar_bazasi_ODBC_interfeysi.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/2_Amaliy_mashgulotlar/14_Ochiq_malumotlar_bazasi_ODBC_interfeysi.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/14_Ochiq_malumotlar_bazasi_ODBC_interfeysi.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "A14", "kind": "amaliy", "num": 14, "prog": "mb", "title": "开放式数据库连接（ODBC）接口", "lead": "诊所的收款程序用C++编写，现在连接的是MySQL。要是明天领导想换PostgreSQL，后天又想换SQL Server呢？每次都要重写程序吗？不用——为此有<b>ODBC</b>（Open Database Connectivity）：程序只说一种标准“语言”，驱动程序把它翻译成任意DBMS的语言。今天你将学习ODBC架构、DSN配置、C++中ODBC函数的调用顺序和返回码；实践部分则在浏览器中用工作原理相同的Python DB-API完成。", "duration": "2 个学时（80 分钟）", "goals": ["画出 ODBC 架构（应用程序 → Driver Manager → 驱动程序 → DBMS）并解释各层的任务", "掌握在 Windows 中创建 DSN（User/System）和编写连接字符串（connection string）的步骤", "正确排列 C++ ODBC 程序中的函数调用顺序（SQLAllocHandle → SQLDriverConnect → SQLExecDirect/SQLPrepare → SQLFetch → SQLFreeHandle）", "解读返回码（SQL_SUCCESS、SQL_NO_DATA、SQL_ERROR）和 SQLSTATE 诊断信息", "通过 DB-API 实际完成参数化查询、批量插入、错误捕获和事务处理"], "plan": ["开放式数据库连接（ODBC）接口"], "file": "14_Ochiq_malumotlar_bazasi_ODBC_interfeysi.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A14", "kind": "amaliy", "num": 14, "prog": "mb", "title": "开放式数据库连接（ODBC）接口", "lead": "诊所的收款程序用C++编写，现在连接的是MySQL。要是明天领导想换PostgreSQL，后天又想换SQL Server呢？每次都要重写程序吗？不用——为此有<b>ODBC</b>（Open Database Connectivity）：程序只说一种标准“语言”，驱动程序把它翻译成任意DBMS的语言。今天你将学习ODBC架构、DSN配置、C++中ODBC函数的调用顺序和返回码；实践部分则在浏览器中用工作原理相同的Python DB-API完成。", "duration": "2课时（80分钟）", "goals": ["画出 ODBC 架构（应用程序 → Driver Manager → 驱动程序 → DBMS）并解释各层的任务", "掌握在 Windows 中创建 DSN（User/System）和编写连接字符串（connection string）的步骤", "正确排列 C++ ODBC 程序中的函数调用顺序（SQLAllocHandle → SQLDriverConnect → SQLExecDirect/SQLPrepare → SQLFetch → SQLFreeHandle）", "解读返回码（SQL_SUCCESS、SQL_NO_DATA、SQL_ERROR）和 SQLSTATE 诊断信息", "通过 DB-API 实际完成参数化查询、批量插入、错误捕获和事务处理"], "plan": ["开放式数据库连接（ODBC）接口"], "file": "14_Ochiq_malumotlar_bazasi_ODBC_interfeysi.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"开放数据库连接 （ODBC）","d":"Ilovalarning MBBT’larga yagona C funksiyalari to‘plami (API) orqali murojaat qilish standarti. Microsoft 1992-yilda chiqargan; SQL Access Group’ning CLI spetsifikatsiyasiga asoslangan (keyinchalik ISO SQL/CLI standarti)."},
-   {"t":"Driver Manager","d":"Drayverlar boshqaruvchisi: ilova chaqiruvini to‘g‘ri drayverga yo‘naltiradi. Windows’da — odbc32.dll, Linux’da — unixODBC yoki iODBC."},
-   {"t":"ODBC drayveri","d":"对于特定的 MBBT，该图书馆是\"翻译器\"：MySQL Connector/ODBC，psqlODBC，ODBC Driver 18 for SQL Server，SQLite ODBC..."},
-   {"t":"DSN（Data Source Name，数据源名称）","d":"存储连接设置 （驱动器，服务器，端口，数据库） 的名称. 用户 DSN 为单个用户，系统 DSN 为计算机上的所有人，文件 DSN 以文件形式."},
-   {"t":"连接字符串（connection string）","d":"«kalit=qiymat;» juftliklari: <code>DSN=klinika;UID=…;PWD=…;</code> yoki DSN’siz: <code>DRIVER={…};SERVER=…;DATABASE=…;</code>"},
-   {"t":"Dastak (handle)","d":"引用 ODBC 对象： <b>ENV</b> （环境） → <b>DBC</b> （连接） → <b>STMT</b> （命令） 每个都用 SQLAllocHandle 创建，然后使用 SQLFreeHandle 执行."},
-   {"t":"SQLRETURN","d":"每一个 ODBC 函数返回的代码是 SQL_SUCCESS （0），SQL_SUCCESS_WITH_INFO （1），SQL_NO_DATA （100），SQL_ERROR （-1），SQL_INVALID_HANDLE （-2）."},
-   {"t":"SQLSTATE","d":"标记5的标准错误代码： 08001 无法连接到服务器， 28000 登录/密码错误， IM002 无法找到DSN， 23000 违反了完整性限制， 42S02 没有表."}
+   {"t":"ODBC（Open Database Connectivity）","d":"应用程序通过一套统一的 C 函数（API）访问 DBMS 的标准。由 Microsoft 于 1992 年发布；基于 SQL Access Group 的 CLI 规范（后来成为 ISO SQL/CLI 标准）。"},
+   {"t":"Driver Manager","d":"驱动程序管理器：把应用程序的调用转给正确的驱动。Windows 中是 odbc32.dll，Linux 中是 unixODBC 或 iODBC。"},
+   {"t":"ODBC drayveri","d":"针对特定 DBMS 的“翻译”库：MySQL Connector/ODBC、psqlODBC、ODBC Driver 18 for SQL Server、SQLite ODBC……"},
+   {"t":"DSN（Data Source Name，数据源名称）","d":"保存连接设置（驱动、服务器、端口、数据库）的名称。User DSN 供单个用户使用，System DSN 供本机所有用户使用，File DSN 以文件形式保存。"},
+   {"t":"连接字符串（connection string）","d":"“键=值;”对：<code>DSN=klinika;UID=…;PWD=…;</code>，或不用 DSN：<code>DRIVER={…};SERVER=…;DATABASE=…;</code>"},
+   {"t":"Dastak (handle)","d":"指向 ODBC 对象的句柄：<b>ENV</b>（环境）→ <b>DBC</b>（连接）→ <b>STMT</b>（语句）。每个都用 SQLAllocHandle 创建，用 SQLFreeHandle 释放。"},
+   {"t":"SQLRETURN","d":"每个 ODBC 函数返回的代码：SQL_SUCCESS (0)、SQL_SUCCESS_WITH_INFO (1)、SQL_NO_DATA (100)、SQL_ERROR (−1)、SQL_INVALID_HANDLE (−2)。"},
+   {"t":"SQLSTATE","d":"5 个字符的标准错误代码：08001——无法连接服务器，28000——登录名/密码错误，IM002——找不到 DSN，23000——违反完整性约束，42S02——表不存在。"}
   ]
   </script></div>
 </section>
@@ -702,10 +702,10 @@ code{color:var(--accent)}
     <tr><td>Python DB-API（PEP 249）</td><td>Python （使用<code>sqlite3</code>, <code>pyodbc</code>, <code>mysql-connector</code>)</td><td>Connection、Cursor</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"从MySQL转换为PostgreSQL的 ODBC C++ 应用程序通常需要更改DSN/驱动器.","a":true,"e":"应用程序调用标准API.只有在SQL方言有差异 （例如，LIMIT / TOP） 的情况下，您可能需要自定义查询文本."},
-   {"s":"驱动程序管理器是MBBT服务器的一部分.","a":false,"e":"Driver Manager mijoz (ilova) kompyuterida ishlaydi: Windows’da odbc32.dll."},
-   {"s":"在没有DBC键的情况下，不能创建一个STMT键.","a":true,"e":"层次结构：ENV → DBC → STMT. 该命令只适用于已有的连接."},
-   {"s":"当 SQLFetch 输入行结束时返回 SQL_ERROR.","a":false,"e":"如果行结束了，则 SQL_NO_DATA （100）. 这不是错误，而是循环结束."}]
+  [{"s":"要把使用 ODBC 的 C++ 应用从 MySQL 迁移到 PostgreSQL，基本上只需更换 DSN/驱动。","a":true,"e":"应用程序调用的是标准 API。只有当 SQL 方言有差异时（如 LIMIT / TOP），才可能需要调整查询文本。"},
+   {"s":"Driver Manager 是 DBMS 服务器的一部分。","a":false,"e":"Driver Manager 运行在客户端（应用程序）计算机上：Windows 中是 odbc32.dll。"},
+   {"s":"没有 DBC 句柄就无法创建 STMT 句柄。","a":true,"e":"层次结构：ENV → DBC → STMT。语句只能存在于已有连接之内。"},
+   {"s":"没有更多行时 SQLFetch 返回 SQL_ERROR。","a":false,"e":"行读完时返回 SQL_NO_DATA (100)。这不是错误，而是循环结束的标志。"}]
   </script></div>
 </section>
 
@@ -766,21 +766,21 @@ code{color:var(--accent)}
     function check(){
       var d=q('.a14-drv').value,n=q('.a14-name').value.trim(),s=q('.a14-srv').value.trim(),p=q('.a14-port').value.trim(),u=q('.a14-user').value.trim(),pw=q('.a14-pwd').value,db=q('.a14-db').value.trim();
       if(!n) return ['e','[ODBC Data Source Administrator] Data Source Name maydoni bo‘sh — DSN nomini kiriting.'];
-      if(d!=='MySQL ODBC 8.0 Unicode Driver') return ['e','SQLSTATE 08001： 无法连接 '+d+' drayveri tanlangan, lekin localhost:3306 da MySQL server ishlayapti. Drayver MBBT’ga mos bo‘lishi kerak (odatiy porti: '+(PORT[d]||'fayl yo‘li')+').'];
+      if(d!=='MySQL ODBC 8.0 Unicode Driver') return ['e','SQLSTATE 08001: Unable to connect——选择了 '+d+' 驱动，但 localhost:3306 上运行的是 MySQL 服务器。驱动必须与 DBMS 匹配（常用端口： '+(PORT[d]||'文件路径')+').'];
       if(s!=='localhost'&&s!=='127.0.0.1') return ['e','SQLSTATE 08001 (HY000): [MySQL][ODBC 8.0(w) Driver] Unknown MySQL server host \''+s+'\''];
-      if(p!=='3306') return ['e','SQLSTATE 08001 (HY000): [MySQL][ODBC 8.0(w) Driver] Can\'t connect to MySQL server on \''+s+':'+p+'\' (10061) — MySQL’ning odatiy porti 3306.'];
+      if(p!=='3306') return ['e','SQLSTATE 08001 (HY000): [MySQL][ODBC 8.0(w) Driver] Can\'t connect to MySQL server on \''+s+':'+p+'\' (10061)——MySQL 的常用端口是 3306。'];
       if(u!=='talaba') return ['e','SQLSTATE 28000: [MySQL][ODBC 8.0(w) Driver] Access denied for user \''+u+'\'@\'localhost\''];
-      if(!pw) return ['e','SQLSTATE 28000: Access denied for user \'talaba\'@\'localhost\' (using password: NO) — parol bo‘sh.'];
+      if(!pw) return ['e','SQLSTATE 28000: Access denied for user \'talaba\'@\'localhost\' (using password: NO)——密码为空。'];
       if(db!=='klinika') return ['e','SQLSTATE 42000: [MySQL][ODBC 8.0(w) Driver] Unknown database \''+db+'\''];
       return ['o','Connection successful ✓'];
     }
     q('.a14-drv').addEventListener('change',function(){q('.a14-port').value=PORT[q('.a14-drv').value];});
     q('.a14-test').addEventListener('click',function(){var r=check();q('.a14-msg').innerHTML='<span class="'+r[0]+'">'+esc(r[1])+'</span>';});
     q('.a14-ok').addEventListener('click',function(){
-      var r=check(); if(r[0]!=='o'){q('.a14-msg').innerHTML='<span class="e">Avval «Test» muvaffaqiyatli o‘tsin.\n'+esc(r[1])+'</span>';return;}
+      var r=check(); if(r[0]!=='o'){q('.a14-msg').innerHTML='<span class="e">请先让“Test”测试成功。\n'+esc(r[1])+'</span>';return;}
       var n=q('.a14-name').value.trim(),d=q('.a14-drv').value; if(saved.indexOf(n)<0) saved.push(n);
       q('.a14-list').textContent=saved.map(function(x){return x+'    '+d;}).join('\n');
-      q('.a14-msg').innerHTML='<span class="o">✓ System DSN «'+esc(n)+'» saqlandi.</span>\n\nEndi ilovada ikki xil ulanish satri ishlaydi:\n  DSN orqali:   DSN='+esc(n)+';UID=talaba;PWD=********;\n  DSN’siz:      DRIVER={'+esc(d)+'};SERVER=localhost;PORT=3306;DATABASE=klinika;UID=talaba;PWD=********;\n\nPython (pyodbc):  pyodbc.connect("DSN='+esc(n)+';UID=talaba;PWD=…")';
+      q('.a14-msg').innerHTML='<span class="o">✓ System DSN «'+esc(n)+'» 已保存。</span>\n\n现在应用程序中可使用两种连接字符串：\n  通过 DSN：   DSN='+esc(n)+';UID=talaba;PWD=********;\n  DSN’siz:      DRIVER={'+esc(d)+'};SERVER=localhost;PORT=3306;DATABASE=klinika;UID=talaba;PWD=********;\n\nPython (pyodbc):  pyodbc.connect("DSN='+esc(n)+';UID=talaba;PWD=…")';
     });
   })();
   </script>
@@ -855,18 +855,18 @@ code{color:var(--accent)}
     var w=document.getElementById('a14-oqim'); if(!w) return;
     function q(s){return w.querySelector(s);}
     var S={
-      base:[["SQLAllocHandle(SQL_HANDLE_ENV, …, &env)","SQL_SUCCESS (0)","s",{env:1},"创建了一个环境板."],["SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, SQL_OV_ODBC3)","SQL_SUCCESS (0)","s",{},"ODBC 3.x xulq-atvori tanlandi."],["SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc)","SQL_SUCCESS (0)","s",{dbc:1},"连接线索 （尚未连接）"]],
-      ok:[["SQLDriverConnect(dbc, \"DSN=klinika;UID=talaba;PWD=…\")","SQL_SUCCESS (0)","s",{},"驱动程序管理器通过 DSN 下载并连接了 MySQL 驱动程序."],["SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt)","SQL_SUCCESS (0)","s",{stmt:1},"Buyruq dastagi."],["SQLExecDirect(stmt, \"SELECT id, fio FROM bemor\")","SQL_SUCCESS (0)","s",{},"请求在服务器上执行，结果在光标上."],["SQLBindCol(stmt, 1 …), SQLBindCol(stmt, 2 …)","SQL_SUCCESS (0)","s",{},"列被绑定到C++的变量."],["SQLFetch(stmt)  → 1 | Aziz Karimov","SQL_SUCCESS (0)","s",{},""],["SQLFetch(stmt)  → 2 | Malika Tursunova","SQL_SUCCESS (0)","s",{},""],["SQLFetch(stmt)","SQL_NO_DATA （100） 没有","n",{},"这不是错误，而是循环结束."]],
+      base:[["SQLAllocHandle(SQL_HANDLE_ENV, …, &env)","SQL_SUCCESS (0)","s",{env:1},"环境句柄已创建。"],["SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, SQL_OV_ODBC3)","SQL_SUCCESS (0)","s",{},"ODBC 3.x xulq-atvori tanlandi."],["SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc)","SQL_SUCCESS (0)","s",{dbc:1},"连接句柄（尚未连接）。"]],
+      ok:[["SQLDriverConnect(dbc, \"DSN=klinika;UID=talaba;PWD=…\")","SQL_SUCCESS (0)","s",{},"Driver Manager 按 DSN 加载了 MySQL 驱动并建立连接。"],["SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt)","SQL_SUCCESS (0)","s",{stmt:1},"语句句柄。"],["SQLExecDirect(stmt, \"SELECT id, fio FROM bemor\")","SQL_SUCCESS (0)","s",{},"查询已在服务器上执行，结果在游标中。"],["SQLBindCol(stmt, 1 …), SQLBindCol(stmt, 2 …)","SQL_SUCCESS (0)","s",{},"各列已绑定到 C++ 变量。"],["SQLFetch(stmt)  → 1 | Aziz Karimov","SQL_SUCCESS (0)","s",{},""],["SQLFetch(stmt)  → 2 | Malika Tursunova","SQL_SUCCESS (0)","s",{},""],["SQLFetch(stmt)","SQL_NO_DATA (100)","n",{},"行已读完——这不是错误，而是退出循环的标志。"]],
       dsn:[["SQLDriverConnect(dbc, \"DSN=klinka;…\")","SQL_ERROR (−1)","e",{},""],["SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, …)","SQLSTATE IM002","e",{},"[Microsoft][ODBC Driver Manager] Data source name not found and no default driver specified. — DSN nomida xato: klinka ≠ klinika."]],
       tbl:[["SQLDriverConnect(dbc, \"DSN=klinika;…\")","SQL_SUCCESS (0)","s",{},""],["SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt)","SQL_SUCCESS (0)","s",{stmt:1},""],["SQLExecDirect(stmt, \"SELECT * FROM bemorlar\")","SQL_ERROR (−1)","e",{},""],["SQLGetDiagRec(SQL_HANDLE_STMT, stmt, 1, …)","SQLSTATE 42S02","e",{},"[MySQL][ODBC 8.0(w) Driver][mysqld] Table 'klinika.bemorlar' doesn't exist."]],
-      dup:[["SQLDriverConnect(dbc, \"DSN=klinika;…\")","SQL_SUCCESS (0)","s",{},""],["SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt)","SQL_SUCCESS (0)","s",{stmt:1},""],["SQLPrepare(stmt, \"INSERT INTO bemor (fio, telefon) VALUES (?, ?)\")","SQL_SUCCESS (0)","s",{},""],["SQLBindParameter(stmt, 1 …), SQLBindParameter(stmt, 2 …)","SQL_SUCCESS (0)","s",{},"值将被单独传递. 不允许SQL注入"],["SQLExecute(stmt)","SQL_ERROR (−1)","e",{},""],["SQLGetDiagRec(SQL_HANDLE_STMT, stmt, 1, …)","SQLSTATE 23000","e",{},"Duplicate entry '+998901112233' for key 'bemor.telefon' — UNIQUE cheklovi ishladi."]],
-      end:[["SQLFreeHandle(SQL_HANDLE_STMT, stmt)","SQL_SUCCESS (0)","s",{stmt:0},"清理是反向的"],["SQLDisconnect(dbc)","SQL_SUCCESS (0)","s",{},""],["SQLFreeHandle(SQL_HANDLE_DBC, dbc)","SQL_SUCCESS (0)","s",{dbc:0},""],["SQLFreeHandle(SQL_HANDLE_ENV, env)","SQL_SUCCESS (0)","s",{env:0},"所有资源已释放 ✓"]]
+      dup:[["SQLDriverConnect(dbc, \"DSN=klinika;…\")","SQL_SUCCESS (0)","s",{},""],["SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt)","SQL_SUCCESS (0)","s",{stmt:1},""],["SQLPrepare(stmt, \"INSERT INTO bemor (fio, telefon) VALUES (?, ?)\")","SQL_SUCCESS (0)","s",{},""],["SQLBindParameter(stmt, 1 …), SQLBindParameter(stmt, 2 …)","SQL_SUCCESS (0)","s",{},"值单独传递——不可能发生 SQL 注入。"],["SQLExecute(stmt)","SQL_ERROR (−1)","e",{},""],["SQLGetDiagRec(SQL_HANDLE_STMT, stmt, 1, …)","SQLSTATE 23000","e",{},"Duplicate entry '+998901112233' for key 'bemor.telefon'——UNIQUE 约束生效了。"]],
+      end:[["SQLFreeHandle(SQL_HANDLE_STMT, stmt)","SQL_SUCCESS (0)","s",{stmt:0},"按相反顺序清理。"],["SQLDisconnect(dbc)","SQL_SUCCESS (0)","s",{},""],["SQLFreeHandle(SQL_HANDLE_DBC, dbc)","SQL_SUCCESS (0)","s",{dbc:0},""],["SQLFreeHandle(SQL_HANDLE_ENV, env)","SQL_SUCCESS (0)","s",{env:0},"所有资源已释放 ✓"]]
     };
     var plan=[],i=0;
     function build(){var sc=q('.a14o-sc').value;plan=S.base.concat(S[sc]);if(sc==='dsn'){plan=plan.concat([S.end[2],S.end[3]]);}else{plan=plan.concat(S.end);}i=0;q('.a14o-log').innerHTML='<span class="c">// ssenariy: '+q('.a14o-sc').selectedOptions[0].text+'</span>';['env','dbc','stmt'].forEach(function(k){q('.a14o-h .'+k).classList.remove('on');});}
     function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
     q('.a14o-nx').addEventListener('click',function(){
-      if(i>=plan.length){q('.a14o-log').innerHTML+='\n<span class="c">— zanjir tugadi. «Boshidan» yoki boshqa ssenariy.</span>';return;}
+      if(i>=plan.length){q('.a14o-log').innerHTML+='\n<span class="c">——链条结束。点“从头开始”或换一个场景。</span>';return;}
       var p=plan[i++]; Object.keys(p[3]).forEach(function(k){q('.a14o-h .'+k).classList.toggle('on',!!p[3][k]);});
       var L=q('.a14o-log'); L.innerHTML+='\n<span class="c">'+i+'.</span> '+esc(p[0])+'\n   → <span class="'+p[2]+'">'+esc(p[1])+'</span>'+(p[4]?'  <span style="color:#C9BBA0">// '+esc(p[4])+'</span>':''); L.scrollTop=L.scrollHeight;
     });
@@ -878,7 +878,7 @@ code{color:var(--accent)}
   ["SQLAllocHandle(SQL_HANDLE_ENV, …)","SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, SQL_OV_ODBC3)","SQLAllocHandle(SQL_HANDLE_DBC, env, …)","SQLDriverConnect(dbc, \"DSN=…\")","SQLAllocHandle(SQL_HANDLE_STMT, dbc, …)","SQLExecDirect(stmt, \"SELECT …\")","SQLBindCol(stmt, …)","SQLFetch(stmt) — SQL_NO_DATA gacha","SQLFreeHandle(SQL_HANDLE_STMT, stmt)","SQLDisconnect(dbc)","SQLFreeHandle(SQL_HANDLE_DBC, dbc)","SQLFreeHandle(SQL_HANDLE_ENV, env)"]
   </script></div>
   <div class="w-match" data-title="2. 函数 ↔ 职责"><script type="application/json">
-  [["SQLDriverConnect","通过连接线或 DSN 连接到 MBBT"],["SQLPrepare + SQLExecute","创建一个查询并多次执行"],["SQLBindParameter","将程序变量关联到查询中的 ？"],["SQLBindCol","将结果列关联到应用程序变量"],["SQLFetch","从结果中取下一个行"],["SQLGetDiagRec","在错误时读取 SQLSTATE 和消息"],["SQLEndTran","完成事务： SQL_COMMIT 或 SQL_ROLLBACK"]]
+  [["SQLDriverConnect","通过连接字符串或 DSN 连接 DBMS"],["SQLPrepare + SQLExecute","查询只需准备一次即可多次执行"],["SQLBindParameter","把程序变量绑定到查询中的 ? 占位符"],["SQLBindCol","把结果列绑定到程序变量"],["SQLFetch","从结果中取下一行"],["SQLGetDiagRec","出错时读取 SQLSTATE 和错误信息"],["SQLEndTran","结束事务：SQL_COMMIT 或 SQL_ROLLBACK"]]
   </script></div>
 
   <h3>C. 浏览器实践：Python DB-API——ODBC 的“双胞胎”</h3>
@@ -1193,9 +1193,9 @@ ORDER BY qabullar_soni DESC, s.fio;
   </script></div>
 
   <div class="w-trials" data-title="测试：请预测"><script type="application/json">
-  [{"t":"Bitlik nomuvofiqligi","task":"<p>64-bit Windows’da 32-bit eski ilova ishlatilmoqda. DSN 64-bit administratorda (System32\\odbcad32.exe) yaratilgan.</p>","predict":{"q":"连接一个附件时会发生什么？","o":["IM002： 没有找到数据源名称","Hammasi ishlaydi","28000: Access denied","将应用程序转换为64位"],"a":0},"result":"<b>IM002</b> 没有找到DSN","why":"32-bit ilova faqat 32-bit DSN va drayverlarni ko‘radi. DSN’ni SysWOW64\\odbcad32.exe orqali yarating (va 32-bit drayver o‘rnating)."},
-   {"t":"SQLFetch sikli","task":"<pre class=\"code\">while (SQLFetch(stmt) == SQL_SUCCESS) { … }</pre><p>Drayver ba’zi qatorlarda ogohlantirish bilan (masalan, matn qisqartirildi) qaytaradi.</p>","predict":{"q":"Nima bo‘ladi?","o":["循环在返回 SQL_SUCCESS_WITH_INFO 的行上停止","Hammasi o‘qiladi","Dastur qulaydi","SQL_NO_DATA qaytadi"],"a":0},"result":"周期提前结束","why":"SQL_SUCCESS_WITH_INFO (1) ham muvaffaqiyat. Shuning uchun <code>SQL_SUCCEEDED(rc)</code> makrosi ishlatiladi: u 0 va 1 ni ham rost deb biladi."},
-   {"t":"Commit unutildi","task":"<pre class=\"code\">con = sqlite3.connect(\"klinika.db\")\ncon.execute(\"INSERT INTO bemor (fio) VALUES ('Aziz')\")\ncon.close()</pre>","predict":{"q":"下一次连接时，Azeez是否会在数据库中？","o":["不存在 没有交易提交","Ha — close() o‘zi saqlaydi","是的，但是它是NULL","Xato chiqadi"],"a":0},"result":"<b>yo‘q</b>","why":"Python sqlite3 DML’dan oldin tranzaksiyani o‘zi ochadi; <code>close()</code> commit qilmaydi. ODBC’da ham avtomatik commit o‘chirilgan bo‘lsa, <code>SQLEndTran(SQL_COMMIT)</code> kerak."}]
+  [{"t":"位数不匹配","task":"<p>在 64 位 Windows 上使用一个 32 位旧应用。DSN 是在 64 位管理器（System32\\odbcad32.exe）中创建的。</p>","predict":{"q":"应用程序连接时会发生什么？","o":["IM002: Data source name not found","一切正常","28000: Access denied","应用程序变成 64 位"],"a":0},"result":"<b>IM002</b>——找不到 DSN","why":"32 位应用只能看到 32 位的 DSN 和驱动。请通过 SysWOW64\\odbcad32.exe 创建 DSN（并安装 32 位驱动）。"},
+   {"t":"SQLFetch 循环","task":"<pre class=\"code\">while (SQLFetch(stmt) == SQL_SUCCESS) { … }</pre><p>Drayver ba’zi qatorlarda ogohlantirish bilan (masalan, matn qisqartirildi) qaytaradi.</p>","predict":{"q":"会发生什么？","o":["循环会停在返回 SQL_SUCCESS_WITH_INFO 的那一行","全部读完","程序崩溃","SQL_NO_DATA qaytadi"],"a":0},"result":"循环会提前停止","why":"SQL_SUCCESS_WITH_INFO (1) 也表示成功。因此要使用 <code>SQL_SUCCEEDED(rc)</code> 宏：它把 0 和 1 都视为真。"},
+   {"t":"Commit unutildi","task":"<pre class=\"code\">con = sqlite3.connect(\"klinika.db\")\ncon.execute(\"INSERT INTO bemor (fio) VALUES ('Aziz')\")\ncon.close()</pre>","predict":{"q":"下次连接时 Aziz 还在数据库中吗？","o":["不在——事务没有提交（commit）","在——close() 会自动保存","在，但 fio 为 NULL","会报错"],"a":0},"result":"<b>否</b>","why":"Python 的 sqlite3 会在 DML 之前自动开启事务；<code>close()</code> 不会提交。在 ODBC 中如果关闭了自动提交，同样需要 <code>SQLEndTran(SQL_COMMIT)</code>。"}]
   </script></div>
 </section>
 
@@ -1316,11 +1316,11 @@ print(f"Jami bemorlar: {con.execute('SELECT COUNT(*) FROM bemor').fetchone()[0]}
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"在 ODBC 中，应用程序与驱动器之间的组件？","o":["Driver Manager","DSN","SQLSTATE","Connection pool"],"a":0,"e":"Driver Manager (odbc32.dll / unixODBC) chaqiruvni kerakli drayverga yo‘naltiradi."},
-   {"q":"什么是层次结构？","o":["欧元 → 日元 → 美元","东北 → 南北 → 西南","DBC → ENV → STMT 时间","欧洲 → 西欧 → DBC"],"a":0,"e":"连接在环境中，命令在连接中."},
-   {"q":"当 SQLFetch 的结果行结束时会返回什么？","o":["SQL_NO_DATA （100） 没有","SQL_ERROR (−1)","SQL_SUCCESS (0)","SQL_INVALID_HANDLE （-2） 没有"],"a":0,"e":"这通常是循环结束的."},
-   {"q":"<code>SQLSTATE 23000</code> 这意味着什么？","o":["已违反一个可信度限制 （UNIQUE， FK， NOT NULL...）","DSN topilmadi","无法连接到服务器","没有表"],"a":0,"e":"IM002  DSN， 08001 连接， 42S02 没有表."},
-   {"q":"在Python中 <code>SQLPrepare + SQLBindParameter + SQLExecute</code> 这样做是什么？","o":["cur.execute(\"… WHERE id = ?\", (x,))","cur.execute(\"… WHERE id = \" + str(x))","cur.fetchone(x)","con.commit(x)"],"a":0,"e":"单独传输的设置是安全而快速的."}]
+  [{"q":"ODBC 中位于应用程序与驱动之间的组件是什么？","o":["Driver Manager","DSN","SQLSTATE","Connection pool"],"a":0,"e":"Driver Manager（odbc32.dll / unixODBC）把调用转给相应的驱动。"},
+   {"q":"句柄的层次结构是什么？","o":["ENV → DBC → STMT","STMT → DBC → ENV","DBC → ENV → STMT","ENV → STMT → DBC"],"a":0,"e":"环境中包含连接，连接中包含语句。"},
+   {"q":"结果行读完时 SQLFetch 返回什么？","o":["SQL_NO_DATA (100)","SQL_ERROR (−1)","SQL_SUCCESS (0)","SQL_INVALID_HANDLE (−2)"],"a":0,"e":"这是正常情况——结束循环的标志。"},
+   {"q":"<code>SQLSTATE 23000</code> 表示什么？","o":["违反了完整性约束（UNIQUE、FK、NOT NULL……）","找不到 DSN","无法连接到服务器","表不存在"],"a":0,"e":"IM002——DSN，08001——连接，42S02——表不存在。"},
+   {"q":"Python 中与 <code>SQLPrepare + SQLBindParameter + SQLExecute</code> 对应的写法是？","o":["cur.execute(\"… WHERE id = ?\", (x,))","cur.execute(\"… WHERE id = \" + str(x))","cur.fetchone(x)","con.commit(x)"],"a":0,"e":"参数单独传递——安全又快速。"}]
   </script></div>
 </section>
 
@@ -1349,7 +1349,7 @@ print(f"Jami bemorlar: {con.execute('SELECT COUNT(*) FROM bemor').fetchone()[0]}
     <li>故意破坏连接（DSN 名称、端口、密码、表名），把每种情况得到的 SQLSTATE 记录到表格中。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["MySQL + Clinic数据库：根据医生搜索患者","PostgreSQL + 图书馆：根据作者搜索书籍","SQL Server Express + 商店：按类别和价格范围排列产品","SQLite ODBC + 学生：按组列出和平均分数.","MySQL + 酒店：根据日期查找空房间.","PostgreSQL + 出租车：司机的每日行程和收入.","MySQL + Kinoteatr：每次会议的售票数.","SQL Server Express + Ombor：剩余的货物不到最小值.","SQLite ODBC + 体育俱乐部：会员访问次数","MySQL + 汽车沙龙：根据车型和年份的汽车.","PostgreSQL + Bank：最近的 10 次客户端交易.","MS Access （ODBC驱动程序） + 教学：教师的课件上传."]
+  ["MySQL + “诊所”数据库：按医生查找患者。","PostgreSQL + “图书馆”：按作者查找图书。","SQL Server Express + “商店”：按类别和价格区间查找商品。","SQLite ODBC + “学生”：按班级列出名单及平均分。","MySQL + “酒店”：按日期查找空房。","PostgreSQL + “出租车”：司机每天的行程和收入。","MySQL + “电影院”：按场次统计售出的票。","SQL Server Express + “仓库”：库存低于最低值的货物。","SQLite ODBC + “体育俱乐部”：会员的到访次数。","MySQL + “汽车经销店”：按车型和年份查找汽车。","PostgreSQL + “银行”：客户最近 10 笔交易。","MS Access（ODBC 驱动）+ “教研室”：教师的教学工作量。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1547,7 +1547,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1561,7 +1561,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1582,7 +1582,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' 或 ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1693,7 +1693,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"So‘rovlar interfeysi","d":"The tool that a user or application uses to send an SQL query and get the result: command line (CLI), graphical interface (GUI) or application programming interface (API)."},
-   {"t":"CLI mijoz","d":"Console with text: <code>mysql</code>, <code>sqlite3</code>, <code>psql</code>, <code>sqlcmd</code>Scripts and server-side support."},
-   {"t":"GUI mijoz","d":"It is also possible to create a database using the following graphics software: MySQL Workbench, DBeaver, SQL Server Management Studio, DB Browser for SQLite, phpMyAdmin."},
-   {"t":"Connection string","d":"«kalit=qiymat;» ko‘rinishidagi ulanish parametrlari: drayver, server, port, baza, foydalanuvchi, parol, kodlash."},
-   {"t":"Timeout","d":"Wait timeout: the connection (connect timeout) or query (query timeout) will be terminated by error if it exceeds this time."},
-   {"t":"Connection pool","d":"Set of pre-opened connections: the application does not open a new connection for each request, but retrieves and returns from the pool."},
-   {"t":"View as interface","d":"A stored query that shows the user only the required columns and rows instead of the entire table."},
-   {"t":"Configuration file / environment variable","d":"Parol va manzilni dastur kodidan tashqarida saqlash joyi: <code>config.ini</code>, <code>.env</code>, <code>DB_PASSWORD</code>."}
+   {"t":"Query interface","d":"The means by which a user or program sends an SQL query and receives the result: command line (CLI), graphical (GUI) or programmatic (API)."},
+   {"t":"CLI mijoz","d":"Text console: <code>mysql</code>, <code>sqlite3</code>, <code>psql</code>, <code>sqlcmd</code>. Convenient for scripts and work on a server."},
+   {"t":"GUI mijoz","d":"A graphical program: MySQL Workbench, DBeaver, SQL Server Management Studio, DB Browser for SQLite, phpMyAdmin."},
+   {"t":"Connection string","d":"Connection parameters in “key=value;” form: driver, server, port, database, user, password, encoding."},
+   {"t":"Timeout","d":"A waiting limit: if connecting (connect timeout) or a query (query timeout) exceeds it, the operation is stopped with an error."},
+   {"t":"Connection pool","d":"A set of connections opened in advance: instead of opening a new one for every query, the program takes one from the pool and returns it."},
+   {"t":"A view (VIEW) as an interface","d":"A saved query that shows the user only the needed columns and rows instead of the whole table."},
+   {"t":"Configuration file / environment variable","d":"A place to keep the password and address outside the program code: <code>config.ini</code>, <code>.env</code>, <code>DB_PASSWORD</code>."}
   ]
   </script></div>
 </section>
@@ -704,10 +704,10 @@ code{color:var(--accent)}
   </figure>
 
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"SQL Console is the most user-friendly and secure interface available to a common user.","a":false,"e":"Foydalanuvchiga forma (parametrli so‘rov) yoki cheklangan VIEW beriladi; erkin SQL — faqat administratorga."},
-   {"s":"10061 (connection refused) and 10060 (timed out) mean the same thing.","a":false,"e":"10061 — manzilga yetdik, lekin portni hech kim tinglamayapti (server o‘chiq); 10060 — javob umuman kelmadi (firewall, tarmoq)."},
-   {"s":"You should save the password in an environment variable or configuration file instead of writing it to source code.","a":true,"e":"Kod Git’ga tushadi va ko‘pchilikka ko‘rinadi; sozlama fayli esa .gitignore orqali chiqarib qo‘yiladi."},
-   {"s":"Open a new connection for each request is the fastest way to top load.","a":false,"e":"It's expensive to connect (network, authentication), but a pool of connections or a single long-distance connection is faster."}]
+  [{"s":"Giving an ordinary user an SQL console is the most convenient and safest interface.","a":false,"e":"The user is given a form (parameterised query) or a restricted VIEW; free SQL is only for the administrator."},
+   {"s":"10061 (connection refused) and 10060 (timed out) indicate the same cause.","a":false,"e":"10061 — we reached the address, but nobody is listening on the port (server off); 10060 — no reply came at all (firewall, network)."},
+   {"s":"Instead of writing the password in the source code, it should be kept in an environment variable or a configuration file.","a":true,"e":"Code goes into Git and is visible to many people; a configuration file is excluded via .gitignore."},
+   {"s":"Opening a new connection for every query is the fastest way under high load.","a":false,"e":"Opening a connection is expensive (network, authentication). A connection pool or one long-lived connection is faster."}]
   </script></div>
 </section>
 
@@ -800,11 +800,11 @@ db.close()
       var m=v('.a16-m'),h=v('.a16-h'),p=v('.a16-p')||PORT[m],d=v('.a16-d'),u=v('.a16-u'),pw=v('.a16-pw'),o=[],ogoh=[];
       var sl=m==='sl';
       w.querySelectorAll('.a16-h,.a16-p,.a16-u,.a16-pw').forEach(function(i){i.disabled=sl;});
-      if(sl&&!/\.db$|\.sqlite3?$/.test(d))ogoh.push('SQLite uchun «Baza / fayl» — fayl yo‘li, masalan agentlik.db');
-      if(!sl&&!/^\d+$/.test(p))ogoh.push('Port must contain numbers only');
-      if(!sl&&(u==='root'||u==='sa'||u==='postgres'))ogoh.push('⚠ «'+u+'administrator account. Create a separate, restricted user for the application!');
-      if(!sl&&pw.length&&pw.length<8)ogoh.push('Password is too short (less than 8 characters)');
-      if(!sl&&/[;{}]/.test(pw))ogoh.push('Parolda ; yoki {} bor — ODBC satrida uni {…} ichiga olish kerak');
+      if(sl&&!/\.db$|\.sqlite3?$/.test(d))ogoh.push('For SQLite, “Database / file” is a file path, for example agentlik.db');
+      if(!sl&&!/^\d+$/.test(p))ogoh.push('The port must consist of digits only');
+      if(!sl&&(u==='root'||u==='sa'||u==='postgres'))ogoh.push('⚠ «'+u+'» is an administrator account. Create a separate, restricted user for the program!');
+      if(!sl&&pw.length&&pw.length<8)ogoh.push('The password is too short (fewer than 8 characters)');
+      if(!sl&&/[;{}]/.test(pw))ogoh.push('The password contains ; or {} — in an ODBC string it must be enclosed in {…}');
       var odbc,cpp,py,mask;
       if(m==='my'){odbc='DRIVER={'+DRV[m]+'};SERVER='+h+';PORT='+p+';DATABASE='+d+';UID='+u+';PWD='+pw+';CHARSET=utf8mb4;';
         cpp='driver->connect("tcp://'+h+':'+p+'", "'+u+'", getenv("DB_PAROL"));\ncon->setSchema("'+d+'");';
@@ -813,13 +813,13 @@ db.close()
         cpp='// ODBC orqali (14-ma’ruza):\nSQLDriverConnectW(dbc, NULL, satr, SQL_NTS, NULL, 0, NULL, SQL_DRIVER_NOPROMPT);';
         py='# pip install pyodbc\npyodbc.connect(os.environ["DB_ULANISH"])   # ODBC satri muhitdan';}
       else if(m==='pg'){odbc='DRIVER={'+DRV[m]+'};SERVER='+h+';PORT='+p+';DATABASE='+d+';UID='+u+';PWD='+pw+';';
-        cpp='// libpq:\nPGconn* c = PQconnectdb("host='+h+' port='+p+' dbname='+d+' user='+u+'");\n// parol: PGPASSWORD muhit o‘zgaruvchisi yoki ~/.pgpass';
+        cpp='// libpq:\nPGconn* c = PQconnectdb("host='+h+' port='+p+' dbname='+d+' user='+u+'");\n// password: the PGPASSWORD environment variable or ~/.pgpass';
         py='# pip install psycopg\npsycopg.connect(host="'+h+'", port='+p+', dbname="'+d+'", user="'+u+'")';}
       else{odbc='DRIVER={'+DRV[m]+'};Database='+d+';';
-        cpp='sqlite3* db;\nsqlite3_open("'+d+'", &db);   // server, login, parol yo‘q';
+        cpp='sqlite3* db;\nsqlite3_open("'+d+'", &db);   // no server, login or password';
         py='sqlite3.connect("'+d+'")';}
       mask=odbc.replace(/(PWD=)([^;]*)/i,function(a,k,x){return k+(x?'***':'');});
-      o.push(['ODBC (without DSN) connection line',odbc]);o.push(['C++',cpp]);o.push(['Python',py]);o.push(['Masked password for log',mask]);
+      o.push(['ODBC connection string (without a DSN)',odbc]);o.push(['C++',cpp]);o.push(['Python',py]);o.push(['For the log — the password is masked',mask]);
       w.querySelector('.a16-w').textContent=ogoh.join(' · ');
       w.querySelector('.a16-out').innerHTML=o.map(function(x){return '<div><b>'+x[0]+'</b>'+esc(x[1])+'</div>';}).join('');
     }
@@ -853,38 +853,38 @@ db.close()
   <script>
   (function(){
     var w=document.getElementById('a16-zanjir'); if(!w) return;
-    var H=['Settings','Driver','Network','Server','Autentifikatsiya','Huquqlar','SQL so‘rov'];
+    var H=['Settings','Driver','Network','Server','Autentifikatsiya','Huquqlar','SQL query'];
     var ISH=[
-      {c:'Dastur boshqa shahardagi filial serveriga (10.0.0.5) ulanmoqchi. 20 soniya kutib, xato berdi.',l:"ERROR 2003 (HY000): Can't connect to MySQL server on '10.0.0.5:3306' (10060)",a:2,e:'10060 — «javob kelmadi, vaqt tugadi». Paketlar manzilga yetmayapti: firewall portni to‘sgan yoki marshrut yo‘q. Tekshiruv: ping, telnet 10.0.0.5 3306, firewall qoidalari.'},
-      {c:'The connection to MySQL on the localhost was immediately rejected by the developer\'s computer.',l:"ERROR 2003 (HY000): Can't connect to MySQL server on 'localhost:3306' (10061)",a:3,e:'10061 — «ulanish rad etildi»: kompyuterga yetdik, lekin 3306-portni hech kim tinglamayapti. MySQL xizmati to‘xtagan (services.msc → MySQL80 → Start).'},
-      {c:'The program that ran last night gave me this error this morning.',l:"ERROR 1045 (28000): Access denied for user 'detektiv'@'192.168.1.20' (using password: YES)",a:4,e:'1045 / SQLSTATE 28000 — server javob berdi, lekin login-parol juftini rad etdi. Yangi parolni sozlama fayliga kiriting (kodga emas!). (Agar hisob faqat \'localhost\' uchun yaratilgan bo‘lsa, xato boshqacha — 1130 «Host is not allowed».)'},
-      {c:'On the newly installed PC, it started and immediately gave an error.',l:"Unknown database 'agentlk'\nERROR 1049 (42000)",a:0,e:'1049 The server is running, the login is valid, but there\'s a misspelled letter in the database name: agentlk.'},
-      {c:'The archivist wanted to delete the old work.',l:"ERROR 1142 (42000): DELETE command denied to user 'archivist'@'localhost' for table 'works'",a:5,e:'1142 is at the connection and authentication point, but this user does not have DELETE (GRANT) privileges. This is not a bug, it may be security check with an administrator first.'},
-      {c:'The old 32-bit reporting program ran on 64-bit Windows.',l:"[Microsoft][ODBC Driver Manager] Data source name not found and no default driver specified\nSQLSTATE: IM002",a:1,e:'IM002 — drayverlar menejeri DSN yoki drayverni topmadi. Ko‘pincha razryad mos emas: 32 bitli dastur 64 bitli DSN’ni ko‘rmaydi. SysWOW64\\odbcad32.exe da 32 bitli DSN yarating yoki 32 bitli drayver o‘rnating.'},
-      {c:'An error occurred while pressing the New Report button. The rest of the functions will work.',l:"ERROR 1064 (42000): You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'FORM gumonlanuvchilar WHERE tuman = ?' at line 1",a:6,e:'1064 Error in the contact point, query text: FORM instead of FROM. The near ... part indicates where the error started.'},
-      {c:'The big report ran for 10 minutes and then stopped halfway through, when the Wi-Fi went down.',l:"ERROR 2013 (HY000): Lost connection to MySQL server during query",a:2,e:'2013 Connection was established but disconnected during the request: network outage or timeout. Solution: stable network, timeout settings, reconnect logic, heavy query optimization.'}];
+      {c:'The program tries to connect to a branch server in another city (10.0.0.5). It waited 20 seconds and returned an error.',l:"ERROR 2003 (HY000): Can't connect to MySQL server on '10.0.0.5:3306' (10060)",a:2,e:'10060 — “no reply, time ran out”. Packets do not reach the address: a firewall blocks the port or there is no route. Check: ping, telnet 10.0.0.5 3306, firewall rules.'},
+      {c:'On the developer’s computer, a connection to MySQL on localhost was refused immediately.',l:"ERROR 2003 (HY000): Can't connect to MySQL server on 'localhost:3306' (10061)",a:3,e:'10061 — “connection refused”: we reached the computer, but nobody is listening on port 3306. The MySQL service is stopped (services.msc → MySQL80 → Start).'},
+      {c:'A program that worked yesterday gave this error this morning. The administrator had updated passwords in the evening.',l:"ERROR 1045 (28000): Access denied for user 'detektiv'@'192.168.1.20' (using password: YES)",a:4,e:'1045 / SQLSTATE 28000 — the server replied but rejected the login-password pair. Enter the new password in the configuration file (not in the code!). (If the account was created only for \'localhost\', the error is different — 1130 “Host is not allowed”.)'},
+      {c:'On a newly set up computer the program started and immediately gave an error.',l:"Unknown database 'agentlk'\nERROR 1049 (42000)",a:0,e:'1049 — the server is running and the login is correct, but a letter is missing from the database name: agentlk. Fix the DATABASE value in the configuration file.'},
+      {c:'An archivist wanted to delete an old case. Viewing and adding work.',l:"ERROR 1142 (42000): DELETE command denied to user 'arxivchi'@'localhost' for table 'ishlar'",a:5,e:'1142 — the connection and authentication are fine, but this user has not been granted the DELETE right (GRANT). This may not be a fault but a protection — first find out from the administrator.'},
+      {c:'An old 32-bit reporting program was run on 64-bit Windows.',l:"[Microsoft][ODBC Driver Manager] Data source name not found and no default driver specified\nSQLSTATE: IM002",a:1,e:'IM002 — the driver manager did not find the DSN or driver. Often the bitness does not match: a 32-bit program does not see a 64-bit DSN. Create a 32-bit DSN in SysWOW64\\odbcad32.exe or install the 32-bit driver.'},
+      {c:'An error appeared when the new report button was pressed. The other functions work.',l:"ERROR 1064 (42000): You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'FORM gumonlanuvchilar WHERE tuman = ?' at line 1",a:6,e:'1064 — the connection is fine, the error is in the query text: FORM instead of FROM. The “near …” part shows where the error begins.'},
+      {c:'A large report ran for 10 minutes and stopped halfway. At that moment the Wi-Fi dropped for a second.',l:"ERROR 2013 (HY000): Lost connection to MySQL server during query",a:2,e:'2013 — the connection had been established but broke during the query: a network outage or a timeout. Solution: a stable network, timeout settings, reconnection logic, optimising the heavy query.'}];
     var i,ball,javob;
     function Q(s){return w.querySelector(s);}
     function chiz(){
       var s=ISH[i];
-      Q('.a16-sc').textContent='Ish '+(i+1)+' / '+ISH.length+' · ochilgan: '+ball;
+      Q('.a16-sc').textContent='Ish '+(i+1)+' / '+ISH.length+' · opened: '+ball;
       Q('.a16-ctx').textContent=s.c;Q('.a16-log').textContent=s.l;Q('.a16-fb').textContent='';
       Q('.a16-ch').innerHTML='';
       H.forEach(function(h,n){var b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=h;
         b.addEventListener('click',function(){if(javob)return;javob=true;
           var t=n===s.a;if(t)ball++;b.className='btn sm '+(t?'ok':'no');
           Q('.a16-ch').children[s.a].className='btn sm ok';
-          Q('.a16-fb').textContent=(t?'✔ To‘g‘ri halqa! ':'No Disconnected loop:'+H[s.a]+'». ')+s.e;
-          Q('.a16-sc').textContent='Ish '+(i+1)+' / '+ISH.length+' · ochilgan: '+ball;
-          Q('.a16-nx').disabled=false;if(i===ISH.length-1){Q('.a16-nx').textContent='Natija ▶';}});
+          Q('.a16-fb').textContent=(t?'✔ The right link! ':'✕ No — the broken link is: «'+H[s.a]+'». ')+s.e;
+          Q('.a16-sc').textContent='Ish '+(i+1)+' / '+ISH.length+' · opened: '+ball;
+          Q('.a16-nx').disabled=false;if(i===ISH.length-1){Q('.a16-nx').textContent='Result ▶';}});
         Q('.a16-ch').appendChild(b);});
       javob=false;Q('.a16-nx').disabled=true;Q('.a16-nx').textContent='Next case ▶';
     }
     function boshla(){i=0;ball=0;chiz();}
     Q('.a16-nx').addEventListener('click',function(){
       if(i<ISH.length-1){i++;chiz();return;}
-      Q('.a16-ctx').textContent='Tergov yakunlandi.';Q('.a16-log').textContent='';Q('.a16-ch').innerHTML='';
-      Q('.a16-fb').textContent='Natija: '+ball+' / '+ISH.length+'. '+(ball>=7?'Chief detective level! ️':ball>=5?'Good investigator, look at the wrong cards again.':'16.1-rasmdagi zanjir va kodlarni takrorlab, qayta urinib ko‘ring.');
+      Q('.a16-ctx').textContent='The investigation is complete.';Q('.a16-log').textContent='';Q('.a16-ch').innerHTML='';
+      Q('.a16-fb').textContent='Natija: '+ball+' / '+ISH.length+'. '+(ball>=7?'Chief detective level! 🕵️':ball>=5?'A good investigator. Look again at the cards you got wrong.':'Review the chain and the codes in Figure 16.1 and try again.');
       Q('.a16-nx').disabled=true;});
     Q('.a16-rs').addEventListener('click',boshla);
     boshla();
@@ -904,10 +904,10 @@ db.close()
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Interface and connectivity pitfalls"><script type="application/json">
-  [{"t":"Connecting within a loop","task":"<pre class=\"code\">for (int i = 0; i &lt; 10000; i++) {\n    MYSQL* c = mysql_init(nullptr);\n    mysql_real_connect(c, host, user, pass, db, 3306, nullptr, 0);\n    mysql_query(c, \"INSERT …\");\n    mysql_close(c);\n}</pre>","predict":{"q":"Is that the problem with code?","o":["There is no problem","Very slow: connect and authenticate every time","Only the last INSERT is stored","Kompilyatsiya xatosi"],"a":1},"result":"It works, but it's very slow","why":"Logging in Going back and forth across the network a few times and checking passwords -- 10,000 iterations is time-consuming.","more":"Open the connection once before the cycle, and run INSERT with a prepared request and transaction."},
-   {"t":"localhost va 127.0.0.1","task":"<pre class=\"code\">-- foydalanuvchi faqat shunday yaratilgan:\nCREATE USER 'detektiv'@'localhost' …;\n-- dastur boshqa kompyuterdan (192.168.1.20) ulanmoqda</pre>","predict":{"q":"Natija?","o":["Ulanadi","1130 Host is not allowed","2003 Can't connect","1049 Unknown database"],"a":1},"result":"<b>1130</b>: Host '192.168.1.20' is not allowed to connect to this MySQL server","why":"MySQL account this <b>user@ host</b> pair. the account created for localhost is not valid to log in from the network.","more":"Kerakli tarmoq uchun alohida hisob: <code>'detektiv'@'192.168.1.%'</code> va unga GRANT."},
-   {"t":"Failure on console and continue","task":"<pre class=\"code\">SELECT * FROM yoq_jadval\nSELECT 1 + 1</pre><p>Namunaviy Python konsoliga shu ikki qatorni bering.</p>","predict":{"q":"Will the second query be executed?","o":["No, the program will stop at the first error","Yes: Error: no such table: no_table, followed by 1 + 1 and 2","Both are wrong","Displays only title"],"a":1},"result":"Yes error is caught and console resumes","why":"<code>try/except</code> (In C++, rc checking) shows the error to the user, but does not crash the program.","more":"The column name is the expression itself: <code>1 + 1</code>. For a beautiful name <code>AS</code>."},
-   {"t":"Modify with VIEW","task":"<pre class=\"code\">CREATE VIEW v AS SELECT ish_id, COUNT(*) AS n FROM dalillar GROUP BY ish_id;\nUPDATE v SET n = 0;</pre>","predict":{"q":"What happens in SQLite?","o":["All n is 0","Error: cannot modify v because it is a view","the table of evidence is cleared","Nothing, no error"],"a":1},"result":"<b>The error</b>: cannot modify v because it is a view","why":"The grouped VIEW is read-only. In SQLite , the VIEW cannot be directly modified at all (requires an INSTEAD OF trigger).","more":"That's why VIEW is so user-friendly as a \"view only\" interface."}]
+  [{"t":"Connecting inside a loop","task":"<pre class=\"code\">for (int i = 0; i &lt; 10000; i++) {\n    MYSQL* c = mysql_init(nullptr);\n    mysql_real_connect(c, host, user, pass, db, 3306, nullptr, 0);\n    mysql_query(c, \"INSERT …\");\n    mysql_close(c);\n}</pre>","predict":{"q":"The main problem with this code?","o":["There is no problem","Very slow: connection and authentication on every iteration","Only the last INSERT is saved","Compile error"],"a":1},"result":"It works, but very slowly","why":"Opening a connection means several round trips over the network and a password check. Repeating it 10 000 times eats up time.","more":"Open the connection once before the loop, and run the INSERT with a prepared statement and a transaction."},
+   {"t":"localhost and 127.0.0.1","task":"<pre class=\"code\">-- the user was created only like this:\nCREATE USER 'detektiv'@'localhost' …;\n-- the program connects from another computer (192.168.1.20)</pre>","predict":{"q":"Natija?","o":["It connects","1130 Host is not allowed","2003 Can't connect","1049 Unknown database"],"a":1},"result":"<b>1130</b>: Host '192.168.1.20' is not allowed to connect to this MySQL server","why":"In MySQL an account is a <b>user@host</b> pair. An account created for localhost cannot be used to log in over the network.","more":"A separate account for the required network: <code>'detektiv'@'192.168.1.%'</code> and a GRANT for it."},
+   {"t":"An error in the console, and carrying on","task":"<pre class=\"code\">SELECT * FROM yoq_jadval\nSELECT 1 + 1</pre><p>Namunaviy Python konsoliga shu ikki qatorni bering.</p>","predict":{"q":"Is the second query executed?","o":["No, the program stops at the first error","Yes: “Xato: no such table: yoq_jadval”, then “1 + 1” and “2”","Both are wrong","Only the header is output"],"a":1},"result":"Yes — the error is caught and the console carries on","why":"<code>try/except</code> (checking rc in C++) shows the error to the user but does not crash the program.","more":"The column name becomes the expression itself: <code>1 + 1</code>. For a nicer name use <code>AS</code>."},
+   {"t":"Changing through a VIEW","task":"<pre class=\"code\">CREATE VIEW v AS SELECT ish_id, COUNT(*) AS n FROM dalillar GROUP BY ish_id;\nUPDATE v SET n = 0;</pre>","predict":{"q":"What happens in SQLite?","o":["All the n values become 0","Error: cannot modify v because it is a view","The dalillar table is cleared","Nothing, no error"],"a":1},"result":"<b>Error</b>: cannot modify v because it is a view","why":"A grouped VIEW is read-only. In SQLite a VIEW is never modified directly (an INSTEAD OF trigger is needed).","more":"That is why a VIEW is very convenient as a “view only” interface for the user."}]
   </script></div>
 </section>
 
@@ -1146,11 +1146,11 @@ while True:
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"«Can't connect to MySQL server on 'localhost:3306' (10061)» — eng ehtimolli sabab?","o":["MySQL service not working","Parol noto‘g‘ri","Jadval yo‘q","SQL syntax error occurred"],"a":0,"e":"10061 Port not listened to, connection denied."},
-   {"q":"What is the safest interface to display information for a typical user?","o":["VIEW and parametric form with only required columns","GUI with administrator password","Free SQL console","Export the entire table to Excel"],"a":0,"e":"Minimum privilege and restricted visibility."},
-   {"q":"Is this the correct way to write a connection line in your journal?","o":["Masking the password with a ***","Full, with password","Must not write at all","Switching to Base64"],"a":0,"e":"Base64 is not encrypted, so it's easy to crack."},
-   {"q":"Which function in SQLite C API returns the number of result columns?","o":["sqlite3_column_count","sqlite3_changes","sqlite3_step","sqlite3_errmsg"],"a":0,"e":"ODBC’da — SQLNumResultCols, Python’da — len(cursor.description)."},
-   {"q":"What does the application do to cope with short network interruptions?","o":["Retry with delay limited","Reconnect with infinite loop","Remove the timeout","Restart the application after each request"],"a":0,"e":"For example, wait 1-2-4 seconds 3 times and then message the user."}]
+  [{"q":"“Can't connect to MySQL server on 'localhost:3306' (10061)” — the most likely cause?","o":["The MySQL service is not running","The password is wrong","The table does not exist","An SQL syntax error"],"a":0,"e":"10061 — the port is not being listened on, the connection is refused."},
+   {"q":"The safest interface for showing data to an ordinary user?","o":["A VIEW with only the needed columns and a parameterised form","A GUI with the administrator password","A free SQL console","Exporting the whole table to Excel"],"a":0,"e":"Least privilege and a restricted view."},
+   {"q":"The correct way to write a connection string to the log?","o":["Mask the password with ***","In full, with the password","It must not be written at all","Converted to Base64"],"a":0,"e":"Base64 is not encryption; it is easily decoded."},
+   {"q":"Which function gives the number of result columns in the SQLite C API?","o":["sqlite3_column_count","sqlite3_changes","sqlite3_step","sqlite3_errmsg"],"a":0,"e":"In ODBC — SQLNumResultCols, in Python — len(cursor.description)."},
+   {"q":"What is done in a program to make it resilient to short network outages?","o":["A limited number of retries with delays","Reconnecting in an endless loop","Removing the timeout","Restarting the program after every query"],"a":0,"e":"For example, 3 attempts with waits of 1-2-4 seconds, then a message to the user."}]
   </script></div>
 </section>
 
@@ -1172,7 +1172,7 @@ while True:
   <h2>Independent work</h2>
   <p>Independent work topic from the course syllabus: <b>“Working with the Open Database Connectivity (ODBC) interface”</b> (6 hours). According to your variant: (1) set up an ODBC DSN and a DSN-less connection string for your DBMS; (2) write a VIEW and a parameterized search query for the user; (3) deliberately “break” 3 links of the connection chain and record the resulting error codes and SQLSTATEs in a table; (4) test a mini query console (Python or C++) on your variant’s database.</p>
   <div class="w-variant" data-title="Individual assignment (DBMS and interface)"><script type="application/json">
-  ["MySQL · Kutubxona: o‘quvchi uchun «mavjud kitoblar» VIEW; muallif qismi bo‘yicha qidiruv.","SQL Server · Poliklinika: registrator uchun «bugungi qabullar» VIEW; familiya bo‘yicha qidiruv.","PostgreSQL · Do‘kon: kassir uchun «sotuvdagi mahsulotlar» VIEW (tannarxsiz); nom bo‘yicha qidiruv.","SQLite · Talabalar turar joyi: navbatchi uchun «xonalar bandligi» VIEW; qavat bo‘yicha qidiruv.","MySQL · Avtosalon: menejer uchun «sotilmagan avtomobillar» VIEW; model va narx oralig‘i bo‘yicha qidiruv.","SQL Server · Bank: operator uchun «mijozlar» VIEW (pasport ma’lumotisiz); telefon bo‘yicha qidiruv.","PostgreSQL · Kinoteatr: kassir uchun «bugungi seanslar» VIEW; film nomi bo‘yicha qidiruv.","SQLite · Sport klubi: murabbiy uchun «faol a’zolar» VIEW; yosh oralig‘i bo‘yicha qidiruv.","MySQL · Pochta: operator uchun «yo‘ldagi posilkalar» VIEW; trek raqami bo‘yicha qidiruv.","SQL Server · Mehmonxona: administrator uchun «bo‘sh xonalar» VIEW; sana bo‘yicha qidiruv.","PostgreSQL · Detektiv agentligi: arxivchi uchun «ochiq ishlar» VIEW (maxfiy izohsiz); tuman bo‘yicha qidiruv.","SQLite · Kafe: ofitsiant uchun «menyu» VIEW (tannarxsiz); toifa bo‘yicha qidiruv."]
+  ["MySQL · Library: an “available books” VIEW for readers; search by part of the author’s name.","SQL Server · Clinic: a “today’s appointments” VIEW for the registrar; search by surname.","PostgreSQL · Shop: a “products on sale” VIEW for the cashier (without cost price); search by name.","SQLite · Student dormitory: a “room occupancy” VIEW for the duty officer; search by floor.","MySQL · Car dealership: an “unsold cars” VIEW for the manager; search by model and price range.","SQL Server · Bank: a “customers” VIEW for the operator (without passport data); search by phone number.","PostgreSQL · Cinema: a “today’s screenings” VIEW for the cashier; search by film title.","SQLite · Sports club: an “active members” VIEW for the coach; search by age range.","MySQL · Post office: a “parcels in transit” VIEW for the operator; search by tracking number.","SQL Server · Hotel: a “free rooms” VIEW for the administrator; search by date.","PostgreSQL · Detective agency: an “open cases” VIEW for the archivist (without the secret note); search by district.","SQLite · Café: a “menu” VIEW for the waiter (without cost price); search by category."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1524,7 +1524,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

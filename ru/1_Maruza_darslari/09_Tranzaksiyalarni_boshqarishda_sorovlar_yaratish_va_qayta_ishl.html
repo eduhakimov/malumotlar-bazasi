@@ -659,16 +659,16 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
-   {"t":"Tranzaksiya (transaction)","d":"Последовательность операций SQL, выполняемых как единое логическое действие: либо все или ничего."},
-   {"t":"COMMIT","d":"Подтверждение транзакции: все изменения будут постоянными и видимыми для всех."},
-   {"t":"ROLLBACK","d":"Отмена транзакции: все изменения после BEGIN будут отменены."},
-   {"t":"SAVEPOINT","d":"Точка хранения внутри транзакции. <code>ROLLBACK TO</code> С помощью этого параметра можно отменить не всю транзакцию, а только часть после этой точки."},
-   {"t":"ACID","d":"4 свойства надежной транзакции: Atomicity (атомность), Consistency (согласованность), Isolation (изоляция), Durability (прочность)."},
-   {"t":"Avtokommit (autocommit)","d":"Тихий режим: без написания BEGIN, каждая команда SQL является отдельной транзакцией и подтверждается сразу."},
-   {"t":"Izolyatsiya darajasi","d":"Насколько параллельные транзакции могут изменять друг друга: READ UNCOMMITTED, READ COMMITTED, REPEATABLE READ, SERIALIZABLE."},
-   {"t":"Qulf (lock)","d":"Механизм, позволяющий временно отключить строку или таблицу от других транзакций. <code>SELECT … FOR UPDATE</code>."},
-   {"t":"Журнал (логи, WAL)","d":"Файл, который сохраняет изменения перед записью на диск. Необходим для восстановления базы данных после отключения."},
-   {"t":"План запроса","d":"Выбранный оптимизатором путь выполнения: какой индекс, в каком порядке. <code>EXPLAIN QUERY PLAN</code> См. также"}
+   {"t":"Tranzaksiya (transaction)","d":"Последовательность операций SQL, выполняемая как единая логическая единица работы: либо выполняются все, либо ни одна."},
+   {"t":"COMMIT","d":"Фиксация транзакции: все изменения становятся постоянными и видимыми другим."},
+   {"t":"ROLLBACK","d":"Отмена транзакции: все изменения после BEGIN откатываются."},
+   {"t":"SAVEPOINT","d":"«Точка сохранения» внутри транзакции. С <code>ROLLBACK TO</code> можно отменить не всю транзакцию, а только часть после этой точки."},
+   {"t":"ACID","d":"4 свойства надёжной транзакции: Atomicity (атомарность), Consistency (согласованность), Isolation (изолированность), Durability (долговечность)."},
+   {"t":"Avtokommit (autocommit)","d":"Режим по умолчанию: если BEGIN не написан, каждая команда SQL — отдельная транзакция и фиксируется сразу."},
+   {"t":"Уровень изоляции","d":"Насколько параллельные транзакции могут «видеть» изменения друг друга: READ UNCOMMITTED, READ COMMITTED, REPEATABLE READ, SERIALIZABLE."},
+   {"t":"Блокировка (lock)","d":"Механизм, временно «занимающий» строку или таблицу от других транзакций. Например, <code>SELECT … FOR UPDATE</code>."},
+   {"t":"Журнал (log, WAL)","d":"Файл, в который изменения записываются до их записи на диск. Нужен, чтобы после сбоя восстановить базу в верном состоянии."},
+   {"t":"План запроса (query plan)","d":"Путь выполнения, выбранный оптимизатором: какой индекс, в каком порядке. В SQLite смотрят через <code>EXPLAIN QUERY PLAN</code>."}
   ]
   </script></div>
 </section>
@@ -764,7 +764,7 @@ SELECT SUM(balans) AS jami FROM hisoblar;                    -- 27 050 000 edi
   <div class="callout info"><span class="ct">Oracle — исключение</span><p>В Oracle автокоммит по умолчанию выключен: первая команда DML сама начинает транзакцию, и пока вы не напишете <code>COMMIT</code>, изменения не видны другим сессиям. Выход из SQL*Plus без COMMIT — причина классического вопроса «почему мои данные не сохранились?».</p></div>
 
   <div class="w-match" data-title="Найдите свойство ACID"><script type="application/json">
-  [["Свет погас после оплаты, но деньги все равно прошли","Durability — chidamlilik"],["Разрешено, но не добавлено значит ни одного","Atomicity — atomarlik"],["Balans CHECK (balans &gt;= 0) tufayli manfiy bo‘la olmaydi","Consistency — izchillik"],["Результат будет верным , даже если два кассира изменят один счет одновременно","Isolation — izolyatsiya"]]
+  [["После платежа отключили свет, но деньги всё равно прошли","Durability — долговечность"],["Списано, но не зачислено — значит, не должно быть ни того, ни другого","Atomicity — атомарность"],["Баланс не может быть отрицательным из-за CHECK (balans &gt;= 0)","Consistency — согласованность"],["Результат верен, даже если два кассира одновременно меняют один счёт","Isolation — izolyatsiya"]]
   </script></div>
 </section>
 
@@ -1018,20 +1018,20 @@ COMMIT;
     function f(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' '); }
     var S={
       lost:{chegara:2,
-        bad:[[1,'BEGIN; SELECT balans → 1 000 000','1000000',''],[2,'BEGIN; SELECT balans → 1 000 000','1000000',''],[1,'UPDATE balans = 1 000 000 − 200 000 (Uzum’ga to‘lov)','1000000','T1 da: 800 000 (tasdiqlanmagan)'],[1,'COMMIT','800000',''],[2,'UPDATE balans = 1 000 000 + 500 000 (stipendiya) — eski o‘qilgan qiymat bilan!','800000','T2 da: 1 500 000 (tasdiqlanmagan)'],[2,'COMMIT','1500000','']],
-        good:[[1,'BEGIN; SELECT balans → 1 000 000','1000000',''],[2,'BEGIN; SELECT balans → 1 000 000','1000000',''],[1,'UPDATE balans = 800 000','1000000','T1 da: 800 000 (tasdiqlanmagan)'],[1,'COMMIT','800000',''],[2,'UPDATE ... → Ошибка: строка была изменена другой транзакцией (неудача сериализации). T2 ROLLBACK','800000','','err'],[2,'Qayta urinish: BEGIN; SELECT → 800 000; UPDATE = 1 300 000; COMMIT','1300000','']],
-        xbad:'💀 Yo‘qolgan yangilanish! Kutilgan natija 1 000 000 − 200 000 + 500 000 = 1 300 000, bazada esa 1 500 000. T1 ning to‘lovi «izsiz» yo‘qoldi — bank 200 000 so‘m zarar ko‘rdi.',
-        xgood:'✅ Yuqori darajada baza T2 ning «eskirgan» yozuvini rad etdi, dastur tranzaksiyani qayta bajardi: 1 300 000 — to‘g‘ri. (PostgreSQL REPEATABLE READ/SERIALIZABLE shunday ishlaydi. MySQL InnoDB’ning REPEATABLE READ’ida oddiy SELECT bunday himoya bermaydi — u yerda SELECT … FOR UPDATE yoki balans = balans + 500000 ko‘rinishidagi atomar UPDATE yoziladi.)'},
+        bad:[[1,'BEGIN; SELECT balans → 1 000 000','1000000',''],[2,'BEGIN; SELECT balans → 1 000 000','1000000',''],[1,'UPDATE balans = 1 000 000 − 200 000 (платёж в Uzum)','1000000','T1 da: 800 000 (tasdiqlanmagan)'],[1,'COMMIT','800000',''],[2,'UPDATE balans = 1 000 000 + 500 000 (стипендия) — со старым, ранее прочитанным значением!','800000','T2 da: 1 500 000 (tasdiqlanmagan)'],[2,'COMMIT','1500000','']],
+        good:[[1,'BEGIN; SELECT balans → 1 000 000','1000000',''],[2,'BEGIN; SELECT balans → 1 000 000','1000000',''],[1,'UPDATE balans = 800 000','1000000','T1 da: 800 000 (tasdiqlanmagan)'],[1,'COMMIT','800000',''],[2,'UPDATE … → ⛔ ОШИБКА: строка изменена другой транзакцией (serialization failure). T2 ROLLBACK.','800000','','err'],[2,'Повтор: BEGIN; SELECT → 800 000; UPDATE = 1 300 000; COMMIT','1300000','']],
+        xbad:'💀 Потерянное обновление! Ожидалось 1 000 000 − 200 000 + 500 000 = 1 300 000, а в базе 1 500 000. Платёж T1 «бесследно» пропал — банк потерял 200 000 сумов.',
+        xgood:'✅ На высоком уровне база отклонила «устаревшую» запись T2, и программа выполнила транзакцию заново: 1 300 000 — верно. (Так работают REPEATABLE READ/SERIALIZABLE в PostgreSQL. В REPEATABLE READ у MySQL InnoDB обычный SELECT такой защиты не даёт — там пишут SELECT … FOR UPDATE или атомарный UPDATE вида balans = balans + 500000.)'},
       dirty:{chegara:1,
-        bad:[[1,'BEGIN; UPDATE balans = 1 000 000 − 300 000 (Aziz o‘tkazma qilmoqda)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'BEGIN; SELECT balans → 700 000 (tasdiqlanmagan qiymat!)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'900 000 ликов закупок: 700 000 &lt; 900 000 → Стоимость недостаточна','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[1,'Неверный номер карты → ROLLBACK','1000000',''],[2,'COMMIT (в случае отказа в закупке)','1000000','']],
-        good:[[1,'BEGIN; UPDATE balans = 700 000 (tasdiqlanmagan)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'BEGIN; SELECT balans → 1 000 000 (faqat tasdiqlangan qiymat)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'900 000 разрешенных закупок (ожидает окончания Т1 или проверяет позже)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[1,'Неверный номер карты → ROLLBACK','1000000',''],[2,'UPDATE balans = 100 000; COMMIT','100000','']],
-        xbad:'Плохое чтение! T2 прочитал баланс, который никогда не существовал (ROLLBACK), и дал неверный отказ клиенту.',
-        xgood:'✅ READ COMMITTED и выше T2 видит только подтвержденную информацию.'},
+        bad:[[1,'BEGIN; UPDATE balans = 1 000 000 − 300 000 (Aziz делает перевод)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'BEGIN; SELECT balans → 700 000 (tasdiqlanmagan qiymat!)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'Покупка на 900 000: 700 000 &lt; 900 000 → «Недостаточно средств» ❌','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[1,'Неверный номер карты → ROLLBACK','1000000',''],[2,'COMMIT (покупка отклонена)','1000000','']],
+        good:[[1,'BEGIN; UPDATE balans = 700 000 (tasdiqlanmagan)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'BEGIN; SELECT balans → 1 000 000 (только зафиксированное значение)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'Покупка на 900 000 разрешена (ждёт завершения T1 или проверит позже)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[1,'Неверный номер карты → ROLLBACK','1000000',''],[2,'UPDATE balans = 100 000; COMMIT','100000','']],
+        xbad:'💀 Грязное чтение! T2 прочитал баланс, которого никогда не было (его откатили), и ошибочно отказал клиенту.',
+        xgood:'✅ На уровне READ COMMITTED и выше T2 видит только зафиксированные данные. Покупка клиента прошла правильно.'},
       nonrep:{chegara:2,
-        bad:[[1,'BEGIN; SELECT balans → 1 000 000 (hisobotning 1-sahifasi)','1000000',''],[2,'BEGIN; UPDATE balans = 600 000; COMMIT','600000',''],[1,'SELECT баланс → 600 000 (страница 2 отчета)','600000',''],[1,'COMMIT','600000','']],
-        good:[[1,'BEGIN; SELECT balans → 1 000 000 (hisobotning 1-sahifasi)','1000000',''],[2,'BEGIN; UPDATE balans = 600 000; COMMIT','600000',''],[1,'SELECT баланс → 1 000 000 ( картинка снимок в начале транзакции)','600000',''],[1,'COMMIT (теперь T1 видит новое значение)','600000','']],
-        xbad:'В одном отчете на двух страницах указаны разные балансы одного счета: 1 000 000 и 600 000.',
-        xgood:'✅ В REPEATABLE READ и SERIALIZABLE T1 видит одну и ту же изображение в течение всей транзакции отчет последователен.'}
+        bad:[[1,'BEGIN; SELECT balans → 1 000 000 (1-я страница отчёта)','1000000',''],[2,'BEGIN; UPDATE balans = 600 000; COMMIT','600000',''],[1,'SELECT balans → 600 000 (2-я страница отчёта)','600000',''],[1,'COMMIT','600000','']],
+        good:[[1,'BEGIN; SELECT balans → 1 000 000 (1-я страница отчёта)','1000000',''],[2,'BEGIN; UPDATE balans = 600 000; COMMIT','600000',''],[1,'SELECT balans → 1 000 000 («снимок» начала транзакции — snapshot)','600000',''],[1,'COMMIT (теперь и T1 видит новое значение)','600000','']],
+        xbad:'💀 Неповторяющееся чтение! На двух страницах одного отчёта баланс одного счёта разный: 1 000 000 и 600 000. Аудитор такому отчёту не поверит.',
+        xgood:'✅ На REPEATABLE READ и SERIALIZABLE T1 всю транзакцию видит один и тот же «снимок» — отчёт согласован.'}
     };
     var qad=0, l1=w.querySelector('.m09-l1'), l2=w.querySelector('.m09-l2'), xul=w.querySelector('.m09-xul');
     function joriy(){ var s=S[w.querySelector('.m09-s').value], lv=+w.querySelector('.m09-l').value; return {s:s, q:lv<s.chegara?s.bad:s.good, yomon:lv<s.chegara}; }
@@ -1043,7 +1043,7 @@ COMMIT;
       w.querySelector('.m09-bal').textContent=f(o?o[2]:'1000000');
       w.querySelector('.m09-unc').textContent=o?o[3]:'';
       if(qad>=j.q.length){ xul.className='m09-xul '+(j.yomon?'bad':'ok'); xul.textContent=j.yomon?j.s.xbad:j.s.xgood; }
-      else { xul.className='m09-xul'; xul.textContent='Шаг '+qad+' / '+j.q.length+'. Vaqt yuqoridan pastga oqadi: har bir qatorda faqat bitta tranzaksiya ishlaydi.'; }
+      else { xul.className='m09-xul'; xul.textContent='Шаг '+qad+' / '+j.q.length+'. Время течёт сверху вниз: в каждой строке работает только одна транзакция.'; }
     }
     w.querySelector('.m09-next').addEventListener('click',function(){ if(qad<joriy().q.length){qad++;chiz();} });
     w.querySelector('.m09-all').addEventListener('click',function(){ qad=joriy().q.length; chiz(); });
@@ -1130,10 +1130,10 @@ COMMIT;
   <script>
   (function(){
     var w=document.getElementById('m09-qp'); if(!w) return;
-    var D=[['SELEC * FROM hisoblar;',0,'Шаг 1: near "SELEC": синтаксическая ошибка. Базовый запрос не понят еще совсем не затронутый в таблице'],
-      ['SELECT pul FROM hisoblar;',1,'Шаг 2: no such column: деньги. Грамматически верно, но нет такого столбца (столбце баланс).'],
-      ['DELETE FROM hisoblar;   -- foydalanuvchida faqat SELECT huquqi',1,'Шаг 2: проверка прав. MySQL: DELETE command denied to user.... GRANT/REVOKE работает здесь (в SQLite нет прав на этот шаг).'],
-      ['SELECT * FROM hisoblar WHERE id = 3;',5,'✅ Barcha bosqichlar o‘tdi. Optimallashtiruvchi id — PRIMARY KEY ekanini ko‘rib, butun jadvalni emas, kalit bo‘yicha bitta satrni qidirdi: SEARCH hisoblar USING INTEGER PRIMARY KEY (rowid=?).']];
+    var D=[['SELEC * FROM hisoblar;',0,'⛔ Этап 1: near "SELEC": syntax error. База не поняла запрос — таблица вообще не затронута.'],
+      ['SELECT pul FROM hisoblar;',1,'⛔ Этап 2: no such column: pul. Грамматика верна, но такого столбца нет (столбец называется balans).'],
+      ['DELETE FROM hisoblar;   -- у пользователя только право SELECT',1,'⛔ Этап 2: проверка прав. MySQL: «DELETE command denied to user…». Здесь действуют GRANT/REVOKE (в SQLite на этом этапе прав нет).'],
+      ['SELECT * FROM hisoblar WHERE id = 3;',5,'✅ Все этапы пройдены. Увидев, что id — PRIMARY KEY, оптимизатор искал по ключу одну строку, а не всю таблицу: SEARCH hisoblar USING INTEGER PRIMARY KEY (rowid=?).']];
     w.querySelectorAll('button[data-i]').forEach(function(b){ b.addEventListener('click',function(){
       var d=D[+b.getAttribute('data-i')]; w.querySelector('.m09-q').textContent=d[0];
       w.querySelectorAll('.m09-st span').forEach(function(s,i){ s.className=i<d[1]?'ok':(i===d[1]?'no':''); });
@@ -1284,9 +1284,9 @@ WHERE kimga NOT IN (SELECT id FROM hisoblar);
     <tr><td>Надеяться откатить DDL с помощью ROLLBACK</td><td>в MySQL и Oracle CREATE/DROP автоматически выполняют COMMIT</td><td>выполняйте DDL отдельно, с резервной копией (в SQLite и PostgreSQL DDL транзакционный)</td></tr>
   </tbody></table></div>
   <div class="w-trials" data-title="Сделайте прогноз, затем проверьте"><script type="application/json">
-  [{"t":"После ROLLBACK TO","task":"<pre class=\"code\">BEGIN;\nUPDATE hisoblar SET balans = 0 WHERE id = 1;\nSAVEPOINT a;\nUPDATE hisoblar SET balans = 0 WHERE id = 2;\nROLLBACK TO a;\nCOMMIT;\nSELECT id, balans FROM hisoblar WHERE id &lt;= 2;</pre>","predict":{"q":"Итак, каковы балансы счетов 1 и 2?","o":["0 va 400 000","0 va 0","1 500 000 va 400 000","1 500 000 va 0"],"a":0},"result":"<code>1 | 0</code>, <code>2 | 400000</code>","why":"ROLLBACK TO a отменил только последующие изменения SAVEPOINT, а первое UPDATE было подтверждено COMMIT.","more":"Попробуйте в лаборатории внизу."},
-   {"t":"Ошибка DELETE и ROLLBACK","task":"<pre class=\"code\">BEGIN;\nDELETE FROM otkazmalar;\nROLLBACK;\nSELECT COUNT(*) FROM otkazmalar;</pre>","predict":{"q":"Сколько строк осталось?","o":["0","6","Ошибка","3"],"a":1},"result":"<code>6</code>","why":"DELETE был в транзакции ROLLBACK отменил его полностью. Транзакции - лучшая страховка против ошибочного DELETE.","more":"В режиме автокомитета (без BEGIN) это DELETE было бы выполнено мгновенно и необратимо."},
-   {"t":"Ошибка и атомарность","task":"<pre class=\"code\">UPDATE hisoblar SET balans = balans - 200000;\nSELECT SUM(balans) FROM hisoblar;</pre>","predict":{"q":"У Джерарда 150 000 аккаунтов, и один UPDATE собирается удалить 200 000 от всех 5 аккаунтов.","o":["Xato; hech bir hisob o‘zgarmaydi","4 аккаунта изменяются, а у Джераса нет","Баланс смелости будет равен 0","Все меняется, смелый в минус"],"a":0},"result":"<b>Ограничение CHECK failed</b>, общая сумма остается неизменной","why":"Одна команда SQL сама по себе является атомной: если ограничение нарушено в одной строке, вся команда будет аннулирована.","more":"Проверьте в лаборатории второй ряд отдельно."}]
+  [{"t":"После ROLLBACK TO","task":"<pre class=\"code\">BEGIN;\nUPDATE hisoblar SET balans = 0 WHERE id = 1;\nSAVEPOINT a;\nUPDATE hisoblar SET balans = 0 WHERE id = 2;\nROLLBACK TO a;\nCOMMIT;\nSELECT id, balans FROM hisoblar WHERE id &lt;= 2;</pre>","predict":{"q":"Какими будут балансы 1-го и 2-го счетов?","o":["0 и 400 000","0 и 0","1 500 000 и 400 000","1 500 000 и 0"],"a":0},"result":"<code>1 | 0</code>, <code>2 | 400000</code>","why":"ROLLBACK TO a отменил только изменение после SAVEPOINT, а первый UPDATE зафиксирован через COMMIT.","more":"Попробуйте в лаборатории ниже."},
+   {"t":"Ошибочный DELETE и ROLLBACK","task":"<pre class=\"code\">BEGIN;\nDELETE FROM otkazmalar;\nROLLBACK;\nSELECT COUNT(*) FROM otkazmalar;</pre>","predict":{"q":"Сколько строк останется?","o":["0","6","Ошибка","3"],"a":1},"result":"<code>6</code>","why":"DELETE был внутри транзакции — ROLLBACK отменил его полностью. Транзакции — лучшая страховка от «ошибочного DELETE».","more":"В режиме автокоммита (без BEGIN) этот DELETE выполнился бы сразу и необратимо."},
+   {"t":"Ошибка и атомарность","task":"<pre class=\"code\">UPDATE hisoblar SET balans = balans - 200000;\nSELECT SUM(balans) FROM hisoblar;</pre>","predict":{"q":"У Jasur 150 000. Один UPDATE пытается списать 200 000 со всех 5 счетов. Что произойдёт?","o":["Ошибка; ни один счёт не изменится","Изменятся 4 счёта, счёт Jasur — нет","Баланс Jasur станет 0","Изменятся все, Jasur уйдёт в минус"],"a":0},"result":"<b>CHECK constraint failed</b>, общая сумма не меняется","why":"Одна команда SQL сама по себе атомарна: если ограничение нарушено в одной строке, отменяется вся команда.","more":"Проверьте, выполнив в лаборатории вторую строку отдельно."}]
   </script></div>
   <div class="w-sql" data-bug data-title="Лаборатория: для пробных работ" data-desc="Проводите эксперименты здесь. База каждый раз создаётся заново." data-rows="7">
   <script type="text/plain" class="baza">
@@ -1335,27 +1335,27 @@ SELECT id, balans FROM hisoblar WHERE id <= 2;
     <div><span class="e">🛒</span><b>Корзина Uzum</b>Оформление заказа: уменьшить остаток на складе + создать заказ + оплата — нет одного, нет ни одного.</div>
   </div>
   <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
-  [{"s":"ROLLBACK также может отменить изменения, сделанные COMMIT .","a":false,"e":"Изменение после COMMIT является постоянным, которое можно исправить только новой обратной транзакцией."},
-   {"s":"Транзакция завершается, когда ROLLBACK TO на SAVEPOINT.","a":false,"e":"Транзакция продолжается в конце все равно нужно COMMIT или ROLLBACK."},
-   {"s":"Уровень READ COMMITTED не может быть чистым чтением.","a":true,"e":"Читается только проверенная информация, но может быть и неповторимая."},
-   {"s":"SQLite использует SELECT ... FOR UPDATE .","a":false,"e":"Не существует в SQLite . Ближайший эквивалент BEGIN IMMEDIATE (предусмотреть запись)."},
-   {"s":"Каждая команда UPDATE является атомной: ошибка в одной строке отменяет всю команду.","a":true,"e":"Каждая команда SQL выполняется автоматически в своей подтранзакции."}]
+  [{"s":"ROLLBACK может отменить и уже зафиксированные (COMMIT) изменения.","a":false,"e":"После COMMIT изменение постоянно (долговечность). Исправить его можно только новой, обратной транзакцией."},
+   {"s":"При ROLLBACK TO к SAVEPOINT транзакция завершается.","a":false,"e":"Транзакция продолжается — в конце всё равно нужен COMMIT или ROLLBACK."},
+   {"s":"На уровне READ COMMITTED грязного чтения не бывает.","a":true,"e":"Читаются только зафиксированные данные. Но возможно неповторяющееся чтение."},
+   {"s":"SELECT … FOR UPDATE работает в SQLite.","a":false,"e":"В SQLite его нет. Ближайший аналог — BEGIN IMMEDIATE (заранее взять блокировку записи)."},
+   {"s":"Даже одна команда UPDATE атомарна: при ошибке в одной строке отменяется вся команда.","a":true,"e":"Каждая команда SQL автоматически выполняется в своей маленькой транзакции."}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 9"><script type="application/json">
-  [{"q":"Какова основная идея сделки?","o":["Все или ничего","Каждая команда утверждается отдельно","So‘rovlarni tezlashtirish","Jadvallarni birlashtirish"],"a":0,"e":"Атомность: неделимая единица."},
-   {"q":"Что означает буква D в ACID?","o":["Durability — chidamlilik","Data — ma’lumot","Delete — o‘chirish","Distribution — taqsimlanish"],"a":0,"e":"COMMIT сохраняет данные после отключения."},
-   {"q":"Команда, которая отменяет все изменения в транзакции?","o":["ROLLBACK","COMMIT","REVOKE","DROP"],"a":0,"e":"ROLLBACK Возвращает все после BEGIN."},
-   {"q":"<code>BEGIN; A; SAVEPOINT s; B; ROLLBACK TO s; C; COMMIT;</code> dan keyin qaysi o‘zgarishlar saqlanadi?","o":["A va C","Faqat A","A, B, C","Hech biri"],"a":0,"e":"B отменено, A и C подтверждены COMMIT."},
-   {"q":"Как называется чтение неподтвержденного изменения другой транзакции?","o":["Грязное чтение","Fantom o‘qish","Неповторяющееся чтение","Потерянное обновление"],"a":0,"e":"Dirty read только в READ UNCOMMITTED."},
-   {"q":"Высочайший уровень изоляции, защищающий от всех аномалий?","o":["SERIALIZABLE","READ COMMITTED","REPEATABLE READ","READ UNCOMMITTED"],"a":0,"e":"В результате получается, что транзакции выполняются последовательно."},
-   {"q":"Avtokommit rejimida <code>UPDATE …;</code> buyrug‘i qachon tasdiqlanadi?","o":["Немедленно, как только закончится команда","COMMIT yozilganda","Ulanish yopilganda","Hech qachon"],"a":0,"e":"Каждая команда - отдельная транзакция."},
-   {"q":"Как заблокировать прочитанную строку в MySQL, чтобы изменить значение?","o":["<code>SELECT … FOR UPDATE</code>","<code>SELECT … LOCKED</code>","<code>LOCK ROW …</code>","<code>SELECT … WITH COMMIT</code>"],"a":0,"e":"Другие транзакции будут ждать, чтобы изменить эту строку."},
-   {"q":"На каком этапе обработки запроса возникает ошибка no such column?","o":["Семантическая проверка","Sintaktik tahlil","Optimallash","Выполнение"],"a":0,"e":"Грамматика правильная, но объект не существует это семантическая ошибка."},
-   {"q":"Команда для просмотра схемы запроса в SQLite?","o":["<code>EXPLAIN QUERY PLAN SELECT …</code>","<code>SHOW PLAN SELECT …</code>","<code>DESCRIBE SELECT …</code>","<code>PLAN SELECT …</code>"],"a":0,"e":"SCAN полный просмотр, SEARCH ... USING INDEX по индексу."}]
+  [{"q":"Какова главная идея транзакции?","o":["Всё или ничего","Каждая команда фиксируется отдельно","Ускорение запросов","Объединение таблиц"],"a":0,"e":"Атомарность: неделимая единица работы."},
+   {"q":"Что означает буква «D» в ACID?","o":["Durability — долговечность","Data — данные","Delete — удаление","Distribution — распределение"],"a":0,"e":"Зафиксированные данные сохраняются и после сбоев."},
+   {"q":"Какая команда отменяет все изменения транзакции?","o":["ROLLBACK","COMMIT","REVOKE","DROP"],"a":0,"e":"ROLLBACK — откатывает всё после BEGIN."},
+   {"q":"Какие изменения сохранятся после <code>BEGIN; A; SAVEPOINT s; B; ROLLBACK TO s; C; COMMIT;</code>?","o":["A и C","Только A","A, B, C","Hech biri"],"a":0,"e":"B отменён, A и C зафиксированы через COMMIT."},
+   {"q":"Как называется чтение незафиксированного изменения другой транзакции?","o":["Грязное чтение","Фантомное чтение","Неповторяющееся чтение","Потерянное обновление"],"a":0,"e":"Dirty read — только на уровне READ UNCOMMITTED."},
+   {"q":"Какой уровень изоляции самый высокий и защищает от всех аномалий?","o":["SERIALIZABLE","READ COMMITTED","REPEATABLE READ","READ UNCOMMITTED"],"a":0,"e":"Результат такой, как если бы транзакции выполнялись по очереди."},
+   {"q":"Когда в режиме автокоммита фиксируется команда <code>UPDATE …;</code>?","o":["Сразу, по завершении команды","Когда записывается COMMIT","При закрытии соединения","Никогда"],"a":0,"e":"Каждая команда — отдельная транзакция."},
+   {"q":"Как в MySQL заранее заблокировать прочитанную строку для изменения?","o":["<code>SELECT … FOR UPDATE</code>","<code>SELECT … LOCKED</code>","<code>LOCK ROW …</code>","<code>SELECT … WITH COMMIT</code>"],"a":0,"e":"Другие транзакции ждут, чтобы изменить эту строку."},
+   {"q":"На каком этапе обработки запроса возникает ошибка «no such column»?","o":["Семантическая проверка","Синтаксический анализ","Optimallash","Выполнение"],"a":0,"e":"Грамматика верна, но объект не существует — это семантическая ошибка."},
+   {"q":"Какой командой в SQLite посмотреть план запроса?","o":["<code>EXPLAIN QUERY PLAN SELECT …</code>","<code>SHOW PLAN SELECT …</code>","<code>DESCRIBE SELECT …</code>","<code>PLAN SELECT …</code>"],"a":0,"e":"SCAN — полный просмотр, SEARCH … USING INDEX — по индексу."}]
   </script></div>
 </section>
 
@@ -1386,7 +1386,7 @@ SELECT id, balans FROM hisoblar WHERE id <= 2;
     <li>В отчёте: обоснуйте, какой уровень изоляции нужен вашей операции и какая аномалия опасна; покажите, как это записывается в MySQL с <code>SELECT … FOR UPDATE</code>.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание (сценарий транзакции)"><script type="application/json">
-  ["Bank o‘tkazmasi: ikki hisob orasida pul o‘tkazish + jurnal; balans manfiy bo‘lmasin.","Uzum buyurtmasi: ombor qoldig‘ini kamaytirish + buyurtma yaratish; qoldiq yetmasa — ROLLBACK.","Kinoteatr: o‘rinni band qilish + chipta yaratish; bir o‘rin ikki marta sotilmasin.","Temir yo‘l chiptasi: vagon joyi + yo‘lovchi + to‘lov yozuvi; to‘lov rad etilsa — joy bo‘shatiladi.","Stipendiya: fonddan 10 ta talabaga to‘lov; fond yetmay qolsa — SAVEPOINT bilan oxirgi to‘lovlarni bekor qilish.","Kutubxona: kitobni berish (nusxa −1) + formuga yozuv; nusxa qolmagan bo‘lsa — rad.","Mehmonxona: xonani band qilish + avans to‘lovi; xona band bo‘lsa — ROLLBACK.","Dorixona: retsept bo‘yicha 3 xil dori sotish; bittasi qolmagan bo‘lsa — butun savdo bekor.","Ombor ko‘chirish: mahsulotni A ombordan B omborga o‘tkazish; umumiy qoldiq o‘zgarmasin.","Imtihon natijalari: baho qo‘yish + reytingni yangilash + qayd yozuvi; baho 0–100 oralig‘ida bo‘lsin.","Мобильный оператор: покупка пакета разбалансирование + активация пакета + SMS журнал.","Taksi: safar yakuni — yo‘lovchidan yechish, haydovchiga 80%, kompaniyaga 20%; summa saqlanishini tekshiring."]
+  ["Банковский перевод: перевод денег между двумя счетами + журнал; баланс не должен быть отрицательным.","Заказ Uzum: уменьшить остаток на складе + создать заказ; если остатка не хватает — ROLLBACK.","Кинотеатр: занять место + создать билет; одно место не должно продаваться дважды.","Ж/д билет: место в вагоне + пассажир + запись об оплате; при отклонении оплаты место освобождается.","Стипендия: выплаты 10 студентам из фонда; если фонда не хватит — отменить последние выплаты через SAVEPOINT.","Библиотека: выдать книгу (экземпляры −1) + запись в формуляре; если экземпляров не осталось — отказ.","Гостиница: забронировать номер + внести аванс; если номер занят — ROLLBACK.","Аптека: продажа 3 разных лекарств по рецепту; если одного нет — вся продажа отменяется.","Перемещение между складами: переместить товар со склада A на склад B; общий остаток не должен меняться.","Результаты экзамена: выставить оценку + обновить рейтинг + запись в журнале; оценка в диапазоне 0–100.","Мобильный оператор: покупка пакета — списание с баланса + активация пакета + журнал SMS.","Такси: завершение поездки — списать с пассажира, 80% водителю, 20% компании; проверьте, что сумма сохраняется."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1731,7 +1731,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

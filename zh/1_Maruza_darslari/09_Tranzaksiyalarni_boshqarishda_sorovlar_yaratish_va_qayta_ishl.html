@@ -621,7 +621,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/09_Tranzaksiyalarni_boshqarishda_sorovlar_yaratish_va_qayta_ishl.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/1_Maruza_darslari/09_Tranzaksiyalarni_boshqarishda_sorovlar_yaratish_va_qayta_ishl.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/1_Maruza_darslari/09_Tranzaksiyalarni_boshqarishda_sorovlar_yaratish_va_qayta_ishl.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/1_Maruza_darslari/09_Tranzaksiyalarni_boshqarishda_sorovlar_yaratish_va_qayta_ishl.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/09_Tranzaksiyalarni_boshqarishda_sorovlar_yaratish_va_qayta_ishl.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "M09", "kind": "maruza", "num": 9, "prog": "mb", "title": "事务管理中查询的创建与处理", "lead": "11月3日，Aziz给朋友转账500 000苏姆。钱从他的卡里扣走了——却没有任何人收到。银行说是“系统故障”，Aziz说“把钱还给我！”。本课你将调查这50万“消失”到哪里去了，并为避免此类情况再次发生，学习<b>事务</b>——“要么全部，要么全无”的规则：ACID特性、BEGIN/COMMIT/ROLLBACK/SAVEPOINT、隔离级别以及数据库如何处理查询。", "duration": "2 个学时（80 分钟）", "goals": ["用生活实例解释事务的概念和 ACID 特性（原子性、一致性、隔离性、持久性）", "用 BEGIN、COMMIT、ROLLBACK、SAVEPOINT 和 ROLLBACK TO 命令管理事务", "将转账等多步操作编写成安全的（原子的）SQL 脚本", "区分并发事务中的异常（脏读、不可重复读、幻读、丢失更新）和隔离级别", "了解 MySQL/PostgreSQL 中的加锁（SELECT … FOR UPDATE）以及 SQLite 中的替代方案", "解释查询处理的各阶段（解析、检查、优化、执行）以及 EXPLAIN QUERY PLAN 的结果"], "plan": ["SQL 环境中的事务概念", "SQL 环境中的事务管理", "查询的创建与处理"], "file": "09_Tranzaksiyalarni_boshqarishda_sorovlar_yaratish_va_qayta_ishl.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M09", "kind": "maruza", "num": 9, "prog": "mb", "title": "事务管理中查询的创建与处理", "lead": "11月3日，Aziz给朋友转账500 000苏姆。钱从他的卡里扣走了——却没有任何人收到。银行说是“系统故障”，Aziz说“把钱还给我！”。本课你将调查这50万“消失”到哪里去了，并为避免此类情况再次发生，学习<b>事务</b>——“要么全部，要么全无”的规则：ACID特性、BEGIN/COMMIT/ROLLBACK/SAVEPOINT、隔离级别以及数据库如何处理查询。", "duration": "2课时（80分钟）", "goals": ["用生活实例解释事务的概念和 ACID 特性（原子性、一致性、隔离性、持久性）", "用 BEGIN、COMMIT、ROLLBACK、SAVEPOINT 和 ROLLBACK TO 命令管理事务", "将转账等多步操作编写成安全的（原子的）SQL 脚本", "区分并发事务中的异常（脏读、不可重复读、幻读、丢失更新）和隔离级别", "了解 MySQL/PostgreSQL 中的加锁（SELECT … FOR UPDATE）以及 SQLite 中的替代方案", "解释查询处理的各阶段（解析、检查、优化、执行）以及 EXPLAIN QUERY PLAN 的结果"], "plan": ["SQL 环境中的事务概念", "SQL 环境中的事务管理", "查询的创建与处理"], "file": "09_Tranzaksiyalarni_boshqarishda_sorovlar_yaratish_va_qayta_ishl.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
@@ -659,16 +659,16 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"Tranzaksiya (transaction)","d":"一个 SQL 操作序列作为一个逻辑单元执行：要么全部，要么没有."},
-   {"t":"COMMIT","d":"验证交易：所有变化都是永久性的，并且可以被其他人看到."},
-   {"t":"ROLLBACK","d":"撤销交易：所有从BEGIN后的更改都将被退回."},
-   {"t":"SAVEPOINT","d":"交易中的点. <code>ROLLBACK TO</code> 不是整个交易，而是从这个点开始的部分."},
-   {"t":"ACID","d":"值得信赖的交易有四个特征：原子性 ，一致性 ，隔离性和持久性 ."},
-   {"t":"Avtokommit (autocommit)","d":"静态模式：如果没有编写BEGIN，每个SQL命令都是单独的交易，即时验证."},
-   {"t":"Izolyatsiya darajasi","d":"它们可以看到彼此的变化： READ UNCOMMITTED， READ COMMITTED， REPEATABLE READ， SERIALIZABLE."},
-   {"t":"Qulf (lock)","d":"一个机制，让一行或表从其他交易中暂时除. <code>SELECT … FOR UPDATE</code>."},
-   {"t":"记录 （日志，WAL）","d":"在磁盘上保存更改之前，它会记录变化. 需要在断开数据库后恢复到正确的状态."},
-   {"t":"查询计划","d":"优化器选择的执行路径：哪个索引，在什么顺序. 在 SQLite 中 <code>EXPLAIN QUERY PLAN</code> 这里可以看到."}
+   {"t":"Tranzaksiya (transaction)","d":"作为一个逻辑工作单元执行的一系列 SQL 操作：要么全部完成，要么一个都不做。"},
+   {"t":"COMMIT","d":"提交事务：所有改动永久生效，并对他人可见。"},
+   {"t":"ROLLBACK","d":"撤销事务：BEGIN 之后的所有改动全部回滚。"},
+   {"t":"SAVEPOINT","d":"事务内部的“保存点”。用 <code>ROLLBACK TO</code> 可以只撤销该点之后的部分，而不是整个事务。"},
+   {"t":"ACID","d":"可靠事务的 4 个特性：Atomicity（原子性）、Consistency（一致性）、Isolation（隔离性）、Durability（持久性）。"},
+   {"t":"Avtokommit (autocommit)","d":"默认模式：如果不写 BEGIN，每条 SQL 语句本身就是一个单独的事务，并立即提交。"},
+   {"t":"隔离级别","d":"并发事务能在多大程度上“看到”彼此的改动：READ UNCOMMITTED、READ COMMITTED、REPEATABLE READ、SERIALIZABLE。"},
+   {"t":"锁（lock）","d":"暂时把某行或某表从其他事务手中“占住”的机制。例如 <code>SELECT … FOR UPDATE</code>。"},
+   {"t":"日志（log，WAL）","d":"在改动写入磁盘之前先行记录的文件。故障中断后需要靠它把数据库恢复到正确状态。"},
+   {"t":"查询计划（query plan）","d":"优化器选定的执行路径：用哪个索引、按什么顺序。在 SQLite 中用 <code>EXPLAIN QUERY PLAN</code> 查看。"}
   ]
   </script></div>
 </section>
@@ -764,7 +764,7 @@ SELECT SUM(balans) AS jami FROM hisoblar;                    -- 27 050 000 edi
   <div class="callout info"><span class="ct">Oracle 是例外</span><p>Oracle 默认关闭自动提交：第一条 DML 命令会自动开启事务，在你写 <code>COMMIT</code> 之前，其他会话看不到这些更改。不 COMMIT 就退出 SQL*Plus，正是那个经典问题“我的数据怎么没保存？”的原因。</p></div>
 
   <div class="w-match" data-title="找出对应的 ACID 特性"><script type="application/json">
-  [["支付后，套餐灭了，但钱仍然流过来","Durability — chidamlilik"],["解开了，但没有添加，所以应该是没有","Atomicity — atomarlik"],["Balans CHECK (balans &gt;= 0) tufayli manfiy bo‘la olmaydi","Consistency — izchillik"],["即使两个收银员同时更改一个账户 ，结果仍然是正确的","Isolation — izolyatsiya"]]
+  [["付款后停电了，但钱还是成功划转了","Durability——持久性"],["钱扣了却没到账——那么两步都不应发生","Atomicity——原子性"],["由于 CHECK (balans &gt;= 0)，余额不会为负","Consistency——一致性"],["即使两名收银员同时修改同一账户，结果也正确","Isolation — izolyatsiya"]]
   </script></div>
 </section>
 
@@ -1018,20 +1018,20 @@ COMMIT;
     function f(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' '); }
     var S={
       lost:{chegara:2,
-        bad:[[1,'BEGIN; SELECT balans → 1 000 000','1000000',''],[2,'BEGIN; SELECT balans → 1 000 000','1000000',''],[1,'UPDATE balans = 1 000 000 − 200 000 (Uzum’ga to‘lov)','1000000','T1 da: 800 000 (tasdiqlanmagan)'],[1,'COMMIT','800000',''],[2,'UPDATE balans = 1 000 000 + 500 000 (stipendiya) — eski o‘qilgan qiymat bilan!','800000','T2 da: 1 500 000 (tasdiqlanmagan)'],[2,'COMMIT','1500000','']],
-        good:[[1,'BEGIN; SELECT balans → 1 000 000','1000000',''],[2,'BEGIN; SELECT balans → 1 000 000','1000000',''],[1,'UPDATE balans = 800 000','1000000','T1 da: 800 000 (tasdiqlanmagan)'],[1,'COMMIT','800000',''],[2,'UPDATE ... →  错误：该行已被另一个事务修改 （串行化失败）. T2 ROLLBACK','800000','','err'],[2,'Qayta urinish: BEGIN; SELECT → 800 000; UPDATE = 1 300 000; COMMIT','1300000','']],
-        xbad:'💀 Yo‘qolgan yangilanish! Kutilgan natija 1 000 000 − 200 000 + 500 000 = 1 300 000, bazada esa 1 500 000. T1 ning to‘lovi «izsiz» yo‘qoldi — bank 200 000 so‘m zarar ko‘rdi.',
-        xgood:'✅ Yuqori darajada baza T2 ning «eskirgan» yozuvini rad etdi, dastur tranzaksiyani qayta bajardi: 1 300 000 — to‘g‘ri. (PostgreSQL REPEATABLE READ/SERIALIZABLE shunday ishlaydi. MySQL InnoDB’ning REPEATABLE READ’ida oddiy SELECT bunday himoya bermaydi — u yerda SELECT … FOR UPDATE yoki balans = balans + 500000 ko‘rinishidagi atomar UPDATE yoziladi.)'},
+        bad:[[1,'BEGIN; SELECT balans → 1 000 000','1000000',''],[2,'BEGIN; SELECT balans → 1 000 000','1000000',''],[1,'UPDATE balans = 1 000 000 − 200 000（向 Uzum 付款）','1000000','T1 da: 800 000 (tasdiqlanmagan)'],[1,'COMMIT','800000',''],[2,'UPDATE balans = 1 000 000 + 500 000（奖学金）——用的是先前读到的旧值！','800000','T2 da: 1 500 000 (tasdiqlanmagan)'],[2,'COMMIT','1500000','']],
+        good:[[1,'BEGIN; SELECT balans → 1 000 000','1000000',''],[2,'BEGIN; SELECT balans → 1 000 000','1000000',''],[1,'UPDATE balans = 800 000','1000000','T1 da: 800 000 (tasdiqlanmagan)'],[1,'COMMIT','800000',''],[2,'UPDATE … → ⛔ 错误：该行已被另一事务修改（serialization failure）。T2 ROLLBACK。','800000','','err'],[2,'重试：BEGIN; SELECT → 800 000; UPDATE = 1 300 000; COMMIT','1300000','']],
+        xbad:'💀 丢失更新！预期结果是 1,000,000 − 200,000 + 500,000 = 1,300,000，数据库里却是 1,500,000。T1 的付款“无声无息”地消失了——银行损失了 200,000 苏姆。',
+        xgood:'✅ 在高隔离级别下，数据库拒绝了 T2 的“过时”写入，程序重新执行了事务：1,300,000——正确。（PostgreSQL 的 REPEATABLE READ/SERIALIZABLE 就是这样工作的。MySQL InnoDB 的 REPEATABLE READ 中，普通 SELECT 不提供这种保护——那里要写 SELECT … FOR UPDATE，或 balans = balans + 500000 这样的原子 UPDATE。）'},
       dirty:{chegara:1,
-        bad:[[1,'BEGIN; UPDATE balans = 1 000 000 − 300 000 (Aziz o‘tkazma qilmoqda)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'BEGIN; SELECT balans → 700 000 (tasdiqlanmagan qiymat!)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'900 000 美元的采购： 700 000 &lt; 900 000 → 资金不足','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[1,'错误的卡号 → ROLLBACK','1000000',''],[2,'COMMIT （如果拒绝采购）','1000000','']],
-        good:[[1,'BEGIN; UPDATE balans = 700 000 (tasdiqlanmagan)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'BEGIN; SELECT balans → 1 000 000 (faqat tasdiqlangan qiymat)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'已授权购买900，000 （等待T1结束或稍后检查）','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[1,'错误的卡号 → ROLLBACK','1000000',''],[2,'UPDATE balans = 100 000; COMMIT','100000','']],
-        xbad:'不良的读数！ T2读取了从来没有存在过 （ROLLBACK） 的余额，并给客户返回错误的拒绝.',
-        xgood:'✅ READ COMMITTED及以上，T2只能看到已确认的信息.客户的购买是正确完成的.'},
+        bad:[[1,'BEGIN; UPDATE balans = 1 000 000 − 300 000（Aziz 正在转账）','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'BEGIN; SELECT balans → 700 000 (tasdiqlanmagan qiymat!)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'一笔 900,000 的消费：700,000 &lt; 900,000 →“余额不足” ❌','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[1,'卡号错误 → ROLLBACK','1000000',''],[2,'COMMIT（消费已被拒绝）','1000000','']],
+        good:[[1,'BEGIN; UPDATE balans = 700 000 (tasdiqlanmagan)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'BEGIN; SELECT balans → 1 000 000（只读已提交的值）','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'900,000 的消费获准（等待 T1 结束或稍后再检查）','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[1,'卡号错误 → ROLLBACK','1000000',''],[2,'UPDATE balans = 100 000; COMMIT','100000','']],
+        xbad:'💀 脏读！T2 读到了一个从未真正存在过的余额（已被回滚），错误地拒绝了客户。',
+        xgood:'✅ 在 READ COMMITTED 及以上级别，T2 只能看到已提交的数据。客户的消费正确完成。'},
       nonrep:{chegara:2,
-        bad:[[1,'BEGIN; SELECT balans → 1 000 000 (hisobotning 1-sahifasi)','1000000',''],[2,'BEGIN; UPDATE balans = 600 000; COMMIT','600000',''],[1,'SELECT 余额 → 600 000 （报告第 2 页）','600000',''],[1,'COMMIT','600000','']],
-        good:[[1,'BEGIN; SELECT balans → 1 000 000 (hisobotning 1-sahifasi)','1000000',''],[2,'BEGIN; UPDATE balans = 600 000; COMMIT','600000',''],[1,'SELECT 余额 → 1 000 000 （交易开始时的图快照）','600000',''],[1,'COMMIT （现在T1也可以看到新的值）','600000','']],
-        xbad:'不重复阅读！在同一报告的两个页面上，相同账户的资产负债表是不同的：1，000，000和600，000.',
-        xgood:'✅ 在REPEATABLE READ和SERIALIZABLE中，T1在整个交易过程中都会看到相同的图.'}
+        bad:[[1,'BEGIN; SELECT balans → 1 000 000（报表第 1 页）','1000000',''],[2,'BEGIN; UPDATE balans = 600 000; COMMIT','600000',''],[1,'SELECT balans → 600 000（报表第 2 页）','600000',''],[1,'COMMIT','600000','']],
+        good:[[1,'BEGIN; SELECT balans → 1 000 000（报表第 1 页）','1000000',''],[2,'BEGIN; UPDATE balans = 600 000; COMMIT','600000',''],[1,'SELECT balans → 1 000 000（事务开始时的“快照”——snapshot）','600000',''],[1,'COMMIT（此时 T1 也能看到新值）','600000','']],
+        xbad:'💀 不可重复读！同一份报表的两页上，同一账户的余额不同：1,000,000 和 600,000。审计员不会相信这样的报表。',
+        xgood:'✅ 在 REPEATABLE READ 和 SERIALIZABLE 级别，T1 在整个事务期间看到同一个“快照”——报表前后一致。'}
     };
     var qad=0, l1=w.querySelector('.m09-l1'), l2=w.querySelector('.m09-l2'), xul=w.querySelector('.m09-xul');
     function joriy(){ var s=S[w.querySelector('.m09-s').value], lv=+w.querySelector('.m09-l').value; return {s:s, q:lv<s.chegara?s.bad:s.good, yomon:lv<s.chegara}; }
@@ -1043,7 +1043,7 @@ COMMIT;
       w.querySelector('.m09-bal').textContent=f(o?o[2]:'1000000');
       w.querySelector('.m09-unc').textContent=o?o[3]:'';
       if(qad>=j.q.length){ xul.className='m09-xul '+(j.yomon?'bad':'ok'); xul.textContent=j.yomon?j.s.xbad:j.s.xgood; }
-      else { xul.className='m09-xul'; xul.textContent='步骤 '+qad+' / '+j.q.length+'. Vaqt yuqoridan pastga oqadi: har bir qatorda faqat bitta tranzaksiya ishlaydi.'; }
+      else { xul.className='m09-xul'; xul.textContent='步骤 '+qad+' / '+j.q.length+'。时间自上而下流动：每一行只有一个事务在工作。'; }
     }
     w.querySelector('.m09-next').addEventListener('click',function(){ if(qad<joriy().q.length){qad++;chiz();} });
     w.querySelector('.m09-all').addEventListener('click',function(){ qad=joriy().q.length; chiz(); });
@@ -1130,10 +1130,10 @@ COMMIT;
   <script>
   (function(){
     var w=document.getElementById('m09-qp'); if(!w) return;
-    var D=[['SELEC * FROM hisoblar;',0,'第一步：near "SELEC"：语法错误. 无法理解基础查询 尚未触及表格'],
-      ['SELECT pul FROM hisoblar;',1,'第二步：没有这样的列：金钱.语法是正确的，但没有这样的列 （列余额）.'],
-      ['DELETE FROM hisoblar;   -- foydalanuvchida faqat SELECT huquqi',1,'第二步：权限检查. MySQL： DELETE命令被拒绝给用户.... GRANT/REVOKE 在此处运行 （SQLite在此阶段没有权限）.'],
-      ['SELECT * FROM hisoblar WHERE id = 3;',5,'✅ Barcha bosqichlar o‘tdi. Optimallashtiruvchi id — PRIMARY KEY ekanini ko‘rib, butun jadvalni emas, kalit bo‘yicha bitta satrni qidirdi: SEARCH hisoblar USING INTEGER PRIMARY KEY (rowid=?).']];
+    var D=[['SELEC * FROM hisoblar;',0,'⛔ 第 1 阶段：near "SELEC": syntax error。数据库看不懂该查询——根本还没有碰到表。'],
+      ['SELECT pul FROM hisoblar;',1,'⛔ 第 2 阶段：no such column: pul。语法正确，但没有这一列（列名是 balans）。'],
+      ['DELETE FROM hisoblar;   -- 用户只有 SELECT 权限',1,'⛔ 第 2 阶段：权限检查。MySQL：«DELETE command denied to user…»。GRANT/REVOKE 就在这里起作用（SQLite 在该阶段没有权限机制）。'],
+      ['SELECT * FROM hisoblar WHERE id = 3;',5,'✅ 各阶段全部通过。优化器发现 id 是 PRIMARY KEY，于是按键查找一行，而不是扫描整张表：SEARCH hisoblar USING INTEGER PRIMARY KEY (rowid=?)。']];
     w.querySelectorAll('button[data-i]').forEach(function(b){ b.addEventListener('click',function(){
       var d=D[+b.getAttribute('data-i')]; w.querySelector('.m09-q').textContent=d[0];
       w.querySelectorAll('.m09-st span').forEach(function(s,i){ s.className=i<d[1]?'ok':(i===d[1]?'no':''); });
@@ -1284,9 +1284,9 @@ WHERE kimga NOT IN (SELECT id FROM hisoblar);
     <tr><td>指望用 ROLLBACK 撤销 DDL</td><td>MySQL 和 Oracle 中 CREATE/DROP 会自动 COMMIT</td><td>DDL 应单独执行并先备份（SQLite 和 PostgreSQL 中 DDL 支持事务）</td></tr>
   </tbody></table></div>
   <div class="w-trials" data-title="先预测，再检查"><script type="application/json">
-  [{"t":"在ROLLBACK TO之后","task":"<pre class=\"code\">BEGIN;\nUPDATE hisoblar SET balans = 0 WHERE id = 1;\nSAVEPOINT a;\nUPDATE hisoblar SET balans = 0 WHERE id = 2;\nROLLBACK TO a;\nCOMMIT;\nSELECT id, balans FROM hisoblar WHERE id &lt;= 2;</pre>","predict":{"q":"结果，第一账户和第二帐户的余额是什么？","o":["0 va 400 000","0 va 0","1 500 000 va 400 000","1 500 000 va 0"],"a":0},"result":"<code>1 | 0</code>, <code>2 | 400000</code>","why":"ROLLBACK TOa仅取消了 SAVEPOINT 之后的更改，而第一个 UPDATE 被 COMMIT 验证.","more":"试着在下面的实验室里."},
-   {"t":"错误删除和反转","task":"<pre class=\"code\">BEGIN;\nDELETE FROM otkazmalar;\nROLLBACK;\nSELECT COUNT(*) FROM otkazmalar;</pre>","predict":{"q":"剩下多少行？","o":["0","6","错误","3"],"a":1},"result":"<code>6</code>","why":"删除在交易中，ROLLBACK完全取消了它. 交易是对错误删除的最佳保险.","more":"在自动化模式下 （没有BEGIN），这个DELETE将是立即和不可逆转的."},
-   {"t":"错误和原子性","task":"<pre class=\"code\">UPDATE hisoblar SET balans = balans - 200000;\nSELECT SUM(balans) FROM hisoblar;</pre>","predict":{"q":"杰森有15万个账户. 一个UPDATE将从所有五个帐户中取出200，000个账户，会发生什么？","o":["Xato; hech bir hisob o‘zgarmaydi","4个帐户会发生变化，而杰森没有","子的余额为0","这一切都会改变，勇敢的消极"],"a":0},"result":"<b>检查约束失败</b>，总额没有变化","why":"一个SQL命令是自原子的：如果一个行违反了限制，整个命令就会被取消.","more":"在实验室里，单独检查第二行."}]
+  [{"t":"ROLLBACK TO 之后","task":"<pre class=\"code\">BEGIN;\nUPDATE hisoblar SET balans = 0 WHERE id = 1;\nSAVEPOINT a;\nUPDATE hisoblar SET balans = 0 WHERE id = 2;\nROLLBACK TO a;\nCOMMIT;\nSELECT id, balans FROM hisoblar WHERE id &lt;= 2;</pre>","predict":{"q":"结果账户 1 和账户 2 的余额分别是多少？","o":["0 和 400 000","0 和 0","1 500 000 和 400 000","1 500 000 和 0"],"a":0},"result":"<code>1 | 0</code>, <code>2 | 400000</code>","why":"ROLLBACK TO a 只撤销了 SAVEPOINT 之后的改动，第一条 UPDATE 则由 COMMIT 提交。","more":"请在下方实验区试一试。"},
+   {"t":"误执行的 DELETE 与 ROLLBACK","task":"<pre class=\"code\">BEGIN;\nDELETE FROM otkazmalar;\nROLLBACK;\nSELECT COUNT(*) FROM otkazmalar;</pre>","predict":{"q":"还剩多少行？","o":["0","6","错误","3"],"a":1},"result":"<code>6</code>","why":"DELETE 处于事务之内——ROLLBACK 把它完全撤销了。事务是防范“误 DELETE”的最佳保险。","more":"在自动提交模式下（没有 BEGIN），这条 DELETE 会立即执行且无法撤销。"},
+   {"t":"错误与原子性","task":"<pre class=\"code\">UPDATE hisoblar SET balans = balans - 200000;\nSELECT SUM(balans) FROM hisoblar;</pre>","predict":{"q":"Jasur 有 150,000。一条 UPDATE 要从全部 5 个账户各扣 200,000。会发生什么？","o":["报错；任何账户都不变","4 个账户改变，Jasur 的不变","Jasur 的余额变为 0","全部改变，Jasur 变为负数"],"a":0},"result":"<b>CHECK constraint failed</b>，总金额不变","why":"单条 SQL 语句本身就是原子的：只要某一行违反约束，整条语句都会取消。","more":"请在实验区单独执行第二行来验证。"}]
   </script></div>
   <div class="w-sql" data-bug data-title="实验室：用于试验" data-desc="在这里做试验。数据库每次都重新创建。" data-rows="7">
   <script type="text/plain" class="baza">
@@ -1335,27 +1335,27 @@ SELECT id, balans FROM hisoblar WHERE id <= 2;
     <div><span class="e">🛒</span><b>Uzum 购物车</b>下单：扣减库存 + 创建订单 + 支付——缺一项，则全部不做。</div>
   </div>
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
-  [{"s":"ROLLBACK还可以反转已提交的更改.","a":false,"e":"COMMIT 后的变化是常数，它只能通过新的反向交易来修复."},
-   {"s":"完成交易的时间是 ROLLBACK TO 到 SAVEPOINT","a":false,"e":"交易将继续进行，但最终仍然需要COMMIT或ROLLBACK."},
-   {"s":"在 READ COMMITTED 级别无法读取垃圾文件.","a":true,"e":"只有已验证的数据被读取. 但可能没有重复性读取."},
-   {"s":"在 SQLite 中，SELECT ... 支持 FOR UPDATE .","a":false,"e":"在 SQLite 中没有. 最接近的对称是  BEGIN IMMEDIATE ."},
-   {"s":"任何一个UPDATE命令都是原子的：如果其中一行是错误的，整个命令就会被取消.","a":true,"e":"每个 SQL 命令都会自动执行一个小事务."}]
+  [{"s":"ROLLBACK 也能撤销已经 COMMIT 的改动。","a":false,"e":"COMMIT 之后改动就是永久的（持久性）。只能用一个新的反向事务来纠正。"},
+   {"s":"ROLLBACK TO 回到 SAVEPOINT 时事务结束。","a":false,"e":"事务继续进行——最后仍需 COMMIT 或 ROLLBACK。"},
+   {"s":"在 READ COMMITTED 级别不会出现脏读。","a":true,"e":"只读取已提交的数据。但可能出现不可重复读。"},
+   {"s":"SELECT … FOR UPDATE 在 SQLite 中可用。","a":false,"e":"SQLite 中没有。最接近的替代是 BEGIN IMMEDIATE（提前获取写锁）。"},
+   {"s":"单条 UPDATE 语句也是原子的：某一行出错，整条语句都会取消。","a":true,"e":"每条 SQL 语句都会自动在自己的小事务中执行。"}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 9 结业测试"><script type="application/json">
-  [{"q":"这笔交易的核心思想是什么？","o":["所有或没有","每个命令都需要单独确认","So‘rovlarni tezlashtirish","Jadvallarni birlashtirish"],"a":0,"e":"原子性：一个不可分割的单位."},
-   {"q":"在ACID中，D是什么意思？","o":["Durability — chidamlilik","Data — ma’lumot","Delete — o‘chirish","Distribution — taqsimlanish"],"a":0,"e":"连接数据将保留在断开之后."},
-   {"q":"一个命令，可以将交易中的所有变化都取消？","o":["ROLLBACK","COMMIT","REVOKE","DROP"],"a":0,"e":"ROLLBACK 返回开始后的所有值."},
-   {"q":"<code>BEGIN; A; SAVEPOINT s; B; ROLLBACK TO s; C; COMMIT;</code> dan keyin qaysi o‘zgarishlar saqlanadi?","o":["A va C","Faqat A","A, B, C","Hech biri"],"a":0,"e":"B被取消了，A和C已经通过COMMIT."},
-   {"q":"如何读取另一个交易的未经验证的变化？","o":["脏读","Fantom o‘qish","不可重复读","丢失更新"],"a":0,"e":"只有在 READ UNCOMMITTED 的情况下，dirty read"},
-   {"q":"对于所有异常，最大的隔离层是什么？","o":["SERIALIZABLE","READ COMMITTED","REPEATABLE READ","READ UNCOMMITTED"],"a":0,"e":"这样一来，交易就像是连续发生的."},
-   {"q":"Avtokommit rejimida <code>UPDATE …;</code> buyrug‘i qachon tasdiqlanadi?","o":["在命令结束后，","COMMIT yozilganda","Ulanish yopilganda","Hech qachon"],"a":0,"e":"每个命令都是一个单独的交易."},
-   {"q":"在MySQL中预锁是为了更改读行吗？","o":["<code>SELECT … FOR UPDATE</code>","<code>SELECT … LOCKED</code>","<code>LOCK ROW …</code>","<code>SELECT … WITH COMMIT</code>"],"a":0,"e":"其他交易将等待更改这一行."},
-   {"q":"no such column错误在查询处理的哪个阶段出现？","o":["语义检查","Sintaktik tahlil","Optimallash","执行"],"a":0,"e":"语法是正确的，但没有对象存在 - 这是一个语义错误."},
-   {"q":"在 SQLite 中查看查询图表的命令？","o":["<code>EXPLAIN QUERY PLAN SELECT …</code>","<code>SHOW PLAN SELECT …</code>","<code>DESCRIBE SELECT …</code>","<code>PLAN SELECT …</code>"],"a":0,"e":"扫描全视图，搜索...使用指数."}]
+  [{"q":"事务的核心思想是什么？","o":["要么全做，要么全不做","每条语句单独提交","加快查询速度","连接数据表"],"a":0,"e":"原子性：不可分割的工作单元。"},
+   {"q":"ACID 中的字母“D”代表什么？","o":["Durability——持久性","Data——数据","Delete——删除","Distribution——分布"],"a":0,"e":"已提交的数据即使发生中断也会保留。"},
+   {"q":"哪个命令可撤销事务中的全部改动？","o":["ROLLBACK","COMMIT","REVOKE","DROP"],"a":0,"e":"ROLLBACK——回退 BEGIN 之后的全部内容。"},
+   {"q":"执行 <code>BEGIN; A; SAVEPOINT s; B; ROLLBACK TO s; C; COMMIT;</code> 后，哪些改动会保留？","o":["A 和 C","只有 A","A, B, C","Hech biri"],"a":0,"e":"B 已撤销，A 和 C 由 COMMIT 提交。"},
+   {"q":"读取另一个事务未提交的改动叫什么？","o":["脏读","幻读","不可重复读","丢失更新"],"a":0,"e":"脏读（dirty read）——只出现在 READ UNCOMMITTED 级别。"},
+   {"q":"能防范所有异常的最高隔离级别是哪个？","o":["SERIALIZABLE","READ COMMITTED","REPEATABLE READ","READ UNCOMMITTED"],"a":0,"e":"结果如同各事务依次串行执行。"},
+   {"q":"在自动提交模式下，<code>UPDATE …;</code> 语句何时提交？","o":["立即提交，语句一结束就提交","写入 COMMIT 时","连接关闭时","从不"],"a":0,"e":"每条语句都是一个单独的事务。"},
+   {"q":"在 MySQL 中，如何为了修改而预先锁定读到的行？","o":["<code>SELECT … FOR UPDATE</code>","<code>SELECT … LOCKED</code>","<code>LOCK ROW …</code>","<code>SELECT … WITH COMMIT</code>"],"a":0,"e":"其他事务要修改该行就必须等待。"},
+   {"q":"“no such column”错误出现在查询处理的哪个阶段？","o":["语义检查","语法分析","Optimallash","执行"],"a":0,"e":"语法正确但对象不存在——这是语义错误。"},
+   {"q":"在 SQLite 中查看查询计划用哪个命令？","o":["<code>EXPLAIN QUERY PLAN SELECT …</code>","<code>SHOW PLAN SELECT …</code>","<code>DESCRIBE SELECT …</code>","<code>PLAN SELECT …</code>"],"a":0,"e":"SCAN 表示全表扫描，SEARCH … USING INDEX 表示按索引查找。"}]
   </script></div>
 </section>
 
@@ -1386,7 +1386,7 @@ SELECT id, balans FROM hisoblar WHERE id <= 2;
     <li>在报告中：论证你的操作需要哪个隔离级别、哪种异常有危险；并展示在 MySQL 中如何用 <code>SELECT … FOR UPDATE</code> 来写。</li>
   </ol>
   <div class="w-variant" data-title="个人任务（事务场景）"><script type="application/json">
-  ["Bank o‘tkazmasi: ikki hisob orasida pul o‘tkazish + jurnal; balans manfiy bo‘lmasin.","Uzum buyurtmasi: ombor qoldig‘ini kamaytirish + buyurtma yaratish; qoldiq yetmasa — ROLLBACK.","Kinoteatr: o‘rinni band qilish + chipta yaratish; bir o‘rin ikki marta sotilmasin.","Temir yo‘l chiptasi: vagon joyi + yo‘lovchi + to‘lov yozuvi; to‘lov rad etilsa — joy bo‘shatiladi.","Stipendiya: fonddan 10 ta talabaga to‘lov; fond yetmay qolsa — SAVEPOINT bilan oxirgi to‘lovlarni bekor qilish.","Kutubxona: kitobni berish (nusxa −1) + formuga yozuv; nusxa qolmagan bo‘lsa — rad.","Mehmonxona: xonani band qilish + avans to‘lovi; xona band bo‘lsa — ROLLBACK.","Dorixona: retsept bo‘yicha 3 xil dori sotish; bittasi qolmagan bo‘lsa — butun savdo bekor.","Ombor ko‘chirish: mahsulotni A ombordan B omborga o‘tkazish; umumiy qoldiq o‘zgarmasin.","Imtihon natijalari: baho qo‘yish + reytingni yangilash + qayd yozuvi; baho 0–100 oralig‘ida bo‘lsin.","移动运营商：购买包取消平衡+激活包+短信日志.","Taksi: safar yakuni — yo‘lovchidan yechish, haydovchiga 80%, kompaniyaga 20%; summa saqlanishini tekshiring."]
+  ["银行转账：两个账户间转账 + 记录日志；余额不得为负。","Uzum 订单：扣减库存 + 创建订单；库存不足则 ROLLBACK。","电影院：占座 + 生成电影票；同一座位不得售出两次。","火车票：车厢座位 + 乘客 + 支付记录；支付被拒则释放座位。","奖学金：从基金向 10 名学生发放；若基金不足，用 SAVEPOINT 撤销最后几笔发放。","图书馆：借出图书（册数 −1）+ 在借阅卡上登记；若无剩余册数则拒绝。","酒店：预订客房 + 支付预付款；若房间已被订——ROLLBACK。","药店：按处方出售 3 种药品；缺任何一种则整笔交易取消。","仓库调拨：把商品从 A 仓调到 B 仓；总库存不得改变。","考试结果：录入成绩 + 更新排名 + 写记录；成绩须在 0–100 之间。","移动运营商：购买套餐——从余额扣款 + 激活套餐 + 短信日志。","出租车：行程结束——向乘客扣款，80% 给司机，20% 给公司；检查总额是否守恒。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1585,7 +1585,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1599,7 +1599,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1731,7 +1731,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

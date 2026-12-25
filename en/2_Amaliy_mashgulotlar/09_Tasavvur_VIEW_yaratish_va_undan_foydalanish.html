@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Xavfsizlik tasavvuri","d":"It's a visual representation of the user being presented with a table instead, removing unnecessary rows and columns."},
-   {"t":"Masking of data","d":"Hide part of the secret value: <code>+99890*****01</code>."},
-   {"t":"Updated view is available","d":"The image that can be INSERT/UPDATE/DELETE backwards: typically a single table, GROUP BY, DISTINCT, with no aggregation."},
-   {"t":"INSTEAD OF trigger","d":"A trigger that detects an attempt to write to the image, and instead performs a required action on the master table."},
-   {"t":"WITH CHECK OPTION","d":"A clause that requires that a row inserted/modified by an image does not violate the WHERE condition. Not available in SQLite"},
-   {"t":"Materialised view","d":"The result is an image that's stored on a disk, which reads quickly but needs to be refreshed from time to time."},
-   {"t":"RAISE(ABORT, 'xabar')","d":"A SQLite function that stops an action inside a trigger by mistake."},
-   {"t":"GRANT / REVOKE","d":"Give/take back (DCL) permissions to the user over an object (table, image). SQLite does not have file-level protection."}
+   {"t":"Security view","d":"A view given to a user instead of a table, with unnecessary columns and rows removed."},
+   {"t":"Data masking","d":"Showing a confidential value with part of it hidden: <code>+99890*****01</code>."},
+   {"t":"Updatable view","d":"A view through which INSERT/UPDATE/DELETE are possible: usually a single table, with no GROUP BY, DISTINCT or aggregates."},
+   {"t":"INSTEAD OF trigger","d":"A trigger that “catches” an attempt to write to a view and performs the needed operation on the base table instead. In SQLite it exists only on views."},
+   {"t":"WITH CHECK OPTION","d":"A clause requiring that a row inserted or changed through the view does not violate the view condition (WHERE). SQLite does not have it."},
+   {"t":"Materialized view","d":"A view whose result is stored on disk. It is read quickly but must be refreshed (REFRESH) from time to time."},
+   {"t":"RAISE(ABORT, 'xabar')","d":"The SQLite function that stops an operation with an error inside a trigger."},
+   {"t":"GRANT / REVOKE","d":"Granting and revoking a user’s rights on an object (table, view) (DCL). SQLite does not have it — protection is at file level."}
   ]
   </script></div>
 </section>
@@ -687,10 +687,10 @@ code{color:var(--accent)}
     <tr><td><code>SELECT name, sql FROM sqlite_master WHERE type = 'view'</code></td><td>list of views</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"Based on an image, you can create another image.","a":true,"e":"In the FROM part, imagination is also used as a table."},
-   {"s":"In SQLite, you can write UPDATE directly to an image.","a":false,"e":"cannot modify ... because it is a view."},
-   {"s":"The materialized representation always shows the same information as the master table.","a":false,"e":"It may be outdated until the result image is updated."},
-   {"s":"The imagination built with GROUP BY is usually not renewable.","a":true,"e":"One group row corresponds to several main rows which the UNCTAD doesn't know how to change."}]
+  [{"s":"You can create another view on top of a view.","a":true,"e":"A view is used in the FROM clause just like a table."},
+   {"s":"In SQLite you can write an UPDATE directly against a view.","a":false,"e":"You get the “cannot modify … because it is a view” error. Only through an INSTEAD OF trigger."},
+   {"s":"A materialized view always shows the same data as the base table.","a":false,"e":"It is a “snapshot” of the result — it can go stale until refreshed."},
+   {"s":"A view built with GROUP BY is usually not updatable.","a":true,"e":"One group row corresponds to several base rows — the DBMS does not know which one to change."}]
   </script></div>
 </section>
 
@@ -730,11 +730,11 @@ code{color:var(--accent)}
     var cols=['id','fio','guruh','telefon','pasport','gpa','tolov','stipendiya'];
     var D=[[1,'Aziza Rahimova','KI-21','+998901234501','AB1234501',4.8,'grant',1150000],[2,'Bekzod Nazarov','KI-21','+998901234502','AB1234502',3.9,'kontrakt',0],[3,'Charos Alimova','KI-21','+998901234503','AC2234503',4.5,'grant',1150000],[4,'Doston Yo‘ldoshev','KI-22','+998901234504','AD3234504',3.2,'kontrakt',0],[5,'Elnora Saidova','KI-22','+998901234505','AE4234505',4.9,'grant',1350000],[6,'Farhod Ismoilov','KI-22','+998901234506','AF5234506',4.1,'kontrakt',0],[7,'Gulnoza Tojiboyeva','MT-21','+998901234507','AG6234507',4.6,'grant',1150000],[8,'Hamid Qosimov','MT-21','+998901234508','AH7234508',2.9,'kontrakt',0],[9,'Iroda Mirzayeva','MT-21','+998901234509','AI8234509',4.0,'grant',1150000],[10,'Javohir Ortiqov','KI-21','+998901234510','AJ9234510',3.6,'kontrakt',0]];
     var R=[
-      {n:'DBA (administrator)',c:cols,f:null,v:'— (jadvalning o‘zi)',s:'-- DBA barcha obyektlarning egasi\nGRANT ALL PRIVILEGES ON adu.* TO \'dba\'@\'localhost\';',i:'So the DBA accounts have little or no oversight.'},
-      {n:'Kurator (KI-21)',c:['id','fio','telefon','gpa'],f:function(r){return r[2]==='KI-21';},v:'v_kurator_ki21',s:"CREATE VIEW v_kurator_ki21 AS\nSELECT id, fio, telefon, gpa FROM talabalar\nWHERE guruh = 'KI-21';\nGRANT SELECT ON adu.v_kurator_ki21 TO 'kurator_ki21'@'%';",i:'Only sees his own group (row protection), without a passport (column protection).'},
-      {n:'Stipendiya komissiyasi',c:['fio','guruh','gpa','stipendiya'],f:function(r){return r[6]==='grant';},v:'v_stipendiya',s:"CREATE VIEW v_stipendiya AS\nSELECT fio, guruh, gpa, stipendiya FROM talabalar\nWHERE tolov = 'grant';\nGRANT SELECT ON adu.v_stipendiya TO 'komissiya'@'%';",i:'Only grant students and scholarships - no phones, no passports, no writing privileges.'},
-      {n:'Buxgalteriya',c:['id','fio','tolov'],f:function(r){return r[6]==='kontrakt';},v:'v_kontrakt',s:"CREATE VIEW v_kontrakt AS\nSELECT id, fio, tolov FROM talabalar WHERE tolov = 'kontrakt';\nGRANT SELECT ON adu.v_kontrakt TO 'buxgalter'@'%';\nGRANT SELECT, INSERT ON adu.kontrakt_tolov TO 'buxgalter'@'%';",i:'Contract students and fees, not the GPA of an accountant.'},
-      {n:'The site of the University (mass)',c:['fio','guruh'],f:function(r){return r[5]>=4.5;},v:'v_faxriy',s:"CREATE VIEW v_faxriy AS\nSELECT fio, guruh FROM talabalar WHERE gpa >= 4.5;\nGRANT SELECT ON adu.v_faxriy TO 'web_sayt'@'%';",i:'Honorary board : name and team only. Not even the actual GPA is shown.'}
+      {n:'DBA (administrator)',c:cols,f:null,v:'— (the table itself)',s:'-- the DBA owns all objects\nGRANT ALL PRIVILEGES ON adu.* TO \'dba\'@\'localhost\';',i:'Sees and changes everything. That is why DBA accounts are few and strictly controlled.'},
+      {n:'Kurator (KI-21)',c:['id','fio','telefon','gpa'],f:function(r){return r[2]==='KI-21';},v:'v_kurator_ki21',s:"CREATE VIEW v_kurator_ki21 AS\nSELECT id, fio, telefon, gpa FROM talabalar\nWHERE guruh = 'KI-21';\nGRANT SELECT ON adu.v_kurator_ki21 TO 'kurator_ki21'@'%';",i:'Sees only their own group (row protection), without passport data (column protection).'},
+      {n:'Stipendiya komissiyasi',c:['fio','guruh','gpa','stipendiya'],f:function(r){return r[6]==='grant';},v:'v_stipendiya',s:"CREATE VIEW v_stipendiya AS\nSELECT fio, guruh, gpa, stipendiya FROM talabalar\nWHERE tolov = 'grant';\nGRANT SELECT ON adu.v_stipendiya TO 'komissiya'@'%';",i:'Only grant-funded students and their scholarships. No phone, no passport. No write rights!'},
+      {n:'Buxgalteriya',c:['id','fio','tolov'],f:function(r){return r[6]==='kontrakt';},v:'v_kontrakt',s:"CREATE VIEW v_kontrakt AS\nSELECT id, fio, tolov FROM talabalar WHERE tolov = 'kontrakt';\nGRANT SELECT ON adu.v_kontrakt TO 'buxgalter'@'%';\nGRANT SELECT, INSERT ON adu.kontrakt_tolov TO 'buxgalter'@'%';",i:'Fee-paying students and payments. The accountant does not need the GPA.'},
+      {n:'University website (public)',c:['fio','guruh'],f:function(r){return r[5]>=4.5;},v:'v_faxriy',s:"CREATE VIEW v_faxriy AS\nSELECT fio, guruh FROM talabalar WHERE gpa >= 4.5;\nGRANT SELECT ON adu.v_faxriy TO 'web_sayt'@'%';",i:'An “honour board”: only name and group. Even the exact GPA is not shown.'}
     ];
     var tabs=w.querySelector('.a09-tabs');
     R.forEach(function(r,i){ var b=document.createElement('button'); b.type='button'; b.textContent=r.n; b.onclick=function(){show(i);}; tabs.appendChild(b); });
@@ -743,8 +743,8 @@ code{color:var(--accent)}
       var h='<tr>'+cols.map(function(c){return '<th'+(r.c.indexOf(c)<0?' style="opacity:.35"':'')+'>'+c+'</th>';}).join('')+'</tr>', n=0;
       D.forEach(function(row){ var ok=!r.f||r.f(row); if(ok) n++; h+='<tr class="'+(ok?'':'a09-no')+'">'+row.map(function(v,j){var vis=r.c.indexOf(cols[j])>=0; return '<td class="'+(vis?'':'a09-x')+'">'+String(v).replace(/</g,'&lt;')+'</td>';}).join('')+'</tr>'; });
       w.querySelector('.a09-t').innerHTML=h;
-      w.querySelector('.a09-info').innerHTML='<b>Tasavvur:</b> <code>'+r.v+'</code> · <b>ko‘rinadi:</b> '+r.c.length+' / 8 ustun, '+n+' / 10 qator. '+r.i;
-      w.querySelector('.a09-sql').textContent='-- MySQL uslubida (SQLite’da GRANT yo‘q)\n'+r.s;
+      w.querySelector('.a09-info').innerHTML='<b>Tasavvur:</b> <code>'+r.v+'</code> · <b>visible:</b> '+r.c.length+' / 8 columns, '+n+' / 10 qator. '+r.i;
+      w.querySelector('.a09-sql').textContent='-- MySQL style (SQLite has no GRANT)\n'+r.s;
     }
     show(1);
   })();
@@ -816,10 +816,10 @@ SELECT * FROM v_alochilar ORDER BY gpa DESC;
 
   <h3>Test cases</h3>
   <div class="w-trials" data-title="Layers and doors"><script type="application/json">
-  [{"t":"Poydevor o‘chsa","task":"<pre class=\"code\">CREATE VIEW v1 AS SELECT id, fio, gpa FROM talabalar;\nCREATE VIEW v2 AS SELECT * FROM v1 WHERE gpa &gt;= 4.5;\nDROP VIEW v1;\nSELECT * FROM v2;</pre>","predict":{"q":"Nima bo‘ladi?","o":["v2 ishlayveradi","Xato: no such table: main.v1","DROP VIEW v1 is rejected","Bo‘sh natija"],"a":1},"result":"<b>Error</b>: no such table: main.v1","why":"SQLite doesn't check for dependencies during DROP error occurs when accessing v2","more":"PostgreSQL is <code>DROP VIEW v1</code> rejects (there is an associated object) <code>CASCADE</code> is not written."},
-   {"t":"WITH CHECK OPTION in the SQLite","task":"<pre class=\"code\">CREATE VIEW v AS SELECT id, fio, guruh FROM talabalar\nWHERE guruh = 'KI-21' WITH CHECK OPTION;</pre>","predict":{"q":"SQLite natijasi?","o":["Tasavvur yaratiladi","near \"WITH\": syntax error","Warning, item is ignored","Trigger is created automatically"],"a":1},"result":"<b>Error</b>: near \"WITH\": syntax error","why":"This clause does not exist in SQLite's grammar. INSTEAD OF trigger + RAISE is used to simulate it."},
-   {"t":"The door can only be on one column","task":"<pre class=\"code\">CREATE VIEW v AS SELECT id, fio, telefon, gpa FROM talabalar;\nCREATE TRIGGER t INSTEAD OF UPDATE OF telefon ON v\nBEGIN\n  UPDATE talabalar SET telefon = NEW.telefon WHERE id = OLD.id;\nEND;\nUPDATE v SET gpa = 5 WHERE id = 1;</pre>","predict":{"q":"What if he tries to change his GPA?","o":["GPA changes to 5","Error: cannot modify v because it is a view","Telefon o‘zgaradi","Trigger and nothing changes"],"a":1},"result":"<b>The error</b>: cannot modify v because it is a view","why":"Trigger only <code>UPDATE OF telefon</code> There is no opening for gpa SQLite will refuse to write.","more":"In this way, you're only allowing visualization to change the allowed columns."},
-   {"t":"Materiallashgan nusxa","task":"<pre class=\"code\">CREATE TABLE mv AS SELECT COUNT(*) AS soni FROM talabalar;\nINSERT INTO talabalar(id, fio, guruh, gpa) VALUES (11, 'Kamola', 'KI-21', 4.2);\nSELECT soni FROM mv;</pre>","predict":{"q":"Natija?","o":["10","11","0","Error"],"a":0},"result":"<code>10</code>","why":"CREATE TABLE ... AS SELECT copies the result once. This is not an ordinary image will become outdated until it's updated."}]
+  [{"t":"If the foundation is removed","task":"<pre class=\"code\">CREATE VIEW v1 AS SELECT id, fio, gpa FROM talabalar;\nCREATE VIEW v2 AS SELECT * FROM v1 WHERE gpa &gt;= 4.5;\nDROP VIEW v1;\nSELECT * FROM v2;</pre>","predict":{"q":"What happens?","o":["v2 ishlayveradi","Error: no such table: main.v1","DROP VIEW v1 is rejected","Empty result"],"a":1},"result":"<b>Error</b>: no such table: main.v1","why":"SQLite does not check the dependency at DROP time — the error appears when v2 is accessed.","more":"PostgreSQL, on the other hand, rejects <code>DROP VIEW v1</code> (a dependent object exists) unless <code>CASCADE</code> is written."},
+   {"t":"WITH CHECK OPTION in SQLite","task":"<pre class=\"code\">CREATE VIEW v AS SELECT id, fio, guruh FROM talabalar\nWHERE guruh = 'KI-21' WITH CHECK OPTION;</pre>","predict":{"q":"SQLite result?","o":["The view is created","near \"WITH\": syntax error","A warning; the clause is ignored","A trigger is created automatically"],"a":1},"result":"<b>Error</b>: near \"WITH\": syntax error","why":"This clause is not in SQLite’s grammar. To imitate it, use an INSTEAD OF trigger + RAISE."},
+   {"t":"A door for one column only","task":"<pre class=\"code\">CREATE VIEW v AS SELECT id, fio, telefon, gpa FROM talabalar;\nCREATE TRIGGER t INSTEAD OF UPDATE OF telefon ON v\nBEGIN\n  UPDATE talabalar SET telefon = NEW.telefon WHERE id = OLD.id;\nEND;\nUPDATE v SET gpa = 5 WHERE id = 1;</pre>","predict":{"q":"What happens to the attempt to change the GPA?","o":["The GPA changes to 5","Error: cannot modify v because it is a view","The phone number changes","The trigger fires and nothing changes"],"a":1},"result":"<b>Error</b>: cannot modify v because it is a view","why":"The trigger is only for <code>UPDATE OF telefon</code>. There is no “door” for gpa — SQLite rejects the write. That is the protection itself!","more":"This way you let users change only the permitted columns through a view."},
+   {"t":"Materialized copy","task":"<pre class=\"code\">CREATE TABLE mv AS SELECT COUNT(*) AS soni FROM talabalar;\nINSERT INTO talabalar(id, fio, guruh, gpa) VALUES (11, 'Kamola', 'KI-21', 4.2);\nSELECT soni FROM mv;</pre>","predict":{"q":"Natija?","o":["10","11","0","Error"],"a":0},"result":"<code>10</code>","why":"CREATE TABLE … AS SELECT copies the result once. It is not an ordinary view — it goes stale until refreshed."}]
   </script></div>
   <div class="w-sql" data-title="Lab: do the tests here" data-desc="Copy the code from the tests here, run it and check your prediction." data-rows="7">
   <script type="text/plain" class="baza">
@@ -931,12 +931,12 @@ SELECT id, fio, telefon FROM talabalar WHERE id = 3;
     var B0=[['KI-21',4.8],['KI-21',3.9],['KI-21',4.5],['KI-22',3.2],['KI-22',4.9],['KI-22',4.1],['MT-21',4.6],['MT-21',2.9],['MT-21',4.0],['KI-21',3.6]];
     var B, M, ops;
     function agg(){ var g={}; B.forEach(function(r){ (g[r[0]]=g[r[0]]||[]).push(r[1]); }); return Object.keys(g).sort().map(function(k){ var s=g[k].reduce(function(a,b){return a+b;},0); return [k,(Math.round(s/g[k].length*100)/100).toFixed(2),g[k].length]; }); }
-    function tbl(rows,cmp){ return '<tr><th>group</th><th>average</th><th>number of</th></tr>'+rows.map(function(r){ var o=cmp&&cmp.filter(function(x){return x[0]===r[0];})[0]; return '<tr>'+r.map(function(v,j){ var old=o&&j>0&&String(o[j])!==String(v); return '<td class="'+(old?'a09-old':'')+'">'+v+'</td>'; }).join('')+'</tr>'; }).join(''); }
+    function tbl(rows,cmp){ return '<tr><th>guruh</th><th>ortacha</th><th>soni</th></tr>'+rows.map(function(r){ var o=cmp&&cmp.filter(function(x){return x[0]===r[0];})[0]; return '<tr>'+r.map(function(v,j){ var old=o&&j>0&&String(o[j])!==String(v); return '<td class="'+(old?'a09-old':'')+'">'+v+'</td>'; }).join('')+'</tr>'; }).join(''); }
     function draw(){
       var v=agg(); w.querySelector('.a09-v').innerHTML=tbl(v); w.querySelector('.a09-m').innerHTML=tbl(M,v);
       var stale=JSON.stringify(v)!==JSON.stringify(M), st=w.querySelector('.a09-st');
       st.className='a09-st '+(stale?'bad':'ok');
-      st.textContent=(stale?'mv_group_gpa ESKIRGAN: The red cells are actually different. ':'✅ Both have the same result. ')+'Cost of reading: simple VIEW '+B.length+' qator skanerlanadi; MV — '+M.length+' number of updates: '+ops+'.';
+      st.textContent=(stale?'⚠ mv_guruh_gpa is STALE: the red cells differ from reality. ':'✅ Both results are identical. ')+'Read cost: ordinary VIEW — '+B.length+' rows scanned; MV — '+M.length+' rows. Number of refreshes: '+ops+'.';
     }
     function reset(){ B=B0.map(function(r){return r.slice();}); M=null; ops=0; M=agg(); draw(); }
     w.querySelector('.a09-add').onclick=function(){ B.push(['KI-22',5.0]); draw(); };
@@ -1346,11 +1346,11 @@ SELECT * FROM jurnal;
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"A curator should only be able to see his or her own group and the data without a passport.","o":["Both row (WHERE) and column (SELECT list) protection","Column protection only","Row protection only","Shifrlash"],"a":0,"e":"WHERE is a horizontal, SELECT list is a vertical constraint."},
-   {"q":"What do you need to change the data in SQLite by visualization?","o":["INSTEAD OF trigger","WITH CHECK OPTION","GRANT UPDATE","Nothing is running automatically"],"a":0,"e":"SQLite tasavvurlari faqat o‘qish uchun; INSTEAD OF trigger yozishni «ushlab» asosiy jadvalga yo‘naltiradi."},
-   {"q":"What is prohibited by WITH CHECK OPTION?","o":["Inserting or changing a string that does not match the WHERE condition by imagining it","Tasavvurdan o‘qishni","Tasavvurni o‘chirishni","Write directly to the main table"],"a":0,"e":"The line must be drawn through the imagination, and then not run away from it."},
-   {"q":"What's the main flaw of materialized imagination?","o":["Shows data that is out of date until updated","Recalculated for each reading","Only works on one table","Cannot hide columns"],"a":0,"e":"Urgency is sacrificed for speed REFRESH needed."},
-   {"q":"What is the correct entry for holding NULL in a trigger condition?","o":["<code>NEW.guruh IS NOT 'KI-21'</code>","<code>NEW.guruh &lt;&gt; 'KI-21'</code>","<code>NEW.guruh != 'KI-21'</code>","<code>NOT NEW.guruh = 'KI-21'</code>"],"a":0,"e":"NULL bilan &lt;&gt;, != va = taqqoslash NULL beradi va shart bajarilmaydi. IS NOT esa NULL’ni ham to‘g‘ri baholaydi."}]
+  [{"q":"A supervisor must see only their own group, without passport data. What kind of protection is this?","o":["Both row (WHERE) and column (SELECT list) protection","Column protection only","Row protection only","Encryption"],"a":0,"e":"WHERE is a horizontal restriction, the SELECT list a vertical one."},
+   {"q":"What is needed to change data through a view in SQLite?","o":["INSTEAD OF trigger","WITH CHECK OPTION","GRANT UPDATE","Nothing — it works automatically"],"a":0,"e":"SQLite views are read-only; an INSTEAD OF trigger “catches” the write and redirects it to the base table."},
+   {"q":"What does WITH CHECK OPTION forbid?","o":["Inserting or changing through the view a row that does not match the view condition (WHERE)","Reading from the view","Deleting the view","Writing directly to the base table"],"a":0,"e":"A row written through the view must not then “escape” from it."},
+   {"q":"The main drawback of a materialized view?","o":["It shows outdated data until it is refreshed","It is recomputed on every read","It works with only one table","It cannot hide columns"],"a":0,"e":"Freshness is sacrificed for speed — a REFRESH is needed."},
+   {"q":"Which notation in a trigger condition catches NULL correctly as well?","o":["<code>NEW.guruh IS NOT 'KI-21'</code>","<code>NEW.guruh &lt;&gt; 'KI-21'</code>","<code>NEW.guruh != 'KI-21'</code>","<code>NOT NEW.guruh = 'KI-21'</code>"],"a":0,"e":"Comparing with NULL using &lt;&gt;, != and = gives NULL, so the condition is not met. IS NOT evaluates NULL correctly too."}]
   </script></div>
 </section>
 
@@ -1372,18 +1372,18 @@ SELECT * FROM jurnal;
   <h2>Independent work</h2>
   <p>Independent study topic from the course syllabus: <b>“Designing database administration and security”</b> (6 hours). Draw up a <b>security design</b> for the organisation in your variant: (1) a list of the confidential data in the database; (2) a role matrix (role × table/column × right: read/write); (3) in SQLite, a view for each role, at least one masking view and one INSTEAD OF trigger (with a check and a log); (4) the matching <code>CREATE USER</code> and <code>GRANT</code> commands for MySQL (static); (5) a materialized report table and its refresh script.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Bank filiali: mijozlar (pasport, karta), hisoblar; rollar: operator, kassir, auditor",
-   "Poliklinika: bemorlar (tashxis), qabullar; rollar: registrator, shifokor, statistik",
-   "Mobil operator: abonentlar (pasport), qo‘ng‘iroqlar; rollar: sotuvchi, texnik, huquq-tartibot so‘rovi",
-   "Universitet: talabalar (pasport, GPA), to‘lovlar; rollar: kurator, buxgalter, ommaviy sayt",
-   "Onlayn do‘kon: mijozlar (manzil, karta), buyurtmalar; rollar: kuryer, operator, marketolog",
-   "Soliq inspeksiyasi: soliq to‘lovchilar (STIR), deklaratsiyalar; rollar: inspektor, rahbar, ochiq statistika",
-   "Mehmonxona: mehmonlar (pasport), bronlar; rollar: resepshn, xona xizmati, egasi",
-   "Maktab: o‘quvchilar (ota-ona telefoni), baholar; rollar: o‘qituvchi, ota-ona, tuman bo‘limi",
-   "Kadrlar bo‘limi: xodimlar (maosh, pasport), ta’tillar; rollar: HR, bo‘lim boshlig‘i, xodimning o‘zi",
-   "Avtosalon: mijozlar, kreditlar; rollar: menejer, kredit bo‘limi, direktor",
-   "Fitnes-klub: a’zolar (salomatlik ma’lumoti), to‘lovlar; rollar: murabbiy, administrator, buxgalter",
-   "Notarius idorasi: fuqarolar (pasport), hujjatlar; rollar: yordamchi, notarius, nazoratchi"]
+  ["Bank branch: customers (passport, card), accounts; roles: operator, cashier, auditor",
+   "Clinic: patients (diagnosis), appointments; roles: registrar, doctor, statistician",
+   "Mobile operator: subscribers (passport), calls; roles: sales agent, technician, law-enforcement request",
+   "University: students (passport, GPA), payments; roles: supervisor, accountant, public website",
+   "Online shop: customers (address, card), orders; roles: courier, operator, marketer",
+   "Tax inspectorate: taxpayers (STIR), declarations; roles: inspector, head, open statistics",
+   "Hotel: guests (passport), bookings; roles: reception, room service, owner",
+   "School: pupils (parents’ phone), grades; roles: teacher, parent, district department",
+   "HR department: employees (salary, passport), leave; roles: HR, head of department, the employee",
+   "Car dealership: customers, loans; roles: manager, loan department, director",
+   "Fitness club: members (health data), payments; roles: coach, administrator, accountant",
+   "Notary office: citizens (passport), documents; roles: assistant, notary, supervisor"]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1617,7 +1617,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1728,7 +1728,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -621,7 +621,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/13_SQLda_funksiyalar_yaratish_Protseduralar_va_ularni_yaratish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/2_Amaliy_mashgulotlar/13_SQLda_funksiyalar_yaratish_Protseduralar_va_ularni_yaratish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/2_Amaliy_mashgulotlar/13_SQLda_funksiyalar_yaratish_Protseduralar_va_ularni_yaratish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/2_Amaliy_mashgulotlar/13_SQLda_funksiyalar_yaratish_Protseduralar_va_ularni_yaratish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/13_SQLda_funksiyalar_yaratish_Protseduralar_va_ularni_yaratish.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "A13", "kind": "amaliy", "num": 13, "prog": "mb", "title": "在 SQL 中创建函数。存储过程及其创建", "lead": "在实践课12中你掌握了函数和存储过程的“入门知识”。今天调查更深入：用<b>分析（窗口）函数</b>做排名和累计求和，在Python中编写<b>自定义聚合函数</b>（中位数、学分加权GPA），可用于索引的<b>确定性</b>函数，然后是存储过程：MySQL的<b>游标</b>及替代它的集合式做法、<b>事务型</b>存储过程，以及在SQLite中模拟“OUT参数”。所有任务自动检查。", "duration": "2 个学时（80 分钟）", "goals": ["结合PARTITION BY和ORDER BY使用窗口函数ROW_NUMBER、RANK、DENSE_RANK、SUM() OVER、LAG", "在 Python 中用 create_aggregate 创建自定义聚合函数（中位数、加权平均）", "解释确定性函数的意义，并在表达式索引中使用它", "读懂 MySQL 游标，并用基于集合（set-based）的 UPDATE 替换它", "用 Python 和 SQLite 实现事务性存储过程（要么全部成功，要么全部不做）", "在 INSTEAD OF 触发器“存储过程”中整合数据校验、多表修改和结果返回"], "plan": ["在 SQL 中创建函数", "存储过程及其创建"], "file": "13_SQLda_funksiyalar_yaratish_Protseduralar_va_ularni_yaratish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A13", "kind": "amaliy", "num": 13, "prog": "mb", "title": "在 SQL 中创建函数。存储过程及其创建", "lead": "在实践课12中你掌握了函数和存储过程的“入门知识”。今天调查更深入：用<b>分析（窗口）函数</b>做排名和累计求和，在Python中编写<b>自定义聚合函数</b>（中位数、学分加权GPA），可用于索引的<b>确定性</b>函数，然后是存储过程：MySQL的<b>游标</b>及替代它的集合式做法、<b>事务型</b>存储过程，以及在SQLite中模拟“OUT参数”。所有任务自动检查。", "duration": "2课时（80分钟）", "goals": ["结合PARTITION BY和ORDER BY使用窗口函数ROW_NUMBER、RANK、DENSE_RANK、SUM() OVER、LAG", "在 Python 中用 create_aggregate 创建自定义聚合函数（中位数、加权平均）", "解释确定性函数的意义，并在表达式索引中使用它", "读懂 MySQL 游标，并用基于集合（set-based）的 UPDATE 替换它", "用 Python 和 SQLite 实现事务性存储过程（要么全部成功，要么全部不做）", "在 INSTEAD OF 触发器“存储过程”中整合数据校验、多表修改和结果返回"], "plan": ["在 SQL 中创建函数", "存储过程及其创建"], "file": "13_SQLda_funksiyalar_yaratish_Protseduralar_va_ularni_yaratish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"Oyna funksiyasi (window function)","d":"Qatorlarni guruhlab «siqmasdan», har bir qator uchun qo‘shni qatorlar «oynasi» bo‘yicha hisob: <code>RANK() OVER (ORDER BY ochko DESC)</code>."},
-   {"t":"OVER （PARTITION BY ... ORDER BY ...） 没有一个字符","d":"指定窗口： PARTITION BY  在哪个组中， ORDER BY 在什么顺序."},
-   {"t":"排名 / 数量","d":"序号：不同数字的等数/相同位置的等数，下一个跳 （1，1，3） / 不跳 （1，1，2）."},
-   {"t":"LAG / LEAD","d":"Oldingi / keyingi qatordagi qiymat: <code>LAG(ochko) OVER (ORDER BY tur)</code> — o‘tgan turdagi natija."},
-   {"t":"create_aggregate","d":"Python sqlite3: <code>con.create_aggregate(\"nom\", n, Klass)</code>; klassda <code>step()</code> (har qator) va <code>finalize()</code> (natija) metodlari."},
-   {"t":"Deterministik funksiya","d":"对于相同的参数，总是得到同样的结果.只有这样的函数才能在索引和CHECK中使用."},
-   {"t":"Kursor (cursor)","d":"在程序中查询结果 <b>一行一行</b> 阅读工具： DECLARE → OPEN → FETCH （在循环中） → CLOSE"},
-   {"t":"基于集合的方法","d":"用单个 SQL 命令处理整套行. 这通常比指针快很多倍，而且简单."}
+   {"t":"窗口函数（window function）","d":"不把行“压缩”成组，而是对每一行按相邻行组成的“窗口”进行计算：<code>RANK() OVER (ORDER BY ochko DESC)</code>。"},
+   {"t":"OVER (PARTITION BY … ORDER BY …)","d":"定义窗口：PARTITION BY 指定在哪个组内计算，ORDER BY 指定按什么顺序计算。"},
+   {"t":"ROW_NUMBER / RANK / DENSE_RANK","d":"序号：并列值得到不同编号 / 并列值同一名次，下一名次跳号（1,1,3） / 不跳号（1,1,2）。"},
+   {"t":"LAG / LEAD","d":"上一行 / 下一行的值：<code>LAG(ochko) OVER (ORDER BY tur)</code> 即上一轮的成绩。"},
+   {"t":"create_aggregate","d":"Python sqlite3：<code>con.create_aggregate(\"nom\", n, Klass)</code>；类中有 <code>step()</code>（每一行）和 <code>finalize()</code>（结果）方法。"},
+   {"t":"确定性函数","d":"相同参数总是得到相同结果。只有这样的函数才能用于索引和 CHECK。"},
+   {"t":"游标（cursor）","d":"在过程内部<b>逐行</b>读取查询结果的工具：DECLARE → OPEN → FETCH（在循环中）→ CLOSE。"},
+   {"t":"基于集合的方法（set-based）","d":"用一条 SQL 语句处理整个行集合。通常比游标快许多倍，也更简单。"}
   ]
   </script></div>
 </section>
@@ -1026,11 +1026,11 @@ $$;
       tm.forEach(clearTimeout);tm=[];cells('.a13-c1');cells('.a13-c2');
       var N=+q('.a13-n').value, c1=w.querySelectorAll('.a13-c1 span'), c2=w.querySelectorAll('.a13-c2 span');
       q('.a13-s1').textContent='命令数：0';q('.a13-s2').textContent='命令数：0';q('.a13-sum').textContent='…';
-      tm.push(setTimeout(function(){c2.forEach(function(s){s.className='d';});q('.a13-s2').textContent='命令： 1 （一个 UPDATE， '+fmt(N)+' qator)';},400));
-      for(var i=0;i<M;i++)(function(i){tm.push(setTimeout(function(){c1[i].className='k';setTimeout(function(){c1[i].className='d';},120);var done=Math.round((i+1)/M*N);q('.a13-s1').textContent='buyruqlar: '+fmt(done*3+3)+' (OPEN + '+fmt(done)+' × FETCH/IF/UPDATE） 没有';},200+i*90));})(i);
+      tm.push(setTimeout(function(){c2.forEach(function(s){s.className='d';});q('.a13-s2').textContent='语句数：1（一条 UPDATE， '+fmt(N)+' qator)';},400));
+      for(var i=0;i<M;i++)(function(i){tm.push(setTimeout(function(){c1[i].className='k';setTimeout(function(){c1[i].className='d';},120);var done=Math.round((i+1)/M*N);q('.a13-s1').textContent='语句数： '+fmt(done*3+3)+' (OPEN + '+fmt(done)+' × FETCH/IF/UPDATE）';},200+i*90));})(i);
       tm.push(setTimeout(function(){
         var k=N*3+3, t1=N*0.05, t2=N*0.002;
-        q('.a13-sum').innerHTML='结果是一样的. <b>'+fmt(k)+'</b> 每个内部命令，包括： <b>1</b> 没有.<br>预计时间 （有条件单位）： 指针≈ '+fmt(t1)+' ms, to‘plamli ≈ '+fmt(Math.max(1,t2))+' 时间：<br>很少需要使用指针：每个行调用一个外部程序，以及与排序相关的复杂逻辑.';
+        q('.a13-sum').innerHTML='结果相同。游标：<b>'+fmt(k)+'</b> 条内部语句，集合方式：<b>1</b> 条。<br>估计时间（任意单位）：游标 ≈ '+fmt(t1)+' ms，集合方式 ≈ '+fmt(Math.max(1,t2))+' ms。<br>少数需要游标的情况：为每一行调用外部过程，或依赖行顺序的复杂逻辑。';
       },300+M*90));
     });
   })();
@@ -1141,9 +1141,9 @@ SELECT * FROM javob;
   <div class="callout info"><span class="ct">触发器内的 last_insert_rowid()</span><p>在触发器内执行 <code>INSERT</code> 之后，<code>last_insert_rowid()</code> 返回的正是这条新插入行的 id（触发器结束后会恢复外层的值）。MySQL 中的对应函数是 <code>LAST_INSERT_ID()</code>，PostgreSQL 中是 <code>INSERT … RETURNING id</code>。</p></div>
 
   <div class="w-trials" data-title="测试"><script type="application/json">
-  [{"t":"窗口的功能和WHERE","task":"<p><code>SELECT nik FROM oyinchi WHERE RANK() OVER (ORDER BY ochko DESC) = 1;</code></p>","predict":{"q":"Nima bo‘ladi?","o":["Xato: misuse of window function","最强的球员","Barcha o‘yinchilar","Bo‘sh natija"],"a":0},"result":"<b>Error</b>: misuse of window function RANK()","why":"在Where窗口函数之前执行. 解决方案是CTE/部分请求 （任务2）."},
-   {"t":"with con： 和错误","task":"<pre class=\"code\">with con:\n    con.execute(\"UPDATE hisob SET balans = balans - 100 WHERE id = 1\")\n    1 / 0\n</pre>","predict":{"q":"1-hisob balansi?","o":["O‘zgarmaydi (ROLLBACK)","100 ga kamayadi","Jadval o‘chadi","Hisob bloklanadi"],"a":0},"result":"<b>没有变化</b> （ZeroDivisionError + ROLLBACK） 没有任何问题","why":"<code>with con:</code> 连接将把交易倒退， 如果一个异常出现在区块链."},
-   {"t":"中位数和NULL","task":"<p><code>SELECT mediana(ochko)</code> — guruhdagi barcha ochkolar NULL.</p>","predict":{"q":"结果是什么？ （第5题解答）","o":["NULL","0","错误","Bo‘sh satr"],"a":0},"result":"<code>NULL</code>","why":"step() NULL’larni tashlab yuboradi, finalize() bo‘sh ro‘yxatda None qaytaradi — SQL’da NULL. Standart AVG ham xuddi shunday."}]
+  [{"t":"窗口函数与 WHERE","task":"<p><code>SELECT nik FROM oyinchi WHERE RANK() OVER (ORDER BY ochko DESC) = 1;</code></p>","predict":{"q":"会发生什么？","o":["错误：misuse of window function","输出最强的球员","所有球员","结果为空"],"a":0},"result":"<b>Error</b>: misuse of window function RANK()","why":"WHERE 在窗口函数之前执行。解决办法是 CTE/子查询（任务 2）。"},
+   {"t":"with con: 与错误","task":"<pre class=\"code\">with con:\n    con.execute(\"UPDATE hisob SET balans = balans - 100 WHERE id = 1\")\n    1 / 0\n</pre>","predict":{"q":"1-hisob balansi?","o":["不变（ROLLBACK）","减少 100","表被删除","账户被锁定"],"a":0},"result":"<b>不变</b>（ZeroDivisionError + ROLLBACK）","why":"如果 <code>with con:</code> 代码块抛出异常，连接会回滚事务。"},
+   {"t":"中位数与 NULL","task":"<p><code>SELECT mediana(ochko)</code>——组内所有得分都是 NULL。</p>","predict":{"q":"结果是什么？（任务 5 中的解法）","o":["NULL","0","错误","空字符串"],"a":0},"result":"<code>NULL</code>","why":"step() 丢弃 NULL，finalize() 在列表为空时返回 None——在 SQL 中就是 NULL。标准的 AVG 也是如此。"}]
   </script></div>
 </section>
 
@@ -1236,11 +1236,11 @@ SELECT * FROM reyting ORDER BY tur, orin, nik;
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"Ochkolar: 300, 300, 250. DENSE_RANK() natijasi?","o":["1, 1, 2","1, 1, 3","1, 2, 3","2, 2, 1"],"a":0,"e":"DENSE_RANK sakramaydi; RANK 1,1,3; ROW_NUMBER 1,2,3."},
-   {"q":"在每一个团队中计算OVER，那么它是什么呢？","o":["PARTITION BY jamoa","GROUP BY jamoa","ORDER BY jamoa","WHERE jamoa"],"a":0,"e":"PARTITION BY 将窗口划分为组，而行则保留."},
-   {"q":"在Python的总和函数中，哪个方法返回结果？","o":["finalize()","step()","__init__()","value()"],"a":0,"e":"每行step，最后的finalize是结果."},
-   {"q":"如何使用整体而不是指针的方法？","o":["快速且简单地使用一个命令来实现所有行","可以单独检查每一行","只有在 SQLite 上运行","不需要交易"],"a":0,"e":"它是为处理SQL集合而设计的."},
-   {"q":"在Python中 <code>with con:</code> 如果一个异常出现在这个区块里面呢？","o":["交易正在ROLLBACK","只有最后一个UPDATE才会被取消","COMMIT qilinadi","关闭连接并丢失数据"],"a":0,"e":"所有或没有原子."}]
+  [{"q":"得分：300、300、250。DENSE_RANK() 的结果是？","o":["1, 1, 2","1, 1, 3","1, 2, 3","2, 2, 1"],"a":0,"e":"DENSE_RANK sakramaydi; RANK 1,1,3; ROW_NUMBER 1,2,3."},
+   {"q":"要“在每支球队内部”计算，OVER 中应写什么？","o":["PARTITION BY jamoa","GROUP BY jamoa","ORDER BY jamoa","WHERE jamoa"],"a":0,"e":"PARTITION BY 把窗口分成组，而行仍然保留。"},
+   {"q":"Python 聚合函数中由哪个方法返回结果？","o":["finalize()","step()","__init__()","value()"],"a":0,"e":"step 处理每一行，finalize 在最后返回结果。"},
+   {"q":"与游标相比，基于集合的方法的主要优势是？","o":["一条语句处理所有行——又快又简单","可以单独检查每一行","只在 SQLite 中有效","不需要事务"],"a":0,"e":"SQL 就是为处理集合而设计的。"},
+   {"q":"在 Python 中，如果 <code>with con:</code> 代码块内发生异常会怎样？","o":["事务回滚（ROLLBACK）","只撤销最后一条 UPDATE","执行 COMMIT","连接关闭，数据丢失"],"a":0,"e":"要么全做，要么全不做——原子性。"}]
   </script></div>
 </section>
 
@@ -1268,7 +1268,7 @@ SELECT * FROM reyting ORDER BY tur, orin, nik;
     <li>把用游标编写的版本改为集合式 UPDATE，并说明差异。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Bank: pul_otkazish(kimdan, kimga, summa, OUT holat); hisobot — har mijozning oylik aylanmasi va o‘rni.","Onlayn do‘kon: buyurtma_rasmiylashtir(mijoz, mahsulot, soni, OUT buyurtma_id); hisobot — kategoriyadagi eng ko‘p sotilgan top-3 (RANK).","Kutubxona: kitob_berish(kitobxon, kitob, OUT muddat); hisobot — kitobxonlarning oylik o‘qish dinamikasi (LAG).","Kiber-turnir: natija_kirit(nik, tur, ochko) + reyting_yangila(tur); hisobot — jamg‘arma ochkolar.","Dekanat: semestr_yakunla(guruh, OUT stipendiyachilar_soni); hisobot — guruhdagi GPA reytingi.","Mehmonxona: bron_qil(mijoz, xona, kirish, chiqish, OUT narx); hisobot — oylar bo‘yicha band xonalar va o‘sish (LAG).","Ombor: tovar_kochirish(ombor_a, ombor_b, tovar, soni); hisobot — har ombordagi qoldiq ulushi (SUM OVER PARTITION).","Taksi: safar_yakunla(safar, masofa, OUT narx); hisobot — haydovchilarning kunlik daromad reytingi.","Fitnes: abonement_uzaytir(azo, oy_soni, OUT yangi_muddat); hisobot — a’zolarning tashrif jamg‘armasi.","Kinoteatr: chipta_sot(seans, orin, OUT chipta_id); hisobot — filmlarning haftalik reytingi (DENSE_RANK).","Kommunal: tolov_qabul(abonent, summa, OUT qarz); hisobot — abonentlarning oydan-oyga sarf o‘zgarishi (LAG).","Yetkazib berish: buyurtma_tayinla(buyurtma, kuryer, OUT holat); hisobot — kuryerlarning yetkazishlar soni bo‘yicha o‘rni."]
+  ["Bank: pul_otkazish(kimdan, kimga, summa, OUT holat); hisobot — har mijozning oylik aylanmasi va o‘rni.","网店：buyurtma_rasmiylashtir(mijoz, mahsulot, soni, OUT buyurtma_id)；报表：类别内销量前 3 名（RANK）。","Kutubxona: kitob_berish(kitobxon, kitob, OUT muddat); hisobot — kitobxonlarning oylik o‘qish dinamikasi (LAG).","Kiber-turnir: natija_kirit(nik, tur, ochko) + reyting_yangila(tur); hisobot — jamg‘arma ochkolar.","Dekanat: semestr_yakunla(guruh, OUT stipendiyachilar_soni); hisobot — guruhdagi GPA reytingi.","Mehmonxona: bron_qil(mijoz, xona, kirish, chiqish, OUT narx); hisobot — oylar bo‘yicha band xonalar va o‘sish (LAG).","Ombor: tovar_kochirish(ombor_a, ombor_b, tovar, soni); hisobot — har ombordagi qoldiq ulushi (SUM OVER PARTITION).","Taksi: safar_yakunla(safar, masofa, OUT narx); hisobot — haydovchilarning kunlik daromad reytingi.","Fitnes: abonement_uzaytir(azo, oy_soni, OUT yangi_muddat); hisobot — a’zolarning tashrif jamg‘armasi.","Kinoteatr: chipta_sot(seans, orin, OUT chipta_id); hisobot — filmlarning haftalik reytingi (DENSE_RANK).","Kommunal: tolov_qabul(abonent, summa, OUT qarz); hisobot — abonentlarning oydan-oyga sarf o‘zgarishi (LAG).","配送：buyurtma_tayinla(buyurtma, kuryer, OUT holat)；报表：按送货量排列快递员名次。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1466,7 +1466,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1480,7 +1480,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1612,7 +1612,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

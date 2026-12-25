@@ -660,16 +660,16 @@ code{color:var(--accent)}
   <p class="lead-p">Every term is evidence in the case. First recall its meaning yourself, then open the card and check.</p>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
-   {"t":"ActiveX data objects","d":"Microsoft's high-level COM object library for accessing data. It is used with the same objects from C++, C#, VB, and VBScript."},
-   {"t":"OLE DB","d":"ADO ostidagi past darajali interfeys. Har bir MBBT uchun alohida <b>provayder</b> (provider) bo‘ladi: SQLOLEDB, Microsoft.ACE.OLEDB.12.0, MSDASQL (ODBC orqali)."},
-   {"t":"COM (Component Object Model) is used","d":"Windows’dagi komponentlar texnologiyasi. ADO obyektlari COM obyektlari, shuning uchun ishlatishdan oldin <code>CoInitialize()</code> chaqiriladi."},
-   {"t":"Connection (ulanish)","d":"An open connection to the data source is opened by a connection string, and transactions are handled in this object."},
-   {"t":"Recordset (set of records)","d":"The set of rows in the query result plus a cursor to it. <b>current entry</b> bo‘ladi."},
-   {"t":"Field (maydon)","d":"The value of a single column in the current record: name, type, size and <code>Value</code> Fields is the collection of all fields."},
-   {"t":"Kursor (cursor)","d":"Type: ForwardOnly, Static, Keyset, Dynamic Indicates the ability to see movement and changes."},
-   {"t":"BOF / EOF","d":"Begin/End Of File: the cursor is either before or after the first record."},
-   {"t":"Binding to a field","d":"Automatically associate a column value with an application variable or form element. in C++ <code>IADORecordBinding</code> the interface."},
-   {"t":"_com_error","d":"C++ da ADO xatolari tashlaydigan istisno (exception) klassi. <code>e.Description()</code> — xato matni, <code>e.Error()</code> — HRESULT kodi."}
+   {"t":"ADO (ActiveX Data Objects)","d":"Microsoft's high-level library of COM objects for data access. It is used with the same objects from C++, C#, VB and VBScript."},
+   {"t":"OLE DB","d":"The low-level interface under ADO. Each DBMS has its own <b>provider</b>: SQLOLEDB, Microsoft.ACE.OLEDB.12.0, MSDASQL (via ODBC)."},
+   {"t":"COM (Component Object Model)","d":"Windows component technology. ADO objects are COM objects, so <code>CoInitialize()</code> is called before using them."},
+   {"t":"Connection","d":"An open link to a data source. It is opened with a connection string, and transactions are also managed on this object."},
+   {"t":"Recordset","d":"The set of rows of a query result and a cursor over it. There is only one <b>current record</b> at a time."},
+   {"t":"Field (maydon)","d":"The value of one column in the current record: name, type, size and the <code>Value</code> property. Fields is the collection of all fields."},
+   {"t":"Cursor","d":"A “pointer” that moves over the result rows. Its type — ForwardOnly, Static, Keyset, Dynamic — determines how it can move and whether it sees changes."},
+   {"t":"BOF / EOF","d":"Begin/End Of File: the cursor is before the first record or after the last one. In an empty Recordset both are True."},
+   {"t":"Field binding","d":"Automatically linking a column value to a program variable or a form element. In C++ — the <code>IADORecordBinding</code> interface."},
+   {"t":"_com_error","d":"The exception class thrown by ADO errors in C++. <code>e.Description()</code> is the error text, <code>e.Error()</code> is the HRESULT code."}
   ]
   </script></div>
 </section>
@@ -918,31 +918,31 @@ for row in rs:                                                          # while 
       var em=ed?(ed.mode==='add'?'adEditAdd':'adEditInProgress'):'adEditNone';
       var ap=(ed&&ed.mode==='add')||del?'adPosUnknown (-1)':bof()?'adPosBOF (-2)':eof()?'adPosEOF (-3)':(pos+1);
       q('.m13-st').innerHTML=chip('BOF',bof())+chip('EOF',eof())+'<span>AbsolutePosition: <b>'+ap+'</b></span><span>RecordCount: <b>'+db.length+'</b></span><span>EditMode: <b class="'+(ed?'m13-hot':'')+'">'+em+'</b></span>';
-      q('.m13-msg').textContent=ed?(ed.mode==='add'?'The new record is only in the buffer. Fill out the fields and click Update.':'The buffer has changed, but it hasn\'t been written to the server yet Update required.'):del?'The current record has been deleted. In the cursor space, Click any Move...':(bof()&&eof())?'Recordset bo‘sh: BOF = EOF = True.':bof()?'Cursor from the first record (BOF).':eof()?'The KEYINDA (EOF) while (!EndOfFile) loop ends when the cursor leaves the last record.':'Form fields are linked to the current record.';
-      var h='<thead><tr><th>and id</th><th>name</th><th>district</th><th>years old</th></tr></thead><tbody>';
+      q('.m13-msg').textContent=ed?(ed.mode==='add'?'The new record is only in the buffer. Fill in the fields and press Update.':'The buffer changed but has not been written to the server yet — Update is needed.'):del?'The current record was deleted. The cursor is “in a gap” — press any Move… button.':(bof()&&eof())?'The Recordset is empty: BOF = EOF = True.':bof()?'The cursor is BEFORE the first record (BOF).':eof()?'The cursor is AFTER the last record (EOF) — the while (!EndOfFile) loop stops here.':'The form fields are bound to the current record.';
+      var h='<thead><tr><th>id</th><th>ism</th><th>tuman</th><th>yosh</th></tr></thead><tbody>';
       db.forEach(function(x,i){h+='<tr class="'+(i===pos&&!del&&!(ed&&ed.mode==='add')?'m13-cur':'')+'"><td>'+x.id+'</td><td>'+esc(x.ism)+'</td><td>'+esc(x.tuman)+'</td><td>'+x.yosh+'</td></tr>';});
-      if(!db.length)h+='<tr><td colspan="4">(jadval bo‘sh)</td></tr>';
+      if(!db.length)h+='<tr><td colspan="4">(the table is empty)</td></tr>';
       q('.m13-tb').innerHTML=h+'</tbody>';
     }
     function updKod(){return mode==='f'?'pRs->Update();':'picRs->Update(&rec);';}
     function update(auto){
-      if(!ed){cpp(updKod());izoh('EditMode = adEditNone: saqlanadigan o‘zgarish yo‘q.');return true;}
+      if(!ed){cpp(updKod());izoh('EditMode = adEditNone: there are no changes to save.');return true;}
       var b=ed.buf;
-      if(auto)izoh('Tahrirlangan yozuvdan chiqilmoqda → ADO Update() ni o‘zi chaqiradi!');
+      if(auto)izoh('Leaving an edited record → ADO calls Update() itself!');
       cpp(updKod());
-      if(!String(b.ism).trim()){xato('_ com_error: The column ism NOT NULL cannot be stored. The record is in the buffer (we\'re in a catch block).');return false;}
-      if(!/^\d{1,3}$/.test(String(b.yosh).trim())){xato('_ com_error 0x80040E21: Multiple-step OLE DB operation generated errors. (the number must be an integer)');return false;}
+      if(!String(b.ism).trim()){xato('_com_error: the “ism” column is NOT NULL — an empty value cannot be saved. The record stayed in the buffer (we are in the catch block).');return false;}
+      if(!/^\d{1,3}$/.test(String(b.yosh).trim())){xato('_com_error 0x80040E21: Multiple-step OLE DB operation generated errors. (yosh must be an integer)');return false;}
       b.yosh=parseInt(b.yosh,10);b.ism=String(b.ism).trim();b.tuman=String(b.tuman).trim();
-      if(ed.mode==='add'){db.push(b);pos=db.length-1;izoh('Provider has sent: INSERT INTO VALUES of the suspects ('+b.id+', ...). A new entry is generated.');}
-      else{db[pos]=b;izoh('Provayder yubordi: UPDATE gumonlanuvchilar SET … WHERE id = '+b.id);}
+      if(ed.mode==='add'){db.push(b);pos=db.length-1;izoh('The provider sent: INSERT INTO gumonlanuvchilar VALUES ('+b.id+', …). The new record became current.');}
+      else{db[pos]=b;izoh('The provider sent: UPDATE gumonlanuvchilar SET … WHERE id = '+b.id);}
       ed=null;return true;
     }
     function move(k){
       if(ed&&!update(true)){render();return;}
       var nm={first:'MoveFirst',last:'MoveLast',next:'MoveNext',prev:'MovePrevious'}[k];
-      cpp('pRs->'+nm+'();'+(mode==='b'?'   // rec a’zolari avtomatik to‘ladi':''));
-      if(k==='next'&&!del&&eof()){xato('_com_error 0x800A0BCD (3021): Either BOF or EOF is True, or the current record has been deleted.');render();return;}
-      if(k==='prev'&&!del&&bof()){xato('_com_error 0x800A0BCD (3021): BOF = True — undan oldinga yurib bo‘lmaydi.');render();return;}
+      cpp('pRs->'+nm+'();'+(mode==='b'?'   // the members of rec are filled in automatically':''));
+      if(k==='next'&&!del&&eof()){xato('_com_error 0x800A0BCD (3021): Either BOF or EOF is True, or the current record has been deleted. MoveNext is not allowed after EOF!');render();return;}
+      if(k==='prev'&&!del&&bof()){xato('_com_error 0x800A0BCD (3021): BOF = True — you cannot move back past it.');render();return;}
       if(k==='first')pos=0;else if(k==='last')pos=Math.max(db.length-1,0);else if(k==='next')pos=del?pos:pos+1;else pos=pos-1;
       del=false;render();
     }
@@ -954,20 +954,20 @@ for row in rs:                                                          # while 
         if(ed&&!update(true)){render();return;}
         var mx=db.reduce(function(m,x){return Math.max(m,x.id);},0);
         ed={mode:'add',buf:{id:mx+1,ism:'',tuman:'',yosh:''},prev:pos};del=false;
-        cpp('pRs->AddNew();');izoh('A new blank record buffer has been created (not yet on the server).');render();return;
+        cpp('pRs->AddNew();');izoh('A new empty record buffer was created (not on the server yet).');render();return;
       }
       if(a==='cancel'){
         cpp('pRs->CancelUpdate();');
-        if(!ed)izoh('There are no undoable changes.');
-        else if(ed.mode==='add'){pos=ed.prev;ed=null;izoh('New entry discarded, reverted to the previous AddNew entry.');}
-        else{ed=null;izoh('Fields returned to their original value on the server.');}
+        if(!ed)izoh('There are no changes to cancel.');
+        else if(ed.mode==='add'){pos=ed.prev;ed=null;izoh('The new record was discarded; we returned to the record before AddNew.');}
+        else{ed=null;izoh('The fields returned to the original values on the server.');}
         render();return;
       }
       if(a==='del'){
-        if(ed){xato('Editing is ongoing: first Update or CancelUpdate.');return;}
+        if(ed){xato('Editing is in progress: first do Update or CancelUpdate.');return;}
         cpp('pRs->Delete(adAffectCurrent);');
-        if(!joriy()){xato('_com_error 0x800A0BCD (3021): No current record Cannot be deleted');return;}
-        izoh('Provayder yubordi: DELETE FROM gumonlanuvchilar WHERE id = '+db[pos].id);
+        if(!joriy()){xato('_com_error 0x800A0BCD (3021): there is no current record — nothing can be deleted.');return;}
+        izoh('The provider sent: DELETE FROM gumonlanuvchilar WHERE id = '+db[pos].id);
         db.splice(pos,1);del=true;render();
       }
     }
@@ -978,16 +978,16 @@ for row in rs:                                                          # while 
       if(!ed){if(!joriy()){render();return;}ed={mode:'edit',buf:{id:db[pos].id,ism:db[pos].ism,tuman:db[pos].tuman,yosh:db[pos].yosh}};}
       ed.buf[f]=i.value;
       if(mode==='f')cpp('pRs->Fields->GetItem("'+f+'")->PutValue(_variant_t('+(f==='yosh'?(i.value||'0')+'L':'L"'+i.value+'"')+'));');
-      else cpp(f==='yosh'?'rec.m_yosh = '+(i.value||'0')+';':'strcpy_s(rec.m_'+f+', "'+i.value+'");   // bog‘langan bufer');
+      else cpp(f==='yosh'?'rec.m_yosh = '+(i.value||'0')+';':'strcpy_s(rec.m_'+f+', "'+i.value+'");   // bound buffer');
       render();});});
     w.querySelectorAll('[data-a]').forEach(function(b){b.addEventListener('click',function(){act(b.getAttribute('data-a'));});});
-    q('.m13-mode').addEventListener('change',function(){mode=this.value;izoh(mode==='b'?'Now the fields are bound to variables via IADORecordBinding.':'The fields are now accessed through the Fields collection.');if(mode==='b')cpp('picRs->BindToRecordset(&rec);');});
+    q('.m13-mode').addEventListener('change',function(){mode=this.value;izoh(mode==='b'?'The fields are now bound to variables through IADORecordBinding.':'The fields are now accessed through the Fields collection.');if(mode==='b')cpp('picRs->BindToRecordset(&rec);');});
     reset();
   })();
   </script>
 
   <div class="w-match" data-title="Put the evidence in place: ADO object and its job"><script type="application/json">
-  [["Connection","Source connection and transaction"],["Recordset","Result rows and cursor"],["Field","Value of a single column in the current record"],["Command","Run a SQL command with parameters"],["_com_error","ADO exception in C++"],["OLE DB provider","A layer that speaks to a specific UNC"]]
+  [["Connection","Connection to the source and transactions"],["Recordset","Result rows and the cursor"],["Field","The value of one column in the current record"],["Command","Executing a parameterised SQL command"],["_com_error","The ADO exception in C++"],["OLE DB provider","The layer that talks to a specific DBMS"]]
   </script></div>
 
   <div class="w-py" id="py-2" data-title="Task: cards by district" data-desc="A district name is entered. Output the suspects from that district in id order as “ism (yosh)”. If there is nobody, output “Topilmadi”. Use the ? parameter in the query." data-stdin="Asaka">
@@ -1197,10 +1197,10 @@ else:
   <h3>Test cases: predict first, then check</h3>
   <p>You can check your predictions in the Recordset simulator above.</p>
   <div class="w-trials" data-title="Traps for the ADO investigator"><script type="application/json">
-  [{"t":"Switch to another record without updating","task":"<pre class=\"code\">pRs-&gt;Fields-&gt;GetItem(\"tuman\")-&gt;PutValue(_variant_t(L\"Bo‘z\"));\npRs-&gt;MoveNext();   // Update() chaqirilmadi!</pre>","predict":{"q":"Will the change be stored in the database?","o":["No, change is lost","Ha, ADO Update() ni o‘zi chaqiradi","Kompilyatsiya xatosi","MoveNext gives an error"],"a":1},"result":"Yes Changes will be saved","why":"According to the ADO documentation, when exiting an edited recording (Move...) <code>Update</code> It's convenient, but it's also dangerous: the random variation is preserved.","more":"Xohlamagan o‘zgarishni bekor qilish uchun ko‘chishdan oldin <code>CancelUpdate()</code> chaqiring."},
-   {"t":"MoveNext’siz sikl","task":"<pre class=\"code\">while (!pRs-&gt;EndOfFile) {\n    std::wcout &lt;&lt; (const wchar_t*)_bstr_t(pRs-&gt;Fields-&gt;GetItem(\"ism\")-&gt;Value);\n}</pre>","predict":{"q":"What does the app do?","o":["Removes all names at once","Repeats first name indefinitely","No output at all","Kompilyatsiya xatosi"],"a":1},"result":"Endless loop: same name repeatedly","why":"The cursor doesn't move, so <code>EndOfFile</code> is never True.","more":"Siklning oxirida <code>pRs-&gt;MoveNext();</code> albatta bo‘lishi shart."},
-   {"t":"Convert a NULL value to a row","task":"<pre class=\"code\">// tuman ustuni NULL bo‘lgan yozuv\n_bstr_t t = pRs-&gt;Fields-&gt;GetItem(\"tuman\")-&gt;Value;</pre>","predict":{"q":"Nima bo‘ladi?","o":["t is a blank line","t = \"NULL\" bo‘ladi","The _ com_error exception is discarded","0 qaytadi"],"a":2},"result":"<b>_com_error</b> (VT_NULL cannot be converted to BSTR)","why":"<code>_variant_t</code> ichida <code>VT_NULL</code> turi turadi; uni satrga majburan aylantirish istisno beradi.","more":"Avval tekshiring: <code>if (v.vt == VT_NULL) …</code>"},
-   {"t":"ForwardOnly kursor","task":"<pre class=\"code\">pRs-&gt;Open(sql, conn, adOpenForwardOnly, adLockReadOnly, adCmdText);\npRs-&gt;MoveLast();\npRs-&gt;MovePrevious();</pre>","predict":{"q":"Natija?","o":["The one before the last entry is current","Error: cursor cannot move backwards","BOF = True bo‘ladi","Re-opening the recordset"],"a":1},"result":"<b>_com_error</b>Action: not supported on this cursor type","why":"ForwardOnly only forward, one-way. To move backwards you need a Static or Keyset cursor.","more":"Typically for editing forms <code>adOpenKeyset</code> + <code>adLockOptimistic</code>."}]
+  [{"t":"Moving to another record without Update","task":"<pre class=\"code\">pRs-&gt;Fields-&gt;GetItem(\"tuman\")-&gt;PutValue(_variant_t(L\"Bo‘z\"));\npRs-&gt;MoveNext();   // Update() was not called!</pre>","predict":{"q":"Is the change written to the database?","o":["No, the change is lost","Yes, ADO calls Update() itself","Compile error","MoveNext raises an error"],"a":1},"result":"Yes — the change is saved","why":"According to the ADO documentation, <code>Update</code> is called automatically when you leave a record being edited (Move…). This is convenient but dangerous: an accidental change is saved too.","more":"To cancel an unwanted change, call <code>CancelUpdate()</code> before moving."},
+   {"t":"A loop without MoveNext","task":"<pre class=\"code\">while (!pRs-&gt;EndOfFile) {\n    std::wcout &lt;&lt; (const wchar_t*)_bstr_t(pRs-&gt;Fields-&gt;GetItem(\"ism\")-&gt;Value);\n}</pre>","predict":{"q":"What does the program do?","o":["Prints all names once","Repeats the first name endlessly","Prints nothing","Compile error"],"a":1},"result":"An infinite loop: one name is printed over and over","why":"The cursor does not move, so <code>EndOfFile</code> never becomes True.","more":"There must be <code>pRs-&gt;MoveNext();</code> at the end of the loop."},
+   {"t":"Converting a NULL value to a string","task":"<pre class=\"code\">// a record whose tuman column is NULL\n_bstr_t t = pRs-&gt;Fields-&gt;GetItem(\"tuman\")-&gt;Value;</pre>","predict":{"q":"What happens?","o":["t will be an empty string","t = \"NULL\"","A _com_error exception is thrown","0 is returned"],"a":2},"result":"<b>_com_error</b> (VT_NULL cannot be converted to BSTR)","why":"Inside the <code>_variant_t</code> is the type <code>VT_NULL</code>; forcing it into a string raises an exception.","more":"Avval tekshiring: <code>if (v.vt == VT_NULL) …</code>"},
+   {"t":"ForwardOnly cursor","task":"<pre class=\"code\">pRs-&gt;Open(sql, conn, adOpenForwardOnly, adLockReadOnly, adCmdText);\npRs-&gt;MoveLast();\npRs-&gt;MovePrevious();</pre>","predict":{"q":"Natija?","o":["The second-to-last record becomes current","Error: the cursor cannot move backwards","BOF becomes True","The Recordset is reopened"],"a":1},"result":"<b>_com_error</b>: the operation is not supported by this cursor type","why":"ForwardOnly — a single forward-only pass. Moving back requires a Static or Keyset cursor.","more":"For editing forms, <code>adOpenKeyset</code> + <code>adLockOptimistic</code> is usual."}]
   </script></div>
 </section>
 
@@ -1233,27 +1233,27 @@ else:
     <div><span class="e">📦</span><b>Warehouse accounting</b>Receipts and issues in one transaction: <code>BeginTrans … CommitTrans</code>.</div>
   </div>
   <div class="w-tf" data-title="Investigator's check: is it correct?"><script type="application/json">
-  [{"s":"<code>PutValue</code> The value changes immediately on the server when it is called.","a":false,"e":"PutValue faqat tahrir buferini o‘zgartiradi; serverga <code>Update()</code> (yoki boshqa yozuvga o‘tish) paytida yuboriladi."},
-   {"s":"BOF and EOF are both True on an Empty Recordset.","a":true,"e":"No current entry The cursor is at both the beginning and end."},
-   {"s":"<code>IADORecordBinding</code> da har <code>MoveNext()</code> dan keyin bog‘langan o‘zgaruvchilar avtomatik yangilanadi.","a":true,"e":"Linking once <code>BindToRecordset</code> And then the ADO will fill it out."},
-   {"s":"ADO only works with Microsoft SQL Server.","a":false,"e":"OLE works with Access, Oracle, Excel, and ODBC through database providers as well as MySQL and others."},
-   {"s":"When converting multiple records with the same rule, Command + SQL is typically faster than Recordset editing.","a":true,"e":"Each command is executed once on the server, instead of having to send each entry across a network."}]
+  [{"s":"As soon as <code>PutValue</code> is called, the value changes on the server immediately.","a":false,"e":"PutValue changes only the edit buffer; it is sent to the server on <code>Update()</code> (or on moving to another record)."},
+   {"s":"In an empty Recordset both BOF and EOF are True.","a":true,"e":"There is no current record — the cursor is both at the start and at the end."},
+   {"s":"With <code>IADORecordBinding</code>, the bound variables are updated automatically after every <code>MoveNext()</code>.","a":true,"e":"Binding is done once with <code>BindToRecordset</code>, after which ADO fills them itself."},
+   {"s":"ADO works only with Microsoft SQL Server.","a":false,"e":"Through OLE DB providers it works with Access, Oracle and Excel, and through ODBC with MySQL and others."},
+   {"s":"To change many records by one rule, Command + SQL is usually faster than editing a Recordset.","a":true,"e":"One command is executed once on the server; there is no need to “carry” each record across the network."}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 13"><script type="application/json">
-  [{"q":"What technology is ADO based on?","o":["COM (Component Object Model) is used","The Java Virtual Machine is","HTTP REST","POSIX sockets"],"a":0,"e":"ADO objects are COM objects, so CoInitialize is required."},
-   {"q":"What is the smart pointer type for a Recordset object in C++?","o":["_RecordsetPtr","RecordSet*","std::recordset","CRecordset&lt;T&gt;"],"a":0,"e":"#import yaratgan smart pointer: _RecordsetPtr."},
-   {"q":"<code>#import</code> da <code>rename(\"EOF\", \"EndOfFile\")</code> nima uchun yoziladi?","o":["To avoid name collisions with the EOF macro in C","To speed up the EOF","For Unicode support","It's not mandatory, it's just the style."],"a":0,"e":"stdio.h dagi EOF makrosi ADO xossasi nomini buzadi."},
-   {"q":"What is the condition for a read-all recordset loop to be written?","o":["while (!pRs-&gt;EndOfFile is not available","while (pRs-&gt;(including BOF)","for (i = 0; i &lt; 10; i++)","while (pRs-&gt;Update())"],"a":0,"e":"MoveNext every step until you reach EOF."},
-   {"q":"How do you check in C++ that the field value is NULL?","o":["v.vt == VT_NULL","v == 0","v.empty()","v == \"NULL\""],"a":0,"e":"A vt (variant type) member of _ variant_ t"},
-   {"q":"What's the correct order to add a new entry?","o":["AddNew → PutValue ... is the value of","Update → AddNew → PutValue","PutValue → AddNew","Delete is the name of this file:"],"a":0,"e":"AddNew opens a blank buffer, fills in PutValue, and sends it to the Update server."},
-   {"q":"A method to undo edited but not yet saved changes?","o":["CancelUpdate","Rollback","Undo","Close"],"a":0,"e":"CancelUpdate returns the buffer to its original state (for a RollbackTrans transaction)."},
-   {"q":"What is the macro that binds a column to a variable in IADORecordBinding?","o":["ADO_VARIABLE_LENGTH_ENTRY2","BIND_COLUMN","SQLBindCol","DDX_Text"],"a":0,"e":"The ADO_FIXED_LENGTH_ENTRY2 and the ADO_VARIABLE_LENGTH_ ENTRY2 are located inside the BEGIN_ADO_BINDING."},
-   {"q":"What is used in ADO to make both commands either execute together or cancel together?","o":["BeginTrans / CommitTrans / RollbackTrans","Update / CancelUpdate","Open / Close","MoveFirst / MoveLast"],"a":0,"e":"Transaction methods in the Connection object."},
-   {"q":"What is the best cursor and lock pair for an edit form?","o":["adOpenKeyset + adLockOptimistic","adOpenForwardOnly + adLockReadOnly","adOpenStatic + adLockReadOnly","adOpenForwardOnly + adLockBatchOptimistic"],"a":0,"e":"It can be moved and edited in both directions, locked only during Update."}]
+  [{"q":"On which technology is ADO built?","o":["COM (Component Object Model)","Java Virtual Machine","HTTP REST","POSIX sockets"],"a":0,"e":"ADO objects are COM objects, so CoInitialize is needed."},
+   {"q":"Which “smart pointer” type is used for a Recordset object in C++?","o":["_RecordsetPtr","RecordSet*","std::recordset","CRecordset&lt;T&gt;"],"a":0,"e":"#import yaratgan smart pointer: _RecordsetPtr."},
+   {"q":"Why is <code>rename(\"EOF\", \"EndOfFile\")</code> written in <code>#import</code>?","o":["To avoid a name clash with the C macro EOF","To speed up EOF","For Unicode support","It is not required, just style"],"a":0,"e":"The EOF macro in stdio.h breaks the name of the ADO property."},
+   {"q":"With which condition is the loop that reads all records of a Recordset written?","o":["while (!pRs-&gt;EndOfFile)","while (pRs-&gt;BOF)","for (i = 0; i &lt; 10; i++)","while (pRs-&gt;Update())"],"a":0,"e":"Until EOF is reached, with MoveNext at every step."},
+   {"q":"How do you check in C++ that a field value is NULL?","o":["v.vt == VT_NULL","v == 0","v.empty()","v == \"NULL\""],"a":0,"e":"The vt (variant type) member of _variant_t."},
+   {"q":"What is the correct sequence for adding a new record?","o":["AddNew → PutValue … → Update","Update → AddNew → PutValue","PutValue → AddNew","Delete → AddNew → Update"],"a":0,"e":"AddNew opens an empty buffer, PutValue fills it, Update sends it to the server."},
+   {"q":"Which method cancels changes that have been edited but not yet saved?","o":["CancelUpdate","Rollback","Undo","Close"],"a":0,"e":"CancelUpdate returns the buffer to its original state (RollbackTrans is for a transaction)."},
+   {"q":"Which macro binds a column to a variable in IADORecordBinding?","o":["ADO_VARIABLE_LENGTH_ENTRY2","BIND_COLUMN","SQLBindCol","DDX_Text"],"a":0,"e":"ADO_FIXED_LENGTH_ENTRY2 and ADO_VARIABLE_LENGTH_ENTRY2 — inside BEGIN_ADO_BINDING."},
+   {"q":"What is used in ADO so that two commands are either executed together or cancelled together?","o":["BeginTrans / CommitTrans / RollbackTrans","Update / CancelUpdate","Open / Close","MoveFirst / MoveLast"],"a":0,"e":"The transaction methods of the Connection object."},
+   {"q":"Which cursor and lock pair suits an editing form best?","o":["adOpenKeyset + adLockOptimistic","adOpenForwardOnly + adLockReadOnly","adOpenStatic + adLockReadOnly","adOpenForwardOnly + adLockBatchOptimistic"],"a":0,"e":"Movement both ways and editing, with a lock only at Update."}]
   </script></div>
 </section>
 
@@ -1284,7 +1284,7 @@ else:
     <li>If you do not have Visual Studio: write the same logic with Python's <code>sqlite3</code> module and add the C++ code to the report with line-by-line comments.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment (table and editing task)"><script type="application/json">
-  ["Kutubxona: kitoblar(id, nom, muallif, yil, nusxa). Nusxasi 0 bo‘lgan kitoblarni «tugagan» deb belgilang.","Poliklinika: bemorlar(id, fio, tugilgan_yil, tuman, telefon). Telefoni NULL bo‘lganlarni chiqaring va bittasini to‘ldiring.","Avtoturargoh: avtomobillar(id, raqam, model, egasi, kirish_vaqti). Yangi kirgan avtomobilni AddNew bilan qo‘shing.","Talabalar turar joyi: xonalar(id, qavat, sigim, band). Bo‘sh joyi bor xonalarni chiqaring va bittasining «band» maydonini oshiring.","Do‘kon ombori: mahsulotlar(id, nom, narx, qoldiq). Barcha narxlarni 5% ga oshiruvchi Command buyrug‘ini yozing.","Sport klubi: azolar(id, ism, abonement, tugash_sana). Muddati o‘tganlarni Recordset sikli bilan toping va o‘chiring.","Avtobus parki: reyslar(id, yonalish, haydovchi, jonash_vaqti). Bitta reysning haydovchisini almashtiring.","Kinoteatr: seanslar(id, film, zal, vaqt, chipta_narxi). Yangi seans qo‘shing va CancelUpdate ni sinang.","Bank filiali: hisoblar(id, mijoz, balans). Ikki hisob orasida pul o‘tkazishni tranzaksiya bilan yozing.","Maktab: oquvchilar(id, fio, sinf, ortacha_baho). Sinf bo‘yicha filtrlab, maydonlarni IADORecordBinding orqali chiqaring.","Pochta: posilkalar(id, kimga, manzil, vazn, holat). Holati «yetkazildi» bo‘lganlarni o‘chiring.","Detektiv agentligi: dalillar(id, ish_id, turi, joyi). Dalilni «ombor»dan «ekspertiza»ga o‘tkazishni tranzaksiyada bajaring."]
+  ["Library: kitoblar(id, nom, muallif, yil, nusxa). Mark books with 0 copies as “tugagan”.","Polyclinic: bemorlar(id, fio, tugilgan_yil, tuman, telefon). List those whose phone is NULL and fill in one of them.","Car park: avtomobillar(id, raqam, model, egasi, kirish_vaqti). Add a newly arrived car with AddNew.","Student accommodation: xonalar(id, qavat, sigim, band). List rooms with free places and increase the “band” field of one of them.","Shop warehouse: mahsulotlar(id, nom, narx, qoldiq). Write a Command that raises all prices by 5%.","Sports club: azolar(id, ism, abonement, tugash_sana). Find expired ones with a Recordset loop and delete them.","Bus depot: reyslar(id, yonalish, haydovchi, jonash_vaqti). Change the driver of one trip.","Cinema: seanslar(id, film, zal, vaqt, chipta_narxi). Add a new showing and try CancelUpdate.","Bank branch: hisoblar(id, mijoz, balans). Write a money transfer between two accounts with a transaction.","School: oquvchilar(id, fio, sinf, ortacha_baho). Filter by class and print the fields through IADORecordBinding.","Post office: posilkalar(id, kimga, manzil, vazn, holat). Delete those whose status is “yetkazildi”.","Detective agency: dalillar(id, ish_id, turi, joyi). Move a piece of evidence from “ombor” to “ekspertiza” in a transaction."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1518,7 +1518,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1629,7 +1629,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

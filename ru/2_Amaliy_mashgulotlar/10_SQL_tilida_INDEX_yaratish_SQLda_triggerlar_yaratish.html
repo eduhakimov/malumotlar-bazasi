@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Indeks (index)","d":"Сортированная копия значений столбцов таблицы и указатели на строки. Это похоже на предметный указатель в конце книги: вы не пролистываете страницы, а переходите к нужному месту."},
-   {"t":"B-daraxt (B-Tree)","d":"Стандартная структура индексов в большинстве СУБД (SQLite, MySQL InnoDB, PostgreSQL, Oracle). сбалансированное дерево: поиск заканчивается несколькими \"пересказками\" даже при миллионах строк."},
-   {"t":"Полное сканирование","d":"Оставить таблицу без индекса <b>каждый</b> проверить строку . EXPLAIN QUERY PLAN <code>SCAN</code> deb ko‘rinadi."},
-   {"t":"EXPLAIN QUERY PLAN","d":"Команда SQLite, которая показывает как выполнять запрос (план). В MySQL/PostgreSQL <code>EXPLAIN</code>, в Oracle <code>EXPLAIN PLAN FOR</code>."},
-   {"t":"Композитный индекс","d":"Индекс нескольких столбцов: <code>(shahar, sana)</code>. Порядок столбцов важен не работает без левого столбца"},
-   {"t":"Trigger","d":"В таблице событие INSERT, UPDATE или DELETE <b>автоматически</b> выполняемый блок SQL."},
-   {"t":"NEW и OLD","d":"Trigger ichida yangi qator (<code>NEW.ustun</code>, INSERT/UPDATE) va eski qator (<code>OLD.ustun</code>, UPDATE/DELETE) qiymatlari."},
-   {"t":"RAISE()","d":"SQLite trigger funksiyasi: <code>RAISE(ABORT,'xabar')</code> — amalni xato bilan bekor qiladi; <code>RAISE(IGNORE)</code> — joriy qatorni jimgina tashlab yuboradi."}
+   {"t":"Indeks (index)","d":"Отсортированная копия значений столбца таблицы с указателями на строки. Похоже на «предметный указатель» в конце книги: не листая страницы, вы сразу переходите в нужное место."},
+   {"t":"B-дерево (B-Tree)","d":"Стандартная структура индекса во многих СУБД (SQLite, MySQL InnoDB, PostgreSQL, Oracle). Сбалансированное дерево: даже при миллионах строк поиск укладывается в несколько «прыжков»."},
+   {"t":"Полное сканирование (full scan)","d":"Проверка <b>каждой</b> строки таблицы, когда индекса нет или им нельзя воспользоваться. В EXPLAIN QUERY PLAN отображается как <code>SCAN</code>."},
+   {"t":"EXPLAIN QUERY PLAN","d":"Команда SQLite, показывающая, как будет выполняться запрос (план). В MySQL/PostgreSQL — <code>EXPLAIN</code>, в Oracle — <code>EXPLAIN PLAN FOR</code>."},
+   {"t":"Составной индекс (composite)","d":"Индекс по нескольким столбцам: <code>(shahar, sana)</code>. Порядок столбцов важен — без левого столбца не работает."},
+   {"t":"Trigger","d":"Блок SQL, выполняющийся <b>автоматически</b>, когда в таблице происходит INSERT, UPDATE или DELETE."},
+   {"t":"NEW и OLD","d":"Значения новой строки (<code>NEW.ustun</code>, INSERT/UPDATE) и старой строки (<code>OLD.ustun</code>, UPDATE/DELETE) внутри триггера."},
+   {"t":"RAISE()","d":"Триггерная функция SQLite: <code>RAISE(ABORT,'xabar')</code> отменяет операцию с ошибкой; <code>RAISE(IGNORE)</code> молча пропускает текущую строку."}
   ]
   </script></div>
 </section>
@@ -703,10 +703,10 @@ DROP TRIGGER [IF EXISTS] nom;</pre></div>
     <tr><td>столбец с высокой селективностью (номер карты, телефон)</td><td>столбец с низкой селективностью (holat: «ok»/«shubhali» — почти все одинаковые)</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"Чем больше индекс, тем быстрее работает база.","a":false,"e":"Читание ускоряется, но каждый раз при записи все индексы обновляются."},
-   {"s":"Автоматически создает индекс СУБД для ограничений PRIMARY KEY и UNIQUE.","a":true,"e":"Для быстрой проверки дублирования они снабжены индексом (индекс строки INTEGER PRIMARY KEY в SQLite)."},
-   {"s":"Trigger’ni foydalanuvchi qo‘lda chaqiradi: <code>CALL trg_nom()</code>.","a":false,"e":"Trigger hodisaga (INSERT/UPDATE/DELETE) javoban o‘zi ishga tushadi; uni to‘g‘ridan-to‘g‘ri chaqirib bo‘lmaydi."},
-   {"s":"При запуске DELETE <code>NEW</code> строка не существует.","a":true,"e":"Удалить только старую строку <code>OLD</code>. В INSERT используется только <code>NEW</code>."}]
+  [{"s":"Чем больше индексов, тем быстрее работает база.","a":false,"e":"Чтение ускоряется, но при каждой записи обновляются все индексы. Лишний индекс — лишняя нагрузка."},
+   {"s":"Для ограничений PRIMARY KEY и UNIQUE СУБД создаёт индекс автоматически.","a":true,"e":"Индекс нужен им для быстрой проверки повторов (в SQLite INTEGER PRIMARY KEY — это rowid строки)."},
+   {"s":"Пользователь вызывает триггер вручную: <code>CALL trg_nom()</code>.","a":false,"e":"Триггер запускается сам в ответ на событие (INSERT/UPDATE/DELETE); вызвать его напрямую нельзя."},
+   {"s":"В триггере DELETE строки <code>NEW</code> не существует.","a":true,"e":"При удалении есть только старая строка — <code>OLD</code>. А при INSERT — только <code>NEW</code>."}]
   </script></div>
 </section>
 
@@ -774,7 +774,7 @@ DROP TRIGGER [IF EXISTS] nom;</pre></div>
     var sl=w.querySelector('input[type=range]');
     function est(){ var p=+sl.value, N=Math.pow(10,p); w.querySelector('.a10-N').textContent=N.toLocaleString('ru-RU').replace(/,/g,' ');
       var lv=Math.max(1,Math.ceil(p/2)); var cmp=lv*7;
-      w.querySelector('.a10-est').innerHTML='SCAN: o‘rtacha <b>'+(N/2).toLocaleString('ru-RU')+'</b> показываются строки (все , если не найдено).<br>В-дерево (~ 100 ключей на узел): <b>'+lv+'</b> степень → приблизительно <b>'+cmp+'</b> сопоставление (двойственный поиск в каждом узле ~ 7)<br>'+(p>=6?'🕵️ Farq — '+Math.round(N/2/cmp).toLocaleString('ru-RU')+' marta! Shuning uchun bank, Uzum, my.gov.uz bazalari indekssiz yashay olmaydi.':'На маленькой таблице разница не заметна индексная прибыль открывается в больших объемах.'); }
+      w.querySelector('.a10-est').innerHTML='SCAN: в среднем <b>'+(N/2).toLocaleString('ru-RU')+'</b> стр. просматривается (если не найдено — все).<br>B-дерево (~100 ключей в узле): <b>'+lv+'</b> ур. → примерно <b>'+cmp+'</b> сравн. (двоичный поиск в каждом узле ~7).<br>'+(p>=6?'🕵️ Разница — '+Math.round(N/2/cmp).toLocaleString('ru-RU')+' раз! Поэтому базы банков, Uzum и my.gov.uz не могут жить без индексов.':'На маленькой таблице разница незаметна — польза индекса раскрывается на больших объёмах.'); }
     sl.addEventListener('input',est); est();
   })();
   </script>
@@ -851,10 +851,10 @@ EXPLAIN PLAN FOR SELECT * FROM tolovlar WHERE karta = '8600 0370';</pre>
 
   <h3>Проверочные задания: работает ли индекс?</h3>
   <div class="w-trials" data-title="SCAN или SEARCH?"><script type="application/json">
-  [{"t":"Boshida % belgisi","task":"<pre class=\"code\">CREATE INDEX idx_tolov_karta ON tolovlar(karta);\nEXPLAIN QUERY PLAN\nSELECT * FROM tolovlar WHERE karta LIKE '%0370';</pre>","predict":{"q":"Какой будет план?","o":["SEARCH ... USING INDEX (поиск по запросу)","SCAN tolovlar","Ошибка","PRIMARY KEY для поисковых систем"],"a":1},"result":"<code>SCAN tolovlar</code>","why":"Значение B-дерева <b>в начале</b> Поиск по концу - это как поиск в словаре слов, которые заканчиваются на ...lik: нужно пролистать весь словарь.","more":"Если поиск по концу требуется часто, используются дополнительные столбцы с обратным значением или полный текстовый индекс (FTS)."},
-   {"t":"Строка внутри функции","task":"<pre class=\"code\">CREATE INDEX idx_tolov_karta ON tolovlar(karta);\nEXPLAIN QUERY PLAN\nSELECT * FROM tolovlar WHERE lower(karta) = '8600 0370';</pre>","predict":{"q":"Indeks ishlatiladimi?","o":["Ha","Yo‘q — SCAN","Faqat qisman","Xato chiqadi"],"a":1},"result":"<code>SCAN tolovlar</code>","why":"Indeksda <code>karta</code> qiymatlari saqlangan, <code>lower(karta)</code> emas. Optimizator har qator uchun funksiyani hisoblashga majbur.","more":"Yechim — ifoda bo‘yicha indeks: <code>CREATE INDEX idx_lower ON tolovlar(lower(karta));</code> (SQLite, PostgreSQL, Oracle qo‘llaydi)."},
-   {"t":"Структурный индекс без левого префикса","task":"<pre class=\"code\">CREATE INDEX idx_tolov_shahar_sana ON tolovlar(shahar, sana);\nEXPLAIN QUERY PLAN\nSELECT * FROM tolovlar WHERE sana = '2026-03-01';</pre>","predict":{"q":"Natija?","o":["SEARCH USING INDEX idx_tolov_shahar_sana (sana=?)","SCAN tolovlar","Ошибка","SEARCH USING INDEX (shahar=?)"],"a":1},"result":"<code>SCAN tolovlar</code>","why":"Первый столбец индекса - город. Если не указать города, то порядок по дате будет разделен на области и его нельзя использовать.","more":"Иногда SQLite может skip-scan (если есть статистика ANALYZE), но не полагайтесь на это."},
-   {"t":"GROUP BY и покрывающий индекс","task":"<pre class=\"code\">CREATE INDEX idx_tolov_karta ON tolovlar(karta);\nEXPLAIN QUERY PLAN\nSELECT karta, COUNT(*) FROM tolovlar GROUP BY karta;</pre>","predict":{"q":"Reja?","o":["SCAN tolovlar USING COVERING INDEX idx_tolov_karta","SCAN- ссылки + временная сортировка","SEARCH … (karta=?)","Ошибка"],"a":0},"result":"<code>SCAN tolovlar USING COVERING INDEX idx_tolov_karta</code>","why":"Только на запрос <code>karta</code> Индекс уже упорядочен, для группировки отдельной сортировки не требуется.","more":"SCAN не так уж и плохо: меньший, упорядоченный индекс перелистывается."}]
+  [{"t":"Знак % в начале","task":"<pre class=\"code\">CREATE INDEX idx_tolov_karta ON tolovlar(karta);\nEXPLAIN QUERY PLAN\nSELECT * FROM tolovlar WHERE karta LIKE '%0370';</pre>","predict":{"q":"Каким будет план?","o":["SEARCH … USING INDEX","SCAN tolovlar","Ошибка","SEARCH USING PRIMARY KEY"],"a":1},"result":"<code>SCAN tolovlar</code>","why":"B-дерево упорядочено по значению <b>с начала</b>. Искать по окончанию — всё равно что искать в словаре слова на «…ость»: придётся перелистать весь словарь.","more":"Если поиск по окончанию нужен часто, используют дополнительный столбец с перевёрнутым значением или полнотекстовый индекс (FTS)."},
+   {"t":"Столбец внутри функции","task":"<pre class=\"code\">CREATE INDEX idx_tolov_karta ON tolovlar(karta);\nEXPLAIN QUERY PLAN\nSELECT * FROM tolovlar WHERE lower(karta) = '8600 0370';</pre>","predict":{"q":"Используется ли индекс?","o":["Ha","Нет — SCAN","Только частично","Возникнет ошибка"],"a":1},"result":"<code>SCAN tolovlar</code>","why":"В индексе хранятся значения <code>karta</code>, а не <code>lower(karta)</code>. Оптимизатор вынужден вычислять функцию для каждой строки.","more":"Решение — индекс по выражению: <code>CREATE INDEX idx_lower ON tolovlar(lower(karta));</code> (поддерживают SQLite, PostgreSQL, Oracle)."},
+   {"t":"Составной индекс без левого префикса","task":"<pre class=\"code\">CREATE INDEX idx_tolov_shahar_sana ON tolovlar(shahar, sana);\nEXPLAIN QUERY PLAN\nSELECT * FROM tolovlar WHERE sana = '2026-03-01';</pre>","predict":{"q":"Natija?","o":["SEARCH USING INDEX idx_tolov_shahar_sana (sana=?)","SCAN tolovlar","Ошибка","SEARCH USING INDEX (shahar=?)"],"a":1},"result":"<code>SCAN tolovlar</code>","why":"Первый столбец индекса — shahar. Если город не задан, порядок по дате «разбит на куски», и воспользоваться им нельзя.","more":"Иногда SQLite может выполнить «skip-scan» (если есть статистика ANALYZE), но не полагайтесь на это."},
+   {"t":"GROUP BY и покрывающий индекс","task":"<pre class=\"code\">CREATE INDEX idx_tolov_karta ON tolovlar(karta);\nEXPLAIN QUERY PLAN\nSELECT karta, COUNT(*) FROM tolovlar GROUP BY karta;</pre>","predict":{"q":"План?","o":["SCAN tolovlar USING COVERING INDEX idx_tolov_karta","SCAN tolovlar + временная сортировка","SEARCH … (karta=?)","Ошибка"],"a":0},"result":"<code>SCAN tolovlar USING COVERING INDEX idx_tolov_karta</code>","why":"Запросу нужен только <code>karta</code>, а он есть в индексе — к самой таблице не обращаются (покрывающий индекс). Индекс уже отсортирован, отдельная сортировка для группировки не нужна.","more":"Хотя и «SCAN», это неплохо: просматривается меньший и упорядоченный индекс."}]
   </script></div>
   <div class="w-sql" data-title="Лаборатория индексов" data-desc="Выполняйте проверочные задания здесь. Перед каждой проверкой нажмите «↺ Исходный запрос» или замените код (при каждом запуске база создаётся заново)." data-rows="5">
   <script type="text/plain" class="baza">
@@ -1022,9 +1022,9 @@ DROP INDEX idx_k;
   (function(){
     var w=document.getElementById('a10-tz'); if(!w) return;
     var H, J, n, q=[], t=null;
-    function init(){ H=[{id:1,e:'Aziz',b:500000},{id:2,e:'Malika',b:1200000},{id:3,e:'Jasur',b:80000}]; J=0; n=0; w.querySelector('.a10-log').innerHTML='<div class="on" style="color:#8F826C">-- ожидается событие...</div>'; tab(); }
+    function init(){ H=[{id:1,e:'Aziz',b:500000},{id:2,e:'Malika',b:1200000},{id:3,e:'Jasur',b:80000}]; J=0; n=0; w.querySelector('.a10-log').innerHTML='<div class="on" style="color:#8F826C">-- ожидается событие…</div>'; tab(); }
     function f(x){ return x.toLocaleString('ru-RU'); }
-    function tab(){ w.querySelector('.a10-tab').innerHTML='<div class="table-wrap"><table><thead><tr><th>id - это</th><th>владелец</th><th>баланс</th></tr></thead><tbody>'+H.map(function(h){return '<tr><td>'+h.id+'</td><td>'+h.e+'</td><td>'+f(h.b)+'</td></tr>';}).join('')+'</tbody></table></div><small>audit jurnalida: <b>'+J+'</b> записи · отсылки: <b>'+n+'</b></small>'; }
+    function tab(){ w.querySelector('.a10-tab').innerHTML='<div class="table-wrap"><table><thead><tr><th>id</th><th>egasi</th><th>balans</th></tr></thead><tbody>'+H.map(function(h){return '<tr><td>'+h.id+'</td><td>'+h.e+'</td><td>'+f(h.b)+'</td></tr>';}).join('')+'</tbody></table></div><small>audit jurnalida: <b>'+J+'</b> зап. · otkazmalar: <b>'+n+'</b></small>'; }
     function log(ph,txt,fn){ q.push([ph,txt,fn]); }
     function run(){ if(t) return; var L=w.querySelector('.a10-log');
       t=setInterval(function(){ if(!q.length){clearInterval(t);t=null;return;} var x=q.shift(); var d=document.createElement('div');
@@ -1033,14 +1033,14 @@ DROP INDEX idx_k;
     function upd(h,delta){ var old=h.b; log('r','UPDATE hisoblar SET balans = '+f(old+delta)+' WHERE id = '+h.id,function(){h.b=old+delta;});
       log('a','trg_audit: INSERT INTO audit (eski='+f(old)+', yangi='+f(old+delta)+')',function(){J++;}); }
     function act(a){
-      var L=w.querySelector('.a10-log'); L.appendChild(Object.assign(document.createElement('div'),{className:'on',innerHTML:'<br><span style="color:#F2C14E">▶ yangi amal</span>'}));
+      var L=w.querySelector('.a10-log'); L.appendChild(Object.assign(document.createElement('div'),{className:'on',innerHTML:'<br><span style="color:#F2C14E">▶ новая операция</span>'}));
       if(a==='ok'||a==='neg'){ var s=a==='ok'?50000:-5000;
-        log('','INSERT INTO отчисления (от кого, кому, сумма) VALUES (1, 2, '+f(s)+');');
-        log('b','trg_tekshir: WHEN NEW.summa &lt;= 0 → '+(s<=0?'<b>rost</b>':'ложный, пропущен'));
-        if(s<=0){ log('x','RAISE(ABORT, \'Summa musbat bo‘lishi shart\') — qator yozilmadi, AFTER triggerlar ishlamaydi'); }
-        else { log('r','otkazmalar ga qator qo‘shildi (NEW.id = '+(n+1)+')',function(){n++;}); log('a','Запустить trg_ balance:'); upd(H[0],-s); upd(H[1],s); log('','✔ 1 INSERT → 2 UPDATE → 2 записи аудита'); }
+        log('','INSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, '+f(s)+');');
+        log('b','trg_tekshir: WHEN NEW.summa &lt;= 0 → '+(s<=0?'<b>истина</b>':'ложно, пропускается'));
+        if(s<=0){ log('x','RAISE(ABORT, \'Summa musbat bo‘lishi shart\') — строка не записана, триггеры AFTER не срабатывают'); }
+        else { log('r','в otkazmalar добавлена строка (NEW.id = '+(n+1)+')',function(){n++;}); log('a','сработал trg_balans:'); upd(H[0],-s); upd(H[1],s); log('','✔ 1 INSERT → 2 UPDATE → 2 записи аудита'); }
       } else if(a==='upd'){ log('','UPDATE hisoblar SET balans = balans + 20 000 WHERE id = 3;'); upd(H[2],20000); }
-      else if(a==='name'){ log('','UPDATE hisoblar SET egasi = \'Malika Y.\' WHERE id = 2;'); log('r','egasi o‘zgardi',function(){H[1].e='Malika Y.';}); log('a','trg_audit UPDATE <b>Баланс ОФ</b>: баланс неизменен, триггер тихий'); }
+      else if(a==='name'){ log('','UPDATE hisoblar SET egasi = \'Malika Y.\' WHERE id = 2;'); log('r','изменился egasi',function(){H[1].e='Malika Y.';}); log('a','trg_audit — UPDATE <b>OF balans</b>: balans не изменился, триггер молчит'); }
       run();
     }
     w.querySelectorAll('.a10-btns button').forEach(function(b){ b.addEventListener('click',function(){ var a=b.getAttribute('data-a'); if(a==='reset'){ q=[]; if(t){clearInterval(t);t=null;} init(); } else act(a); }); });
@@ -1136,10 +1136,10 @@ END;
 
   <h3>Проверочные задания: что делает триггер?</h3>
   <div class="w-trials" data-title="Поведение стражника"><script type="application/json">
-  [{"t":"RAISE(IGNORE) va jurnal","task":"<pre class=\"code\">CREATE TRIGGER t1 BEFORE INSERT ON otkazmalar\nWHEN NEW.summa &lt;= 0\nBEGIN\n  INSERT INTO rad_etilgan VALUES (NEW.summa, 'manfiy');\n  SELECT RAISE(IGNORE);\nEND;\nINSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, -100);\nSELECT (SELECT COUNT(*) FROM otkazmalar), (SELECT COUNT(*) FROM rad_etilgan);</pre>","predict":{"q":"Natija qanday?","o":["0 | 1","1 | 1","0 | 0","Xato chiqadi"],"a":0},"result":"<code>0 | 1</code>","why":"RAISE(IGNORE) dan oldin bajarilgan ichki INSERT saqlanib qoladi (bekor qilinmaydi), o‘tkazmaning o‘zi esa jimgina tashlab yuboriladi.","more":"RAISE(ABORT) bo‘lganida esa butun buyruq, shu jumladan rad_etilgan ga yozuv ham bekor qilinardi."},
-   {"t":"AFTER DELETE и NEW","task":"<pre class=\"code\">CREATE TRIGGER t2 AFTER DELETE ON hisoblar\nBEGIN\n  INSERT INTO arxiv_hisoblar VALUES (NEW.id, NEW.egasi, NEW.balans, 'x');\nEND;\nDELETE FROM hisoblar WHERE id = 3;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Запись в архив","Ошибка: триггер DELETE не содержит NEW","Запись NULL в архив","Hech narsa"],"a":1},"result":"<b>Ошибка</b>Невозможно обратиться к NEW при триггере DELETE","why":"Удаляемая строка имеет только старое состояние OLD.","more":"To‘g‘risi: <code>VALUES (OLD.id, OLD.egasi, OLD.balans, 'x')</code>."},
-   {"t":"Один UPDATE Сколько вызовов триггеров?","task":"<pre class=\"code\">CREATE TRIGGER t3 AFTER UPDATE OF balans ON hisoblar\nBEGIN\n  INSERT INTO audit (jadval, amal, yozuv_id) VALUES ('hisoblar','UPDATE',NEW.id);\nEND;\nUPDATE hisoblar SET balans = balans + 1000;\nSELECT COUNT(*) FROM audit;</pre>","predict":{"q":"Сколько записей в аудите?","o":["1","3","0","Ошибка"],"a":1},"result":"<code>3</code>","why":"Триггеры SQLite на уровне строки: UPDATE затронул 3 строки триггер сработал 3 раза.","more":"В MS SQL Server триггеры обычно работают на уровне команды (один раз) и <code>inserted</code>/<code>deleted</code> видит псевдотаблицы."},
-   {"t":"Цена триггера и индекса","task":"<p>В таблице есть 5 индексов и 2 триггера AFTER INSERT. Загружается 10 000 строк.</p>","predict":{"q":"Что делает каждый INSERT?","o":["Записывать только в таблицу","Обновление таблицы + 5 индексов + 2 тела триггеров выполнены","Индексы обновляются позже","Триггеры будут срабатывать только один раз в конце"],"a":1},"result":"1 + 5 + 2 дополнительные работы на каждую строку","why":"Индекс и триггер не являются бесплатными, поэтому перед большим импортом индексы иногда временно удаляются, а затем воссоздаются.","more":"Это баланс скорость чтения скорость записи."}]
+  [{"t":"RAISE(IGNORE) и журнал","task":"<pre class=\"code\">CREATE TRIGGER t1 BEFORE INSERT ON otkazmalar\nWHEN NEW.summa &lt;= 0\nBEGIN\n  INSERT INTO rad_etilgan VALUES (NEW.summa, 'manfiy');\n  SELECT RAISE(IGNORE);\nEND;\nINSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, -100);\nSELECT (SELECT COUNT(*) FROM otkazmalar), (SELECT COUNT(*) FROM rad_etilgan);</pre>","predict":{"q":"Natija qanday?","o":["0 | 1","1 | 1","0 | 0","Возникнет ошибка"],"a":0},"result":"<code>0 | 1</code>","why":"Внутренний INSERT, выполненный до RAISE(IGNORE), сохраняется (не отменяется), а сам перевод молча отбрасывается.","more":"А при RAISE(ABORT) отменилась бы вся команда, включая запись в rad_etilgan."},
+   {"t":"AFTER DELETE и NEW","task":"<pre class=\"code\">CREATE TRIGGER t2 AFTER DELETE ON hisoblar\nBEGIN\n  INSERT INTO arxiv_hisoblar VALUES (NEW.id, NEW.egasi, NEW.balans, 'x');\nEND;\nDELETE FROM hisoblar WHERE id = 3;</pre>","predict":{"q":"Что произойдёт?","o":["В архив запишется Jasur","Ошибка: в триггере DELETE нет NEW","В архив запишутся NULL","Ничего"],"a":1},"result":"<b>Ошибка</b>: в триггере DELETE обращаться к NEW нельзя","why":"У удаляемой строки есть только прежнее состояние — OLD.","more":"Правильно так: <code>VALUES (OLD.id, OLD.egasi, OLD.balans, 'x')</code>."},
+   {"t":"Один UPDATE — сколько вызовов триггера?","task":"<pre class=\"code\">CREATE TRIGGER t3 AFTER UPDATE OF balans ON hisoblar\nBEGIN\n  INSERT INTO audit (jadval, amal, yozuv_id) VALUES ('hisoblar','UPDATE',NEW.id);\nEND;\nUPDATE hisoblar SET balans = balans + 1000;\nSELECT COUNT(*) FROM audit;</pre>","predict":{"q":"Сколько записей в audit?","o":["1","3","0","Ошибка"],"a":1},"result":"<code>3</code>","why":"Триггеры SQLite работают на уровне строк: UPDATE затронул 3 строки — триггер сработал 3 раза.","more":"А в MS SQL Server триггеры обычно работают на уровне команды (один раз) и видят псевдотаблицы <code>inserted</code>/<code>deleted</code>."},
+   {"t":"Цена триггеров и индексов","task":"<p>В таблице 5 индексов и 2 триггера AFTER INSERT. Загружается 10 000 строк.</p>","predict":{"q":"Какую работу выполняет каждый INSERT?","o":["Только записывает в таблицу","Таблица + обновляются 5 индексов + выполняются тела 2 триггеров","Индексы обновляются позже","Триггеры срабатывают один раз в конце"],"a":1},"result":"На каждую строку 1 + 5 + 2 дополнительных действия","why":"Индексы и триггеры не бесплатны. Поэтому перед большим импортом индексы иногда временно удаляют, а потом создают заново.","more":"Это баланс «скорость чтения ↔ скорость записи»."}]
   </script></div>
   <div class="w-sql" data-title="Лаборатория триггеров" data-desc="Выполняйте здесь скрипты из проверочных заданий. В базе: hisoblar, otkazmalar, audit, rad_etilgan, arxiv_hisoblar." data-rows="9">
   <script type="text/plain" class="baza">
@@ -1415,11 +1415,11 @@ SELECT * FROM hisoblar;
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"В результате EXPLAIN QUERY PLAN <code>SCAN talabalar</code> Что это значит?","o":["Просмотр всех строк таблицы последовательно","Поиск по индексу","Запрос с ошибкой","Natija bo‘sh"],"a":0,"e":"SCAN — to‘liq skanerlash; SEARCH … USING INDEX — indeks orqali qidiruv."},
-   {"q":"<code>CREATE INDEX i ON t(a, b)</code>. Qaysi so‘rov bu indeksdan foydalana <b>olmaydi</b>?","o":["<code>WHERE b = 5</code>","<code>WHERE a = 1</code>","<code>WHERE a = 1 AND b = 5</code>","<code>WHERE a = 1 AND b &gt; 5</code>"],"a":0,"e":"Правило левого префикса: индекс не работает, если первый столбец (a) является безусловным."},
-   {"q":"Какой столбец наиболее полезен для индексации?","o":["Почти каждый уникальный, часто ищущийся номер телефона","Только столбец jins с двумя значениями","Комментарий , который никогда не используется в WHERE","Каждый столбец 10-строчной таблицы"],"a":0,"e":"Высокоселективный и часто фильтруемый столбец - лучший кандидат."},
-   {"q":"Какая запись в триггере, архивирующем удаленную строку, является правильной?","o":["<code>AFTER DELETE … VALUES (OLD.id, OLD.nomi)</code>","<code>AFTER DELETE … VALUES (NEW.id, NEW.nomi)</code>","<code>BEFORE INSERT … VALUES (OLD.id)</code>","<code>AFTER UPDATE … VALUES (NEW.id)</code>"],"a":0,"e":"DELETE содержит только OLD."},
-   {"q":"<code>RAISE(ABORT, '…')</code> va <code>RAISE(IGNORE)</code> farqi?","o":["ABORT — buyruqni xato bilan bekor qiladi; IGNORE — qatorni jimgina tashlab, xatosiz davom etadi","Оба одинаковы","IGNORE отменяет всю транзакцию","ABORT доступен только в MySQL"],"a":0,"e":"ABORT foydalanuvchiga xato qaytaradi va shu buyruq o‘zgarishlarini bekor qiladi; IGNORE xabarsiz o‘tkazib yuboradi."}]
+  [{"q":"В выводе EXPLAIN QUERY PLAN появилось <code>SCAN talabalar</code>. Что это значит?","o":["Все строки таблицы просматриваются подряд","Поиск по индексу","В запросе ошибка","Результат пуст"],"a":0,"e":"SCAN — полное сканирование; SEARCH … USING INDEX — поиск по индексу."},
+   {"q":"<code>CREATE INDEX i ON t(a, b)</code>. Какой запрос <b>не сможет</b> использовать этот индекс?","o":["<code>WHERE b = 5</code>","<code>WHERE a = 1</code>","<code>WHERE a = 1 AND b = 5</code>","<code>WHERE a = 1 AND b &gt; 5</code>"],"a":0,"e":"Правило левого префикса: без условия на первый столбец (a) индекс не работает."},
+   {"q":"На какой столбец индекс выгоднее всего?","o":["Номер телефона: значения почти уникальны, часто ищется","Столбец «пол» всего с двумя значениями","Комментарий, не используемый в WHERE","Каждый столбец таблицы из 10 строк"],"a":0,"e":"Столбец с высокой избирательностью, по которому часто фильтруют, — лучший кандидат."},
+   {"q":"Какая запись верна в триггере, переносящем удалённую строку в архив?","o":["<code>AFTER DELETE … VALUES (OLD.id, OLD.nomi)</code>","<code>AFTER DELETE … VALUES (NEW.id, NEW.nomi)</code>","<code>BEFORE INSERT … VALUES (OLD.id)</code>","<code>AFTER UPDATE … VALUES (NEW.id)</code>"],"a":0,"e":"При DELETE есть только OLD."},
+   {"q":"Чем различаются <code>RAISE(ABORT, '…')</code> и <code>RAISE(IGNORE)</code>?","o":["ABORT отменяет команду с ошибкой; IGNORE молча отбрасывает строку и продолжает без ошибки","Оба одинаковы","IGNORE отменяет всю транзакцию","ABORT есть только в MySQL"],"a":0,"e":"ABORT возвращает пользователю ошибку и отменяет изменения этой команды; IGNORE пропускает без сообщения."}]
   </script></div>
 </section>
 
@@ -1447,7 +1447,7 @@ SELECT * FROM hisoblar;
     <li>Краткий реферат (1–2 страницы): B-Tree, Hash, полнотекстовые (FTS), колоночные и векторные индексы — в каких СУБД и для каких задач применяются; подходы, которые в современных системах заменяют триггеры (CDC — передача изменений потоком, очереди событий).</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Uzum-ga o‘xshash do‘kon: buyurtmalar(mijoz, sana, holat); indekslar: mijoz, (holat, sana); trigger: buyurtma bekor qilinsa ombor qoldig‘ini tiklash.",
+  ["Магазин вроде Uzum: buyurtmalar(mijoz, sana, holat); индексы: mijoz, (holat, sana); триггер: при отмене заказа восстанавливать остаток на складе.",
    "Universitet: baholar(talaba, fan, ball); indeks: (fan, ball); trigger: yopilgan vedomostdagi bahoni o‘zgartirishni RAISE(ABORT) bilan taqiqlash.",
    "Kutubxona: ijaralar(kitobxon, kitob, qaytarish_sana); qisman indeks: qaytarilmaganlar; trigger: kitob qaytarilganda mavjud nusxalar sonini oshirish.",
    "Metro: kirishlar(karta, bekat, vaqt); indeks: (karta, vaqt); trigger: kirishda karta balansidan yo‘l haqini ayirish.",
@@ -1455,10 +1455,10 @@ SELECT * FROM hisoblar;
    "Taksi: safarlar(haydovchi, masofa, narx); indeks: haydovchi; trigger: safar qo‘shilganda haydovchi reytingi va daromadini yangilash.",
    "Bank: tranzaksiyalar(karta, summa, shahar); qisman indeks: summa > 10 mln; trigger: bir kunda limitdan oshgan o‘tkazmani rad etish.",
    "Mehmonxona: bronlar(xona, kirish, chiqish); indeks: (xona, kirish); trigger: band xonaga ikkinchi bronni rad etish.",
-   "Sport zali: tashriflar(a’zo, sana); indeks: (a’zo, sana); trigger: abonementdagi qolgan tashriflar sonini kamaytirish.",
+   "Спортзал: tashriflar(a’zo, sana); индекс: (a’zo, sana); триггер: уменьшать число оставшихся посещений по абонементу.",
    "Kinoteatr: chiptalar(seans, joy); UNIQUE indeks: (seans, joy); trigger: sotilgan chiptalar sonini seanslar jadvalida yangilash.",
-   "Ijtimoiy tarmoq: postlar(muallif, vaqt, matn); indeks: (muallif, vaqt); trigger: post o‘chirilganda arxivga yozish va muallifning post sonini kamaytirish.",
-   "Elektron hukumat (my.gov.uz uslubida): murojaatlar(fuqaro, holat, sana); qisman indeks: holat = 'ko‘rib chiqilmoqda'; trigger: holat o‘zgarishlari jurnali."]
+   "Соцсеть: postlar(muallif, vaqt, matn); индекс: (muallif, vaqt); триггер: при удалении поста записывать его в архив и уменьшать число постов автора.",
+   "Электронное правительство (в духе my.gov.uz): murojaatlar(fuqaro, holat, sana); частичный индекс: holat = 'ko‘rib chiqilmoqda'; триггер: журнал смены статусов."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1803,7 +1803,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

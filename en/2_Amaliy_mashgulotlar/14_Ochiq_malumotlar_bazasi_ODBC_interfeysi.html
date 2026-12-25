@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"ODBC (Open Database Connectivity) is also available .","d":"Ilovalarning MBBT’larga yagona C funksiyalari to‘plami (API) orqali murojaat qilish standarti. Microsoft 1992-yilda chiqargan; SQL Access Group’ning CLI spetsifikatsiyasiga asoslangan (keyinchalik ISO SQL/CLI standarti)."},
-   {"t":"Driver Manager","d":"Drayverlar boshqaruvchisi: ilova chaqiruvini to‘g‘ri drayverga yo‘naltiradi. Windows’da — odbc32.dll, Linux’da — unixODBC yoki iODBC."},
-   {"t":"ODBC drayveri","d":"The library that is used for translating a given MBBT is MySQL Connector/ODBC, psqlODBC, ODBC Driver 18 for SQL Server, SQLite ODBC..."},
-   {"t":"DSN (Data Source Name)","d":"The name by which the connection settings (driver, server, port, database) are stored. User DSN for a single user, System DSN for everyone on the computer, File DSN as a file."},
-   {"t":"Connection string","d":"«kalit=qiymat;» juftliklari: <code>DSN=klinika;UID=…;PWD=…;</code> yoki DSN’siz: <code>DRIVER={…};SERVER=…;DATABASE=…;</code>"},
-   {"t":"Dastak (handle)","d":"Reference to ODBC objects: <b>ENV</b> (environment) → <b>DBC</b> (connected) → <b>STMT</b> (Command). Each is created with SQLAllocHandle and executed with SQLFreeHandle."},
-   {"t":"SQLRETURN","d":"The code that is returned by each ODBC function is the following: SQL_SUCCESS (0), SQL_SUCCESS_WITH_INFO (1), SQL_NO_DATA (100), SQL_ERROR (−1), and SQL_INVALID_HANDLE (−2)."},
-   {"t":"SQLSTATE","d":"The standard error code with 5 digits: 08001 failed to connect to the server, 28000 login/password error, IM002 DSN not found, 23000 integrity restriction breached, 42S02 no table."}
+   {"t":"ODBC (Open Database Connectivity)","d":"A standard for applications to access DBMSs through a single set of C functions (API). Released by Microsoft in 1992; based on the CLI specification of the SQL Access Group (later the ISO SQL/CLI standard)."},
+   {"t":"Driver Manager","d":"Driver Manager: directs an application’s call to the right driver. In Windows — odbc32.dll, in Linux — unixODBC or iODBC."},
+   {"t":"ODBC drayveri","d":"A “translator” library for a particular DBMS: MySQL Connector/ODBC, psqlODBC, ODBC Driver 18 for SQL Server, SQLite ODBC…"},
+   {"t":"DSN (Data Source Name)","d":"A name under which connection settings (driver, server, port, database) are saved. User DSN — for one user, System DSN — for everyone on the computer, File DSN — kept as a file."},
+   {"t":"Connection string","d":"“key=value;” pairs: <code>DSN=klinika;UID=…;PWD=…;</code> or without a DSN: <code>DRIVER={…};SERVER=…;DATABASE=…;</code>"},
+   {"t":"Dastak (handle)","d":"References to ODBC objects: <b>ENV</b> (environment) → <b>DBC</b> (connection) → <b>STMT</b> (statement). Each is created with SQLAllocHandle and released with SQLFreeHandle."},
+   {"t":"SQLRETURN","d":"The code returned by every ODBC function: SQL_SUCCESS (0), SQL_SUCCESS_WITH_INFO (1), SQL_NO_DATA (100), SQL_ERROR (−1), SQL_INVALID_HANDLE (−2)."},
+   {"t":"SQLSTATE","d":"A 5-character standard error code: 08001 — could not connect to the server, 28000 — wrong login/password, IM002 — DSN not found, 23000 — integrity constraint violated, 42S02 — no such table."}
   ]
   </script></div>
 </section>
@@ -702,10 +702,10 @@ code{color:var(--accent)}
     <tr><td>Python DB-API (PEP 249)</td><td>Python (<code>sqlite3</code>, <code>pyodbc</code>, <code>mysql-connector</code>)</td><td>Connection, Cursor</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"To migrate an ODBC-based C++ application from MySQL to PostgreSQL, basically just change the DSN/driver.","a":true,"e":"The application calls the standard API. Only if there are SQL dialect differences (such as LIMIT / TOP) may it be necessary to customize the query text."},
-   {"s":"Driver Manager is part of the MBBT server.","a":false,"e":"Driver Manager mijoz (ilova) kompyuterida ishlaydi: Windows’da odbc32.dll."},
-   {"s":"You can't create an STMT key without a DBC key.","a":true,"e":"Hierarchy: ENV → DBC → STMT. The command is only valid within an existing connection."},
-   {"s":"SQLFetch returns SQL_ERROR when the rows end.","a":false,"e":"When the rows end SQL_NO_DATA (100). This is not an error, it's a loop-end."}]
+  [{"s":"To move a C++ application that uses ODBC from MySQL to PostgreSQL, it is mainly enough to replace the DSN/driver.","a":true,"e":"The application calls a standard API. Only if there are SQL dialect differences (for example, LIMIT / TOP) might the query text need adjusting."},
+   {"s":"The Driver Manager is part of the DBMS server.","a":false,"e":"The Driver Manager runs on the client (application) computer: in Windows it is odbc32.dll."},
+   {"s":"A STMT handle is not created without a DBC handle.","a":true,"e":"The hierarchy: ENV → DBC → STMT. A statement exists only within an existing connection."},
+   {"s":"SQLFetch returns SQL_ERROR when there are no more rows.","a":false,"e":"When the rows run out, it returns SQL_NO_DATA (100). This is not an error but the signal that the loop is over."}]
   </script></div>
 </section>
 
@@ -766,21 +766,21 @@ code{color:var(--accent)}
     function check(){
       var d=q('.a14-drv').value,n=q('.a14-name').value.trim(),s=q('.a14-srv').value.trim(),p=q('.a14-port').value.trim(),u=q('.a14-user').value.trim(),pw=q('.a14-pwd').value,db=q('.a14-db').value.trim();
       if(!n) return ['e','[ODBC Data Source Administrator] Data Source Name maydoni bo‘sh — DSN nomini kiriting.'];
-      if(d!=='MySQL ODBC 8.0 Unicode Driver') return ['e','SQLSTATE 08001: Unable to connect '+d+' drayveri tanlangan, lekin localhost:3306 da MySQL server ishlayapti. Drayver MBBT’ga mos bo‘lishi kerak (odatiy porti: '+(PORT[d]||'fayl yo‘li')+').'];
+      if(d!=='MySQL ODBC 8.0 Unicode Driver') return ['e','SQLSTATE 08001: Unable to connect — the '+d+' driver is selected, but a MySQL server is running at localhost:3306. The driver must match the DBMS (its usual port: '+(PORT[d]||'file path')+').'];
       if(s!=='localhost'&&s!=='127.0.0.1') return ['e','SQLSTATE 08001 (HY000): [MySQL][ODBC 8.0(w) Driver] Unknown MySQL server host \''+s+'\''];
-      if(p!=='3306') return ['e','SQLSTATE 08001 (HY000): [MySQL][ODBC 8.0(w) Driver] Can\'t connect to MySQL server on \''+s+':'+p+'\' (10061) — MySQL’ning odatiy porti 3306.'];
+      if(p!=='3306') return ['e','SQLSTATE 08001 (HY000): [MySQL][ODBC 8.0(w) Driver] Can\'t connect to MySQL server on \''+s+':'+p+'\' (10061) — the usual MySQL port is 3306.'];
       if(u!=='talaba') return ['e','SQLSTATE 28000: [MySQL][ODBC 8.0(w) Driver] Access denied for user \''+u+'\'@\'localhost\''];
-      if(!pw) return ['e','SQLSTATE 28000: Access denied for user \'talaba\'@\'localhost\' (using password: NO) — parol bo‘sh.'];
+      if(!pw) return ['e','SQLSTATE 28000: Access denied for user \'talaba\'@\'localhost\' (using password: NO) — the password is empty.'];
       if(db!=='klinika') return ['e','SQLSTATE 42000: [MySQL][ODBC 8.0(w) Driver] Unknown database \''+db+'\''];
       return ['o','Connection successful ✓'];
     }
     q('.a14-drv').addEventListener('change',function(){q('.a14-port').value=PORT[q('.a14-drv').value];});
     q('.a14-test').addEventListener('click',function(){var r=check();q('.a14-msg').innerHTML='<span class="'+r[0]+'">'+esc(r[1])+'</span>';});
     q('.a14-ok').addEventListener('click',function(){
-      var r=check(); if(r[0]!=='o'){q('.a14-msg').innerHTML='<span class="e">Avval «Test» muvaffaqiyatli o‘tsin.\n'+esc(r[1])+'</span>';return;}
+      var r=check(); if(r[0]!=='o'){q('.a14-msg').innerHTML='<span class="e">First make sure “Test” succeeds.\n'+esc(r[1])+'</span>';return;}
       var n=q('.a14-name').value.trim(),d=q('.a14-drv').value; if(saved.indexOf(n)<0) saved.push(n);
       q('.a14-list').textContent=saved.map(function(x){return x+'    '+d;}).join('\n');
-      q('.a14-msg').innerHTML='<span class="o">✓ System DSN «'+esc(n)+'» saqlandi.</span>\n\nEndi ilovada ikki xil ulanish satri ishlaydi:\n  DSN orqali:   DSN='+esc(n)+';UID=talaba;PWD=********;\n  DSN’siz:      DRIVER={'+esc(d)+'};SERVER=localhost;PORT=3306;DATABASE=klinika;UID=talaba;PWD=********;\n\nPython (pyodbc):  pyodbc.connect("DSN='+esc(n)+';UID=talaba;PWD=…")';
+      q('.a14-msg').innerHTML='<span class="o">✓ System DSN «'+esc(n)+'» saved.</span>\n\nNow two kinds of connection string work in the application:\n  Via DSN:   DSN='+esc(n)+';UID=talaba;PWD=********;\n  DSN’siz:      DRIVER={'+esc(d)+'};SERVER=localhost;PORT=3306;DATABASE=klinika;UID=talaba;PWD=********;\n\nPython (pyodbc):  pyodbc.connect("DSN='+esc(n)+';UID=talaba;PWD=…")';
     });
   })();
   </script>
@@ -855,18 +855,18 @@ code{color:var(--accent)}
     var w=document.getElementById('a14-oqim'); if(!w) return;
     function q(s){return w.querySelector(s);}
     var S={
-      base:[["SQLAllocHandle(SQL_HANDLE_ENV, …, &env)","SQL_SUCCESS (0)","s",{env:1},"The environment is created."],["SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, SQL_OV_ODBC3)","SQL_SUCCESS (0)","s",{},"ODBC 3.x xulq-atvori tanlandi."],["SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc)","SQL_SUCCESS (0)","s",{dbc:1},"Connection string (not yet connected)."]],
-      ok:[["SQLDriverConnect(dbc, \"DSN=klinika;UID=talaba;PWD=…\")","SQL_SUCCESS (0)","s",{},"Driver Manager has downloaded and connected a MySQL driver via DSN."],["SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt)","SQL_SUCCESS (0)","s",{stmt:1},"Buyruq dastagi."],["SQLExecDirect(stmt, \"SELECT id, fio FROM bemor\")","SQL_SUCCESS (0)","s",{},"The query has been executed on the server, and the result is in the cursor."],["SQLBindCol(stmt, 1 …), SQLBindCol(stmt, 2 …)","SQL_SUCCESS (0)","s",{},"The columns are linked to C++ variables."],["SQLFetch(stmt)  → 1 | Aziz Karimov","SQL_SUCCESS (0)","s",{},""],["SQLFetch(stmt)  → 2 | Malika Tursunova","SQL_SUCCESS (0)","s",{},""],["SQLFetch(stmt)","SQL_NO_DATA (100) is not supported","n",{},"End of rows is not an error, it's a break in the loop."]],
+      base:[["SQLAllocHandle(SQL_HANDLE_ENV, …, &env)","SQL_SUCCESS (0)","s",{env:1},"The environment handle has been created."],["SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, SQL_OV_ODBC3)","SQL_SUCCESS (0)","s",{},"ODBC 3.x xulq-atvori tanlandi."],["SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc)","SQL_SUCCESS (0)","s",{dbc:1},"The connection handle (not yet connected)."]],
+      ok:[["SQLDriverConnect(dbc, \"DSN=klinika;UID=talaba;PWD=…\")","SQL_SUCCESS (0)","s",{},"The Driver Manager loaded the MySQL driver according to the DSN and connected."],["SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt)","SQL_SUCCESS (0)","s",{stmt:1},"Statement handle."],["SQLExecDirect(stmt, \"SELECT id, fio FROM bemor\")","SQL_SUCCESS (0)","s",{},"The query was executed on the server, and the result is in a cursor."],["SQLBindCol(stmt, 1 …), SQLBindCol(stmt, 2 …)","SQL_SUCCESS (0)","s",{},"The columns were bound to C++ variables."],["SQLFetch(stmt)  → 1 | Aziz Karimov","SQL_SUCCESS (0)","s",{},""],["SQLFetch(stmt)  → 2 | Malika Tursunova","SQL_SUCCESS (0)","s",{},""],["SQLFetch(stmt)","SQL_NO_DATA (100)","n",{},"The rows are exhausted — this is not an error but the signal to leave the loop."]],
       dsn:[["SQLDriverConnect(dbc, \"DSN=klinka;…\")","SQL_ERROR (−1)","e",{},""],["SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, …)","SQLSTATE IM002","e",{},"[Microsoft][ODBC Driver Manager] Data source name not found and no default driver specified. — DSN nomida xato: klinka ≠ klinika."]],
       tbl:[["SQLDriverConnect(dbc, \"DSN=klinika;…\")","SQL_SUCCESS (0)","s",{},""],["SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt)","SQL_SUCCESS (0)","s",{stmt:1},""],["SQLExecDirect(stmt, \"SELECT * FROM bemorlar\")","SQL_ERROR (−1)","e",{},""],["SQLGetDiagRec(SQL_HANDLE_STMT, stmt, 1, …)","SQLSTATE 42S02","e",{},"[MySQL][ODBC 8.0(w) Driver][mysqld] Table 'klinika.bemorlar' doesn't exist."]],
-      dup:[["SQLDriverConnect(dbc, \"DSN=klinika;…\")","SQL_SUCCESS (0)","s",{},""],["SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt)","SQL_SUCCESS (0)","s",{stmt:1},""],["SQLPrepare(stmt, \"INSERT INTO bemor (fio, telefon) VALUES (?, ?)\")","SQL_SUCCESS (0)","s",{},""],["SQLBindParameter(stmt, 1 …), SQLBindParameter(stmt, 2 …)","SQL_SUCCESS (0)","s",{},"Values are passed separately SQL injection is not allowed."],["SQLExecute(stmt)","SQL_ERROR (−1)","e",{},""],["SQLGetDiagRec(SQL_HANDLE_STMT, stmt, 1, …)","SQLSTATE 23000","e",{},"Duplicate entry '+998901112233' for key 'bemor.telefon' — UNIQUE cheklovi ishladi."]],
-      end:[["SQLFreeHandle(SQL_HANDLE_STMT, stmt)","SQL_SUCCESS (0)","s",{stmt:0},"Clean in reverse order."],["SQLDisconnect(dbc)","SQL_SUCCESS (0)","s",{},""],["SQLFreeHandle(SQL_HANDLE_DBC, dbc)","SQL_SUCCESS (0)","s",{dbc:0},""],["SQLFreeHandle(SQL_HANDLE_ENV, env)","SQL_SUCCESS (0)","s",{env:0},"All resources are released ✓"]]
+      dup:[["SQLDriverConnect(dbc, \"DSN=klinika;…\")","SQL_SUCCESS (0)","s",{},""],["SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt)","SQL_SUCCESS (0)","s",{stmt:1},""],["SQLPrepare(stmt, \"INSERT INTO bemor (fio, telefon) VALUES (?, ?)\")","SQL_SUCCESS (0)","s",{},""],["SQLBindParameter(stmt, 1 …), SQLBindParameter(stmt, 2 …)","SQL_SUCCESS (0)","s",{},"The values are passed separately — SQL injection is impossible."],["SQLExecute(stmt)","SQL_ERROR (−1)","e",{},""],["SQLGetDiagRec(SQL_HANDLE_STMT, stmt, 1, …)","SQLSTATE 23000","e",{},"Duplicate entry '+998901112233' for key 'bemor.telefon' — the UNIQUE constraint worked."]],
+      end:[["SQLFreeHandle(SQL_HANDLE_STMT, stmt)","SQL_SUCCESS (0)","s",{stmt:0},"Clean-up in reverse order."],["SQLDisconnect(dbc)","SQL_SUCCESS (0)","s",{},""],["SQLFreeHandle(SQL_HANDLE_DBC, dbc)","SQL_SUCCESS (0)","s",{dbc:0},""],["SQLFreeHandle(SQL_HANDLE_ENV, env)","SQL_SUCCESS (0)","s",{env:0},"All resources have been released ✓"]]
     };
     var plan=[],i=0;
     function build(){var sc=q('.a14o-sc').value;plan=S.base.concat(S[sc]);if(sc==='dsn'){plan=plan.concat([S.end[2],S.end[3]]);}else{plan=plan.concat(S.end);}i=0;q('.a14o-log').innerHTML='<span class="c">// ssenariy: '+q('.a14o-sc').selectedOptions[0].text+'</span>';['env','dbc','stmt'].forEach(function(k){q('.a14o-h .'+k).classList.remove('on');});}
     function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
     q('.a14o-nx').addEventListener('click',function(){
-      if(i>=plan.length){q('.a14o-log').innerHTML+='\n<span class="c">— zanjir tugadi. «Boshidan» yoki boshqa ssenariy.</span>';return;}
+      if(i>=plan.length){q('.a14o-log').innerHTML+='\n<span class="c">— the chain is complete. “From the start” or another scenario.</span>';return;}
       var p=plan[i++]; Object.keys(p[3]).forEach(function(k){q('.a14o-h .'+k).classList.toggle('on',!!p[3][k]);});
       var L=q('.a14o-log'); L.innerHTML+='\n<span class="c">'+i+'.</span> '+esc(p[0])+'\n   → <span class="'+p[2]+'">'+esc(p[1])+'</span>'+(p[4]?'  <span style="color:#C9BBA0">// '+esc(p[4])+'</span>':''); L.scrollTop=L.scrollHeight;
     });
@@ -878,7 +878,7 @@ code{color:var(--accent)}
   ["SQLAllocHandle(SQL_HANDLE_ENV, …)","SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, SQL_OV_ODBC3)","SQLAllocHandle(SQL_HANDLE_DBC, env, …)","SQLDriverConnect(dbc, \"DSN=…\")","SQLAllocHandle(SQL_HANDLE_STMT, dbc, …)","SQLExecDirect(stmt, \"SELECT …\")","SQLBindCol(stmt, …)","SQLFetch(stmt) — SQL_NO_DATA gacha","SQLFreeHandle(SQL_HANDLE_STMT, stmt)","SQLDisconnect(dbc)","SQLFreeHandle(SQL_HANDLE_DBC, dbc)","SQLFreeHandle(SQL_HANDLE_ENV, env)"]
   </script></div>
   <div class="w-match" data-title="2. Function ↔ its job"><script type="application/json">
-  [["SQLDriverConnect","connecting to the WHO via a connection line or DSN"],["SQLPrepare + SQLExecute","build the query once, then run it multiple times"],["SQLBindParameter","linking the application variable to ? in query"],["SQLBindCol","Link the result column to a program variable"],["SQLFetch","retrieve the next row from the result"],["SQLGetDiagRec","SQLSTATE and read message when error occurs"],["SQLEndTran","Complete the transaction with either SQL_COMMIT or SQL_ROLLBACK"]]
+  [["SQLDriverConnect","connecting to a DBMS via a connection string or DSN"],["SQLPrepare + SQLExecute","preparing a query once and executing it many times"],["SQLBindParameter","binding a program variable to the ? mark in a query"],["SQLBindCol","binding a result column to a program variable"],["SQLFetch","fetching the next row from the result"],["SQLGetDiagRec","reading SQLSTATE and the message when an error occurs"],["SQLEndTran","ending a transaction: SQL_COMMIT or SQL_ROLLBACK"]]
   </script></div>
 
   <h3>C. Practice in the browser: Python DB-API, ODBC's “twin”</h3>
@@ -1193,9 +1193,9 @@ ORDER BY qabullar_soni DESC, s.fio;
   </script></div>
 
   <div class="w-trials" data-title="Test cases: predict"><script type="application/json">
-  [{"t":"Bitlik nomuvofiqligi","task":"<p>64-bit Windows’da 32-bit eski ilova ishlatilmoqda. DSN 64-bit administratorda (System32\\odbcad32.exe) yaratilgan.</p>","predict":{"q":"What happens when an app is attached?","o":["IM002: Data source name not found","Hammasi ishlaydi","28000: Access denied","Convert the application to 64-bit"],"a":0},"result":"<b>IM002</b> No DSN found","why":"32-bit ilova faqat 32-bit DSN va drayverlarni ko‘radi. DSN’ni SysWOW64\\odbcad32.exe orqali yarating (va 32-bit drayver o‘rnating)."},
-   {"t":"SQLFetch sikli","task":"<pre class=\"code\">while (SQLFetch(stmt) == SQL_SUCCESS) { … }</pre><p>Drayver ba’zi qatorlarda ogohlantirish bilan (masalan, matn qisqartirildi) qaytaradi.</p>","predict":{"q":"Nima bo‘ladi?","o":["The cycle stops at the row that returns SQL_SUCCESS_WITH_INFO","Hammasi o‘qiladi","Dastur qulaydi","SQL_NO_DATA qaytadi"],"a":0},"result":"cycle stops prematurely","why":"SQL_SUCCESS_WITH_INFO (1) ham muvaffaqiyat. Shuning uchun <code>SQL_SUCCEEDED(rc)</code> makrosi ishlatiladi: u 0 va 1 ni ham rost deb biladi."},
-   {"t":"Commit unutildi","task":"<pre class=\"code\">con = sqlite3.connect(\"klinika.db\")\ncon.execute(\"INSERT INTO bemor (fio) VALUES ('Aziz')\")\ncon.close()</pre>","predict":{"q":"Will Aziz be in the database next time he connects?","o":["None Transaction not committed","Ha — close() o‘zi saqlaydi","Yes, but NULL","Xato chiqadi"],"a":0},"result":"<b>yo‘q</b>","why":"Python sqlite3 DML’dan oldin tranzaksiyani o‘zi ochadi; <code>close()</code> commit qilmaydi. ODBC’da ham avtomatik commit o‘chirilgan bo‘lsa, <code>SQLEndTran(SQL_COMMIT)</code> kerak."}]
+  [{"t":"Bitness mismatch","task":"<p>A 32-bit legacy application is used on 64-bit Windows. The DSN was created in the 64-bit administrator (System32\\odbcad32.exe).</p>","predict":{"q":"What happens when the application connects?","o":["IM002: Data source name not found","Everything works","28000: Access denied","The application becomes 64-bit"],"a":0},"result":"<b>IM002</b> — DSN not found","why":"A 32-bit application sees only 32-bit DSNs and drivers. Create the DSN via SysWOW64\\odbcad32.exe (and install the 32-bit driver)."},
+   {"t":"SQLFetch loop","task":"<pre class=\"code\">while (SQLFetch(stmt) == SQL_SUCCESS) { … }</pre><p>Drayver ba’zi qatorlarda ogohlantirish bilan (masalan, matn qisqartirildi) qaytaradi.</p>","predict":{"q":"What happens?","o":["The loop stops at a row that returned SQL_SUCCESS_WITH_INFO","Everything is read","The program crashes","SQL_NO_DATA qaytadi"],"a":0},"result":"the loop stops too early","why":"SQL_SUCCESS_WITH_INFO (1) is success too. That is why the <code>SQL_SUCCEEDED(rc)</code> macro is used: it treats both 0 and 1 as true."},
+   {"t":"Commit unutildi","task":"<pre class=\"code\">con = sqlite3.connect(\"klinika.db\")\ncon.execute(\"INSERT INTO bemor (fio) VALUES ('Aziz')\")\ncon.close()</pre>","predict":{"q":"Will Aziz be in the database at the next connection?","o":["No — the transaction was not committed","Yes — close() saves it by itself","Yes, but fio is NULL","An error occurs"],"a":0},"result":"<b>no</b>","why":"Python sqlite3 opens a transaction itself before DML; <code>close()</code> does not commit. In ODBC too, if autocommit is off, <code>SQLEndTran(SQL_COMMIT)</code> is required."}]
   </script></div>
 </section>
 
@@ -1316,11 +1316,11 @@ print(f"Jami bemorlar: {con.execute('SELECT COUNT(*) FROM bemor').fetchone()[0]}
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"A component in ODBC that sits between applications and drivers?","o":["Driver Manager","DSN","SQLSTATE","Connection pool"],"a":0,"e":"Driver Manager (odbc32.dll / unixODBC) chaqiruvni kerakli drayverga yo‘naltiradi."},
-   {"q":"What is the hierarchy of ranks?","o":["ENV → DBC → STMT is","STMT → DBC → ENV is","DBC → ENV → STMT is","ENV → STMT → DBC is"],"a":0,"e":"A connection within the environment, a command within the connection."},
-   {"q":"What does SQLFetch return when the result row ends?","o":["SQL_NO_DATA (100) is not supported","SQL_ERROR (−1)","SQL_SUCCESS (0)","of SQL"],"a":0,"e":"This is the normal state of the end-of-cycle sign."},
-   {"q":"<code>SQLSTATE 23000</code> what does it mean?","o":["The threshold of validity has been violated (UNIQUE, FK, NOT NULL...)","DSN topilmadi","Could not connect to server","Table does not exist"],"a":0,"e":"IM002 DSN, 08001 connection, 42S02 there is no table."},
-   {"q":"In Python <code>SQLPrepare + SQLBindParameter + SQLExecute</code> What's the record?","o":["cur.execute(\"… WHERE id = ?\", (x,))","cur.execute(\"… WHERE id = \" + str(x))","cur.fetchone(x)","con.commit(x)"],"a":0,"e":"The parameter is passed separately safely and quickly."}]
+  [{"q":"In ODBC, which component stands between the application and the drivers?","o":["Driver Manager","DSN","SQLSTATE","Connection pool"],"a":0,"e":"The Driver Manager (odbc32.dll / unixODBC) directs the call to the right driver."},
+   {"q":"What is the hierarchy of handles?","o":["ENV → DBC → STMT","STMT → DBC → ENV","DBC → ENV → STMT","ENV → STMT → DBC"],"a":0,"e":"A connection inside an environment, a statement inside a connection."},
+   {"q":"What does SQLFetch return when the result rows run out?","o":["SQL_NO_DATA (100)","SQL_ERROR (−1)","SQL_SUCCESS (0)","SQL_INVALID_HANDLE (−2)"],"a":0,"e":"This is a normal situation — the signal to end the loop."},
+   {"q":"What does <code>SQLSTATE 23000</code> mean?","o":["An integrity constraint was violated (UNIQUE, FK, NOT NULL…)","The DSN was not found","Could not connect to the server","The table does not exist"],"a":0,"e":"IM002 — DSN, 08001 — connection, 42S02 — no such table."},
+   {"q":"The Python notation corresponding to <code>SQLPrepare + SQLBindParameter + SQLExecute</code>?","o":["cur.execute(\"… WHERE id = ?\", (x,))","cur.execute(\"… WHERE id = \" + str(x))","cur.fetchone(x)","con.commit(x)"],"a":0,"e":"The parameter is passed separately — safe and fast."}]
   </script></div>
 </section>
 
@@ -1349,7 +1349,7 @@ print(f"Jami bemorlar: {con.execute('SELECT COUNT(*) FROM bemor').fetchone()[0]}
     <li>Break the connection on purpose (DSN name, port, password, table name) and record in a table the SQLSTATE received in each case.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["MySQL + Clinic database: search for patients by physician","PostgreSQL + Library: search for books by author.","SQL Server Express + Store: products by category and price range.","SQLite ODBC + Students: list and average score by group.","MySQL + Hotel: search for vacant rooms by date.","PostgreSQL + Taxi: the driver's daily trips and income.","MySQL + Kinoteatr: tickets sold by the session.","SQL Server Express + Ombor: the remainder is less than minimum goods.","SQLite ODBC + Sport Club: number of visits by member.","MySQL + Autosalon: cars by model and year.","PostgreSQL + Bank: the last 10 transactions from a client.","MS Access (ODBC driver) + Chapter: the class load from teachers."]
+  ["MySQL + “Clinic” database: searching patients by doctor.","PostgreSQL + “Library”: searching books by author.","SQL Server Express + “Shop”: products by category and price range.","SQLite ODBC + “Students”: a list by group and the average score.","MySQL + “Hotel”: searching free rooms by date.","PostgreSQL + “Taxi”: a driver’s trips and income per day.","MySQL + “Cinema”: tickets sold by screening.","SQL Server Express + “Warehouse”: goods whose stock is below the minimum.","SQLite ODBC + “Sports club”: a member’s number of visits.","MySQL + “Car dealership”: cars by model and year.","PostgreSQL + “Bank”: a customer’s last 10 transactions.","MS Access (ODBC driver) + “Department”: lecturers’ teaching load."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1582,7 +1582,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1693,7 +1693,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

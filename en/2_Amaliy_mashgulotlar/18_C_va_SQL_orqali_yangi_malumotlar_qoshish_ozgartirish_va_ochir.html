@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms — the detective’s vocabulary"><script type="application/json">
   [
-   {"t":"CRUD","d":"Create, Read, Update, Delete The four basic actions that can be performed on a data. In SQL: INSERT, SELECT, UPDATE, DELETE."},
-   {"t":"DML (data manipulation language)","d":"SQL commands that modify data: INSERT, UPDATE, DELETE (sometimes also included in this group is SELECT)."},
-   {"t":"Prepared statement","d":"Once it's compiled, you can go back to the beginning. <code>?</code> a repeated query that assigns different values to its locations. in SQLite <code>sqlite3_stmt*</code>."},
-   {"t":"Binding by parameter","d":"<code>?</code> belgisi o‘rniga qiymatni alohida uzatish: <code>sqlite3_bind_text(st, 1, …)</code>. Indeks 1 dan boshlanadi!"},
-   {"t":"sqlite3_step","d":"The ready-made query is executed in one step. success for INSERT/UPDATE/DELETE <code>SQLITE_DONE</code> (101) for the SELECT row <code>SQLITE_ROW</code> (100)."},
-   {"t":"Affected rows","d":"Oxirgi UPDATE/DELETE/INSERT nechta qatorni o‘zgartirgani: SQLite’da <code>sqlite3_changes(db)</code>, Connector/C++ da <code>executeUpdate()</code> qaytaradigan son, Python’da <code>cur.rowcount</code>."},
-   {"t":"SQL injection","d":"An attack that converts user text into SQL code. The reason is to create a query by linking rows. The case is a parameterized query of ."},
-   {"t":"Tranzaksiya","d":"«Yo hammasi, yo hech biri» bloki: <code>BEGIN</code> … <code>COMMIT</code>; xato bo‘lsa <code>ROLLBACK</code> — baza avvalgi holatiga qaytadi."}
+   {"t":"CRUD","d":"Create, Read, Update, Delete — the 4 basic operations on data. In SQL: INSERT, SELECT, UPDATE, DELETE."},
+   {"t":"DML (Data Manipulation Language)","d":"SQL statements that modify data: INSERT, UPDATE, DELETE (SELECT is sometimes included in this group too)."},
+   {"t":"Prepared statement","d":"A query compiled once and executed again and again with different values bound to the <code>?</code> places. In SQLite, <code>sqlite3_stmt*</code>."},
+   {"t":"Parameter binding (binding)","d":"Passing a value separately in place of the <code>?</code> mark: <code>sqlite3_bind_text(st, 1, …)</code>. The index starts at 1!"},
+   {"t":"sqlite3_step","d":"Executes a prepared statement by one step. Success for INSERT/UPDATE/DELETE is <code>SQLITE_DONE</code> (101), for a SELECT row <code>SQLITE_ROW</code> (100)."},
+   {"t":"Affected rows","d":"How many rows the last UPDATE/DELETE/INSERT changed: <code>sqlite3_changes(db)</code> in SQLite, the number returned by <code>executeUpdate()</code> in Connector/C++, <code>cur.rowcount</code> in Python."},
+   {"t":"SQL injection","d":"An attack in which the user’s text turns into SQL code. The cause is building a query by concatenating strings. The cure is a parameterised query."},
+   {"t":"Tranzaksiya","d":"An “all or nothing” block: <code>BEGIN</code> … <code>COMMIT</code>; on error <code>ROLLBACK</code> — the database returns to its previous state."}
   ]
   </script></div>
 </section>
@@ -705,10 +705,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout info"><p><b>Why Python?</b> A C++ compiler does not run in the browser. So we read the C++ code in the <code>pre.code</code> block, try its <b>SQL part</b> in w-sql, and test the <b>program logic</b> (binding, rowcount, transaction) with Python’s <code>sqlite3</code> module — inside, it calls the very same SQLite C API. At home you will run the C++ version on your computer (instructions below).</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"<code>sqlite3_bind_text(st, 0, …)</code> — birinchi <code>?</code> ga qiymat bog‘laydi.","a":false,"e":"Parameter indexes start with 1. index 0 <code>SQLITE_RANGE</code> (25) repeats the error."},
-   {"s":"For a successful INSERT <code>sqlite3_step</code> <code>SQLITE_DONE</code> It's going to return.","a":true,"e":"DONE (101) The query is completed. SQLITE_ROW (100) only when it is a result row (SELECT)."},
-   {"s":"If UPDATE doesn't match any of the rows, it is considered an error and step returns an error code.","a":false,"e":"This is not an error: step returns DONE anyway, only <code>sqlite3_changes</code> So you have to check it separately."},
-   {"s":"In a parametric query <code>O'tkir</code> A text with apostrophes like this is not going to cause any problems.","a":true,"e":"The value is not added to the SQL text, but passed separately leaving the apostrophe as a regular character."}]
+  [{"s":"<code>sqlite3_bind_text(st, 0, …)</code> binds a value to the first <code>?</code>.","a":false,"e":"Parameter indexes start at 1. Index 0 returns the <code>SQLITE_RANGE</code> (25) error."},
+   {"s":"For a successful INSERT <code>sqlite3_step</code> returns <code>SQLITE_DONE</code>.","a":true,"e":"DONE (101) means “the query has run to the end”. SQLITE_ROW (100) comes only when there is a result row (SELECT)."},
+   {"s":"If an UPDATE matches no row, this counts as an error and step returns an error code.","a":false,"e":"This is not an error: step still returns DONE, only <code>sqlite3_changes</code> will be 0. That is why the result must be checked separately."},
+   {"s":"In a parameterised query, text with an apostrophe such as <code>O'tkir</code> causes no problem at all.","a":true,"e":"The value is not added to the SQL text but passed separately — the apostrophe stays an ordinary character."}]
   </script></div>
 </section>
 
@@ -956,12 +956,12 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
   (function(){
     var W=document.getElementById('a18-sim'); if(!W) return;
     function $(s){return W.querySelector(s);}
-    var BOSH=[[1,'Fingerprinting sample',7,'A-1 seyf'],[2,'Camera recording (USB)',7,'A-2 seyf'],[3,'Sumka',8,'B-1 javon'],[4,'Chek nusxasi',8,'B-2 javon']];
+    var BOSH=[[1,'Fingerprint sample',7,'A-1 seyf'],[2,'Camera recording (USB)',7,'A-2 seyf'],[3,'Sumka',8,'B-1 javon'],[4,'A copy of the receipt',8,'B-2 javon']];
     var rows, nextId, plan=[], k=0, mark={}, tb=$('#a18-tb');
     function reset(){ rows=BOSH.map(function(r){return r.slice();}); nextId=5; mark={}; draw(); build(); }
     function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
     function draw(){
-      tb.innerHTML = rows.length ? rows.map(function(r){ return '<tr class="'+(mark[r[0]]||'')+'"><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+r[2]+'</td><td>'+esc(r[3])+'</td></tr>'; }).join('') : '<tr><td colspan="4" style="color:var(--bad)">(jadval bo‘sh — barcha dalillar yo‘qoldi!)</td></tr>';
+      tb.innerHTML = rows.length ? rows.map(function(r){ return '<tr class="'+(mark[r[0]]||'')+'"><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+r[2]+'</td><td>'+esc(r[3])+'</td></tr>'; }).join('') : '<tr><td colspan="4" style="color:var(--bad)">(the table is empty — all the evidence is lost!)</td></tr>';
     }
     function op(){ return $('#a18-op').value; }
     function mode(){ return W.querySelector('input[name=a18-m]:checked').value; }
@@ -977,14 +977,14 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
       if(m==='bind'){
         if(o==='ins'){
           if(!nom.trim()) return [19,'SQLITE_CONSTRAINT: NOT NULL constraint failed: dalillar.nom'];
-          if(fk && !ishBor(ish)) return [19,'SQLITE_CONSTRAINT: FOREIGN KEY constraint failed (ish_id='+esc(ish)+' not in the schedule)'];
+          if(fk && !ishBor(ish)) return [19,'SQLITE_CONSTRAINT: FOREIGN KEY constraint failed (ish_id='+esc(ish)+' is not in the ishlar table)'];
           rows.push([nextId,nom,ish,joy]); mark[nextId]='new'; nextId++;
-          return [101,'SQLITE_DONE · last_insert_rowid = '+(nextId-1)+'. Apostrof ham, nuqta-vergul ham — shunchaki matn.'];
+          return [101,'SQLITE_DONE · last_insert_rowid = '+(nextId-1)+'. Both the apostrophe and the semicolon are just text.'];
         }
         var n=0;
         if(o==='upd'){ rows.forEach(function(r){ if(String(r[0])===id){ r[3]=joy; mark[r[0]]='chg'; n++; } }); }
         else { var old=rows.length; rows=rows.filter(function(r){ return String(r[0])!==id; }); n=old-rows.length; }
-        return [101,'SQLITE_DONE · sqlite3_changes = '+n+(n===0?' — <b>topilmadi</b> («'+esc(id)+'compared as a single value).':'')];
+        return [101,'SQLITE_DONE · sqlite3_changes = '+n+(n===0?' — <b>not found</b> (“'+esc(id)+'” was compared as a single whole value).':'')];
       }
       // xavfli rejim: satr ulash
       var sql;
@@ -994,24 +994,24 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
       sqlbox('sqlite3_exec(db, "'+sql+'")');
       var tov=(o==='ins'?[nom,joy,ish]:o==='upd'?[joy,id]:[id]).join(' ');
       if(/;\s*(DELETE\s+FROM\s+dalillar|DROP\s+TABLE\s+dalillar)/i.test(tov) && /'/.test(tov) || /;\s*(DELETE\s+FROM\s+dalillar|DROP\s+TABLE\s+dalillar)/i.test(id)){
-        rows=[]; return [0,'SQLITE_OK This is <b>The injection worked!</b> sqlite3_exec also executed the SECOND command, separated by a semicolon: the table of arguments is cleared. <code>--</code> And the rest of it was commentary.'];
+        rows=[]; return [0,'☠ SQLITE_OK — <b>the injection worked!</b> sqlite3_exec also executed the SECOND command separated by a semicolon: the dalillar table was wiped. And <code>--</code> turned the rest into a comment.'];
       }
       var q=(nom+joy).split("'").length-1;
-      if(o==='ins' && q%2===1) return [1,"SQLITE_ERROR: near \""+esc(nom.split("'").slice(1).join("'").split(' ')[0]||'…')+"\": syntax error — apostrof satrni muddatidan oldin yopdi."];
+      if(o==='ins' && q%2===1) return [1,"SQLITE_ERROR: near \""+esc(nom.split("'").slice(1).join("'").split(' ')[0]||'…')+"\": syntax error — the apostrophe closed the string too early."];
       if(o==='ins'){
-        if(!/^\s*-?\d+\s*$/.test(ish)) return [1,'SQLITE_ERROR: incorrect expression in place of business_id: '+esc(ish)];
-        if(fk && !ishBor(ish.trim())) return [19,'SQLITE_CONSTRAINT: FOREIGN KEY constraint has failed'];
+        if(!/^\s*-?\d+\s*$/.test(ish)) return [1,'SQLITE_ERROR: a wrong expression in place of ish_id: '+esc(ish)];
+        if(fk && !ishBor(ish.trim())) return [19,'SQLITE_CONSTRAINT: FOREIGN KEY constraint failed'];
         rows.push([nextId,nom.replace(/''/g,"'"),ish.trim(),joy.replace(/''/g,"'")]); mark[nextId]='new'; nextId++;
-        return [0,'SQLITE_OK. No harm this time but no protection, just some luck.'];
+        return [0,'SQLITE_OK. No harm this time — but there is no protection, only luck.'];
       }
-      if(o==='upd' && (joy.split("'").length-1)%2===1) return [1,'SQLITE_ERROR: unrecognized token is an apostrophe in place.'];
+      if(o==='upd' && (joy.split("'").length-1)%2===1) return [1,'SQLITE_ERROR: unrecognized token — an apostrophe inside the place value.'];
       var hamma=/^\s*\d+\s+OR\s+('?)1\1\s*=\s*\1?1'?\s*$/i.test(id)||/OR\s+1\s*=\s*1/i.test(id);
       var bitta=/^\s*\d+\s*$/.test(id);
-      if(!hamma && !bitta) return [1,'SQLITE_ERROR: no such column / syntax error near'+esc(id)+'»'];
+      if(!hamma && !bitta) return [1,'SQLITE_ERROR: no such column / syntax error near «'+esc(id)+'»'];
       var n2=0;
       if(o==='upd'){ rows.forEach(function(r){ if(hamma||String(r[0])===id.trim()){ r[3]=joy; mark[r[0]]='chg'; n2++; } }); }
       else { var old2=rows.length; rows=rows.filter(function(r){ return !(hamma||String(r[0])===id.trim()); }); n2=old2-rows.length; }
-      return [0,(hamma?'☠ <b>WHERE id = '+esc(id)+'</b> condition is always true! ':'')+'SQLITE_OK · sqlite3_changes = '+n2+(hamma?' Not just one, but ALL the rows.':'')];
+      return [0,(hamma?'☠ <b>WHERE id = '+esc(id)+'</b> — the condition is always true! ':'')+'SQLITE_OK · sqlite3_changes = '+n2+(hamma?' — not one, but ALL the rows.':'')];
     }
     function build(){
       fields(); k=0; var o=op(), m=mode();
@@ -1019,18 +1019,18 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
         var sql = o==='ins'?'INSERT INTO dalillar(nom, ish_id, joy) VALUES (?, ?, ?)':o==='upd'?'UPDATE dalillar SET joy = ? WHERE id = ?':'DELETE FROM dalillar WHERE id = ?';
         plan=[['sqlite3_open("politsiya.db", &db)',function(){return [0];}],
               ['sqlite3_prepare_v2(db, "'+sql+'")',function(){ sqlbox(sql); return [0];}]];
-        if(o==='ins'){ plan.push(['sqlite3_bind_text(st, 1, nom)',function(){return [0];}],['sqlite3_bind_int (st, 2, business id)',function(){return [0];}],['sqlite3_bind_text(st, 3, joy)',function(){return [0];}]); }
-        else if(o==='upd'){ plan.push(['sqlite3_bind_text(st, 1, joy)',function(){return [0];}],['sqlite3_bind_int (st, 2, id) is the',function(){return [0];}]); }
-        else plan.push(['sqlite3_bind_int (st, 1, id) is the',function(){return [0];}]);
+        if(o==='ins'){ plan.push(['sqlite3_bind_text(st, 1, nom)',function(){return [0];}],['sqlite3_bind_int (st, 2, ish_id)',function(){return [0];}],['sqlite3_bind_text(st, 3, joy)',function(){return [0];}]); }
+        else if(o==='upd'){ plan.push(['sqlite3_bind_text(st, 1, joy)',function(){return [0];}],['sqlite3_bind_int (st, 2, id)',function(){return [0];}]); }
+        else plan.push(['sqlite3_bind_int (st, 1, id)',function(){return [0];}]);
         plan.push(['sqlite3_step(st)',bajar],['sqlite3_finalize(st)',function(){return [0];}],['sqlite3_close(db)',function(){return [0];}]);
       } else {
         plan=[['sqlite3_open("politsiya.db", &db)',function(){return [0];}],
               ['std::string sql = "..." + qiymat + "..."',function(){ return [0];}],
               ['sqlite3_exec(db, sql.c_str(), ...)',bajar],['sqlite3_close(db)',function(){return [0];}]];
-        sqlbox('Row not yet folded');
+        sqlbox('— the string is not assembled yet —');
       }
       $('#a18-steps').innerHTML=plan.map(function(p){ return '<li><span>'+esc(p[0])+'</span><span class="rc"></span></li>'; }).join('');
-      msg('Reja tayyor: '+plan.length+' Click on the next step.');
+      msg('The plan is ready: '+plan.length+' calls. Press “Next step”.');
     }
     var NOMI={0:'SQLITE_OK',1:'SQLITE_ERROR',19:'SQLITE_CONSTRAINT',101:'SQLITE_DONE'};
     function step(){
@@ -1040,7 +1040,7 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
       var rc=lis[k].querySelector('.rc'); rc.textContent=r[0]+' '+(NOMI[r[0]]||''); rc.className='rc '+((r[0]===0||r[0]===101)?'ok':'no');
       if(r[1]){ msg(r[1], (r[0]===0||r[0]===101)&&!/☠/.test(r[1])?'ok':'bad'); draw(); }
       k++;
-      if((r[0]!==0&&r[0]!==101)){ msg((r[1]||'Error')+'<br><small>Xato kodi qaytdi — dastur shu yerda to‘xtashi va <code>sqlite3_errmsg(db)</code> ni chiqarishi kerak.</small>','bad'); k=plan.length; }
+      if((r[0]!==0&&r[0]!==101)){ msg((r[1]||'Error')+'<br><small>An error code was returned — the program must stop here and print <code>sqlite3_errmsg(db)</code>.</small>','bad'); k=plan.length; }
       if(k>=plan.length){ $('#a18-next').textContent='↻ Start over'; } else { $('#a18-next').textContent='▶ Next step'; }
     }
     $('#a18-next').addEventListener('click',step);
@@ -1063,10 +1063,10 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Topilmagan UPDATE","task":"<pre class=\"code\">rc = sqlite3_step(st);  // UPDATE dalillar SET joy=? WHERE id=?  (id = 999, bunday dalil yo‘q)\nn  = sqlite3_changes(db);</pre>","predict":{"q":"What are rc and n?","o":["rc = 101 (DONE), n = 0","rc = 1 (ERROR), n = 0","rc = 100 (ROW), n = 1","rc = 19, n = 0"],"a":0},"result":"<code>rc = 101</code>, <code>n = 0</code>","why":"No matching row is not an error. The query was executed correctly, it's just that nothing changed.","more":"So the question of was it found? can only be answered <code>sqlite3_changes</code> / <code>rowcount</code> He says, \"No."},
-   {"t":"Indeks 0","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"DELETE FROM dalillar WHERE id = ?\", -1, &amp;st, nullptr);\nint rc = sqlite3_bind_int(st, 0, 5);</pre>","predict":{"q":"rc nima?","o":["SQLITE_OK (0)","SQLITE_RANGE (25)","SQLITE_DONE (101)","Dastur qulaydi"],"a":1},"result":"<code>SQLITE_RANGE</code> (25)","why":"Parametrlar 1 dan raqamlanadi; 0 — diapazondan tashqari. Bog‘lanmagan ? esa NULL bo‘lib qoladi va DELETE hech narsani o‘chirmaydi.","more":"JDBC uslubidagi Connector/C++ da ham <code>setInt(1, …)</code> — birinchi parametr."},
-   {"t":"UNIQUE buzilishi","task":"<pre class=\"code\">-- dalillar.id = 3 allaqachon bor\nINSERT INTO dalillar(id, nom) VALUES (3, 'Kalit');</pre>","predict":{"q":"What does step return?","o":["SQLITE_DONE","SQLITE_CONSTRAINT (19)","SQLITE_ROW","SQLITE_OK"],"a":1},"result":"<code>SQLITE_CONSTRAINT</code> — UNIQUE constraint failed: dalillar.id","why":"A PRIMARY KEY must be unique. The error is detected in the step, not in the preparation.","more":"Python’da bu <code>sqlite3.IntegrityError</code> istisnosi bo‘lib chiqadi."},
-   {"t":"Python’da rowcount","task":"<pre class=\"code\">cur = con.execute(\"DELETE FROM dalillar WHERE ish_id = ?\", (8,))\nprint(cur.rowcount)   # 8-ish bo‘yicha 3 ta dalil bor edi</pre>","predict":{"q":"Nima chiqadi?","o":["1","3","0","-1"],"a":1},"result":"<code>3</code>","why":"rowcount — oxirgi DML ta’sir qilgan qatorlar soni; bitta DELETE uchta qatorni o‘chirdi.","more":"For SELECT, the rowcount in a sqlite3 module is −1 which only makes sense for DML."}]
+  [{"t":"Topilmagan UPDATE","task":"<pre class=\"code\">rc = sqlite3_step(st);  // UPDATE dalillar SET joy=? WHERE id=?  (id = 999, there is no such evidence)\nn  = sqlite3_changes(db);</pre>","predict":{"q":"What will rc and n be?","o":["rc = 101 (DONE), n = 0","rc = 1 (ERROR), n = 0","rc = 100 (ROW), n = 1","rc = 19, n = 0"],"a":0},"result":"<code>rc = 101</code>, <code>n = 0</code>","why":"No matching row is not an error. The query ran correctly, it is just that nothing changed.","more":"So only <code>sqlite3_changes</code> / <code>rowcount</code> answers the question “was it found?”."},
+   {"t":"Index 0","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"DELETE FROM dalillar WHERE id = ?\", -1, &amp;st, nullptr);\nint rc = sqlite3_bind_int(st, 0, 5);</pre>","predict":{"q":"What is rc?","o":["SQLITE_OK (0)","SQLITE_RANGE (25)","SQLITE_DONE (101)","The program crashes"],"a":1},"result":"<code>SQLITE_RANGE</code> (25)","why":"Parameters are numbered from 1; 0 is out of range. The unbound ? stays NULL, and DELETE removes nothing.","more":"In the JDBC-style Connector/C++ too, <code>setInt(1, …)</code> is the first parameter."},
+   {"t":"UNIQUE buzilishi","task":"<pre class=\"code\">-- dalillar.id = 3 already exists\nINSERT INTO dalillar(id, nom) VALUES (3, 'Kalit');</pre>","predict":{"q":"What does step return?","o":["SQLITE_DONE","SQLITE_CONSTRAINT (19)","SQLITE_ROW","SQLITE_OK"],"a":1},"result":"<code>SQLITE_CONSTRAINT</code> — UNIQUE constraint failed: dalillar.id","why":"A PRIMARY KEY must be unique. The error is detected precisely at the step stage (execution), not at prepare.","more":"In Python this comes out as the <code>sqlite3.IntegrityError</code> exception."},
+   {"t":"rowcount in Python","task":"<pre class=\"code\">cur = con.execute(\"DELETE FROM dalillar WHERE ish_id = ?\", (8,))\nprint(cur.rowcount)   # case 8 had 3 pieces of evidence</pre>","predict":{"q":"What will be output?","o":["1","3","0","-1"],"a":1},"result":"<code>3</code>","why":"rowcount is the number of rows affected by the last DML; one DELETE removed three rows.","more":"For SELECT, rowcount in the sqlite3 module is −1 — it is meaningful only for DML."}]
   </script></div>
 </section>
 
@@ -1376,11 +1376,11 @@ con.commit()
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"What is a reliable way to protect against SQL injection in C++?","o":["<code>?</code> prepared inquiry and <code>sqlite3_bind_*</code> / <code>setString</code>","Delete apostrophes from entered text","The query <code>sqlite3_exec</code> with the","Warn the user not to write an apostroph"],"a":0,"e":"The associated value is never interpreted as SQL code, and deleting the apostrophe corrupts valid names like Sharp and does not protect against other tricks."},
-   {"q":"<code>sqlite3_step</code> What code does INSERT return when executed successfully?","o":["SQLITE_DONE (101)","SQLITE_OK (0)","SQLITE_ROW (100)","1"],"a":0,"e":"DONE completed the query. ROW only when the SELECT result queue is ready."},
-   {"q":"What answers the question \"Was there an id like this after UPDATE?\"","o":["<code>sqlite3_changes(db)</code> (Python’da <code>rowcount</code>)","The code that step returned","<code>sqlite3_last_insert_rowid</code>","<code>sqlite3_errmsg</code>"],"a":0,"e":"Mos qator bo‘lmasa ham step DONE qaytaradi; faqat o‘zgargan qatorlar soni farqni ko‘rsatadi."},
-   {"q":"What's the point of wrapping two DELETEs (arguments, then operations) in one transaction?","o":["ROLLBACK the first if the second is false","Run requests in parallel","Disable the FOREIGN KEY check","Bazani siqish"],"a":0,"e":"Atomicity: either both, or neither of the bases will have a half state."},
-   {"q":"<code>INSERT INTO dalillar(nom, ish_id) VALUES (?, ?)</code> da <code>ish_id</code> qaysi indeks bilan bog‘lanadi?","o":["2","1","0","Nom bo‘yicha: \"ish_id\""],"a":0,"e":"? characters are numbered from 1 to left: nom 1, ish_id 2."}]
+  [{"q":"Which is the reliable way to protect against SQL injection in C++?","o":["A prepared statement with <code>?</code> marks and <code>sqlite3_bind_*</code> / <code>setString</code>","Deleting apostrophes from the entered text","Running the query with <code>sqlite3_exec</code>","Warning the user “do not type apostrophes”"],"a":0,"e":"A bound value is never interpreted as SQL code. Deleting apostrophes, on the other hand, spoils correct names like O'tkir and does not protect against other tricks."},
+   {"q":"Which code does <code>sqlite3_step</code> return for a successfully executed INSERT?","o":["SQLITE_DONE (101)","SQLITE_OK (0)","SQLITE_ROW (100)","1"],"a":0,"e":"DONE — the query has run to the end. ROW — only when the next row of a SELECT result is ready."},
+   {"q":"After an UPDATE, what answers the question “was there such an id?”","o":["<code>sqlite3_changes(db)</code> (<code>rowcount</code> in Python)","The code returned by step","<code>sqlite3_last_insert_rowid</code>","<code>sqlite3_errmsg</code>"],"a":0,"e":"step returns DONE even if there is no matching row; only the number of changed rows shows the difference."},
+   {"q":"What is the purpose of wrapping two DELETEs (dalillar, then ishlar) in one transaction?","o":["So that if the second one fails, the first is also undone by ROLLBACK","So that the queries run in parallel","To switch off the FOREIGN KEY check","To compress the database"],"a":0,"e":"Atomicity: either both or neither — the database is never left “half done”."},
+   {"q":"In <code>INSERT INTO dalillar(nom, ish_id) VALUES (?, ?)</code>, with which index is <code>ish_id</code> bound?","o":["2","1","0","By name: \"ish_id\""],"a":0,"e":"The ? marks are numbered left to right starting from 1: nom — 1, ish_id — 2."}]
   </script></div>
 </section>
 
@@ -1403,18 +1403,18 @@ con.commit()
   <h2>Independent work</h2>
   <p>Independent work topic from the course syllabus: <b>“Adding, modifying and deleting data with C++ and SQL”</b> (6 hours). According to your variant, create a database with at least 2 related tables and write a <b>C++ console program</b> (SQLite C API or MySQL Connector/C++): add, list, modify and delete through a menu. All queries are parameterized; deletion is done in a transaction; print the number of affected rows after each operation. Add the code, screenshots and the result of one “injection attempt” test to your report.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Library: books and leases. insert the book, update the date of return, delete if it is not in a lease.",
-   "Pharmacy: drugs and batches. adding a new batch, raising the price by a percentage, deleting expired batches.",
-   "Parking lot: seats and cars, getting the car in, moving it around, closing the sign when you leave.",
-   "Student dormitory: rooms and occupants. Placement (room capacity is checked), transfer to another room, removal.",
-   "Gym: Members and subscriptions. Sell subscriptions, renew them, delete expired ones.",
-   "Cinema: seating and tickets. Ticket sale (if the seat is not occupied), change of seat, cancellation of returned ticket.",
-   "Auto service: customers and orders. opening an order, changing its status (accepted → in repair → ready), canceling it.",
-   "Olympics: participants and points. adding an athlete, changing the score after appeal, disqualification.",
-   "Courier service: couriers and shipments. Creating a shipment, replacing the courier, transferring delivered to the archive.",
-   "Hotel: rooms and reservations. booking (do not cut dates), change the date, cancel the reservation.",
-   "Storage: products and actions . INSERT , UPDATE , and ROLLBACK to zero",
-   "The hospital queue: doctors and appointments, writing an admission letter, rescheduling appointments, cancelling patients who didn't show up."]
+  ["Library: books and loans. Lending a book (INSERT), setting the return date (UPDATE), writing off (DELETE, only if not on loan).",
+   "Pharmacy: medicines and batches. Adding a new batch, raising the price by a percentage, deleting expired batches.",
+   "Car park: places and cars. Registering a car, changing its place, closing the record when it leaves.",
+   "Student dormitory: rooms and residents. Accommodation (room capacity is checked), moving to another room, moving out.",
+   "Fitness gym: members and memberships. Selling a membership, extending its term, deleting expired ones.",
+   "Cinema: screenings and tickets. Selling a ticket (if the seat is not taken), changing the seat, deleting a returned ticket.",
+   "Car service: customers and orders. Opening an order, changing its status (accepted → under repair → ready), cancelling.",
+   "Olympiad: participants and points. Adding a participant, changing points after an appeal, disqualification.",
+   "Courier service: couriers and shipments. Creating a shipment, changing the courier, moving delivered ones to the archive.",
+   "Hotel: rooms and bookings. Booking (dates must not overlap), changing the date, cancelling a booking.",
+   "Warehouse: products and movements. Receipt (INSERT), updating stock (UPDATE), not allowing stock below zero (transaction + ROLLBACK).",
+   "Hospital queue: doctors and appointments. Booking an appointment, moving the time, deleting patients who did not turn up."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1757,7 +1757,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

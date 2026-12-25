@@ -659,16 +659,16 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
-   {"t":"ODBC (Open Database Connectivity) is also available .","d":"The standard C functions interface (API) for accessing databases. The application uses a single API, and with the specific MBBT it runs a driver."},
-   {"t":"The driver manager","d":"Ilova va drayverlar orasidagi vositachi: kerakli drayverni yuklaydi, chaqiriqlarni unga uzatadi, ba’zi tekshiruvlarni o‘zi bajaradi. Windows’da — odbc32.dll, Linux’da — unixODBC yoki iODBC."},
-   {"t":"ODBC drayveri","d":"A library for a specific MBBT (such as MySQL Connector/ODBC, ODBC Driver for SQL Server) that converts ODBC calls to the MBBT protocol."},
-   {"t":"DSN (Data Source Name)","d":"Ulanish sozlamalari (drayver, server, port, baza) saqlangan nomli yozuv. Dastur faqat nomni beradi: DSN=AgentlikDSN."},
-   {"t":"Deskriptor (handle)","d":"The string that points to an ODBC object is: SQLHENV (environment), SQLHDBC (connection), SQLHSTMT (operator), and SQLHDESC (descriptor)."},
-   {"t":"SQLRETURN","d":"The code that each ODBC function returns is the following: SQL_SUCCESS (0), SQL_SUCCESS_WITH_INFO (1), SQL_NO_DATA (100), SQL_ERROR (−1), SQL_INVALID_HANDLE (−2)..."},
-   {"t":"SQLSTATE","d":"The standard error code of 5 characters: 08001 failed to connect, 28000 authorization error, 42S02 table not present, 23000 integrity breach."},
-   {"t":"SQL_NTS","d":"Null-Terminated String: replaces the string length with Count to zero yourself"},
-   {"t":"Linking the column (SQLBindCol)","d":"Connecting the result column to a program buffer: Each SQLFetch value is automatically written to a buffer."},
-   {"t":"Indicator (StrLen_ or_Ind)","d":"The SQLLEN variable next to the linked buffer: value length or SQL_NULL_DATA (−1) where NULL."}
+   {"t":"ODBC (Open Database Connectivity)","d":"A standard interface (API) of C functions for accessing databases. The program uses one API, while a driver works with the specific DBMS."},
+   {"t":"Driver Manager","d":"The intermediary between the application and the drivers: it loads the right driver, passes calls to it and performs some checks itself. In Windows it is odbc32.dll, in Linux unixODBC or iODBC."},
+   {"t":"ODBC drayveri","d":"A library for a specific DBMS (for example, MySQL Connector/ODBC, ODBC Driver for SQL Server). It translates ODBC calls into the DBMS protocol."},
+   {"t":"DSN (Data Source Name)","d":"A named entry that stores connection settings (driver, server, port, database). The program supplies only the name: DSN=AgentlikDSN."},
+   {"t":"Deskriptor (handle)","d":"A “tag” pointing to an ODBC object: SQLHENV (environment), SQLHDBC (connection), SQLHSTMT (statement), SQLHDESC (descriptor)."},
+   {"t":"SQLRETURN","d":"The code returned by every ODBC function: SQL_SUCCESS (0), SQL_SUCCESS_WITH_INFO (1), SQL_NO_DATA (100), SQL_ERROR (−1), SQL_INVALID_HANDLE (−2)…"},
+   {"t":"SQLSTATE","d":"A standard 5-character error code: 08001 — could not connect, 28000 — authorization error, 42S02 — table not found, 23000 — integrity violation."},
+   {"t":"SQL_NTS","d":"Null-Terminated String: passed instead of the string length — “count the length up to the null character yourself”."},
+   {"t":"Column binding (SQLBindCol)","d":"Linking a result column to a program buffer: on every SQLFetch the value is written into the buffer automatically."},
+   {"t":"Indicator (StrLen_or_Ind)","d":"An SQLLEN variable next to the bound buffer: the value's length, or SQL_NULL_DATA (−1) — “this is NULL”."}
   ]
   </script></div>
 </section>
@@ -750,17 +750,17 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('m14-dsn'); if(!w) return;
     function v(c){return w.querySelector(c).value.trim();}
-    function cs(){w.querySelector('.m14-cs').textContent='Mos DSN’siz satr: DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER='+v('.m14-srv')+';PORT='+v('.m14-port')+';DATABASE='+(v('.m14-db')||'?')+';UID='+v('.m14-usr')+';PWD='+(v('.m14-pwd')?'••••':'')+';';}
+    function cs(){w.querySelector('.m14-cs').textContent='A matching DSN-less string: DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER='+v('.m14-srv')+';PORT='+v('.m14-port')+';DATABASE='+(v('.m14-db')||'?')+';UID='+v('.m14-usr')+';PWD='+(v('.m14-pwd')?'••••':'')+';';}
     function test(){
       var r=w.querySelector('.m14-res'),x=[];
       if(!v('.m14-srv'))x.push('[HY000] Unknown MySQL server host \'\' (server ko‘rsatilmagan)');
-      if(!/^\d+$/.test(v('.m14-port')))x.push('Must be a port number (typically 3306 for MySQL)');
+      if(!/^\d+$/.test(v('.m14-port')))x.push('The port must be a number (usually 3306 for MySQL)');
       else if(v('.m14-port')!=='3306')x.push('[HY000] Can\'t connect to MySQL server on \''+v('.m14-srv')+':'+v('.m14-port')+'\' (10061) — bu portda server tinglamayapti');
-      if(!v('.m14-usr'))x.push('User name is empty');
+      if(!v('.m14-usr'))x.push('The user name is empty');
       if(v('.m14-usr')&&!v('.m14-pwd'))x.push('[28000] Access denied for user \''+v('.m14-usr')+'\'@\'localhost\' (using password: NO)');
-      if(!x.length&&!v('.m14-db'))x.push('Connection exists, but Database not selected DSN stored without a database name');
+      if(!x.length&&!v('.m14-db'))x.push('There is a connection, but no Database is selected — the DSN is saved without a database name');
       r.className='m14-res '+(x.length?'no':'ok');
-      r.textContent=x.length?('Connection Failed\n'+x.join('\n')):'Connection Successful ✔\nDSN «'+v('.m14-dsnn')+'» endi dasturda shunday ishlatiladi: SQLConnect(dbc, L"'+v('.m14-dsnn')+'", SQL_NTS, …)';
+      r.textContent=x.length?('Connection Failed\n'+x.join('\n')):'Connection Successful ✔\nDSN «'+v('.m14-dsnn')+'» is now used in the program like this: SQLConnect(dbc, L"'+v('.m14-dsnn')+'", SQL_NTS, …)';
       cs();
     }
     w.querySelector('.m14-test').addEventListener('click',test);
@@ -794,10 +794,10 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
   </div>
 
   <div class="w-tf" data-title="Quick check: Topic 14.1"><script type="application/json">
-  [{"s":"The app doesn't talk directly to the driver, but rather to a manager of drivers.","a":true,"e":"Ilova odbc32.dll (yoki unixODBC) funksiyalarini chaqiradi, menejer esa kerakli drayverni yuklab, chaqiriqni unga uzatadi."},
-   {"s":"The System DSN is visible only to the user who created it.","a":false,"e":"This is a feature of the User DSN. The System DSN is visible to all users and services on the computer."},
-   {"s":"All settings are given in the connection bar for a non-DSN connection.","a":true,"e":"Masalan: DRIVER={…};SERVER=…;DATABASE=…;UID=…;PWD=…;"},
-   {"s":"A 32-bit application can view the DSN created in a 64-bit administrator.","a":false,"e":"The partitions must match, otherwise an IM002 error will occur."}]
+  [{"s":"The application talks not to the driver directly but to the Driver Manager.","a":true,"e":"The application calls odbc32.dll (or unixODBC) functions, and the manager loads the right driver and passes the call to it."},
+   {"s":"A System DSN is visible only to the user who created it.","a":false,"e":"That is a property of a User DSN. A System DSN is visible to all users and services of the computer."},
+   {"s":"In a DSN-less connection all settings are given in the connection string.","a":true,"e":"Masalan: DRIVER={…};SERVER=…;DATABASE=…;UID=…;PWD=…;"},
+   {"s":"A 32-bit program can see a DSN created in the 64-bit administrator.","a":false,"e":"The bitness must match, otherwise error IM002 appears."}]
   </script></div>
 </section>
 
@@ -928,32 +928,32 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
     var seq,i,h,buf;
     function S(k,iz,yol,rc,op,b){return {k:k,iz:iz,yol:yol,rc:rc,op:op||'',b:b};}
     function tozala(st,con){var a=[];
-      if(st)a.push(S('SQLFreeHandle(SQL_HANDLE_STMT, stmt);','The operator descriptor has been released (both result and linkages).',['app','dm','drv'],'SQL_SUCCESS','-STMT'));
-      if(con)a.push(S('SQLDisconnect(dbc);','Connection to the server is closed. You can now empty the DBC.',['app','dm','drv','db'],'SQL_SUCCESS','-CON'));
-      a.push(S('SQLFreeHandle(SQL_HANDLE_DBC, dbc);','The connection descriptor is empty.',['app','dm'],'SQL_SUCCESS','-DBC'));
-      a.push(S('SQLFreeHandle(SQL_HANDLE_ENV, env);','Environment released investigation closed. Release order is reversed to sort: STMT → DBC → ENV.',['app','dm'],'SQL_SUCCESS','-ENV'));
+      if(st)a.push(S('SQLFreeHandle(SQL_HANDLE_STMT, stmt);','The statement handle was freed (along with the result and the bindings).',['app','dm','drv'],'SQL_SUCCESS','-STMT'));
+      if(con)a.push(S('SQLDisconnect(dbc);','The connection to the server was closed. Now the DBC can be freed.',['app','dm','drv','db'],'SQL_SUCCESS','-CON'));
+      a.push(S('SQLFreeHandle(SQL_HANDLE_DBC, dbc);','The connection handle was freed.',['app','dm'],'SQL_SUCCESS','-DBC'));
+      a.push(S('SQLFreeHandle(SQL_HANDLE_ENV, env);','The environment was freed — the investigation is closed. Freeing goes in the reverse order of allocation: STMT → DBC → ENV.',['app','dm'],'SQL_SUCCESS','-ENV'));
       return a;}
     function qur(f){
-      var a=[S('SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &env);','The environment descriptor has been reserved. No drivers have yet been uploaded only the manager is running.',['app','dm'],'SQL_SUCCESS','+ENV'),
-        S('SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, 0);','Menejerga «men ODBC 3.x qoidalari bo‘yicha ishlayman» deyildi. Bu qadamsiz DBC ajratib bo‘lmaydi (HY010).',['app','dm'],'SQL_SUCCESS'),
-        S('SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc);','The connection descriptor has been allocated within ENV. There is no connection to the server yet.',['app','dm'],'SQL_SUCCESS','+DBC')];
+      var a=[S('SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &env);','The environment handle was allocated. No driver is loaded yet — only the manager has worked.',['app','dm'],'SQL_SUCCESS','+ENV'),
+        S('SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, 0);','The manager was told “I work by ODBC 3.x rules”. Without this step a DBC cannot be allocated (HY010).',['app','dm'],'SQL_SUCCESS'),
+        S('SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc);','The connection handle was allocated inside ENV. There is no link to the server yet.',['app','dm'],'SQL_SUCCESS','+DBC')];
       var dsn=f==='dsn'?'AgentDSN':'AgentlikDSN';
-      if(f==='dsn'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','Menejer «'+dsn+'Searched for a DSN named and couldn\'t find it. The request didn\'t even reach the driver!',['app','dm'],'SQL_ERROR'));
-        a.push(S('SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, state, &native, msg, …);','Guvoh so‘roq qilindi:\nSQLSTATE = IM002\n[Microsoft][ODBC Driver Manager] Data source name not found and no default driver specified',['app','dm'],'SQL_SUCCESS'));
+      if(f==='dsn'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','Menejer «'+dsn+'» — a DSN with this name was searched for and not found. The request never even reached the driver!',['app','dm'],'SQL_ERROR'));
+        a.push(S('SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, state, &native, msg, …);','The witness was questioned:\nSQLSTATE = IM002\n[Microsoft][ODBC Driver Manager] Data source name not found and no default driver specified',['app','dm'],'SQL_SUCCESS'));
         return a.concat(tozala(false,false));}
-      if(f==='parol'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','The manager uploaded the driver, the driver went to the server the server rejected the password.',['app','dm','drv','db'],'SQL_ERROR'));
-        a.push(S('SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, state, &native, msg, …);','Guvoh so‘roq qilindi:\nSQLSTATE = 28000, native = 1045\n[MySQL][ODBC 8.0(w) Driver]Access denied for user \'detektiv\'@\'localhost\' (using password: YES)',['app','dm','drv'],'SQL_SUCCESS'));
+      if(f==='parol'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','The manager loaded the driver, the driver reached the server — the server rejected the password.',['app','dm','drv','db'],'SQL_ERROR'));
+        a.push(S('SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, state, &native, msg, …);','The witness was questioned:\nSQLSTATE = 28000, native = 1045\n[MySQL][ODBC 8.0(w) Driver]Access denied for user \'detektiv\'@\'localhost\' (using password: YES)',['app','dm','drv'],'SQL_SUCCESS'));
         return a.concat(tozala(false,false));}
-      a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','The manager downloaded the MySQL driver by reading the name of the driver from the DSN.The driver connected to a server on port 3306.',['app','dm','drv','db'],'SQL_SUCCESS','+CON'));
-      a.push(S('SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt);','Operator descriptor allocated SQL ready to send.',['app','dm','drv'],'SQL_SUCCESS','+STMT'));
+      a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','The manager read the driver name from the DSN and loaded the MySQL driver. The driver connected to the server on port 3306.',['app','dm','drv','db'],'SQL_SUCCESS','+CON'));
+      a.push(S('SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt);','The statement handle was allocated — ready to send SQL.',['app','dm','drv'],'SQL_SUCCESS','+STMT'));
       var jad=f==='jadval'?'gumonlanuvchi':'gumonlanuvchilar';
-      if(f==='jadval'){a.push(S('SQLExecDirect(stmt, L"SELECT id, ism FROM '+jad+'", SQL_NTS);','The request has reached the server, but there is no such table.',['app','dm','drv','db'],'SQL_ERROR'));
-        a.push(S('SQLGetDiagRec(SQL_HANDLE_STMT, stmt, 1, state, &native, msg, …);','Guvoh so‘roq qilindi:\nSQLSTATE = 42S02, native = 1146\n[MySQL][ODBC 8.0(w) Driver][mysqld-8.0]Table \'agentlik.gumonlanuvchi\' doesn\'t exist',['app','dm','drv'],'SQL_SUCCESS'));
+      if(f==='jadval'){a.push(S('SQLExecDirect(stmt, L"SELECT id, ism FROM '+jad+'", SQL_NTS);','The query reached the server, but there is no such table.',['app','dm','drv','db'],'SQL_ERROR'));
+        a.push(S('SQLGetDiagRec(SQL_HANDLE_STMT, stmt, 1, state, &native, msg, …);','The witness was questioned:\nSQLSTATE = 42S02, native = 1146\n[MySQL][ODBC 8.0(w) Driver][mysqld-8.0]Table \'agentlik.gumonlanuvchi\' doesn\'t exist',['app','dm','drv'],'SQL_SUCCESS'));
         return a.concat(tozala(true,true));}
-      a.push(S('SQLExecDirect(stmt, L"SELECT id, ism FROM '+jad+'", SQL_NTS);','The query has been executed on the server, and the result (row 3) is waiting in the cursor.',['app','dm','drv','db'],'SQL_SUCCESS'));
-      a.push(S('SQLBindCol(stmt, 1, SQL_C_SLONG, &id, 0, &idInd);\nSQLBindCol(stmt, 2, SQL_C_WCHAR, ism, sizeof(ism), &ismInd);','The columns are linked to the program buffers. There is no server access it\'s just telling the driver where to write.',['app','dm','drv'],'SQL_SUCCESS','',{bog:1}));
-      QATOR.forEach(function(r,n){a.push(S('SQLFetch(stmt);   // '+(n+1)+'-aylanish','Keyingi qator buferlarga yozildi. while (SQL_SUCCEEDED(SQLFetch(stmt))) sikli davom etadi.',['app','dm','drv'],'SQL_SUCCESS','',{id:r[0],ism:r[1]}));});
-      a.push(S('SQLFetch(stmt);   // 4-aylanish','Out of rows: SQL_NO_DATA (100). This is not an error Stop the cycle signal.',['app','dm','drv'],'SQL_NO_DATA','',{tugadi:1}));
+      a.push(S('SQLExecDirect(stmt, L"SELECT id, ism FROM '+jad+'", SQL_NTS);','The query ran on the server, the result (3 rows) is waiting in the cursor. Not a single row has reached the program yet!',['app','dm','drv','db'],'SQL_SUCCESS'));
+      a.push(S('SQLBindCol(stmt, 1, SQL_C_SLONG, &id, 0, &idInd);\nSQLBindCol(stmt, 2, SQL_C_WCHAR, ism, sizeof(ism), &ismInd);','The columns were bound to program buffers. There is no server call — this only tells the driver “where to write”.',['app','dm','drv'],'SQL_SUCCESS','',{bog:1}));
+      QATOR.forEach(function(r,n){a.push(S('SQLFetch(stmt);   // '+(n+1)+'(iteration)','The next row was written into the buffers. The loop while (SQL_SUCCEEDED(SQLFetch(stmt))) continues.',['app','dm','drv'],'SQL_SUCCESS','',{id:r[0],ism:r[1]}));});
+      a.push(S('SQLFetch(stmt);   // iteration 4','No more rows: SQL_NO_DATA (100). This is not an error — it is the signal to stop the loop.',['app','dm','drv'],'SQL_NO_DATA','',{tugadi:1}));
       return a.concat(tozala(true,true));
     }
     function rcCls(r){return r==='SQL_SUCCESS'?'ok':r==='SQL_NO_DATA'?'nd':'no';}
@@ -964,16 +964,16 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
       w.querySelectorAll('.m14-lay div').forEach(function(d){d.className=s&&s.yol.indexOf(d.getAttribute('data-l'))>=0?'on':'';});
       w.querySelectorAll('.m14-h span').forEach(function(d){var k=d.getAttribute('data-h');d.className=h[k]===1?'t':h[k]===2?'f':'';});
       Q('.m14-rc').textContent=s?s.rc+(s.rc==='SQL_SUCCESS'?' (0)':s.rc==='SQL_ERROR'?' (−1)':' (100)'):'—';Q('.m14-rc').className='m14-rc '+(s?rcCls(s.rc):'');
-      Q('.m14-iz').textContent=s?s.iz:'Click Next Step: The query starts by extracting the ENV descriptor.';
+      Q('.m14-iz').textContent=s?s.iz:'Press “Next step”: the investigation begins by allocating the ENV handle.';
       Q('.m14-cnt').textContent=(i+1>seq.length?seq.length:Math.max(i+1,0))+' / '+seq.length;
       Q('.m14-buf').textContent=buf;
     }
-    function qadam(){if(i>=seq.length-1){Q('.m14-iz').textContent='Chain over. Click Back or select another scene.';return;}
+    function qadam(){if(i>=seq.length-1){Q('.m14-iz').textContent='The chain is complete. Press “Again” or choose another scene.';return;}
       i++;var s=seq[i];
       if(s.op){var k=s.op.slice(1);h[k]=s.op[0]==='+'?1:2;}
-      if(s.b){if(s.b.bog)buf='id    = (bo‘sh)   idInd  = —\nism   = (bo‘sh)   ismInd = —';
-        else if(s.b.tugadi)buf+='\n— buferlar oxirgi qiymatda qoldi, yangi qator yo‘q —';
-        else buf='id    = '+s.b.id+'\nism   = "'+s.b.ism+'"\nidInd = 4 (bayt)   ismInd = '+(s.b.ism.length*2)+' (bayt, UTF-16)';}
+      if(s.b){if(s.b.bog)buf='id    = (empty)   idInd  = —\nism   = (empty)   ismInd = —';
+        else if(s.b.tugadi)buf+='\n— the buffers keep the last values, there is no new row —';
+        else buf='id    = '+s.b.id+'\nism   = "'+s.b.ism+'"\nidInd = 4 (bayt)   ismInd = '+(s.b.ism.length*2)+' (bytes, UTF-16)';}
       chiz();}
     function boshla(){seq=qur(Q('.m14-f').value);i=-1;h={};buf='Bound buffers: none yet';chiz();}
     Q('.m14-nx').addEventListener('click',qadam);
@@ -985,11 +985,11 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
   </script>
 
   <div class="w-order" data-title="Restore the chain: the order of executing a SELECT" data-desc="Put the ODBC calls of a C++ program in the correct order."><script type="application/json">
-  ["SQLAllocHandle(SQL_HANDLE_ENV, …)","SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, …)","SQLAllocHandle(SQL_HANDLE_DBC, …)","SQLDriverConnect(dbc, …)","SQLAllocHandle(SQL_HANDLE_STMT, …)","SQLExecDirect(stmt, \"SELECT …\")","SQLBindCol(…) — har ustun uchun","while (SQLFetch(stmt) …)","SQLFreeHandle(SQL_HANDLE_STMT, …)","SQLDisconnect(dbc)","SQLFreeHandle(SQL_HANDLE_DBC, …) va ENV"]
+  ["SQLAllocHandle(SQL_HANDLE_ENV, …)","SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, …)","SQLAllocHandle(SQL_HANDLE_DBC, …)","SQLDriverConnect(dbc, …)","SQLAllocHandle(SQL_HANDLE_STMT, …)","SQLExecDirect(stmt, \"SELECT …\")","SQLBindCol(…) — for each column","while (SQLFetch(stmt) …)","SQLFreeHandle(SQL_HANDLE_STMT, …)","SQLDisconnect(dbc)","SQLFreeHandle(SQL_HANDLE_DBC, …) and ENV"]
   </script></div>
 
   <div class="w-match" data-title="Function and its purpose"><script type="application/json">
-  [["SQLPrepare","Prepare SQL text one time"],["SQLBindParameter","? instead of linking the variable"],["SQLFetch","Buffer the next row"],["SQLRowCount","Number of rows affected"],["SQLGetDiagRec","SQLSTATE and error text are retrieved"],["SQLEndTran","COMMIT or ROLLBACK"]]
+  [["SQLPrepare","Preparing the SQL text once"],["SQLBindParameter","Binding a variable in place of ?"],["SQLFetch","Fetching the next row into the buffers"],["SQLRowCount","The number of affected rows"],["SQLGetDiagRec","Getting the SQLSTATE and error text"],["SQLEndTran","COMMIT or ROLLBACK"]]
   </script></div>
 </section>
 
@@ -1142,10 +1142,10 @@ print(f"Qo‘shildi: {n} ta qator")
 
   <h3>Test cases</h3>
   <div class="w-trials" data-title="Traps for the ODBC investigator"><script type="application/json">
-  [{"t":"Versiyasiz muhit","task":"<pre class=\"code\">SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &amp;env);\n// SQLSetEnvAttr unutildi!\nrc = SQLAllocHandle(SQL_HANDLE_DBC, env, &amp;dbc);</pre>","predict":{"q":"What is rc?","o":["SQL_SUCCESS","SQL_ERROR (HY010 is a function sequence error)","SQL_NO_DATA","The program crashes"],"a":1},"result":"<code>SQL_ERROR</code>and SQLSTATE <b>HY010</b>","why":"ODBC 3.x da DBC ajratishdan oldin muhitga SQL_ATTR_ODBC_VERSION o‘rnatilishi shart.","more":"Har dastur boshida: <code>SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, 0);</code>"},
-   {"t":"Only SQL_SUCCESS with fetch cycle condition","task":"<pre class=\"code\">while (SQLFetch(st) == SQL_SUCCESS) { … }\n// 3-qatordagi ism buferdan uzun</pre>","predict":{"q":"Nima bo‘ladi?","o":["Outputs all rows","The cycle stops at row 3, the rest don't go","The program crashes","Cheksiz sikl"],"a":1},"result":"Line 3 <code>SQL_SUCCESS_WITH_INFO</code> Returns (01004) and stops the cycle","why":"The truncated line is a warning, not an error. If the condition is only SQL_SUCCESS, it will be treated as error.","more":"To‘g‘risi: <code>while (SQL_SUCCEEDED(rc = SQLFetch(st)))</code> va bufer o‘lchamini yetarli qiling."},
-   {"t":"NULL column and indicator","task":"<pre class=\"code\">SQLBindCol(st, 3, SQL_C_WCHAR, tuman, sizeof(tuman), NULL);\n// tuman ustunida NULL bor</pre>","predict":{"q":"What happens when it reaches the NULL row?","o":["district is a blank line","SQL_ERROR, SQLSTATE 22002","\"NULL\" so‘zi yoziladi","Skip the row"],"a":1},"result":"<code>SQL_ERROR</code>, <b>22002</b> Indicator variable required but not supplied","why":"To declare NULL, the driver must write SQL_NULL_DATA to the indicator variable, but it is not allowed.","more":"For each possible NULL column <code>SQLLEN</code> Give me the indicator."},
-   {"t":"Bo‘shatish tartibi","task":"<pre class=\"code\">SQLFreeHandle(SQL_HANDLE_ENV, env);   // birinchi!\nSQLFreeHandle(SQL_HANDLE_DBC, dbc);</pre>","predict":{"q":"The result of the first call?","o":["SQL_SUCCESS all is empty","SQL_ERROR (HY010): There is still a connection in the environment","SQL_NO_DATA","Kompilyatsiya xatosi"],"a":1},"result":"<code>SQL_ERROR</code>, <b>HY010</b>","why":"The parent descriptor cannot be released while the child descriptors are alive.","more":"The order is STMT → SQLDisconnect → DBC → ENV."}]
+  [{"t":"Environment without a version","task":"<pre class=\"code\">SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &amp;env);\n// SQLSetEnvAttr unutildi!\nrc = SQLAllocHandle(SQL_HANDLE_DBC, env, &amp;dbc);</pre>","predict":{"q":"What will rc be?","o":["SQL_SUCCESS","SQL_ERROR (HY010 — function sequence error)","SQL_NO_DATA","The program crashes"],"a":1},"result":"<code>SQL_ERROR</code>, SQLSTATE <b>HY010</b>","why":"In ODBC 3.x, SQL_ATTR_ODBC_VERSION must be set on the environment before allocating a DBC.","more":"At the start of every program: <code>SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, 0);</code>"},
+   {"t":"Only SQL_SUCCESS in the fetch loop condition","task":"<pre class=\"code\">while (SQLFetch(st) == SQL_SUCCESS) { … }\n// 3-qatordagi ism buferdan uzun</pre>","predict":{"q":"What happens?","o":["All rows are printed","The loop stops at row 3, the rest are not printed","The program crashes","Infinite loop"],"a":1},"result":"At row 3 <code>SQL_SUCCESS_WITH_INFO</code> (01004) is returned and the loop stops","why":"A truncated string is a warning, not an error. If the condition is only SQL_SUCCESS, it is treated as an “error”.","more":"The correct way: <code>while (SQL_SUCCEEDED(rc = SQLFetch(st)))</code> and make the buffer large enough."},
+   {"t":"A NULL column and the indicator","task":"<pre class=\"code\">SQLBindCol(st, 3, SQL_C_WCHAR, tuman, sizeof(tuman), NULL);\n// tuman ustunida NULL bor</pre>","predict":{"q":"What happens when the NULL row is reached?","o":["tuman will be an empty string","SQL_ERROR, SQLSTATE 22002","The word \"NULL\" is written","The row is skipped"],"a":1},"result":"<code>SQL_ERROR</code>, <b>22002</b> — Indicator variable required but not supplied","why":"To signal NULL the driver must write SQL_NULL_DATA into the indicator variable, but no place was given for it.","more":"Provide an <code>SQLLEN</code> indicator for every column that can be NULL."},
+   {"t":"Order of freeing","task":"<pre class=\"code\">SQLFreeHandle(SQL_HANDLE_ENV, env);   // birinchi!\nSQLFreeHandle(SQL_HANDLE_DBC, dbc);</pre>","predict":{"q":"The result of the first call?","o":["SQL_SUCCESS — everything is freed","SQL_ERROR (HY010): there is still a connection inside the environment","SQL_NO_DATA","Compile error"],"a":1},"result":"<code>SQL_ERROR</code>, <b>HY010</b>","why":"A parent handle cannot be freed while child handles are still alive.","more":"Order: STMT → SQLDisconnect → DBC → ENV."}]
   </script></div>
 </section>
 
@@ -1178,27 +1178,27 @@ print(f"Qo‘shildi: {n} ta qator")
     <div><span class="e">🔁</span><b>Migration</b>When a database is moved from Access to MySQL, often only the connection string changes in an ODBC application.</div>
   </div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
-  [{"s":"SQL_NO_DATA is an error in the fetch cycle and must be read from the diagnostic.","a":false,"e":"This is the usual case ends rows, stops cycle."},
-   {"s":"When SQLExecDirect is executed, the resulting rows are immediately popped into application buffers.","a":false,"e":"Rows are only written to the buffer when SQLFetch (or SQLGetData) is called."},
-   {"s":"Within an ENV, there can be several DBCs (connections to different bases).","a":true,"e":"For example, a parallel connection to MySQL and Oracle in the same application."},
-   {"s":"SQLBindParameter binds the values to SQL text and creates a new string.","a":false,"e":"The parameter value is passed separately from the SQL text so there's no risk of injection."},
-   {"s":"SQLSTATE 28000 reports a login or password error.","a":true,"e":"The authorization specification is invalid."}]
+  [{"s":"SQL_NO_DATA in a fetch loop is a sign of an error, and the diagnostics must be read.","a":false,"e":"This is normal — the rows ran out, the loop stops."},
+   {"s":"After SQLExecDirect runs, the result rows arrive in the program buffers immediately.","a":false,"e":"Rows are written into the buffer only when SQLFetch (or SQLGetData) is called."},
+   {"s":"One ENV can hold several DBCs (connections to different databases).","a":true,"e":"For example, parallel connections to MySQL and Oracle in one program."},
+   {"s":"SQLBindParameter concatenates values into the SQL text and builds a new string.","a":false,"e":"The parameter value is sent separately from the SQL text — so there is no injection risk."},
+   {"s":"SQLSTATE 28000 means a login or password error.","a":true,"e":"Invalid authorization specification."}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 14"><script type="application/json">
-  [{"q":"What specification is ODBC based on?","o":["SQL Access Group CLI (later known as ISO SQL/CLI)","HTTP/1.1","COM / OLE DB is","POSIX"],"a":0,"e":"Call Level Interface An interface at the level of a function call."},
-   {"q":"A component that routes application calls to the appropriate driver?","o":["Drayverlar menejeri","Ma’lumotlar manbai","SQL parser","Indeks"],"a":0,"e":"Windows’da odbc32.dll."},
-   {"q":"The type of DSN that is visible to all users and services on the computer?","o":["System DSN","User DSN","File DSN","Temp DSN"],"a":0,"e":"It is stored in the computer part of the registry."},
-   {"q":"What's the correct order of separation for descriptors?","o":["ENV → DBC → STMT is","STMT → DBC → ENV is","DBC → ENV → STMT is","Tartib ahamiyatsiz"],"a":0,"e":"Each child is isolated within the descriptor father."},
-   {"q":"A code that indicates the end of rows in a fetch loop?","o":["SQL_NO_DATA (100) is not supported","SQL_ERROR (−1)","SQL_SUCCESS (0)","of SQL"],"a":0,"e":"It's not a mistake, it's just an endgame."},
-   {"q":"What's the best way to do the same INSERT multiple times with different values?","o":["SQLPrepare + SQLBindParameter + SQLExecute is used","Create a new SQLExecDirect row each time","SQLFetch","SQLGetDiagRec"],"a":0,"e":"It's set up once, switches settings fast and secure."},
-   {"q":"How do I define the NULL value in a linked column?","o":["Indicator variable is equal to SQL_NULL_DATA","Bufer \"NULL\" satrini oladi","SQLFetch SQL_ERROR qaytaradi","Bufer 0 bo‘ladi"],"a":0,"e":"Indikator = −1 (SQL_NULL_DATA)."},
-   {"q":"What does SQLSTATE 42S02 mean?","o":["No table or view found","Parol xato","Satr kesildi","Ulanish uzildi"],"a":0,"e":"Base table or view not found."},
-   {"q":"What is the macro that checks SQL_SUCCESS and SQL_SUCCESS_WITH_INFO together as success?","o":["SQL_SUCCEEDED(rc)","SQL_OK(rc)","FAILED(rc)","SQL_CHECK(rc)"],"a":0,"e":"sqltypes/sql.h dagi makros."},
-   {"q":"What key is included when you compile an ODBC application in MinGW g++?","o":["-lodbc32","-lsqlite3","-lmysqlclient","-lado"],"a":0,"e":"Link to the odbc32 library on Windows (which is -lodbc on Linux)."}]
+  [{"q":"On which specification is ODBC based?","o":["SQL Access Group CLI (later ISO SQL/CLI)","HTTP/1.1","COM/OLE DB","POSIX"],"a":0,"e":"Call Level Interface — an interface at the level of function calls."},
+   {"q":"Which component directs application calls to the right driver?","o":["The Driver Manager","The data source","SQL parser","Index"],"a":0,"e":"In Windows it is odbc32.dll."},
+   {"q":"Which DSN type is visible to all users and services of the computer?","o":["System DSN","User DSN","File DSN","Temp DSN"],"a":0,"e":"It is stored in the machine section of the registry."},
+   {"q":"What is the correct order of allocating handles?","o":["ENV → DBC → STMT","STMT → DBC → ENV","DBC → ENV → STMT","The order does not matter"],"a":0,"e":"Each child handle is allocated inside its parent."},
+   {"q":"Which code in a fetch loop indicates that the rows have run out?","o":["SQL_NO_DATA (100)","SQL_ERROR (−1)","SQL_SUCCESS (0)","SQL_INVALID_HANDLE (−2)"],"a":0,"e":"This is not an error, just a normal end signal."},
+   {"q":"What is the best way to run the same INSERT many times with different values?","o":["SQLPrepare + SQLBindParameter + SQLExecute","Building a new SQLExecDirect string each time","SQLFetch","SQLGetDiagRec"],"a":0,"e":"It is prepared once and the parameters change — fast and safe."},
+   {"q":"How is a NULL value in a bound column detected?","o":["The indicator variable equals SQL_NULL_DATA","The buffer receives the string \"NULL\"","SQLFetch SQL_ERROR qaytaradi","The buffer becomes 0"],"a":0,"e":"Indikator = −1 (SQL_NULL_DATA)."},
+   {"q":"What does SQLSTATE 42S02 mean?","o":["Table or view not found","Wrong password","The string was truncated","The connection was lost"],"a":0,"e":"Base table or view not found."},
+   {"q":"Which macro checks SQL_SUCCESS and SQL_SUCCESS_WITH_INFO together as “success”?","o":["SQL_SUCCEEDED(rc)","SQL_OK(rc)","FAILED(rc)","SQL_CHECK(rc)"],"a":0,"e":"A macro from sqltypes/sql.h."},
+   {"q":"Which switch is added when building an ODBC program with MinGW g++?","o":["-lodbc32","-lsqlite3","-lmysqlclient","-lado"],"a":0,"e":"Linking with the odbc32 library in Windows (-lodbc on Linux)."}]
   </script></div>
 </section>
 
@@ -1228,7 +1228,7 @@ print(f"Qo‘shildi: {n} ta qator")
     <li>Check all calls through <code>ok()</code>/<code>diag()</code>; deliberately make 2 errors (wrong password, wrong table name) and write the resulting SQLSTATEs in your report.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment (SELECT and INSERT task)"><script type="application/json">
-  ["Kutubxona: kitoblar va ijaralar. Hozir ijarada turgan kitoblar ro‘yxati; yangi ijara qo‘shish.","Poliklinika: shifokorlar va qabullar. Bugungi qabullar soni har shifokor bo‘yicha; yangi qabul yozish.","Avtosalon: avtomobillar va sotuvlar. Oy bo‘yicha sotuv summasi; yangi sotuv qo‘shish.","Universitet: talabalar va baholar. GPA bo‘yicha eng yaxshi 5 talaba; yangi baho kiritish.","Mehmonxona: xonalar va bronlar. Bo‘sh xonalar; yangi bron qo‘shish.","Kinoteatr: seanslar va chiptalar. Har seansda sotilgan chiptalar; chipta sotish.","Pochta: posilkalar va filiallar. Yetkazilmagan posilkalar; yangi posilka ro‘yxatga olish.","Fitnes klub: a’zolar va tashriflar. Oy davomida tashrif buyurmaganlar; tashrif qayd etish.","Internet do‘kon: mahsulotlar va buyurtmalar. Qoldig‘i 5 dan kam mahsulotlar; buyurtma qo‘shish.","Taksi xizmati: haydovchilar va safarlar. Haydovchi reytingi va safarlar soni; yangi safar.","Detektiv agentligi: ishlar va dalillar. Dalili yo‘q ochiq ishlar; yangi dalil qo‘shish.","Kutubxona-kafe: mijozlar va buyurtmalar. Eng faol 3 mijoz; yangi buyurtma."]
+  ["Library: books and loans. List of books currently on loan; add a new loan.","Polyclinic: doctors and appointments. Number of today's appointments per doctor; record a new appointment.","Car dealership: cars and sales. Sales total by month; add a new sale.","University: students and grades. Top 5 students by GPA; enter a new grade.","Hotel: rooms and bookings. Free rooms; add a new booking.","Cinema: showings and tickets. Tickets sold for each showing; sell a ticket.","Post office: parcels and branches. Undelivered parcels; register a new parcel.","Fitness club: members and visits. Those who have not visited during the month; record a visit.","Online shop: products and orders. Products with fewer than 5 in stock; add an order.","Taxi service: drivers and trips. Driver rating and number of trips; a new trip.","Detective agency: cases and evidence. Open cases with no evidence; add new evidence.","Library café: customers and orders. The 3 most active customers; a new order."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1573,7 +1573,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

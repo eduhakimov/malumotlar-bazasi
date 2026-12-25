@@ -660,16 +660,16 @@ code{color:var(--accent)}
   <p class="lead-p">Прежде чем начать расследование, познакомьтесь со «словарём улик». Сначала вспомните термин сами, потом нажмите на карточку и проверьте.</p>
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
-   {"t":"Relyatsiya (relation, отношение)","d":"Kortejlarning <b>to‘plami</b>; amalda — jadval. To‘plam bo‘lgani uchun unda bir xil ikki qator bo‘lmaydi va qatorlar tartibi ahamiyatsiz."},
-   {"t":"Kortej (tuple, кортеж)","d":"Relyatsiyaning bitta qatori: <code>(3, 'Sardor', 41, 'Andijon')</code>."},
-   {"t":"Atribut (attribute)","d":"Relyatsiyaning nomlangan ustuni: <code>ism</code>, <code>yosh</code>. Har bir atributning domeni (ruxsat etilgan qiymatlar to‘plami) bor."},
-   {"t":"Selektsiya σ (tanlash)","d":"Shartni qanoatlantiradigan <b>qatorlarni</b> tanlaydi: <code>σ<sub>yosh&gt;30</sub>(G)</code>. SQL’da — <code>WHERE</code>."},
-   {"t":"Proyeksiya π","d":"Kerakli <b>ustunlarni</b> qoldiradi, takror qatorlarni olib tashlaydi: <code>π<sub>ism</sub>(G)</code>. SQL’da — <code>SELECT DISTINCT ustunlar</code>."},
-   {"t":"Dekart ko‘paytma ×","d":"Birinchi relyatsiyaning har bir qatorini ikkinchisining har bir qatori bilan juftlaydi: |R×S| = |R|·|S|."},
-   {"t":"Ulanish ⋈ (join)","d":"Shart bo‘yicha bog‘langan juftliklar: <code>R ⋈<sub>θ</sub> S = σ<sub>θ</sub>(R × S)</code>."},
-   {"t":"Qayta nomlash ρ (rho)","d":"Relyatsiya yoki atributlarga yangi nom beradi: <code>ρ<sub>G2</sub>(G)</code>. SQL’da — <code>AS</code>."},
-   {"t":"Yopiqlik (closure)","d":"Har bir algebra amalining natijasi yana relyatsiya. Shu sababli amallarni ichma-ich qo‘yib, ixtiyoriy murakkab ifoda tuzish mumkin."},
-   {"t":"Relyatsion hisoblash (calculus)","d":"So‘rovni <b>«qanday topish»</b> emas, <b>«nima kerak»</b> ko‘rinishida yozadigan mantiqiy til: <code>{ t | G(t) ∧ t.yosh &gt; 30 }</code>."}
+   {"t":"Relyatsiya (relation, отношение)","d":"<b>Множество</b> кортежей; на практике — таблица. Поскольку это множество, в ней нет двух одинаковых строк, а порядок строк не важен."},
+   {"t":"Kortej (tuple, кортеж)","d":"Одна строка отношения: <code>(3, 'Sardor', 41, 'Andijon')</code>."},
+   {"t":"Атрибут (attribute)","d":"Именованный столбец отношения: <code>ism</code>, <code>yosh</code>. У каждого атрибута есть домен (множество допустимых значений)."},
+   {"t":"Селекция σ (выбор)","d":"Выбирает <b>строки</b>, удовлетворяющие условию: <code>σ<sub>yosh&gt;30</sub>(G)</code>. В SQL — <code>WHERE</code>."},
+   {"t":"Proyeksiya π","d":"Оставляет нужные <b>столбцы</b> и убирает повторяющиеся строки: <code>π<sub>ism</sub>(G)</code>. В SQL — <code>SELECT DISTINCT ustunlar</code>."},
+   {"t":"Декартово произведение ×","d":"Соединяет каждую строку первого отношения с каждой строкой второго: |R×S| = |R|·|S|."},
+   {"t":"Соединение ⋈ (join)","d":"Пары, связанные по условию: <code>R ⋈<sub>θ</sub> S = σ<sub>θ</sub>(R × S)</code>."},
+   {"t":"Переименование ρ (rho)","d":"Даёт новое имя отношению или атрибутам: <code>ρ<sub>G2</sub>(G)</code>. В SQL — <code>AS</code>."},
+   {"t":"Замкнутость (closure)","d":"Результат каждой операции алгебры — снова отношение. Поэтому операции можно вкладывать друг в друга и строить сколь угодно сложные выражения."},
+   {"t":"Реляционное исчисление (calculus)","d":"Логический язык, где запрос записывают не как <b>«как найти»</b>, а как <b>«что нужно»</b>: <code>{ t | G(t) ∧ t.yosh &gt; 30 }</code>."}
   ]
   </script></div>
 </section>
@@ -802,20 +802,20 @@ code{color:var(--accent)}
     function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
     function uniq(rows){var s={},o=[];rows.forEach(function(r){var k=JSON.stringify(r);if(!s[k]){s[k]=1;o.push(r);}});return o;}
     function tab(rel,lim){lim=lim||40;var h='<div class="table-wrap"><table><thead><tr>'+rel.cols.map(function(c){return '<th>'+esc(c)+'</th>';}).join('')+'</tr></thead><tbody>';
-      if(!rel.rows.length) h+='<tr><td colspan="'+rel.cols.length+'" style="color:var(--muted)">∅ — bo‘sh relyatsiya</td></tr>';
+      if(!rel.rows.length) h+='<tr><td colspan="'+rel.cols.length+'" style="color:var(--muted)">∅ — пустое отношение</td></tr>';
       rel.rows.slice(0,lim).forEach(function(r){h+='<tr>'+r.map(function(v){return '<td>'+esc(v)+'</td>';}).join('')+'</tr>';});
-      return h+'</tbody></table></div>'+(rel.rows.length>lim?'<small>… yana '+(rel.rows.length-lim)+' строк</small>':'');}
+      return h+'</tbody></table></div>'+(rel.rows.length>lim?'<small>… ещё '+(rel.rows.length-lim)+' строк</small>':'');}
     function sel(nm,arr){var s='<select class="'+nm+'">';arr.forEach(function(a,i){s+='<option value="'+i+'">'+esc(a)+'</option>';});return s+'</select>';}
     function q(c){return w.querySelector(c);}
     function draw(){
       var h='';
-      if(op==='sel'){h='Relyatsiya: '+sel('m04-r',['G','D'])+' &nbsp;Shart: <span class="m04-sh"></span>';}
-      else if(op==='proj'){h='Relyatsiya: '+sel('m04-r',['G','D'])+' &nbsp;Atributlar: <span class="m04-at"></span>';}
-      else if(op==='ren'){h='G ni qayta nomlash: yangi nom <input type="text" class="m04-nn" value="Gumon" size="8"> &nbsp;atributlar <input type="text" class="m04-na" value="raqam, kim, yil, makon" size="24">';}
-      else if(op==='uni'||op==='int'||op==='dif'){h='Ifoda: '+sel('m04-ab',['K '+({uni:'∪',int:'∩',dif:'−'})[op]+' T','T '+({uni:'∪',int:'∩',dif:'−'})[op]+' K'])+' <small>(K — kamera, T — taksi ro‘yxati)</small>';}
-      else if(op==='prod'){h='Ifoda: '+sel('m04-pp',['π ism (K) × π joy (J)','G × D'])+' <small>(J — joylar: Bozor, Vokzal, Metro)</small>';}
-      else if(op==='join'){h='Ulanish turi: '+sel('m04-jt',['θ-ulanish: G ⋈ (G.id = D.gid) D','faqat kamera dalillari bilan: G ⋈ σ(turi=kamera)(D)']);}
-      else if(op==='div'){h='Ifoda: π<sub>gid, joy</sub>(D) ÷ J &nbsp;<small>— «barcha joylarda dalili bor gumondor»</small>';}
+      if(op==='sel'){h='Relyatsiya: '+sel('m04-r',['G','D'])+' &nbsp;Условие: <span class="m04-sh"></span>';}
+      else if(op==='proj'){h='Relyatsiya: '+sel('m04-r',['G','D'])+' &nbsp;Атрибуты: <span class="m04-at"></span>';}
+      else if(op==='ren'){h='Переименование G: новое имя <input type="text" class="m04-nn" value="Gumon" size="8"> &nbsp;атрибуты <input type="text" class="m04-na" value="raqam, kim, yil, makon" size="24">';}
+      else if(op==='uni'||op==='int'||op==='dif'){h='Ifoda: '+sel('m04-ab',['K '+({uni:'∪',int:'∩',dif:'−'})[op]+' T','T '+({uni:'∪',int:'∩',dif:'−'})[op]+' K'])+' <small>(K — список камер, T — список такси)</small>';}
+      else if(op==='prod'){h='Ifoda: '+sel('m04-pp',['π ism (K) × π joy (J)','G × D'])+' <small>(J — места: Bozor, Vokzal, Metro)</small>';}
+      else if(op==='join'){h='Тип соединения: '+sel('m04-jt',['θ-соединение: G ⋈ (G.id = D.gid) D','только с уликами с камер: G ⋈ σ(turi=kamera)(D)']);}
+      else if(op==='div'){h='Выражение: π<sub>gid, joy</sub>(D) ÷ J &nbsp;<small>— «подозреваемый с уликами во всех местах»</small>';}
       par.innerHTML=h; fill();
       var r=q('.m04-r'); if(r) r.addEventListener('change',fill);
     }
@@ -830,41 +830,41 @@ code{color:var(--accent)}
       if(op==='sel'){var nm=['G','D'][+q('.m04-r').value],c=SHART[nm][+q('.m04-c').value];
         res={cols:R[nm].cols,rows:R[nm].rows.filter(c[1])};not='σ<sub>'+esc(c[0])+'</sub>('+nm+')';
         sql='SELECT *\nFROM '+R[nm].sql+'\nWHERE '+c[0].replace(/∧/g,'AND').replace(/∨/g,'OR').replace(/≠/g,'<>')+';';
-        iz='Selektsiya ustunlarga tegmaydi — faqat shartga mos qatorlarni qoldiradi. Natija sxemasi '+nm+' bilan bir xil, qatorlar soni esa ≤ |'+nm+'| = '+R[nm].rows.length+'.';}
+        iz='Селекция не затрагивает столбцы — она лишь оставляет строки, подходящие под условие. Схема результата та же, что у '+nm+' , а число строк ≤ |'+nm+'| = '+R[nm].rows.length+'.';}
       else if(op==='proj'){var nm2=['G','D'][+q('.m04-r').value],ix=[].slice.call(w.querySelectorAll('.m04-at input:checked')).map(function(x){return +x.value;});
-        if(!ix.length){q('.m04-izoh').textContent='Kamida bitta atribut tanlang — bo‘sh sxemali proyeksiya ma’nosiz.';return;}
+        if(!ix.length){q('.m04-izoh').textContent='Выберите хотя бы один атрибут — проекция с пустой схемой бессмысленна.';return;}
         var cols=ix.map(function(i){return R[nm2].cols[i];}),all=R[nm2].rows.map(function(r){return ix.map(function(i){return r[i];});}),u=uniq(all);
         res={cols:cols,rows:u};not='π<sub>'+cols.join(', ')+'</sub>('+nm2+')';sql='SELECT DISTINCT '+cols.join(', ')+'\nFROM '+R[nm2].sql+';';
-        iz='Proyeksiya ustunlarni kesadi va takrorlarni o‘chiradi: '+all.length+' ta qatordan '+u.length+' tasi qoldi'+(all.length>u.length?' — '+(all.length-u.length)+' ta takror yo‘qoldi (relyatsiya — to‘plam!).':'.');}
+        iz='Проекция отрезает столбцы и удаляет повторы: из '+all.length+' стр. пропало '+u.length+' шт. осталось'+(all.length>u.length?' — '+(all.length-u.length)+' повт. (отношение — это множество!).':'.');}
       else if(op==='ren'){var nn=(q('.m04-nn').value.trim()||'Gumon'),na=q('.m04-na').value.split(',').map(function(s){return s.trim();}).filter(Boolean);
-        if(na.length!==4){q('.m04-izoh').textContent='G da 4 ta atribut bor — 4 ta yangi nomni vergul bilan yozing.';return;}
+        if(na.length!==4){q('.m04-izoh').textContent='В G 4 атрибута — введите 4 новых имени через запятую.';return;}
         res={cols:na,rows:R.G.rows};not='ρ<sub>'+esc(nn)+'('+esc(na.join(', '))+')</sub>(G)';
         sql='SELECT id AS '+na[0]+', ism AS '+na[1]+', yosh AS '+na[2]+', shahar AS '+na[3]+'\nFROM gumondorlar AS '+nn+';';
-        iz='Qayta nomlash ma’lumotni o‘zgartirmaydi — faqat «yorliqlarni» almashtiradi. U o‘z-o‘zi bilan ulash va to‘plam amallarida nomlarni moslash uchun kerak.';}
+        iz='Переименование не меняет данные — оно лишь заменяет «ярлыки». Оно нужно для соединения таблицы с собой и согласования имён в операциях над множествами.';}
       else if(op==='uni'||op==='int'||op==='dif'){var sw=+q('.m04-ab').value,A=sw?R.T:R.K,B=sw?R.K:R.T,an=sw?'T':'K',bn=sw?'K':'T';
         var bk={};B.rows.forEach(function(r){bk[r[0]]=1;});var ak={};A.rows.forEach(function(r){ak[r[0]]=1;});var rows;
         if(op==='uni') rows=uniq(A.rows.concat(B.rows)); else if(op==='int') rows=A.rows.filter(function(r){return bk[r[0]];}); else rows=A.rows.filter(function(r){return !bk[r[0]];});
         var sym={uni:'∪',int:'∩',dif:'−'}[op],kw={uni:'UNION',int:'INTERSECT',dif:'EXCEPT'}[op];
         res={cols:['ism'],rows:rows};not=an+' '+sym+' '+bn;sql='SELECT ism FROM '+A.sql+'\n'+kw+'\nSELECT ism FROM '+B.sql+';';
-        iz=op==='uni'?'Birlashma: 4 + 4 = 8 ta ism emas, '+rows.length+' ta — ikkala ro‘yxatda ham bor ismlar bir marta yoziladi. Birlashma kommutativ: K ∪ T = T ∪ K.':op==='int'?'Kesishma — ikkala ro‘yxatda ham uchragan ismlar. Bu tergovchining eng sevimli amali: «ikki joyda ham ko‘ringan kim?» K ∩ T = T ∩ K.':'Ayirma kommutativ EMAS: K − T («kamerada bor, taksida yo‘q») va T − K («taksida bor, kamerada yo‘q») turli natija beradi. Tugmani almashtirib tekshiring.';}
+        iz=op==='uni'?'Объединение: 4 + 4 — это не 8 имён, а '+rows.length+' — имена из обоих списков записываются один раз. Объединение коммутативно: K ∪ T = T ∪ K.':op==='int'?'Пересечение — имена, встречающиеся в обоих списках. Это любимая операция следователя: «кого видели в обоих местах?» K ∩ T = T ∩ K.':'Разность НЕ коммутативна: K − T («есть на камере, нет в такси») и T − K («есть в такси, нет на камере») дают разные результаты. Переключите кнопку и проверьте.';}
       else if(op==='prod'){var v=+q('.m04-pp').value,A2,B2,an2,bn2;
         if(v===0){A2={cols:['ism'],rows:R.K.rows};B2=J();an2='π<sub>ism</sub>(K)';bn2='π<sub>joy</sub>(J)';}else{A2=R.G;B2=R.D;an2='G';bn2='D';}
         var rows2=[];A2.rows.forEach(function(a){B2.rows.forEach(function(b){rows2.push(a.concat(b));});});
         res={cols:A2.cols.concat(B2.cols),rows:rows2};not=an2+' × '+bn2;sql=v===0?'SELECT k.ism, j.joy\nFROM kamera k CROSS JOIN joylar j;':'SELECT *\nFROM gumondorlar CROSS JOIN dalillar;';
-        iz='|R × S| = |R|·|S| = '+A2.rows.length+' · '+B2.rows.length+' = '+rows2.length+'. Ko‘paytma o‘z holicha kam ishlatiladi: aksariyat juftliklar ma’nosiz (masalan, Malika va Jasurning barmoq izi). Uning qiymati — ulanishning asosi bo‘lishida.';}
+        iz='|R × S| = |R|·|S| = '+A2.rows.length+' · '+B2.rows.length+' = '+rows2.length+'. Само по себе произведение применяется редко: большинство пар бессмысленны (например, Malika и отпечаток пальца Jasur). Его ценность в том, что оно — основа соединения.';}
       else if(op==='join'){var t=+q('.m04-jt').value,rows3=[];
         R.G.rows.forEach(function(g){R.D.rows.forEach(function(d){if(g[0]===d[1]&&(t===0||d[2]==='kamera')) rows3.push(g.concat(d));});});
         res={cols:R.G.cols.concat(R.D.cols),rows:rows3};
         not=t===0?'G ⋈<sub>G.id = D.gid</sub> D':'G ⋈<sub>G.id = D.gid</sub> σ<sub>turi=\'kamera\'</sub>(D)';
         sql=t===0?'SELECT *\nFROM gumondorlar g\nJOIN dalillar d ON g.id = d.gid;':'SELECT *\nFROM gumondorlar g\nJOIN dalillar d ON g.id = d.gid\nWHERE d.turi = \'kamera\';';
-        iz='G × D da 35 ta juftlik bor edi, ulanish shartiga esa faqat '+rows3.length+' tasi mos keldi. Ulanish = ko‘paytma + selektsiya: G ⋈θ D = σθ(G × D). Nodira (id=4) natijada yo‘q — unga tegishli dalil topilmagan.';}
+        iz='В G × D было 35 пар, а условию соединения удовлетворили только '+rows3.length+' из них. Соединение = произведение + селекция: G ⋈θ D = σθ(G × D). Nodira (id=4) в результате нет — улик против неё не найдено.';}
       else if(op==='div'){var gj={};R.D.rows.forEach(function(d){(gj[d[1]]=gj[d[1]]||{})[d[3]]=1;});var rows4=[];
         Object.keys(gj).forEach(function(g){if(J().rows.every(function(j){return gj[g][j[0]];})) rows4.push([+g]);});
         res={cols:['gid'],rows:rows4};not='π<sub>gid, joy</sub>(D) ÷ J';
         sql='SELECT DISTINCT gid FROM dalillar d1\nWHERE NOT EXISTS (\n  SELECT * FROM joylar j\n  WHERE NOT EXISTS (\n    SELECT * FROM dalillar d2\n    WHERE d2.gid = d1.gid AND d2.joy = j.joy));';
-        iz='Bo‘lish «hamma uchun» (∀) savoliga javob beradi: qaysi gumondorning dalili Bozor, Vokzal va Metro — UCHALASIDA ham bor? Javob: gid = 3, ya’ni Sardor. Jasurda (gid=1) faqat Bozor va Vokzal bor — u o‘tmadi.';}
+        iz='Деление отвечает на вопрос «для всех» (∀): у какого подозреваемого есть улики и на Bozor, и на Vokzal, и в Metro — ВО ВСЕХ ТРЁХ? Ответ: gid = 3, то есть Sardor. У Jasur (gid=1) только Bozor и Vokzal — он не прошёл.';}
       q('.m04-not').innerHTML=not;q('.m04-sql').textContent=sql;q('.m04-izoh').textContent=iz;q('.m04-out').innerHTML=tab(res);
-      q('.m04-cnt').textContent='Natija: '+res.cols.length+' ta atribut, '+res.rows.length+' ta kortej';
+      q('.m04-cnt').textContent='Natija: '+res.cols.length+' атриб., '+res.rows.length+' корт.';
     }
     [].forEach.call(w.querySelectorAll('.m04-ops button'),function(b){b.addEventListener('click',function(){
       [].forEach.call(w.querySelectorAll('.m04-ops button'),function(x){x.classList.remove('on');});b.classList.add('on');op=b.getAttribute('data-op');draw();run();});});
@@ -874,10 +874,10 @@ code{color:var(--accent)}
   </script>
 
   <div class="w-tf" data-title="Быстрая проверка: тема 4.1"><script type="application/json">
-  [{"s":"Selektsiya (σ) jadvalning ustunlar sonini kamaytiradi.","a":false,"e":"σ faqat <b>qatorlarni</b> filtrlaydi, ustunlar o‘zgarmaydi. Ustunlarni proyeksiya (π) kesadi."},
-   {"s":"Relyatsion algebrada amal natijasi doimo yangi relyatsiya bo‘ladi.","a":true,"e":"Bu — yopiqlik xossasi. Shu tufayli ifodalarni ichma-ich yozish mumkin."},
-   {"s":"Kesishma (∩) asosiy amal emas: uni ayirma orqali ifodalash mumkin.","a":true,"e":"<code>R ∩ S = R − (R − S)</code>."},
-   {"s":"|R| = 5 va |S| = 7 bo‘lsa, |R × S| = 12.","a":false,"e":"Ko‘paytmada qatorlar soni ko‘paytiriladi: 5 · 7 = 35."}]
+  [{"s":"Селекция (σ) уменьшает число столбцов таблицы.","a":false,"e":"σ фильтрует только <b>строки</b>, столбцы не меняются. Столбцы отрезает проекция (π)."},
+   {"s":"В реляционной алгебре результат операции всегда является новым отношением.","a":true,"e":"Это свойство замкнутости. Благодаря ему выражения можно вкладывать друг в друга."},
+   {"s":"Пересечение (∩) не является основной операцией: его можно выразить через разность.","a":true,"e":"<code>R ∩ S = R − (R − S)</code>."},
+   {"s":"Если |R| = 5 и |S| = 7, то |R × S| = 12.","a":false,"e":"В произведении числа строк перемножаются: 5 · 7 = 35."}]
   </script></div>
 </section>
 
@@ -1034,9 +1034,9 @@ SELECT DISTINCT ism FROM bog;
   </script></div>
 
   <div class="w-quiz" data-title="Замкнутость и ρ"><script type="application/json">
-  [{"q":"Nima uchun SQL’da <code>FROM (SELECT …) AS t</code> yozish mumkin?","o":["Chunki so‘rov natijasi ham relyatsiya (yopiqlik xossasi)","Chunki SQLite shunday qilib qo‘ygan","Chunki AS kalit so‘zi jadval yaratadi","Bu faqat MySQL’da ishlaydi"],"a":0,"e":"Yopiqlik: har bir so‘rov natijasi jadval, demak uni boshqa so‘rovda jadval sifatida ishlatish mumkin."},
-   {"q":"Qaysi holatda qayta nomlash (ρ) <b>albatta</b> kerak?","o":["Jadvalni o‘zi bilan solishtirganda (self-join)","Har bir SELECT so‘rovida","Faqat UNION’da","Jadvalni o‘chirishda"],"a":0,"e":"Bir jadval ikki marta qatnashganda nusxalarni farqlash uchun ularga turli nom beriladi."},
-   {"q":"<code>ρ<sub>S(a,b)</sub>(R)</code> amali R dagi ma’lumotlarni qanday o‘zgartiradi?","o":["Hech qanday — faqat nomlar o‘zgaradi","Qatorlarni saralaydi","Takrorlarni o‘chiradi","Ustunlarni qisqartiradi"],"a":0,"e":"ρ — faqat «yorliq almashtirish»."}]
+  [{"q":"Почему в SQL можно написать <code>FROM (SELECT …) AS t</code>?","o":["Потому что результат запроса — тоже отношение (замкнутость)","Потому что так сделано в SQLite","Потому что ключевое слово AS создаёт таблицу","Это работает только в MySQL"],"a":0,"e":"Замкнутость: результат любого запроса — таблица, значит, его можно использовать как таблицу в другом запросе."},
+   {"q":"В каком случае переименование (ρ) <b>обязательно</b>?","o":["Когда таблица сравнивается сама с собой (self-join)","В каждом запросе SELECT","Только в UNION","При удалении таблицы"],"a":0,"e":"Когда одна таблица участвует дважды, копиям дают разные имена, чтобы их различать."},
+   {"q":"Как операция <code>ρ<sub>S(a,b)</sub>(R)</code> изменяет данные в R?","o":["Никак — меняются только имена","Отбирает строки","Удаляет дубликаты","Сокращает столбцы"],"a":0,"e":"ρ — это всего лишь «замена ярлыков»."}]
   </script></div>
 </section>
 
@@ -1074,7 +1074,7 @@ SELECT DISTINCT ism FROM bog;
     <h4 style="margin-top:0">⚙ Лаборатория оптимизатора запросов</h4>
     <div class="m04-sl"><span>|G| — граждане</span><input type="range" class="m04-g" min="2" max="6" step="0.1" value="5" aria-label="объём G"><span class="m04-v m04-gv"></span></div>
     <div class="m04-sl"><span>|D| — записи</span><input type="range" class="m04-d" min="2" max="7" step="0.1" value="6" aria-label="объём D"><span class="m04-v m04-dv"></span></div>
-    <div class="m04-sl"><span>Селективность σ</span><input type="range" class="m04-s" min="0.1" max="50" step="0.1" value="2" aria-label="selektivlik"><span class="m04-v m04-sv"></span></div>
+    <div class="m04-sl"><span>Селективность σ</span><input type="range" class="m04-s" min="0.1" max="50" step="0.1" value="2" aria-label="селективность"><span class="m04-v m04-sv"></span></div>
     <div class="m04-plan"><div class="m04-ff">План A: σ<sub>район</sub>( G × D ) → промежуточный результат: <span class="m04-ra"></span> строк</div><div class="m04-bar m04-a"></div>
       <div class="m04-ff">План B: σ<sub>район</sub>(G) ⋈ D → промежуточный результат: <span class="m04-rb"></span> строк</div><div class="m04-bar m04-b"></div>
       <small>Длины столбиков — в логарифмической шкале. Оба плана дают <b>один и тот же</b> итоговый результат.</small></div>
@@ -1083,7 +1083,7 @@ SELECT DISTINCT ism FROM bog;
   <script>
   (function(){
     var w=document.getElementById('m04-opt'); if(!w) return;
-    function f(n){if(n>=1e12) return (n/1e12).toFixed(1)+' trln'; if(n>=1e9) return (n/1e9).toFixed(1)+' mlrd'; if(n>=1e6) return (n/1e6).toFixed(1)+' mln'; if(n>=1e3) return (n/1e3).toFixed(1)+' ming'; return Math.round(n)+'';}
+    function f(n){if(n>=1e12) return (n/1e12).toFixed(1)+' trln'; if(n>=1e9) return (n/1e9).toFixed(1)+' mlrd'; if(n>=1e6) return (n/1e6).toFixed(1)+' mln'; if(n>=1e3) return (n/1e3).toFixed(1)+' тыс.'; return Math.round(n)+'';}
     function upd(){
       var G=Math.round(Math.pow(10,+w.querySelector('.m04-g').value)),D=Math.round(Math.pow(10,+w.querySelector('.m04-d').value)),s=+w.querySelector('.m04-s').value/100;
       w.querySelector('.m04-gv').textContent=f(G);w.querySelector('.m04-dv').textContent=f(D);w.querySelector('.m04-sv').textContent=(s*100).toFixed(1)+'%';
@@ -1092,7 +1092,7 @@ SELECT DISTINCT ism FROM bog;
       var mx=Math.log10(1e13);
       w.querySelector('.m04-a').style.width=Math.max(3,Math.log10(A)/mx*100)+'%';w.querySelector('.m04-b').style.width=Math.max(3,Math.log10(Math.max(B,1))/mx*100)+'%';
       var k=A/Math.max(B,1);
-      w.querySelector('.m04-xul').textContent='B reja taxminan '+f(k)+' marta kamroq oraliq qator bilan ishlaydi. 1 mln qatorni ~1 soniyada qayta ishlovchi server A rejani '+f(A/1e6)+' s, B rejani '+(B/1e6).toFixed(2)+' s da bajaradi.';
+      w.querySelector('.m04-xul').textContent='План B занимает примерно '+f(k)+' раз меньше промежуточных строк. Сервер, обрабатывающий 1 млн строк за ~1 секунду, выполнит план A за '+f(A/1e6)+' с, план B '+(B/1e6).toFixed(2)+' с.';
     }
     [].forEach.call(w.querySelectorAll('input'),function(i){i.addEventListener('input',upd);}); upd();
   })();
@@ -1104,9 +1104,9 @@ SELECT DISTINCT ism FROM bog;
   </script></div>
 
   <div class="w-trials" data-title="Предскажите: эквивалентны ли?"><script type="application/json">
-  [{"t":"Ayirmaning o‘rni almashsa","task":"<p>K = {Jasur, Sardor, Bekzod, Laylo}, T = {Sardor, Malika, Jasur, Otabek}. <code>K − T</code> va <code>T − K</code> ni solishtiring.</p>","predict":{"q":"Natijalar bir xilmi?","o":["Ha, bir xil","Yo‘q, farq qiladi","Ikkalasi ham bo‘sh","Xato — ayirma mumkin emas"],"a":1},"result":"<code>K − T</code> = {Bekzod, Laylo}, <code>T − K</code> = {Malika, Otabek}","why":"Ayirma kommutativ emas: «birinchisida bor, ikkinchisida yo‘q» savoli yo‘nalishga bog‘liq."},
-   {"t":"Proyeksiya va selektsiya tartibi","task":"<p><code>σ<sub>yosh&gt;30</sub>(π<sub>ism</sub>(G))</code> ifodasini bajarishga urinamiz.</p>","predict":{"q":"Nima bo‘ladi?","o":["Yoshi 30 dan katta ismlar chiqadi","Ifoda noto‘g‘ri: π dan keyin «yosh» atributi qolmagan","Barcha ismlar chiqadi","Bo‘sh natija"],"a":1},"result":"Ifoda <b>noto‘g‘ri</b>","why":"π<sub>ism</sub> natijasida faqat «ism» ustuni qoladi — undan keyin «yosh» bo‘yicha filtrlab bo‘lmaydi. To‘g‘ri tartib: <code>π<sub>ism</sub>(σ<sub>yosh&gt;30</sub>(G))</code>.","more":"Qoida: σ va π o‘rnini faqat σ shartidagi atributlar π ro‘yxatida qolsagina almashtirish mumkin."},
-   {"t":"Takroriy filtr","task":"<p><code>σ<sub>shahar='Andijon'</sub>(σ<sub>shahar='Andijon'</sub>(G))</code></p>","predict":{"q":"Natijada nechta kortej?","o":["2","4","0","1"],"a":0},"result":"2 ta (Jasur, Sardor)","why":"Idempotentlik: bir xil filtrni qayta qo‘llash natijani o‘zgartirmaydi."}]
+  [{"t":"Если поменять местами операнды разности","task":"<p>K = {Jasur, Sardor, Bekzod, Laylo}, T = {Sardor, Malika, Jasur, Otabek}. Сравните <code>K − T</code> и <code>T − K</code>.</p>","predict":{"q":"Совпадают ли результаты?","o":["Да, совпадают","Нет, различаются","Оба пустые","Ошибка — разность невозможна"],"a":1},"result":"<code>K − T</code> = {Bekzod, Laylo}, <code>T − K</code> = {Malika, Otabek}","why":"Разность не коммутативна: вопрос «есть в первом, но нет во втором» зависит от направления."},
+   {"t":"Порядок проекции и селекции","task":"<p><code>σ<sub>yosh&gt;30</sub>(π<sub>ism</sub>(G))</code> ifodasini bajarishga urinamiz.</p>","predict":{"q":"Что произойдёт?","o":["Выводятся имена тех, кому больше 30","Выражение неверно: после π атрибута «yosh» уже не осталось","Выводятся все имена","Пустой результат"],"a":1},"result":"Выражение <b>неверно</b>","why":"После π<sub>ism</sub> остаётся только столбец «ism» — фильтровать по «yosh» после этого нельзя. Правильный порядок: <code>π<sub>ism</sub>(σ<sub>yosh&gt;30</sub>(G))</code>.","more":"Правило: σ и π можно менять местами, только если атрибуты из условия σ остаются в списке π."},
+   {"t":"Повторный фильтр","task":"<p><code>σ<sub>shahar='Andijon'</sub>(σ<sub>shahar='Andijon'</sub>(G))</code></p>","predict":{"q":"Сколько кортежей в результате?","o":["2","4","0","1"],"a":0},"result":"2 (Jasur, Sardor)","why":"Идемпотентность: повторное применение того же фильтра не меняет результат."}]
   </script></div>
 </section>
 
@@ -1233,27 +1233,27 @@ WHERE g.id = d.gid AND g.ism = 'Sardor';
     <div><span class="e">🎓</span><b>HEMIS</b>«Студенты, сдавшие все предметы» — классический запрос на деление (÷).</div>
   </div>
   <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
-  [{"s":"<code>R ⋈<sub>θ</sub> S</code> ni <code>σ<sub>θ</sub>(R × S)</code> ko‘rinishida yozish mumkin.","a":true,"e":"Ulanish — ko‘paytma va selektsiyaning birikmasi."},
-   {"s":"Relyatsion hisoblash protsedurali til.","a":false,"e":"Hisoblash deklarativ: natija sharti yoziladi, qadamlar emas."},
-   {"s":"SQL’dagi EXISTS mavjudlik kvantori ∃ ga mos keladi.","a":true,"e":"«Shunday qator mavjudki…»."},
-   {"s":"<code>UNION</code> va <code>UNION ALL</code> bir xil natija beradi.","a":false,"e":"<code>UNION</code> takrorlarni o‘chiradi (algebradagi ∪), <code>UNION ALL</code> — yo‘q."},
-   {"s":"Selektsiyani ulanishdan oldin bajarish odatda tezroq.","a":true,"e":"Oraliq natija kichrayadi — bu optimizatorning asosiy qoidasi."}]
+  [{"s":"<code>R ⋈<sub>θ</sub> S</code> можно записать в виде <code>σ<sub>θ</sub>(R × S)</code>.","a":true,"e":"Соединение — это сочетание произведения и селекции."},
+   {"s":"Реляционное исчисление — процедурный язык.","a":false,"e":"Исчисление декларативно: записывается условие результата, а не шаги."},
+   {"s":"EXISTS в SQL соответствует квантору существования ∃.","a":true,"e":"«Существует такая строка, что…»."},
+   {"s":"<code>UNION</code> и <code>UNION ALL</code> дают одинаковый результат.","a":false,"e":"<code>UNION</code> удаляет повторы (алгебраическое ∪), а <code>UNION ALL</code> — нет."},
+   {"s":"Выполнять селекцию до соединения обычно быстрее.","a":true,"e":"Промежуточный результат уменьшается — это главное правило оптимизатора."}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 4"><script type="application/json">
-  [{"q":"Qaysi amal jadvaldan faqat kerakli <b>ustunlarni</b> qoldiradi?","o":["Proyeksiya (π)","Selektsiya (σ)","Dekart ko‘paytma (×)","Ayirma (−)"],"a":0,"e":"π — vertikal kesim."},
-   {"q":"|R| = 4, |S| = 6. |R × S| = ?","o":["24","10","6","4"],"a":0,"e":"Ko‘paytmada qatorlar soni ko‘paytiriladi."},
-   {"q":"Qaysi amal kommutativ <b>emas</b>?","o":["Ayirma (−)","Birlashma (∪)","Kesishma (∩)","Tabiiy ulanish (⋈)"],"a":0,"e":"R − S va S − R turli natija beradi."},
-   {"q":"<code>R ∩ S</code> ni asosiy amallar orqali ifodalang.","o":["R − (R − S)","R ∪ (R − S)","σ(R × S)","π(R) − S"],"a":0,"e":"R dan S da yo‘qlarini olib tashlasak, ikkalasida ham borlari qoladi."},
-   {"q":"«Barcha fanlardan o‘tgan talabalar» savoliga qaysi amal mos?","o":["Bo‘lish (÷)","Birlashma (∪)","Proyeksiya (π)","Qayta nomlash (ρ)"],"a":0,"e":"Bo‘lish — «barchasi bilan bog‘langan» (∀) qatorlar."},
-   {"q":"Yopiqlik xossasi nimani bildiradi?","o":["Har qanday amal natijasi yana relyatsiya","Jadvalni o‘zgartirib bo‘lmaydi","So‘rov natijasi yashirin","Faqat ikki jadval bilan ishlash mumkin"],"a":0,"e":"Shu tufayli ifodalar ichma-ich yoziladi."},
-   {"q":"Jadvalni o‘zi bilan ulashda (self-join) qaysi amal zarur?","o":["Qayta nomlash (ρ)","Bo‘lish (÷)","Ayirma (−)","Birlashma (∪)"],"a":0,"e":"Ikki nusxani farqlash uchun ularga turli nom beriladi."},
-   {"q":"Qaysi ifoda optimallashtirish nuqtai nazaridan odatda yaxshiroq?","o":["σ<sub>c</sub>(R) ⋈ S","σ<sub>c</sub>(R × S)","π(R × S)","R × S × σ<sub>c</sub>(R)"],"a":0,"e":"Avval filtrlash oraliq natijani keskin kamaytiradi."},
-   {"q":"SQL’da ∃ kvantoriga nima mos keladi?","o":["EXISTS","DISTINCT","GROUP BY","ORDER BY"],"a":0,"e":"EXISTS — «shunday qator mavjudmi?»"},
-   {"q":"Relyatsion algebra va xavfsiz relyatsion hisoblash haqida qaysi fikr to‘g‘ri?","o":["Ifoda kuchi teng (Kodd teoremasi)","Hisoblash kuchliroq","Algebra kuchliroq","Ular bir-biriga bog‘liq emas"],"a":0,"e":"Har qanday so‘rovni ikkala tilda ham yozish mumkin."}]
+  [{"q":"Какая операция оставляет в таблице только нужные <b>столбцы</b>?","o":["Proyeksiya (π)","Selektsiya (σ)","Декартово произведение (×)","Ayirma (−)"],"a":0,"e":"π — вертикальный срез."},
+   {"q":"|R| = 4, |S| = 6. |R × S| = ?","o":["24","10","6","4"],"a":0,"e":"В произведении числа строк перемножаются."},
+   {"q":"Какая операция <b>не</b> коммутативна?","o":["Ayirma (−)","Birlashma (∪)","Kesishma (∩)","Естественное соединение (⋈)"],"a":0,"e":"R − S и S − R дают разные результаты."},
+   {"q":"Выразите <code>R ∩ S</code> через основные операции.","o":["R − (R − S)","R ∪ (R − S)","σ(R × S)","π(R) − S"],"a":0,"e":"Если убрать из R то, чего нет в S, останется то, что есть в обоих."},
+   {"q":"Какая операция подходит для вопроса «студенты, сдавшие все предметы»?","o":["Деление (÷)","Birlashma (∪)","Proyeksiya (π)","Переименование (ρ)"],"a":0,"e":"Деление — строки, «связанные со всеми» (∀)."},
+   {"q":"Что означает свойство замкнутости?","o":["Результат любой операции — снова отношение","Таблицу нельзя изменить","Результат запроса скрыт","Можно работать только с двумя таблицами"],"a":0,"e":"Поэтому выражения можно вкладывать друг в друга."},
+   {"q":"Какая операция необходима при соединении таблицы с самой собой (self-join)?","o":["Переименование (ρ)","Деление (÷)","Ayirma (−)","Birlashma (∪)"],"a":0,"e":"Двум копиям дают разные имена, чтобы различать их."},
+   {"q":"Какое выражение обычно лучше с точки зрения оптимизации?","o":["σ<sub>c</sub>(R) ⋈ S","σ<sub>c</sub>(R × S)","π(R × S)","R × S × σ<sub>c</sub>(R)"],"a":0,"e":"Фильтрация в первую очередь резко уменьшает промежуточный результат."},
+   {"q":"Что в SQL соответствует квантору ∃?","o":["EXISTS","DISTINCT","GROUP BY","ORDER BY"],"a":0,"e":"EXISTS — «есть ли такая строка?»"},
+   {"q":"Какое утверждение о реляционной алгебре и безопасном реляционном исчислении верно?","o":["Выразительная сила равна (теорема Кодда)","Исчисление мощнее","Algebra kuchliroq","Они не связаны друг с другом"],"a":0,"e":"Любой запрос можно записать на обоих языках."}]
   </script></div>
 </section>
 
@@ -1284,7 +1284,7 @@ WHERE g.id = d.gid AND g.ism = 'Sardor';
     <li>Для одного сложного запроса напишите два эквивалентных выражения и обоснуйте, какое выполнится быстрее.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание (предметная область)"><script type="application/json">
-  ["Kutubxona: Kitoblar(id, nomi, muallif, yil), Kitobxonlar(id, ism, fakultet), Berilgan(kitob_id, kitobxon_id, sana). ÷ savoli: barcha 2020-yil kitoblarini o‘qigan kitobxonlar.","Poliklinika: Shifokorlar, Bemorlar, Qabullar. ÷ savoli: barcha terapevtlar qabulida bo‘lgan bemorlar.","Universitet: Talabalar, Fanlar, Baholar. ÷ savoli: barcha majburiy fanlardan o‘tgan talabalar.","Uzum Market: Mahsulotlar, Mijozlar, Buyurtmalar. ÷ savoli: «Elektronika» toifasidagi barcha mahsulotlarni sotib olgan mijozlar.","Metro: Bekatlar, Liniyalar, Yo‘lovchi_kirishlari. ÷ savoli: Chilonzor liniyasining barcha bekatlarida bo‘lgan kartalar.","Futbol ligasi: Jamoalar, O‘yinchilar, Gollar. ÷ savoli: barcha raqiblarga gol urgan o‘yinchilar.","Avtosalon: Modellar, Xaridorlar, Sotuvlar. ÷ savoli: barcha elektr modellarni test-drayv qilgan xaridorlar.","Kinoteatr: Filmlar, Zallar, Seanslar. ÷ savoli: barcha zallarda namoyish etilgan filmlar.","Telegram kanallar: Kanallar, Foydalanuvchilar, Obunalar. ÷ savoli: barcha IT kanallarga obuna bo‘lgan foydalanuvchilar.","Mehmonxona: Xonalar, Mehmonlar, Bronlar. ÷ savoli: barcha «lyuks» xonalarda yashagan mehmonlar.","Sport zali: Trenerlar, Mijozlar, Mashg‘ulotlar. ÷ savoli: barcha trenerlar bilan shug‘ullangan mijozlar.","Aviakassa: Reyslar, Yo‘lovchilar, Chiptalar. ÷ savoli: Toshkentdan chiqadigan barcha reyslarda uchgan yo‘lovchilar."]
+  ["Библиотека: Книги(id, название, автор, год), Читатели(id, имя, факультет), Выдачи(книга_id, читатель_id, дата). Вопрос на ÷: читатели, прочитавшие все книги 2020 года.","Поликлиника: Врачи, Пациенты, Приёмы. Вопрос на ÷: пациенты, побывавшие на приёме у всех терапевтов.","Университет: Студенты, Предметы, Оценки. Вопрос на ÷: студенты, сдавшие все обязательные предметы.","Uzum Market: Товары, Клиенты, Заказы. Вопрос на ÷: клиенты, купившие все товары категории «Электроника».","Метро: Станции, Линии, Входы_пассажиров. Вопрос на ÷: карты, побывавшие на всех станциях Чиланзарской линии.","Футбольная лига: Команды, Игроки, Голы. Вопрос на ÷: игроки, забившие всем соперникам.","Автосалон: Модели, Покупатели, Продажи. Вопрос на ÷: покупатели, прошедшие тест-драйв всех электромоделей.","Кинотеатр: Фильмы, Залы, Сеансы. Вопрос на ÷: фильмы, показанные во всех залах.","Telegram-каналы: Каналы, Пользователи, Подписки. Вопрос на ÷: пользователи, подписанные на все IT-каналы.","Гостиница: Номера, Гости, Брони. Вопрос на ÷: гости, жившие во всех номерах «люкс».","Спортзал: Тренеры, Клиенты, Занятия. Вопрос на ÷: клиенты, занимавшиеся со всеми тренерами.","Авиакасса: Рейсы, Пассажиры, Билеты. Вопрос на ÷: пассажиры, летавшие всеми рейсами из Ташкента."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1628,7 +1628,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

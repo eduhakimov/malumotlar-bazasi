@@ -621,7 +621,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/17_Malumotlar_bazasiga_murojaatni_tashkil_etishda_ODBC_va_C_dan.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/2_Amaliy_mashgulotlar/17_Malumotlar_bazasiga_murojaatni_tashkil_etishda_ODBC_va_C_dan.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/2_Amaliy_mashgulotlar/17_Malumotlar_bazasiga_murojaatni_tashkil_etishda_ODBC_va_C_dan.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/2_Amaliy_mashgulotlar/17_Malumotlar_bazasiga_murojaatni_tashkil_etishda_ODBC_va_C_dan.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/17_Malumotlar_bazasiga_murojaatni_tashkil_etishda_ODBC_va_C_dan.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "A17", "kind": "amaliy", "num": 17, "prog": "mb", "title": "使用 ODBC 和 C++ 组织对数据库的访问", "lead": "<b>实践作业17：“缓冲区里的痕迹”。</b>报表中本应是“Otabek Yo‘ldoshev-Abdurahmonov”，却成了“Otabek Yo‘ldoshev”——姓氏末尾不知去向。另一行里，本该空白的位置却留着旧名字。元凶是C++程序中的ODBC缓冲区。今天我们在实践中巩固第14讲的ODBC调用链：用RAII管理句柄，用目录函数“搜查”数据库，通用地输出结果，正确选择缓冲区和指示器，并用SQLEndTran结束事务。", "duration": "2 个学时（80 分钟）", "goals": ["用 RAII 类封装 ODBC 句柄，编写无泄漏的程序", "编写检查返回码并根据 SQLGetDiagRec 构造异常的辅助函数", "为 SQLBindCol 的缓冲区和指示器选择正确大小，并处理截断（01004）和 NULL 情况", "使用 SQLNumResultCols、SQLDescribeCol 和 SQLGetData 输出任意 SELECT 的结果", "通过绑定缓冲区多次执行预处理语句，并用 SQLEndTran 管理事务"], "plan": ["使用 ODBC 和 C++ 组织对数据库的访问"], "file": "17_Malumotlar_bazasiga_murojaatni_tashkil_etishda_ODBC_va_C_dan.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A17", "kind": "amaliy", "num": 17, "prog": "mb", "title": "使用 ODBC 和 C++ 组织对数据库的访问", "lead": "<b>实践作业17：“缓冲区里的痕迹”。</b>报表中本应是“Otabek Yo‘ldoshev-Abdurahmonov”，却成了“Otabek Yo‘ldoshev”——姓氏末尾不知去向。另一行里，本该空白的位置却留着旧名字。元凶是C++程序中的ODBC缓冲区。今天我们在实践中巩固第14讲的ODBC调用链：用RAII管理句柄，用目录函数“搜查”数据库，通用地输出结果，正确选择缓冲区和指示器，并用SQLEndTran结束事务。", "duration": "2课时（80分钟）", "goals": ["用 RAII 类封装 ODBC 句柄，编写无泄漏的程序", "编写检查返回码并根据 SQLGetDiagRec 构造异常的辅助函数", "为 SQLBindCol 的缓冲区和指示器选择正确大小，并处理截断（01004）和 NULL 情况", "使用 SQLNumResultCols、SQLDescribeCol 和 SQLGetData 输出任意 SELECT 的结果", "通过绑定缓冲区多次执行预处理语句，并用 SQLEndTran 管理事务"], "plan": ["使用 ODBC 和 C++ 组织对数据库的访问"], "file": "17_Malumotlar_bazasiga_murojaatni_tashkil_etishda_ODBC_va_C_dan.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"BufferLength","d":"SQLBindCol/SQLGetData ga beriladigan bufer o‘lchami <b>baytlarda</b>, satr uchun yakunlovchi <code>\\0</code> ham shunga kiradi."},
-   {"t":"标记： StrLen_or_Ind","d":"Drayver yozadigan SQLLEN: qaytarilishi mumkin bo‘lgan ma’lumot uzunligi (baytda, \\0 siz) yoki SQL_NULL_DATA (−1)."},
-   {"t":"01004","d":"SQLSTATE： String data， right truncated 行无法存储并被切断. 该函数返回SQL_SUCCESS_WITH_INFO"},
-   {"t":"22002","d":"SQLSTATE： Indicator variable required but not supplied  NULL值已到，但没有提供一个指标变量"},
-   {"t":"目录函数","d":"查找数据库结构的ODBC函数包括：SQLTables （表），SQLColumns （列），SQLPrimaryKeys，SQLStatistics. 它将像一个简单的SELECT一样检索结果."},
-   {"t":"SQLDescribeCol","d":"返回结果列的名称，SQL类型，大小和是否为NULL."},
-   {"t":"SQLEndTran","d":"当自动提交被禁用时，会完成交易： SQL_COMMIT 或 SQL_ROLLBACK"},
-   {"t":"RAII o‘rami","d":"描述符在构造器中被分离，然后在驱逐程序中释放. 对象将以反向顺序被删除. 这完全符合ODBC的要求."}
+   {"t":"BufferLength","d":"传给 SQLBindCol/SQLGetData 的缓冲区大小以<b>字节</b>计，对字符串还要包括结尾的 <code>\\0</code>。"},
+   {"t":"StrLen_or_Ind（指示器）","d":"由驱动写入的 SQLLEN：可返回数据的长度（字节数，不含 \\0），或 SQL_NULL_DATA (−1)。"},
+   {"t":"01004","d":"SQLSTATE: String data, right truncated——字符串放不进缓冲区而被截断。函数返回 SQL_SUCCESS_WITH_INFO。"},
+   {"t":"22002","d":"SQLSTATE: Indicator variable required but not supplied——取到了 NULL 值，但没有提供指示器。"},
+   {"t":"目录函数","d":"查询数据库结构的 ODBC 函数：SQLTables（表）、SQLColumns（列）、SQLPrimaryKeys、SQLStatistics。结果像普通 SELECT 一样用 fetch 读取。"},
+   {"t":"SQLDescribeCol","d":"返回结果列的名称、SQL 类型、大小以及是否可为 NULL——通用输出时需要。"},
+   {"t":"SQLEndTran","d":"在关闭自动提交时结束事务：SQL_COMMIT 或 SQL_ROLLBACK。"},
+   {"t":"RAII 封装","d":"在构造函数中分配句柄、在析构函数中释放的 C++ 类。对象按相反顺序销毁——正好符合 ODBC 的要求。"}
   ]
   </script></div>
 </section>
@@ -688,10 +688,10 @@ code{color:var(--accent)}
     <tr><td>值为 NULL，未提供指示器</td><td>—</td><td>—</td><td>SQL_ERROR, 22002</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"在切断 （01004） 时，标记在缓冲器上的缩短长度.","a":false,"e":"显示器将记录完整的数据长度，从而了解您需要的缓冲大小."},
-   {"s":"在 NULL 行之后，绑定缓冲区可能会保留前一行的值.","a":true,"e":"如果是NULL，则驱动程序不会触及缓冲区，只会将-1写入指示器.所以请先检查指示器."},
-   {"s":"SQLTables的结果可以通过SQLFetch作为一个简单的结果集来读取.","a":true,"e":"目录函数也可以在STMT上创建一个结果集：TABLE_CAT，TABLE_SCHEM，TABLE_NAME，TABLE_TYPE，REMARKS."},
-   {"s":"如果禁用自动提交，则在调用 SQLEndTran 之前其他连接可能无法看到更改.","a":true,"e":"交易未经验证的根据隔离程度，其他人不会看到它."}]
+  [{"s":"发生截断（01004）时，指示器中写入的是存进缓冲区的截短长度。","a":false,"e":"指示器中写入的是数据的完整长度——由此可知所需的缓冲区大小。"},
+   {"s":"读到 NULL 行后，绑定的缓冲区里可能仍是上一行的值。","a":true,"e":"遇到 NULL 时驱动不改动缓冲区，只在指示器中写 −1。因此要先检查指示器。"},
+   {"s":"SQLTables 的结果像普通结果集一样用 SQLFetch 读取。","a":true,"e":"目录函数同样在语句（STMT）上生成结果集：TABLE_CAT、TABLE_SCHEM、TABLE_NAME、TABLE_TYPE、REMARKS。"},
+   {"s":"如果关闭了自动提交，在调用 SQLEndTran 之前，其他连接可能看不到这些更改。","a":true,"e":"事务尚未提交——取决于隔离级别，其他连接看不到它。"}]
   </script></div>
 </section>
 
@@ -874,23 +874,23 @@ id | nom | holat
       var buf='',h='',kerak=0,yomon=0,xato=false;
       QATOR.forEach(function(v,i){
         var b,iv,rc,cl,yangi;
-        if(xato){h+='<tr><td>'+(i+1)+'</td><td>'+(v===null?'<i>NULL</i>':esc(v))+'</td><td>—</td><td>—</td><td>—</td><td class="e">没有读取 （循环停止）</td></tr>';return;}
+        if(xato){h+='<tr><td>'+(i+1)+'</td><td>'+(v===null?'<i>NULL</i>':esc(v))+'</td><td>—</td><td>—</td><td>—</td><td class="e">未读取（循环已停止）</td></tr>';return;}
         if(v===null){
           if(!ind){b='—';iv='—';rc='SQL_ERROR · 22002';cl='e';xato=true;}
-          else{b='<span class="a17-old">'+esc(buf||'(bo‘sh)')+'</span> (o‘zgarmadi)';iv='- 1 （SQL_NULL_DATA） 没有';rc='SQL_SUCCESS';cl='ok';}
+          else{b='<span class="a17-old">'+esc(buf||'（空）')+'</span>（未变化）';iv='−1 (SQL_NULL_DATA)';rc='SQL_SUCCESS';cl='ok';}
           h+='<tr><td>'+(i+1)+'</td><td><i>NULL</i></td><td>—</td><td class="a17-b">'+b+'</td><td>'+iv+'</td><td class="'+cl+'">'+rc+'</td></tr>';return;}
         var L=bayt(v,t);kerak=Math.max(kerak,L+term);
         if(L+term<=n){yangi=v;rc='SQL_SUCCESS';cl='ok';}
-        else{yangi=kes(v,t,n);rc='在 SQL_SUCCESS_WITH_INFO · 01004 中';cl='w';yomon++;}
+        else{yangi=kes(v,t,n);rc='SQL_SUCCESS_WITH_INFO · 01004';cl='w';yomon++;}
         buf=yangi;
         h+='<tr><td>'+(i+1)+'</td><td>'+esc(v)+'</td><td>'+L+' + '+term+'</td><td class="a17-b">«'+esc(yangi)+'»</td><td>'+(ind?L:'—')+'</td><td class="'+cl+'">'+rc+'</td></tr>';
       });
       Q('.a17-tb').innerHTML=h;
-      var x='需要的最大值： '+kerak+' bayt. ';
-      if(xato)x+='搜索失败了，因为没有给出22002的NULL行指标. ';
-      if(yomon)x+='⚠ '+yomon+' 一行被切断 （01004）. 将缓冲区缩小到指标的完整长度.';
-      else if(!xato)x+='✅所有行都满载了.'+(n===kerak?' 这是一个最小的缓冲区！':'');
-      if(t==='c')x+=' (UTF-8 da ‘ belgisi 3 bayt; kesish ko‘p baytli belgi o‘rtasiga tushsa, «�» chiqishi mumkin.)';
+      var x='最长的值需要： '+kerak+' 字节。 ';
+      if(xato)x+='⛔ NULL 行上出现 22002——因未提供指示器，fetch 报错中止。 ';
+      if(yomon)x+='⚠ '+yomon+' 行被截断（01004）。请根据指示器中的完整长度增大缓冲区。';
+      else if(!xato)x+='✅ 所有行都完整放下了。'+(n===kerak?' 这就是够用的最小缓冲区！🎯':'');
+      if(t==='c')x+=' （在 UTF-8 中 ‘ 占 3 个字节；如果截断落在多字节字符中间，可能出现“�”。）';
       Q('.a17-x').textContent=x;
     }
     w.querySelectorAll('input,select').forEach(function(e){e.addEventListener('input',chiz);e.addEventListener('change',chiz);});
@@ -900,10 +900,10 @@ id | nom | holat
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="ODBC 缓冲区的陷阱"><script type="application/json">
-  [{"t":"关联的参数和缓冲区","task":"<pre class=\"code\">char t[31] = \"Asaka\";\nSQLBindParameter(st, 1, …, t, sizeof t, &amp;tInd);\nstrcpy_s(t, \"Xonobod\");\nSQLExecute(st);</pre>","predict":{"q":"哪个地区进行调查？","o":["连接时的值","执行时的缓冲区内","错误：需要重新链接","Bo‘sh satr"],"a":1},"result":"<b>Xonobod</b>","why":"SQLBindParameter qiymatni emas, bufer manzilini eslab qoladi; drayver qiymatni SQLExecute paytida o‘qiydi (kechiktirilgan bufer).","more":"所以在循环中，只需改变缓冲区内的值就足够了.但是缓冲区必须存到执行时，如果局部变量失效的话，这很危险."},
-   {"t":"切断行和指示器","task":"<pre class=\"code\">char ism[10]; SQLLEN ind;\nSQLBindCol(st, 1, SQL_C_CHAR, ism, sizeof ism, &amp;ind);\nSQLFetch(st);   // qiymat: \"Malika Tursunova\" (16 bayt)</pre>","predict":{"q":"那么，一个名字是什么？","o":["ind = 9, ism = \"Malika Tu\"","ind = 16, ism = \"Malika Tu\"","ind = 10, ism = \"Malika Tur\"","SQL_ERROR"],"a":1},"result":"<code>ind = 16</code>, <code>ism = \"Malika Tu\"</code> (9 belgi + \\0), rc = SQL_SUCCESS_WITH_INFO (01004)","why":"Buferga BufferLength−1 bayt va \\0 yoziladi; indikator esa to‘liq uzunlikni ko‘rsatadi.","more":"Kerakli bufer = ind + 1. SQLDescribeCol’dagi ustun o‘lchamidan ham foydalaning."},
-   {"t":"在目录结果中的列","task":"<pre class=\"code\">SQLTables(st, NULL, 0, NULL, 0, NULL, 0, (SQLCHAR*)\"TABLE\", SQL_NTS);\nSQLBindCol(st, 1, SQL_C_CHAR, nom, sizeof nom, &amp;ind);\n// fetch siklida nom ni chiqaramiz</pre>","predict":{"q":"现在，我们应该如何处理这个问题？","o":["Jadval nomlari","目录 （TABLE_CAT）  数据库名称或NULL","Ustun nomlari","表类型 TABLE"],"a":1},"result":"TABLE_CAT 目录/数据库名称 （或 NULL）","why":"SQLTables结果的列为： 1 TABLE_CAT， 2 TABLE_SCHEM， 3 TABLE_NAME， 4 TABLE_TYPE， 5 REMARKS. 这里显示的是数据库中的一个值.","more":"链接第3列为表名"},
-   {"t":"Commit unutildi","task":"<pre class=\"code\">SQLSetConnectAttr(dbc, SQL_ATTR_AUTOCOMMIT, (SQLPOINTER)SQL_AUTOCOMMIT_OFF, SQL_IS_UINTEGER);\nSQLExecDirect(st, (SQLCHAR*)\"DELETE FROM dalillar WHERE id = 5\", SQL_NTS);\nSQLDisconnect(dbc);</pre>","predict":{"q":"Nima bo‘ladi?","o":["记录会消失，连接将被关闭","SQLDisconnect返回SQL_ERROR （25000）  有一个开放的交易","记录会消失，然后返回","Dastur qulaydi"],"a":1},"result":"<code>SQL_ERROR</code>在 SQLSTATE <b>25000</b> 不正确的事务状态","why":"在手动验证模式下，ODBC 不允许在未完成的交易中断.","more":"Avval <code>SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT)</code> yoki <code>SQL_ROLLBACK</code>."}]
+  [{"t":"已绑定的参数与缓冲区","task":"<pre class=\"code\">char t[31] = \"Asaka\";\nSQLBindParameter(st, 1, …, t, sizeof t, &amp;tInd);\nstrcpy_s(t, \"Xonobod\");\nSQLExecute(st);</pre>","predict":{"q":"查询按哪个区执行？","o":["Asaka——绑定时的值","Xonobod——执行时缓冲区的内容","报错：需要重新绑定","空字符串"],"a":1},"result":"<b>Xonobod</b>","why":"SQLBindParameter 记住的是缓冲区地址而不是值；驱动在 SQLExecute 时才读取值（延迟缓冲区）。","more":"因此在循环中只需修改缓冲区内容。但缓冲区必须在执行前一直“存活”——局部变量离开函数作用域就很危险。"},
+   {"t":"被截断的字符串与指示器","task":"<pre class=\"code\">char ism[10]; SQLLEN ind;\nSQLBindCol(st, 1, SQL_C_CHAR, ism, sizeof ism, &amp;ind);\nSQLFetch(st);   // qiymat: \"Malika Tursunova\" (16 bayt)</pre>","predict":{"q":"ind 和 ism 会是什么？","o":["ind = 9, ism = \"Malika Tu\"","ind = 16, ism = \"Malika Tu\"","ind = 10, ism = \"Malika Tur\"","SQL_ERROR"],"a":1},"result":"<code>ind = 16</code>, <code>ism = \"Malika Tu\"</code> (9 belgi + \\0), rc = SQL_SUCCESS_WITH_INFO (01004)","why":"缓冲区中写入 BufferLength−1 个字节和 \\0，指示器则给出完整长度。","more":"所需缓冲区 = ind + 1。也可利用 SQLDescribeCol 给出的列大小。"},
+   {"t":"目录结果中的列","task":"<pre class=\"code\">SQLTables(st, NULL, 0, NULL, 0, NULL, 0, (SQLCHAR*)\"TABLE\", SQL_NTS);\nSQLBindCol(st, 1, SQL_C_CHAR, nom, sizeof nom, &amp;ind);\n// fetch siklida nom ni chiqaramiz</pre>","predict":{"q":"nom 中会得到什么？","o":["表名","目录（TABLE_CAT）——数据库名或 NULL","列名","表类型“TABLE”"],"a":1},"result":"TABLE_CAT——目录/数据库名（或 NULL）","why":"SQLTables 结果的列：1 TABLE_CAT，2 TABLE_SCHEM，3 TABLE_NAME，4 TABLE_TYPE，5 REMARKS。","more":"要取表名请绑定第 3 列。"},
+   {"t":"Commit unutildi","task":"<pre class=\"code\">SQLSetConnectAttr(dbc, SQL_ATTR_AUTOCOMMIT, (SQLPOINTER)SQL_AUTOCOMMIT_OFF, SQL_IS_UINTEGER);\nSQLExecDirect(st, (SQLCHAR*)\"DELETE FROM dalillar WHERE id = 5\", SQL_NTS);\nSQLDisconnect(dbc);</pre>","predict":{"q":"会发生什么？","o":["记录被删除，连接关闭","SQLDisconnect 返回 SQL_ERROR (25000)——存在未结束的事务","记录被删除后又恢复","程序崩溃"],"a":1},"result":"<code>SQL_ERROR</code>，SQLSTATE <b>25000</b>——Invalid transaction state","why":"在手动提交模式下，ODBC 不允许带着未结束的事务断开连接。","more":"请先执行 <code>SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT)</code> 或 <code>SQL_ROLLBACK</code>。"}]
   </script></div>
 </section>
 
@@ -1226,11 +1226,11 @@ print("Oqish: " + ", ".join(qolgan) if qolgan else "Oqish yo‘q")
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"最长值在上面是 30 字节 （SQL_C_CHAR）. 最小的 BufferLength？","o":["31","30","29","60"],"a":0,"e":"Yakunlovchi \\0 uchun yana 1 bayt."},
-   {"q":"如果有断路，指示器会写什么？","o":["数据的整长","缓冲区长度","−1","0"],"a":0,"e":"这个值可以确定您需要的缓冲区的大小."},
-   {"q":"为什么 RAII 包装在 ODBC 中特别方便？","o":["C++ 消灭对象的反顺序 ，这符合 STMT → DBC → ENV 的要求","它们可以加速SQL查询","他们会加密密码","它们会修改 SQLSTATE"],"a":0,"e":"一切都是按着规律的顺序."},
-   {"q":"在 SQLTables 结果中，表名在哪个列？","o":["3 (TABLE_NAME)","1 (TABLE_CAT)","2 (TABLE_SCHEM)","4 (TABLE_TYPE)"],"a":0,"e":"一个是目录，两个是图表，3个是名称，4个是类型，5个是注释."},
-   {"q":"在非自动提交模式下确认更改的调用？","o":["SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT)","SQLCommit(dbc)","SQLExecDirect(st, \"COMMIT\") — yagona yo‘l","SQLFreeHandle(SQL_HANDLE_STMT, st)"],"a":0,"e":"这是一个标准的ODBC交易函数."}]
+  [{"q":"列中最长的值为 30 字节（SQL_C_CHAR）。够用的最小 BufferLength 是多少？","o":["31","30","29","60"],"a":0,"e":"结尾的 \\0 还需要 1 个字节。"},
+   {"q":"发生截断时指示器中写入什么？","o":["数据的完整长度","写入缓冲区的长度","−1","0"],"a":0,"e":"根据这个值可以确定所需的缓冲区大小。"},
+   {"q":"为什么 RAII 封装在 ODBC 中特别方便？","o":["C++ 按相反顺序销毁对象——正好符合 STMT → DBC → ENV 的要求","它们能加快 SQL 查询","它们会加密密码","它们会改变 SQLSTATE"],"a":0,"e":"即使发生异常，一切也会按正确顺序释放。"},
+   {"q":"SQLTables 结果中表名在哪一列？","o":["3 (TABLE_NAME)","1 (TABLE_CAT)","2 (TABLE_SCHEM)","4 (TABLE_TYPE)"],"a":0,"e":"1——目录，2——模式，3——名称，4——类型，5——备注。"},
+   {"q":"关闭自动提交时，用哪个调用提交更改？","o":["SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT)","SQLCommit(dbc)","SQLExecDirect(st, \"COMMIT\")——唯一办法","SQLFreeHandle(SQL_HANDLE_STMT, st)"],"a":0,"e":"ODBC 的标准事务函数。"}]
   </script></div>
 </section>
 
@@ -1252,7 +1252,7 @@ print("Oqish: " + ", ".join(qolgan) if qolgan else "Oqish yo‘q")
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“使用 ODBC 和 C++ 组织数据库访问以及使用 SQL 查询”</b>（6 学时）。以示例 “odbc_tergov.cpp” 为基础，为你的变体数据库编写程序：RAII 封装、表清单（SQLTables）、用同一个预处理语句以至少 3 个不同的值执行变体中的参数化查询、以通用方式输出任意 SELECT，并在事务中执行相关联的操作（同时演示 ROLLBACK）。</p>
   <div class="w-variant" data-title="个人任务（参数化查询与关联操作）"><script type="application/json">
-  ["Kutubxona: muallif bo‘yicha kitoblar soni; kitob berish (nusxa −1, ijara +1).","Bank: mijoz bo‘yicha hisoblar soni; o‘tkazma (balans −/+).","Ombor: toifa bo‘yicha qoldiq; chiqim (qoldiq −, harakat +).","Mehmonxona: qavat bo‘yicha bo‘sh xonalar; bron (xona band, bron +).","Poliklinika: shifokor bo‘yicha qabullar; qabulni ko‘chirish (eski vaqt bo‘sh, yangisi band).","Universitet: guruh bo‘yicha talabalar; baho qo‘yish (baho +, reyting yangilanadi).","Kinoteatr: film bo‘yicha seanslar; chipta sotish (o‘rin −1, chipta +).","Avtosalon: model bo‘yicha avtomobillar; sotuv (avtomobil «sotilgan», sotuv +).","Pochta: shahar bo‘yicha posilkalar; posilkani filialga o‘tkazish (sig‘im tekshiruvi bilan).","Sport klubi: abonement turi bo‘yicha a’zolar; to‘lov (muddat +30 kun, to‘lov +).","Detektiv agentligi: tuman bo‘yicha ochiq ishlar; dalilni ko‘chirish (joylar sig‘imi bilan).","Kafe: toifa bo‘yicha taomlar; buyurtma (ingredient −, buyurtma +)."]
+  ["图书馆：按作者统计图书数量；借出图书（册数 −1，借阅 +1）。","银行：按客户统计账户数量；转账（余额 −/+）。","仓库：按类别统计库存；出库（库存 −，流水 +）。","酒店：按楼层统计空房；预订（房间占用，订单 +）。","门诊部：按医生统计就诊；改约（原时间空出，新时间占用）。","大学：按班级统计学生；录入成绩（成绩 +，排名更新）。","电影院：按影片统计场次；售票（座位 −1，票 +）。","汽车经销店：按车型统计车辆；销售（车辆标为“已售”，销售记录 +）。","邮局：按城市统计包裹；把包裹转到分局（检查容量）。","体育俱乐部：按会员卡类型统计会员；缴费（期限 +30 天，缴费记录 +）。","侦探社：按区统计未结案件；转移证据（考虑存放处容量）。","咖啡馆：按类别统计菜品；下单（食材 −，订单 +）。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1459,7 +1459,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1473,7 +1473,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1605,7 +1605,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

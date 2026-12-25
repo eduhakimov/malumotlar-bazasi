@@ -621,7 +621,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/16_SQL_sorovlardan_foydalanish_interfeysi_va_malumotlar_bazasi_a.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/2_Amaliy_mashgulotlar/16_SQL_sorovlardan_foydalanish_interfeysi_va_malumotlar_bazasi_a.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/2_Amaliy_mashgulotlar/16_SQL_sorovlardan_foydalanish_interfeysi_va_malumotlar_bazasi_a.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/2_Amaliy_mashgulotlar/16_SQL_sorovlardan_foydalanish_interfeysi_va_malumotlar_bazasi_a.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/16_SQL_sorovlardan_foydalanish_interfeysi_va_malumotlar_bazasi_a.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "A16", "kind": "amaliy", "num": 16, "prog": "mb", "title": "SQL 查询的使用接口及数据库连接的实现", "lead": "<b>实践作业16：“连接中断”。</b>周一08:55。机构的程序打不开：屏幕上一片红色错误。有人说“服务器坏了”，有人说“密码过期了”。真正的侦探不靠猜——他<b>逐环检查整条链路</b>：配置、驱动、网络、服务器、身份验证、权限、查询。今天我们学习处理SQL查询的各种接口，正确编写连接字符串，编写自己的迷你SQL控制台，并练习根据报错信息判断连接错误。", "duration": "2 个学时（80 分钟）", "goals": ["区分处理 SQL 查询的接口类型（CLI、GUI、编程 API），并根据任务选择合适的一种", "为不同的 DBMS 编写连接字符串，并将密码保存在代码之外", "掌握程序与数据库之间的通信链路，并根据错误信息判断哪个环节断开", "为用户创建安全的查询接口（VIEW、参数化搜索）", "编写能自动识别结果列的通用查询控制台"], "plan": ["SQL 查询的使用接口及数据库连接的实现"], "file": "16_SQL_sorovlardan_foydalanish_interfeysi_va_malumotlar_bazasi_a.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A16", "kind": "amaliy", "num": 16, "prog": "mb", "title": "SQL 查询的使用接口及数据库连接的实现", "lead": "<b>实践作业16：“连接中断”。</b>周一08:55。机构的程序打不开：屏幕上一片红色错误。有人说“服务器坏了”，有人说“密码过期了”。真正的侦探不靠猜——他<b>逐环检查整条链路</b>：配置、驱动、网络、服务器、身份验证、权限、查询。今天我们学习处理SQL查询的各种接口，正确编写连接字符串，编写自己的迷你SQL控制台，并练习根据报错信息判断连接错误。", "duration": "2课时（80分钟）", "goals": ["区分处理 SQL 查询的接口类型（CLI、GUI、编程 API），并根据任务选择合适的一种", "为不同的 DBMS 编写连接字符串，并将密码保存在代码之外", "掌握程序与数据库之间的通信链路，并根据错误信息判断哪个环节断开", "为用户创建安全的查询接口（VIEW、参数化搜索）", "编写能自动识别结果列的通用查询控制台"], "plan": ["SQL 查询的使用接口及数据库连接的实现"], "file": "16_SQL_sorovlardan_foydalanish_interfeysi_va_malumotlar_bazasi_a.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"So‘rovlar interfeysi","d":"用户或应用程序发送SQL请求并获取结果的工具：命令行 （CLI），图形界面 （GUI） 或应用程序接口 （API）."},
-   {"t":"CLI mijoz","d":"文本控制台： <code>mysql</code>, <code>sqlite3</code>, <code>psql</code>, <code>sqlcmd</code>. 脚本和服务器操作方便."},
-   {"t":"GUI mijoz","d":"图形软件：MySQL Workbench，DBeaver，SQL Server管理工作室，SQLite的数据库浏览器，phpMyAdmin."},
-   {"t":"连接字符串（connection string）","d":"«kalit=qiymat;» ko‘rinishidagi ulanish parametrlari: drayver, server, port, baza, foydalanuvchi, parol, kodlash."},
-   {"t":"Timeout","d":"时限：如果连接 （connect timeout） 或查询 （query timeout） 的时间超过了这个时限，将会错误地终止."},
-   {"t":"连接池：","d":"预先开放的连接集合：在每个请求中，应用程序不打开新的连接，而是从池中获取并返回."},
-   {"t":"作为一个VIEW接口","d":"这是一个存储查询，它只显示用户所需的列和行而不是整个表."},
-   {"t":"设置文件 / 环境变量","d":"Parol va manzilni dastur kodidan tashqarida saqlash joyi: <code>config.ini</code>, <code>.env</code>, <code>DB_PASSWORD</code>."}
+   {"t":"查询接口","d":"用户或程序发送 SQL 查询并接收结果的手段：命令行（CLI）、图形界面（GUI）或编程接口（API）。"},
+   {"t":"CLI mijoz","d":"文本控制台：<code>mysql</code>、<code>sqlite3</code>、<code>psql</code>、<code>sqlcmd</code>。便于编写脚本和在服务器上工作。"},
+   {"t":"GUI mijoz","d":"图形化程序：MySQL Workbench、DBeaver、SQL Server Management Studio、DB Browser for SQLite、phpMyAdmin。"},
+   {"t":"连接字符串（connection string）","d":"“键=值;”形式的连接参数：驱动、服务器、端口、数据库、用户、密码、编码。"},
+   {"t":"Timeout","d":"等待上限：如果连接（connect timeout）或查询（query timeout）超过该时间，就以报错方式中止。"},
+   {"t":"连接池（connection pool）","d":"预先打开的一组连接：程序不为每次查询新建连接，而是从池中取用后再归还。"},
+   {"t":"视图（VIEW）作为接口","d":"一种保存的查询，只向用户显示需要的列和行，而不是整个表。"},
+   {"t":"配置文件 / 环境变量","d":"在程序代码之外保存密码和地址的地方：<code>config.ini</code>、<code>.env</code>、<code>DB_PASSWORD</code>。"}
   ]
   </script></div>
 </section>
@@ -704,10 +704,10 @@ code{color:var(--accent)}
   </figure>
 
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"提供 SQL 控制台给普通用户是最方便和安全的界面.","a":false,"e":"Foydalanuvchiga forma (parametrli so‘rov) yoki cheklangan VIEW beriladi; erkin SQL — faqat administratorga."},
-   {"s":"10061 （连接被拒绝） 和10060 （时间过去了） 表示相同的原因.","a":false,"e":"10061 — manzilga yetdik, lekin portni hech kim tinglamayapti (server o‘chiq); 10060 — javob umuman kelmadi (firewall, tarmoq)."},
-   {"s":"要将密码存储在环境变量或设置文件中，而不是写入源代码.","a":true,"e":"Kod Git’ga tushadi va ko‘pchilikka ko‘rinadi; sozlama fayli esa .gitignore orqali chiqarib qo‘yiladi."},
-   {"s":"每个请求创建一个新连接是最快的路径.","a":false,"e":"建立一个连接 （网络，身份验证） 的成本很高. 池的连接或单个远程连接更快."}]
+  [{"s":"给普通用户一个 SQL 控制台是最方便、最安全的接口。","a":false,"e":"给用户提供表单（参数化查询）或受限的视图（VIEW）；自由 SQL 只给管理员。"},
+   {"s":"10061（connection refused）和 10060（timed out）表示同一个原因。","a":false,"e":"10061——到达了目标地址，但没有程序监听该端口（服务器未启动）；10060——根本没有响应（防火墙、网络）。"},
+   {"s":"密码不应写在源代码里，而应保存在环境变量或配置文件中。","a":true,"e":"代码会进入 Git 并被很多人看到，而配置文件可以通过 .gitignore 排除。"},
+   {"s":"高负载下，为每次查询新建连接是最快的办法。","a":false,"e":"建立连接代价很高（网络、身份验证）。用连接池或一个长期连接更快。"}]
   </script></div>
 </section>
 
@@ -800,11 +800,11 @@ db.close()
       var m=v('.a16-m'),h=v('.a16-h'),p=v('.a16-p')||PORT[m],d=v('.a16-d'),u=v('.a16-u'),pw=v('.a16-pw'),o=[],ogoh=[];
       var sl=m==='sl';
       w.querySelectorAll('.a16-h,.a16-p,.a16-u,.a16-pw').forEach(function(i){i.disabled=sl;});
-      if(sl&&!/\.db$|\.sqlite3?$/.test(d))ogoh.push('SQLite uchun «Baza / fayl» — fayl yo‘li, masalan agentlik.db');
-      if(!sl&&!/^\d+$/.test(p))ogoh.push('端口只能包含数字');
-      if(!sl&&(u==='root'||u==='sa'||u==='postgres'))ogoh.push('⚠ «'+u+'管理员帐户. 为应用程序创建一个独立的，受限制的用户！');
-      if(!sl&&pw.length&&pw.length<8)ogoh.push('密码太短 （少于8个字符）');
-      if(!sl&&/[;{}]/.test(pw))ogoh.push('Parolda ; yoki {} bor — ODBC satrida uni {…} ichiga olish kerak');
+      if(sl&&!/\.db$|\.sqlite3?$/.test(d))ogoh.push('对 SQLite 而言，“数据库 / 文件”是文件路径，例如 agentlik.db');
+      if(!sl&&!/^\d+$/.test(p))ogoh.push('端口只能由数字组成');
+      if(!sl&&(u==='root'||u==='sa'||u==='postgres'))ogoh.push('⚠ «'+u+'» 是管理员账户。请为程序单独创建一个权限受限的用户！');
+      if(!sl&&pw.length&&pw.length<8)ogoh.push('密码太短（少于 8 个字符）');
+      if(!sl&&/[;{}]/.test(pw))ogoh.push('密码中含有 ; 或 {}——在 ODBC 字符串中需用 {…} 括起来');
       var odbc,cpp,py,mask;
       if(m==='my'){odbc='DRIVER={'+DRV[m]+'};SERVER='+h+';PORT='+p+';DATABASE='+d+';UID='+u+';PWD='+pw+';CHARSET=utf8mb4;';
         cpp='driver->connect("tcp://'+h+':'+p+'", "'+u+'", getenv("DB_PAROL"));\ncon->setSchema("'+d+'");';
@@ -813,13 +813,13 @@ db.close()
         cpp='// ODBC orqali (14-ma’ruza):\nSQLDriverConnectW(dbc, NULL, satr, SQL_NTS, NULL, 0, NULL, SQL_DRIVER_NOPROMPT);';
         py='# pip install pyodbc\npyodbc.connect(os.environ["DB_ULANISH"])   # ODBC satri muhitdan';}
       else if(m==='pg'){odbc='DRIVER={'+DRV[m]+'};SERVER='+h+';PORT='+p+';DATABASE='+d+';UID='+u+';PWD='+pw+';';
-        cpp='// libpq:\nPGconn* c = PQconnectdb("host='+h+' port='+p+' dbname='+d+' user='+u+'");\n// parol: PGPASSWORD muhit o‘zgaruvchisi yoki ~/.pgpass';
+        cpp='// libpq:\nPGconn* c = PQconnectdb("host='+h+' port='+p+' dbname='+d+' user='+u+'");\n// 密码：PGPASSWORD 环境变量或 ~/.pgpass';
         py='# pip install psycopg\npsycopg.connect(host="'+h+'", port='+p+', dbname="'+d+'", user="'+u+'")';}
       else{odbc='DRIVER={'+DRV[m]+'};Database='+d+';';
-        cpp='sqlite3* db;\nsqlite3_open("'+d+'", &db);   // server, login, parol yo‘q';
+        cpp='sqlite3* db;\nsqlite3_open("'+d+'", &db);   // 没有服务器、登录名和密码';
         py='sqlite3.connect("'+d+'")';}
       mask=odbc.replace(/(PWD=)([^;]*)/i,function(a,k,x){return k+(x?'***':'');});
-      o.push(['ODBC （没有DSN） 连接行',odbc]);o.push(['C++',cpp]);o.push(['Python',py]);o.push(['存储日志的密码被掩盖',mask]);
+      o.push(['ODBC 连接字符串（不用 DSN）',odbc]);o.push(['C++',cpp]);o.push(['Python',py]);o.push(['用于日志（log）——密码已脱敏',mask]);
       w.querySelector('.a16-w').textContent=ogoh.join(' · ');
       w.querySelector('.a16-out').innerHTML=o.map(function(x){return '<div><b>'+x[0]+'</b>'+esc(x[1])+'</div>';}).join('');
     }
@@ -853,38 +853,38 @@ db.close()
   <script>
   (function(){
     var w=document.getElementById('a16-zanjir'); if(!w) return;
-    var H=['配置','驱动程序','网络','Server','Autentifikatsiya','Huquqlar','SQL so‘rov'];
+    var H=['配置','驱动程序','网络','Server','Autentifikatsiya','Huquqlar','SQL 查询'];
     var ISH=[
-      {c:'Dastur boshqa shahardagi filial serveriga (10.0.0.5) ulanmoqchi. 20 soniya kutib, xato berdi.',l:"ERROR 2003 (HY000): Can't connect to MySQL server on '10.0.0.5:3306' (10060)",a:2,e:'10060 — «javob kelmadi, vaqt tugadi». Paketlar manzilga yetmayapti: firewall portni to‘sgan yoki marshrut yo‘q. Tekshiruv: ping, telnet 10.0.0.5 3306, firewall qoidalari.'},
-      {c:'在程序员计算机上，localhost上的MySQL连接被立即拒绝.',l:"ERROR 2003 (HY000): Can't connect to MySQL server on 'localhost:3306' (10061)",a:3,e:'10061 — «ulanish rad etildi»: kompyuterga yetdik, lekin 3306-portni hech kim tinglamayapti. MySQL xizmati to‘xtagan (services.msc → MySQL80 → Start).'},
-      {c:'昨晚运行的程序今天早上给了我这个错误.管理员在晚上更新了密码.',l:"ERROR 1045 (28000): Access denied for user 'detektiv'@'192.168.1.20' (using password: YES)",a:4,e:'1045 / SQLSTATE 28000 — server javob berdi, lekin login-parol juftini rad etdi. Yangi parolni sozlama fayliga kiriting (kodga emas!). (Agar hisob faqat \'localhost\' uchun yaratilgan bo‘lsa, xato boshqacha — 1130 «Host is not allowed».)'},
-      {c:'在新安装的计算机上，该程序运行并立即返回错误.',l:"Unknown database 'agentlk'\nERROR 1049 (42000)",a:0,e:'1049  服务器正在运行，登录是正确的，但数据库名字有错误：agentlk. 请修复配置文件中的DATABASE值.'},
-      {c:'档案管理员想删除旧作品.',l:"错误 1142 （42000）： DELETE命令被拒绝给表'工作'的用户 archivist@localhost",a:5,e:'1142 在连接和身份验证位置，但该用户没有授权删除 （GRANT）. 这不是错误，可能是安全问题.'},
-      {c:'旧的32位报告程序在64位Windows上运行.',l:"[Microsoft][ODBC Driver Manager] Data source name not found and no default driver specified\nSQLSTATE: IM002",a:1,e:'IM002 — drayverlar menejeri DSN yoki drayverni topmadi. Ko‘pincha razryad mos emas: 32 bitli dastur 64 bitli DSN’ni ko‘rmaydi. SysWOW64\\odbcad32.exe da 32 bitli DSN yarating yoki 32 bitli drayver o‘rnating.'},
-      {c:'在按下新报告时出现错误. 其他功能仍然可以使用.',l:"ERROR 1064 (42000): You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'FORM gumonlanuvchilar WHERE tuman = ?' at line 1",a:6,e:'1064 联系点，查询文本错误：FORM而不是FROM. near ...部分表示错误的开始位置.'},
-      {c:'大型报告运行了10分钟，然后在半路中停止. 无线网络暂时断开.',l:"错误 2013 （HY000）： 在查询过程中与MySQL服务器连接丢失",a:2,e:'2013 连接已建立，但在请求中断：网络故障或停机. 解决方案：稳定网络，停机设置，重新连接逻辑，优化沉重的请求.'}];
+      {c:'程序要连接另一座城市的分支机构服务器（10.0.0.5）。等待 20 秒后报错。',l:"ERROR 2003 (HY000): Can't connect to MySQL server on '10.0.0.5:3306' (10060)",a:2,e:'10060——“没有响应，超时”。数据包到不了目标地址：防火墙封了端口或没有路由。检查方法：ping、telnet 10.0.0.5 3306、防火墙规则。'},
+      {c:'在开发人员的电脑上，连接 localhost 上的 MySQL 立即被拒绝。',l:"ERROR 2003 (HY000): Can't connect to MySQL server on 'localhost:3306' (10061)",a:3,e:'10061——“连接被拒绝”：到达了计算机，但没有程序监听 3306 端口。MySQL 服务已停止（services.msc → MySQL80 → Start）。'},
+      {c:'昨天还能运行的程序今天早上报了这个错误。管理员昨晚更新了密码。',l:"ERROR 1045 (28000): Access denied for user 'detektiv'@'192.168.1.20' (using password: YES)",a:4,e:'1045 / SQLSTATE 28000——服务器有响应，但拒绝了该登录名和密码。请把新密码写入配置文件（不要写进代码！）。（如果账户只为 \'localhost\' 创建，报错会不同——1130“Host is not allowed”。）'},
+      {c:'在新装好的电脑上，程序一启动就报错。',l:"Unknown database 'agentlk'\nERROR 1049 (42000)",a:0,e:'1049——服务器在运行，登录也正确，但数据库名漏了一个字母：agentlk。请修正配置文件中的 DATABASE 值。'},
+      {c:'档案员想删除一个旧案件。查看和添加功能正常。',l:"ERROR 1142 (42000): DELETE command denied to user 'arxivchi'@'localhost' for table 'ishlar'",a:5,e:'1142——连接和身份验证都正常，但该用户没有被授予 DELETE 权限（GRANT）。这可能不是故障而是保护措施——请先向管理员确认。'},
+      {c:'在 64 位 Windows 上运行了一个 32 位的旧报表程序。',l:"[Microsoft][ODBC Driver Manager] Data source name not found and no default driver specified\nSQLSTATE: IM002",a:1,e:'IM002——驱动管理器找不到 DSN 或驱动。常见原因是位数不匹配：32 位程序看不到 64 位 DSN。请在 SysWOW64\\odbcad32.exe 中创建 32 位 DSN，或安装 32 位驱动。'},
+      {c:'点击新增的报表按钮时出现错误。其他功能正常。',l:"ERROR 1064 (42000): You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'FORM gumonlanuvchilar WHERE tuman = ?' at line 1",a:6,e:'1064——连接正常，错误在查询文本中：把 FROM 写成了 FORM。“near …”部分指出错误开始的位置。'},
+      {c:'一个大型报表运行了 10 分钟后中途停止。当时 Wi-Fi 断了一下。',l:"ERROR 2013 (HY000): Lost connection to MySQL server during query",a:2,e:'2013——连接已建立，但在查询期间中断：网络中断或超时。解决办法：稳定的网络、超时设置、重连逻辑、优化耗时查询。'}];
     var i,ball,javob;
     function Q(s){return w.querySelector(s);}
     function chiz(){
       var s=ISH[i];
-      Q('.a16-sc').textContent='Ish '+(i+1)+' / '+ISH.length+' · ochilgan: '+ball;
+      Q('.a16-sc').textContent='Ish '+(i+1)+' / '+ISH.length+' · 已打开： '+ball;
       Q('.a16-ctx').textContent=s.c;Q('.a16-log').textContent=s.l;Q('.a16-fb').textContent='';
       Q('.a16-ch').innerHTML='';
       H.forEach(function(h,n){var b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=h;
         b.addEventListener('click',function(){if(javob)return;javob=true;
           var t=n===s.a;if(t)ball++;b.className='btn sm '+(t?'ok':'no');
           Q('.a16-ch').children[s.a].className='btn sm ok';
-          Q('.a16-fb').textContent=(t?'✔ To‘g‘ri halqa! ':'没有 断环：'+H[s.a]+'». ')+s.e;
-          Q('.a16-sc').textContent='Ish '+(i+1)+' / '+ISH.length+' · ochilgan: '+ball;
-          Q('.a16-nx').disabled=false;if(i===ISH.length-1){Q('.a16-nx').textContent='Natija ▶';}});
+          Q('.a16-fb').textContent=(t?'✔ 环节正确！ ':'✕ 不对——断开的环节是：«'+H[s.a]+'». ')+s.e;
+          Q('.a16-sc').textContent='Ish '+(i+1)+' / '+ISH.length+' · 已打开： '+ball;
+          Q('.a16-nx').disabled=false;if(i===ISH.length-1){Q('.a16-nx').textContent='结果 ▶';}});
         Q('.a16-ch').appendChild(b);});
       javob=false;Q('.a16-nx').disabled=true;Q('.a16-nx').textContent='下一个案件 ▶';
     }
     function boshla(){i=0;ball=0;chiz();}
     Q('.a16-nx').addEventListener('click',function(){
       if(i<ISH.length-1){i++;chiz();return;}
-      Q('.a16-ctx').textContent='Tergov yakunlandi.';Q('.a16-log').textContent='';Q('.a16-ch').innerHTML='';
-      Q('.a16-fb').textContent='Natija: '+ball+' / '+ISH.length+'. '+(ball>=7?'这是一个大侦探级别！ ️':ball>=5?'好的侦探，再看一下你错误的卡片.':'16.1-rasmdagi zanjir va kodlarni takrorlab, qayta urinib ko‘ring.');
+      Q('.a16-ctx').textContent='调查结束。';Q('.a16-log').textContent='';Q('.a16-ch').innerHTML='';
+      Q('.a16-fb').textContent='Natija: '+ball+' / '+ISH.length+'. '+(ball>=7?'首席侦探水平！🕵️':ball>=5?'不错的侦查员。请重看答错的卡片。':'请复习图 16.1 中的链条和代码后再试一次。');
       Q('.a16-nx').disabled=true;});
     Q('.a16-rs').addEventListener('click',boshla);
     boshla();
@@ -904,10 +904,10 @@ db.close()
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="接口与连接的常见陷阱"><script type="application/json">
-  [{"t":"在循环中连接","task":"<pre class=\"code\">for (int i = 0; i &lt; 10000; i++) {\n    MYSQL* c = mysql_init(nullptr);\n    mysql_real_connect(c, host, user, pass, db, 3306, nullptr, 0);\n    mysql_query(c, \"INSERT …\");\n    mysql_close(c);\n}</pre>","predict":{"q":"这就是代码的根本问题吗？","o":["没有任何问题","非常缓慢： 每回合连接和身份验证","仅存储最后一个INSERT","Kompilyatsiya xatosi"],"a":1},"result":"它可以，但速度很慢.","why":"登录需要在网络上进行一系列的回复和密码检查. 这样做耗费了1万次时间.","more":"在循环开始之前，打开连接一次，然后通过预先设置的请求和交易来执行INSERT."},
-   {"t":"localhost va 127.0.0.1","task":"<pre class=\"code\">-- foydalanuvchi faqat shunday yaratilgan:\nCREATE USER 'detektiv'@'localhost' …;\n-- dastur boshqa kompyuterdan (192.168.1.20) ulanmoqda</pre>","predict":{"q":"Natija?","o":["Ulanadi","1130 Host is not allowed","2003 Can't connect","1049 Unknown database"],"a":1},"result":"<b>1130</b>: Host '192.168.1.20' is not allowed to connect to this MySQL server","why":"在MySQL中使用帐户 <b>使用者@主机</b> 对. 创建的 localhost 帐户无法从网络中访问","more":"Kerakli tarmoq uchun alohida hisob: <code>'detektiv'@'192.168.1.%'</code> va unga GRANT."},
-   {"t":"在控制台中错误并继续","task":"<pre class=\"code\">SELECT * FROM yoq_jadval\nSELECT 1 + 1</pre><p>Namunaviy Python konsoliga shu ikki qatorni bering.</p>","predict":{"q":"第二个请求是否会执行？","o":["没有，该程序在第一个错误时会停止","是的： 错误：没有这样的表，然后是1+1和2","两者都错","仅显示标题"],"a":1},"result":"是  错误被抓住 ， 并继续控制台","why":"<code>try/except</code> （C++ 中的 rc 检查） 将错误显示给用户，但不会导致程序崩.","more":"列名是表达式本身： <code>1 + 1</code>. 为了美丽的名字 <code>AS</code>."},
-   {"t":"使用 VIEW 进行编辑","task":"<pre class=\"code\">CREATE VIEW v AS SELECT ish_id, COUNT(*) AS n FROM dalillar GROUP BY ish_id;\nUPDATE v SET n = 0;</pre>","predict":{"q":"在SQLite中会发生什么？","o":["所有的n都是0","错误： 不能修改 v 因为它是视图","清理证据表","什么都没有，没有错误"],"a":1},"result":"<b>错误发生</b>： 不能修改 v 因为它是视图","why":"已分组的 VIEW 只能读取. 在 SQLite 中 ，根本不能直接修改 VIEW （需要 INSTEAD OF 触发器）.","more":"这就是为什么VIEW是一个非常方便的\"只看\"用户界面."}]
+  [{"t":"在循环内建立连接","task":"<pre class=\"code\">for (int i = 0; i &lt; 10000; i++) {\n    MYSQL* c = mysql_init(nullptr);\n    mysql_real_connect(c, host, user, pass, db, 3306, nullptr, 0);\n    mysql_query(c, \"INSERT …\");\n    mysql_close(c);\n}</pre>","predict":{"q":"这段代码的主要问题是什么？","o":["没有任何问题","非常慢：每次循环都要连接和身份验证","只保存最后一条 INSERT","编译错误"],"a":1},"result":"能运行，但非常慢","why":"建立连接需要在网络上往返多次并校验密码。重复 10 000 次会耗费大量时间。","more":"在循环前只建立一次连接，用预处理语句和事务执行 INSERT。"},
+   {"t":"localhost 与 127.0.0.1","task":"<pre class=\"code\">-- 用户只是这样创建的：\nCREATE USER 'detektiv'@'localhost' …;\n-- 程序从另一台计算机（192.168.1.20）连接</pre>","predict":{"q":"Natija?","o":["能连接","1130 Host is not allowed","2003 Can't connect","1049 Unknown database"],"a":1},"result":"<b>1130</b>: Host '192.168.1.20' is not allowed to connect to this MySQL server","why":"在 MySQL 中，账户是 <b>用户@host</b> 的组合。为 localhost 创建的账户无法从网络登录。","more":"为所需网络单独建账户：<code>'detektiv'@'192.168.1.%'</code>，并对其执行 GRANT。"},
+   {"t":"控制台中的错误与继续执行","task":"<pre class=\"code\">SELECT * FROM yoq_jadval\nSELECT 1 + 1</pre><p>Namunaviy Python konsoliga shu ikki qatorni bering.</p>","predict":{"q":"第二条查询会执行吗？","o":["不会，程序在第一个错误处停止","会：先是“Xato: no such table: yoq_jadval”，然后是“1 + 1”和“2”","两者都错","只输出表头"],"a":1},"result":"会——错误被捕获，控制台继续运行","why":"<code>try/except</code>（C++ 中是检查 rc）把错误显示给用户，但不让程序崩溃。","more":"列名就是表达式本身：<code>1 + 1</code>。想要好看的列名可用 <code>AS</code>。"},
+   {"t":"通过视图（VIEW）修改","task":"<pre class=\"code\">CREATE VIEW v AS SELECT ish_id, COUNT(*) AS n FROM dalillar GROUP BY ish_id;\nUPDATE v SET n = 0;</pre>","predict":{"q":"在 SQLite 中会发生什么？","o":["所有 n 变为 0","报错：cannot modify v because it is a view","dalillar 表被清空","什么都没有，没有错误"],"a":1},"result":"<b>错误</b>：cannot modify v because it is a view","why":"分组视图是只读的。SQLite 中的视图根本不能直接修改（需要 INSTEAD OF 触发器）。","more":"因此，视图非常适合作为给用户的“只读查看”接口。"}]
   </script></div>
 </section>
 
@@ -1146,11 +1146,11 @@ while True:
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"«Can't connect to MySQL server on 'localhost:3306' (10061)» — eng ehtimolli sabab?","o":["不能使用 MySQL 服务","Parol noto‘g‘ri","Jadval yo‘q","SQL 语法错误"],"a":0,"e":"10061  不能听取端口，连接被拒绝."},
-   {"q":"最安全的介面是如何向普通用户展示信息？","o":["只有必要列的 VIEW 和参数形式","使用管理员密码的 GUI","免费的 SQL 控制台","导出整个表格到 Excel"],"a":0,"e":"最少的特权和限制."},
-   {"q":"在日志中写出连接行是正确的方法吗？","o":["隐藏密码以***表示","完全使用密码","必须不写","转换为 Base64"],"a":0,"e":"没有Base64加密，所以很容易打开."},
-   {"q":"在 SQLite C API 中，哪个函数会返回结果列的数量？","o":["sqlite3_column_count","sqlite3_changes","sqlite3_step","sqlite3_errmsg"],"a":0,"e":"ODBC’da — SQLNumResultCols, Python’da — len(cursor.description)."},
-   {"q":"应用程序如何应对网络中断？","o":["有限延迟的重试 （retry）","连接无限循环","删除截止时间","在每个请求后重新启动应用程序"],"a":0,"e":"例如，等待1-2-4秒钟三次，然后向用户发送消息."}]
+  [{"q":"“Can't connect to MySQL server on 'localhost:3306' (10061)”——最可能的原因是什么？","o":["MySQL 服务没有运行","口令输入错误","表不存在","SQL 语法错误"],"a":0,"e":"10061——端口无人监听，连接被拒绝。"},
+   {"q":"向普通用户展示数据，最安全的接口是什么？","o":["只含必要列的视图和参数化表单","使用管理员密码的 GUI","自由的 SQL 控制台","把整个表导出到 Excel"],"a":0,"e":"最小权限加受限视图。"},
+   {"q":"把连接字符串写入日志的正确做法是什么？","o":["用 *** 屏蔽密码","完整写入，含密码","绝对不能写入","转成 Base64 后写入"],"a":0,"e":"Base64 不是加密，很容易解码。"},
+   {"q":"SQLite C API 中哪个函数返回结果列数？","o":["sqlite3_column_count","sqlite3_changes","sqlite3_step","sqlite3_errmsg"],"a":0,"e":"ODBC 中用 SQLNumResultCols，Python 中用 len(cursor.description)。"},
+   {"q":"为使程序能应对短暂的网络中断，应怎么做？","o":["带延迟的有限次重试（retry）","用无限循环不断重连","取消超时","每次查询后重启程序"],"a":0,"e":"例如分别等待 1、2、4 秒重试 3 次，然后向用户提示。"}]
   </script></div>
 </section>
 
@@ -1172,7 +1172,7 @@ while True:
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“使用开放数据库连接（ODBC）接口”</b>（6 学时）。按你的变体完成：(1) 为 DBMS 配置 ODBC DSN 和无 DSN 连接字符串；(2) 为用户编写 VIEW 和参数化搜索查询；(3) 故意“切断”连接链路中的 3 个环节，把出现的错误代码和 SQLSTATE 记录在表格中；(4) 在变体数据库上测试迷你查询控制台（Python 或 C++）。</p>
   <div class="w-variant" data-title="个人任务（DBMS 与接口）"><script type="application/json">
-  ["MySQL · Kutubxona: o‘quvchi uchun «mavjud kitoblar» VIEW; muallif qismi bo‘yicha qidiruv.","SQL Server · Poliklinika: registrator uchun «bugungi qabullar» VIEW; familiya bo‘yicha qidiruv.","PostgreSQL · Do‘kon: kassir uchun «sotuvdagi mahsulotlar» VIEW (tannarxsiz); nom bo‘yicha qidiruv.","SQLite · Talabalar turar joyi: navbatchi uchun «xonalar bandligi» VIEW; qavat bo‘yicha qidiruv.","MySQL · Avtosalon: menejer uchun «sotilmagan avtomobillar» VIEW; model va narx oralig‘i bo‘yicha qidiruv.","SQL Server · Bank: operator uchun «mijozlar» VIEW (pasport ma’lumotisiz); telefon bo‘yicha qidiruv.","PostgreSQL · Kinoteatr: kassir uchun «bugungi seanslar» VIEW; film nomi bo‘yicha qidiruv.","SQLite · Sport klubi: murabbiy uchun «faol a’zolar» VIEW; yosh oralig‘i bo‘yicha qidiruv.","MySQL · Pochta: operator uchun «yo‘ldagi posilkalar» VIEW; trek raqami bo‘yicha qidiruv.","SQL Server · Mehmonxona: administrator uchun «bo‘sh xonalar» VIEW; sana bo‘yicha qidiruv.","PostgreSQL · Detektiv agentligi: arxivchi uchun «ochiq ishlar» VIEW (maxfiy izohsiz); tuman bo‘yicha qidiruv.","SQLite · Kafe: ofitsiant uchun «menyu» VIEW (tannarxsiz); toifa bo‘yicha qidiruv."]
+  ["MySQL · 图书馆：面向读者的“可借图书”视图；按作者名片段搜索。","SQL Server · 门诊部：面向挂号员的“今日就诊”视图；按姓氏搜索。","PostgreSQL · 商店：面向收银员的“在售商品”视图（不含成本价）；按名称搜索。","SQLite · 学生宿舍：面向值班员的“房间入住情况”视图；按楼层搜索。","MySQL · 汽车经销店：面向经理的“未售车辆”视图；按车型和价格区间搜索。","SQL Server · 银行：面向柜员的“客户”视图（不含护照信息）；按电话号码搜索。","PostgreSQL · 电影院：面向售票员的“今日场次”视图；按片名搜索。","SQLite · 体育俱乐部：面向教练的“活跃会员”视图；按年龄范围搜索。","MySQL · 邮局：面向操作员的“在途包裹”视图；按运单号搜索。","SQL Server · 酒店：面向管理员的“空房”视图；按日期搜索。","PostgreSQL · 侦探社：面向档案员的“未结案件”视图（不含机密备注）；按区搜索。","SQLite · 咖啡馆：面向服务员的“菜单”视图（不含成本价）；按类别搜索。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1378,7 +1378,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1392,7 +1392,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1524,7 +1524,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

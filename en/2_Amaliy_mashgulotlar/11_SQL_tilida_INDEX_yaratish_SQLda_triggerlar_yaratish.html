@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Indeks (index)","d":"An extra structure (usually a B-tree) arranged in columns of the table, like an ABC at the end of a book: you find it without scrolling through the page."},
-   {"t":"EXPLAIN QUERY PLAN","d":"How to execute a query in SQLite: <code>SCAN</code> full view, <code>SEARCH … USING INDEX</code> search by index. in MySQL/PostgreSQL <code>EXPLAIN</code>."},
-   {"t":"Composite index","d":"Multiple column index: <code>(tuman, holat, sana)</code>Only . <b>starting from left</b> column-by-column search is working."},
-   {"t":"Unique index (UNIQUE) is used","d":"An index that prohibits duplicate values. If there are existing duplicates, it will not be created."},
-   {"t":"Partial index","d":"<code>WHERE</code> shartiga mos qatorlarnigina indekslaydi: <code>… WHERE holat = 'ochiq'</code>. Kichik va tez."},
-   {"t":"Useful index (expression)","d":"Ustun emas, ifoda bo‘yicha: <code>ON foydalanuvchi(lower(email))</code>. So‘rovda aynan shu ifoda yozilsa ishlaydi."},
-   {"t":"Covering index","d":"The table that contains all the columns needed for the query is not referenced at all (<code>USING COVERING INDEX</code>)."},
-   {"t":"Softly delete","d":"Qator jismonan o‘chirilmaydi, faqat <code>ochirilgan = 1</code> deb belgilanadi. Trigger yordamida DELETE’ni shunga aylantirish mumkin."}
+   {"t":"Indeks (index)","d":"An additional structure (usually a B-tree) sorted by table columns. Like the “alphabetical index” at the back of a book: you find things without leafing through pages."},
+   {"t":"EXPLAIN QUERY PLAN","d":"Shows how a query is executed in SQLite: <code>SCAN</code> — full examination, <code>SEARCH … USING INDEX</code> — search via an index. In MySQL/PostgreSQL — <code>EXPLAIN</code>."},
+   {"t":"Composite index","d":"An index on several columns: <code>(tuman, holat, sana)</code>. It works only for searches on columns <b>starting from the left</b>."},
+   {"t":"Unique index (UNIQUE)","d":"An index that forbids duplicate values. If duplicates already exist, it is not created."},
+   {"t":"Partial index","d":"Indexes only the rows matching the <code>WHERE</code> condition: <code>… WHERE holat = 'ochiq'</code>. Small and fast."},
+   {"t":"Expression index","d":"Built on an expression, not a column: <code>ON foydalanuvchi(lower(email))</code>. It works if exactly this expression is written in the query."},
+   {"t":"Covering index","d":"All the columns the query needs are in the index itself — the table is not accessed at all (<code>USING COVERING INDEX</code>)."},
+   {"t":"Soft delete","d":"The row is not physically deleted, only marked as <code>ochirilgan = 1</code>. A trigger can turn a DELETE into this."}
   ]
   </script></div>
 </section>
@@ -689,10 +689,10 @@ code{color:var(--accent)}
   <span class="tk">UPDATE</span> … <span class="tk">WHERE</span> id = NEW.id;              <span class="tc">-- NEW / OLD</span>
 <span class="tk">END</span>;</pre>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"The index speeds up any query.","a":false,"e":"Indeks faqat mos WHERE/JOIN/ORDER BY uchun ishlaydi; INSERT, UPDATE, DELETE esa indekslar soni oshgani sari sekinlashadi."},
-   {"s":"<code>(tuman, holat)</code> tarkibiy indeksi faqat <code>WHERE holat = ?</code> bo‘lgan so‘rovga yordam bermaydi.","a":true,"e":"Left prefix rule: the index is not normally used unless the first column (the district) is in the condition."},
-   {"s":"SQLite’dagi BEFORE triggerida <code>SET NEW.email = lower(NEW.email)</code> deb yozish mumkin.","a":false,"e":"This is a MySQL feature. In SQLite, we replace the NEW read-only value with UPDATE in the AFTER trigger."},
-   {"s":"<code>RAISE(IGNORE)</code> dan oldin trigger qilgan o‘zgarishlar bekor qilinmaydi.","a":true,"e":"IGNORE skips the action on the current row, but UPDATE's that trigger has already performed remain soft deletion is based on this."}]
+  [{"s":"An index speeds up any query.","a":false,"e":"An index works only for a matching WHERE/JOIN/ORDER BY; INSERT, UPDATE and DELETE get slower as the number of indexes grows."},
+   {"s":"A composite index <code>(tuman, holat)</code> does not help a query that has only <code>WHERE holat = ?</code>.","a":true,"e":"The left-prefix rule: if the first column (tuman) is not in the condition, the index is usually not used."},
+   {"s":"In a SQLite BEFORE trigger you can write <code>SET NEW.email = lower(NEW.email)</code>.","a":false,"e":"That is a MySQL feature. In SQLite NEW is read-only — we change the value with an UPDATE in an AFTER trigger."},
+   {"s":"Changes made by the trigger before <code>RAISE(IGNORE)</code> are not rolled back.","a":true,"e":"IGNORE skips the operation on the current row, but the UPDATEs the trigger has already made remain — soft delete is based on this."}]
   </script></div>
 </section>
 
@@ -739,7 +739,7 @@ code{color:var(--accent)}
     var sh=keys.map(function(k,i){return (i*37)%64+1;});
     q('.a11-scan').innerHTML=sh.map(function(k){return '<span>'+k+'</span>';}).join('');
     var L1=[[1,16],[17,32],[33,48],[49,64]];
-    var html='<div class="a11-lv"><span class="a11-nd" data-n="r">ildiz: ≤16 | ≤32 | ≤48 | ≤64</span></div><div class="a11-lv">'+L1.map(function(r,i){return '<span class="a11-nd" data-n="i'+i+'">'+r[0]+'–'+r[1]+'</span>';}).join('')+'</div><div class="a11-lv">';
+    var html='<div class="a11-lv"><span class="a11-nd" data-n="r">root: ≤16 | ≤32 | ≤48 | ≤64</span></div><div class="a11-lv">'+L1.map(function(r,i){return '<span class="a11-nd" data-n="i'+i+'">'+r[0]+'–'+r[1]+'</span>';}).join('')+'</div><div class="a11-lv">';
     for(var a=0;a<16;a++){var lo=a*4+1;html+='<span class="a11-nd" data-n="l'+a+'">'+lo+'·'+(lo+1)+'·'+(lo+2)+'·'+(lo+3)+'</span>';}
     q('.a11-tree').innerHTML=html+'</div>';
     var tm=[];
@@ -749,7 +749,7 @@ code{color:var(--accent)}
       var sp=w.querySelectorAll('.a11-scan span'), pos=sh.indexOf(k);
       for(var i=0;i<=pos;i++)(function(i){tm.push(setTimeout(function(){sp[i].className=(i===pos?'f':'c');q('.a11-c1').textContent='tekshirildi: '+(i+1)+(i===pos?' qator — topildi ✓':'');},i*70));})(i);
       var path=['r','i'+Math.floor((k-1)/16),'l'+Math.floor((k-1)/4)];
-      path.forEach(function(n,i){tm.push(setTimeout(function(){var e=w.querySelector('[data-n="'+n+'"]');e.classList.add(i===2?'f':'on');q('.a11-c2').textContent='o‘qilgan tugunlar: '+(i+1)+(i===2?' — topildi ✓':'');},i*450));});
+      path.forEach(function(n,i){tm.push(setTimeout(function(){var e=w.querySelector('[data-n="'+n+'"]');e.classList.add(i===2?'f':'on');q('.a11-c2').textContent='nodes read: '+(i+1)+(i===2?' — topildi ✓':'');},i*450));});
     });
     function fmt(n){return Math.round(n).toLocaleString('ru-RU');}
     function big(){var p=+q('.a11-sl').value,n=Math.pow(10,p);q('.a11-n').textContent=fmt(n);q('.a11-s1').textContent=fmt(n/2);q('.a11-s2').textContent=Math.max(1,Math.ceil(Math.log(n)/Math.log(200)));}
@@ -783,10 +783,10 @@ SELECT * FROM murojaat WHERE pasport = 'AB1000700';
   </script></div>
 
   <div class="w-trials" data-title="Test tasks: is the index working?"><script type="application/json">
-  [{"t":"Chap prefiks","task":"<p>Indeks bor: <code>CREATE INDEX idx_th ON murojaat(tuman, holat);</code><br>So‘rov: <code>SELECT * FROM murojaat WHERE holat = 'ochiq';</code></p>","predict":{"q":"What does EXPLAIN QUERY PLAN show?","o":["SEARCH … USING INDEX idx_th (holat=?)","SCAN murojaat","SEARCH … (tuman=? AND holat=?)","Error"],"a":1},"result":"<code>SCAN murojaat</code>","why":"The index is structured like a phone book: sorted by last name, inside by first name.","more":"Solution: <code>(holat)</code> to customize a separate index or column order for queries."},
-   {"t":"Boshidagi foiz","task":"<p>Indeks: <code>ON foydalanuvchi(email)</code>. So‘rov: <code>WHERE email LIKE '%@mail.uz'</code></p>","predict":{"q":"Indeks ishlatiladimi?","o":["Ha, SEARCH","Yo‘q, SCAN","ORDER BY only","Xato beradi"],"a":1},"result":"<code>SCAN foydalanuvchi</code>","why":"Tartiblangan ro‘yxatda «oxiri …mail.uz bilan tugaydigan» so‘zlarni topish uchun baribir hammasini ko‘rish kerak. Boshidagi <code>%</code> indeksni «o‘ldiradi».","more":"Not even <code>LIKE 'ali%'</code> SQLite also has a SCAN by silence: LIKE doesn't recognize uppercase and lowercase, but the regular index does. <code>COLLATE NOCASE</code> I need an index."},
-   {"t":"Column within function","task":"<p>Indeks: <code>ON foydalanuvchi(email)</code>. So‘rov: <code>WHERE lower(email) = 'aziz@mail.uz'</code></p>","predict":{"q":"Natija?","o":["This is a list of search results .","SCAN","This is the USING COVERING INDEX","Error"],"a":1},"result":"<code>SCAN</code>","why":"Indeksda <code>email</code> qiymatlari saqlangan, <code>lower(email)</code> emas. Baza har bir qatorda funksiyani hisoblashga majbur.","more":"Yechim — ifodali indeks: <code>CREATE INDEX … ON foydalanuvchi(lower(email));</code> (5-topshiriq)."},
-   {"t":"Qoplovchi indeks","task":"<p>Indeks: <code>ON foydalanuvchi(email)</code>. So‘rov: <code>SELECT id FROM foydalanuvchi WHERE email = 'a@b.uz'</code></p>","predict":{"q":"What phrase does the plan show?","o":["This is the USING COVERING INDEX","Refer to the USING INDEX + table","SCAN","USE TEMP B-TREE"],"a":0},"result":"<code>SEARCH foydalanuvchi USING COVERING INDEX …</code>","why":"Har bir indeks yozuvida rowid (= <code>id</code>, chunki u INTEGER PRIMARY KEY) bor. So‘rovga faqat id kerak — jadvalning o‘ziga borish shart emas."}]
+  [{"t":"Leftmost prefix","task":"<p>There is an index: <code>CREATE INDEX idx_th ON murojaat(tuman, holat);</code><br>Query: <code>SELECT * FROM murojaat WHERE holat = 'ochiq';</code></p>","predict":{"q":"What does EXPLAIN QUERY PLAN show?","o":["SEARCH … USING INDEX idx_th (holat=?)","SCAN access","SEARCH … (tuman=? AND holat=?)","Error"],"a":1},"result":"<code>SCAN access</code>","why":"A composite index is like a phone book: sorted by surname and, within it, by first name. If you search by first name only, you leaf through the whole book.","more":"Solution: a separate index for <code>(holat)</code>, or adapt the column order to the queries."},
+   {"t":"Leading percent sign","task":"<p>Index: <code>ON foydalanuvchi(email)</code>. Query: <code>WHERE email LIKE '%@mail.uz'</code></p>","predict":{"q":"Is the index used?","o":["Ha, SEARCH","No, SCAN","Only for ORDER BY","It raises an error"],"a":1},"result":"<code>SCAN foydalanuvchi</code>","why":"To find words in a sorted list that “end with …mail.uz” you still have to look at all of them. A leading <code>%</code> “kills” the index.","more":"Even <code>LIKE 'ali%'</code> is a SCAN by default in SQLite: LIKE ignores letter case, while an ordinary index does not. For that you need an index with <code>COLLATE NOCASE</code>."},
+   {"t":"A column inside a function","task":"<p>Index: <code>ON foydalanuvchi(email)</code>. Query: <code>WHERE lower(email) = 'aziz@mail.uz'</code></p>","predict":{"q":"Natija?","o":["SEARCH USING INDEX","SCAN","USING COVERING INDEX","Error"],"a":1},"result":"<code>SCAN</code>","why":"The index stores the values of <code>email</code>, not of <code>lower(email)</code>. The database is forced to compute the function on every row.","more":"Yechim — ifodali indeks: <code>CREATE INDEX … ON foydalanuvchi(lower(email));</code> (5-topshiriq)."},
+   {"t":"Covering index","task":"<p>Index: <code>ON foydalanuvchi(email)</code>. Query: <code>SELECT id FROM foydalanuvchi WHERE email = 'a@b.uz'</code></p>","predict":{"q":"Which phrase appears in the plan?","o":["USING COVERING INDEX","USING INDEX + table access","SCAN","USE TEMP B-TREE"],"a":0},"result":"<code>SEARCH foydalanuvchi USING COVERING INDEX …</code>","why":"Every index entry contains the rowid (= <code>id</code>, because it is an INTEGER PRIMARY KEY). The query needs only id — there is no need to go to the table itself."}]
   </script></div>
 
   <h3>Independent tasks: indexes</h3>
@@ -912,9 +912,9 @@ SELECT * FROM narx_tarixi;
   </script></div>
 
   <div class="w-trials" data-title="Test tasks: triggers"><script type="application/json">
-  [{"t":"NULL va &lt;&gt;","task":"<p>Trigger sharti: <code>WHEN OLD.narx &lt;&gt; NEW.narx</code>. Bajariladi: <code>UPDATE mahsulot SET narx = 12000 WHERE id = 2;</code> (eski narx NULL edi)</p>","predict":{"q":"Will it go down in history?","o":["Ha","Yo‘q","Xato chiqadi","Ikki yozuv"],"a":1},"result":"<b>Yo‘q</b>","why":"<code>NULL &lt;&gt; 12000</code> the result is NULL WHEN it's considered to be not true.","more":"Therefore , the sample <code>IS NOT</code> used."},
-   {"t":"Rekursiya","task":"<pre class=\"code\">CREATE TRIGGER t AFTER UPDATE ON mahsulot\nBEGIN\n  UPDATE mahsulot SET narx = narx + 1 WHERE id = NEW.id;\nEND;\nUPDATE mahsulot SET narx = 100 WHERE id = 1;</pre>","predict":{"q":"In SQLite, what is the cost (in shell configuration)?","o":["101","Cheksiz sikl","100","Error"],"a":0},"result":"<b>101</b>","why":"<code>PRAGMA recursive_triggers</code> on silent: the UPDATE in trigger does not re-trigger the trigger.","more":"If recursion is enabled, SQLite reaches the depth limit and returns an error because there is no constraint (e.g., WHEN)."},
-   {"t":"IGNORE and previous actions","task":"<pre class=\"code\">CREATE TRIGGER t BEFORE DELETE ON dalil\nBEGIN\n  UPDATE dalil SET ochirilgan = 1 WHERE id = OLD.id;\n  SELECT RAISE(IGNORE);\nEND;\nDELETE FROM dalil WHERE id = 1;</pre>","predict":{"q":"What happens to argument 1?","o":["O‘chiriladi","Jadvalda qoladi, ochirilgan = 1","Remains in the table, does not change","Error"],"a":1},"result":"qator joyida, <code>ochirilgan = 1</code>","why":"RAISE(IGNORE) DELETE’ni bekor qiladi, ammo undan oldingi UPDATE saqlanib qoladi. Bu — yumshoq o‘chirish (9-topshiriq)."}]
+  [{"t":"NULL and &lt;&gt;","task":"<p>Trigger condition: <code>WHEN OLD.narx &lt;&gt; NEW.narx</code>. Executed: <code>UPDATE mahsulot SET narx = 12000 WHERE id = 2;</code> (the old price was NULL)</p>","predict":{"q":"Will a record be written to the history?","o":["Ha","No","An error occurs","Two records"],"a":1},"result":"<b>No</b>","why":"The result of <code>NULL &lt;&gt; 12000</code> is NULL — WHEN treats it as “not true”.","more":"That is why <code>IS NOT</code> was used in the example."},
+   {"t":"Rekursiya","task":"<pre class=\"code\">CREATE TRIGGER t AFTER UPDATE ON mahsulot\nBEGIN\n  UPDATE mahsulot SET narx = narx + 1 WHERE id = NEW.id;\nEND;\nUPDATE mahsulot SET narx = 100 WHERE id = 1;</pre>","predict":{"q":"In SQLite (with default settings), what will the price be?","o":["101","Infinite loop","100","Error"],"a":0},"result":"<b>101</b>","why":"<code>PRAGMA recursive_triggers</code> is off by default: an UPDATE inside a trigger does not wake the trigger again.","more":"If recursion were on, then with no limit (such as a WHEN) SQLite would reach the depth limit and raise an error."},
+   {"t":"IGNORE and earlier actions","task":"<pre class=\"code\">CREATE TRIGGER t BEFORE DELETE ON dalil\nBEGIN\n  UPDATE dalil SET ochirilgan = 1 WHERE id = OLD.id;\n  SELECT RAISE(IGNORE);\nEND;\nDELETE FROM dalil WHERE id = 1;</pre>","predict":{"q":"What happens to piece of evidence 1?","o":["They are removed","It stays in the table, ochirilgan = 1","It stays in the table, unchanged","Error"],"a":1},"result":"the row is in place, <code>ochirilgan = 1</code>","why":"RAISE(IGNORE) cancels the DELETE, but the UPDATE before it is kept. This is soft delete (task 9)."}]
   </script></div>
 
   <h3>Independent tasks: triggers</h3>
@@ -1154,11 +1154,11 @@ SELECT * FROM ish;
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"<code>EXPLAIN QUERY PLAN</code> as a result of <code>SCAN jadval</code> what does it mean?","o":["Browse all rows of the table sequentially","Search by Index","Results are cached","So‘rov xato"],"a":0,"e":"SCAN — to‘liq ko‘rib chiqish; SEARCH … USING INDEX — indeksli qidiruv."},
-   {"q":"<code>WHERE kategoriya = ? ORDER BY narx</code> uchun eng yaxshi indeks?","o":["(kategoriya, narx)","(narx, kategoriya)","(narx)","(id, kategoriya)"],"a":0,"e":"You don't need to sort the equality column first, then the order column additionally."},
-   {"q":"How do I create a partial index?","o":["CREATE INDEX i ON t(sana) WHERE holat = 'ochiq';","CREATE PARTIAL INDEX i ON t(sana);","CREATE INDEX i ON t(sana) LIMIT 100;","CREATE INDEX i ON t(sana, holat = 'ochiq');"],"a":0,"e":"The WHERE condition is appended to the end of the index definition."},
-   {"q":"SQLite’da yangi qator qiymatini «tuzatish» (masalan, lower(email)) qanday amalga oshiriladi?","o":["AFTER INSERT triggerida UPDATE … WHERE id = NEW.id","BEFORE INSERT’da SET NEW.email = …","The table is INSTEAD OF INSERT","CHECK (email = lower(email)) avtomatik tuzatadi"],"a":0,"e":"SQLite’da NEW faqat o‘qiladi; CHECK tuzatmaydi, faqat rad etadi."},
-   {"q":"<code>WHEN OLD.x IS NOT NEW.x</code> ni <code>&lt;&gt;</code> o‘rniga ishlatish sababi?","o":["Defines whether to change from NULL or to NULL","Tezroq ishlaydi","For text only","&lt;&gt; SQLite’da yo‘q"],"a":0,"e":"with NULL &lt;&gt; is NULL."}]
+  [{"q":"What does <code>SCAN jadval</code> mean in the output of <code>EXPLAIN QUERY PLAN</code>?","o":["All rows of the table are examined one after another","A search via an index","The result is taken from the cache","The query is wrong"],"a":0,"e":"SCAN — full examination; SEARCH … USING INDEX — indexed search."},
+   {"q":"The best index for <code>WHERE kategoriya = ? ORDER BY narx</code>?","o":["(kategoriya, narx)","(narx, kategoriya)","(narx)","(id, kategoriya)"],"a":0,"e":"First the equality column, then the ordering column — no extra sorting is needed."},
+   {"q":"How is a partial index created?","o":["CREATE INDEX i ON t(sana) WHERE holat = 'ochiq';","CREATE PARTIAL INDEX i ON t(sana);","CREATE INDEX i ON t(sana) LIMIT 100;","CREATE INDEX i ON t(sana, holat = 'ochiq');"],"a":0,"e":"A WHERE condition is added at the end of the index definition."},
+   {"q":"How is a new row value “fixed” (for example, lower(email)) in SQLite?","o":["AFTER INSERT triggerida UPDATE … WHERE id = NEW.id","SET NEW.email = … in BEFORE INSERT","INSTEAD OF INSERT ON jadval","CHECK (email = lower(email)) fixes it automatically"],"a":0,"e":"In SQLite NEW is read-only; CHECK does not fix anything, it only rejects."},
+   {"q":"Why use <code>WHEN OLD.x IS NOT NEW.x</code> instead of <code>&lt;&gt;</code>?","o":["A change from NULL or to NULL is detected too","Runs faster","It is for strings only","SQLite has no &lt;&gt;"],"a":0,"e":"The result of &lt;&gt; with NULL is NULL."}]
   </script></div>
 </section>
 
@@ -1186,7 +1186,7 @@ SELECT * FROM ish;
     <li>In the report, also justify which column you <b>did not</b> index and why.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["The city archive of appeals: citizen, appeal, section, response.","The online library: book, author, reader, and rental.","The online store: product, category, order and customer.","The polyclinic: the patient, the doctor, the admission, the diagnosis.","The taxi service: driver, car, travel, and rating.","The university: student, class, subject, and grade.","The hotel chain: branch, room, customer, booking.","A music service: performer, album, track, playback.","Bank: customer, account, card, and the transaction.","Logistics: the warehouse, the merchandise, the shipment, the courier.","The cinema: the film, the room, the session, the ticket.","Sports league: team, player, game, goal."]
+  ["City appeals archive: citizen, appeal, department, reply.","Online library: book, author, reader, loan.","Internet shop: product, category, order, order line.","Clinic: patient, doctor, appointment, diagnosis.","Taxi service: driver, car, trip, rating.","University: student, group, subject, grade.","Hotel chain: branch, room, customer, booking.","Music service: artist, album, track, listening.","Bank: customer, account, card, transaction.","Logistics: warehouse, goods, shipment, courier.","Cinema: film, hall, screening, ticket.","Sports league: team, player, match, goal."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1529,7 +1529,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

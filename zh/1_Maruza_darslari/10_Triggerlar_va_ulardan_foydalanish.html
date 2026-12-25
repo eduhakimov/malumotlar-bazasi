@@ -621,7 +621,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/10_Triggerlar_va_ulardan_foydalanish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/1_Maruza_darslari/10_Triggerlar_va_ulardan_foydalanish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/1_Maruza_darslari/10_Triggerlar_va_ulardan_foydalanish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/1_Maruza_darslari/10_Triggerlar_va_ulardan_foydalanish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/10_Triggerlar_va_ulardan_foydalanish.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "M10", "kind": "maruza", "num": 10, "prog": "mb", "title": "触发器及其使用", "lead": "夜里有人在系办公室数据库中改了14名学生的成绩——没有留下任何痕迹。在今天的“案件”中，我们要让数据库本身变成<b>证人</b>。武器是<b>触发器</b>：当表上发生事件（INSERT、UPDATE、DELETE）时自动运行的SQL代码。你将在本页的SQLite中学习编写触发器、在其中使用NEW和OLD，并将它用于审计、校验和自动计算。", "duration": "2 个学时（80 分钟）", "goals": ["解释什么是触发器，以及它在何时、因何触发（事件、时机、级别）", "说出 BEFORE、AFTER 和 INSTEAD OF 触发器的区别，以及何时可以使用 NEW / OLD 值", "在 SQLite 中用 CREATE TRIGGER 语法编写审计、归档和计算类触发器", "用WHEN条件和RAISE()函数阻止错误数据进入数据库", "辨别 MySQL、PostgreSQL、Oracle 和 SQL Server 中触发器语法的差异", "论证何时应该使用、何时不应使用触发器"], "plan": ["关于触发器", "触发器的使用"], "file": "10_Triggerlar_va_ulardan_foydalanish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M10", "kind": "maruza", "num": 10, "prog": "mb", "title": "触发器及其使用", "lead": "夜里有人在系办公室数据库中改了14名学生的成绩——没有留下任何痕迹。在今天的“案件”中，我们要让数据库本身变成<b>证人</b>。武器是<b>触发器</b>：当表上发生事件（INSERT、UPDATE、DELETE）时自动运行的SQL代码。你将在本页的SQLite中学习编写触发器、在其中使用NEW和OLD，并将它用于审计、校验和自动计算。", "duration": "2课时（80分钟）", "goals": ["解释什么是触发器，以及它在何时、因何触发（事件、时机、级别）", "说出 BEFORE、AFTER 和 INSTEAD OF 触发器的区别，以及何时可以使用 NEW / OLD 值", "在 SQLite 中用 CREATE TRIGGER 语法编写审计、归档和计算类触发器", "用WHEN条件和RAISE()函数阻止错误数据进入数据库", "辨别 MySQL、PostgreSQL、Oracle 和 SQL Server 中触发器语法的差异", "论证何时应该使用、何时不应使用触发器"], "plan": ["关于触发器", "触发器的使用"], "file": "10_Triggerlar_va_ulardan_foydalanish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
@@ -660,16 +660,16 @@ code{color:var(--accent)}
   <p class="lead-p">打开证据夹之前，先回忆一下术语。点击卡片——背面是定义。</p>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"触发器 （触发器）","d":"当表中发生了事件 （INSERT，UPDATE或DELETE） 时 ， UNIX 会在 <b>自动使用</b> 执行的SQL代码，存储在数据库中."},
-   {"t":"Hodisa (event)","d":"触发动作： <code>INSERT</code>, <code>UPDATE</code> （或根据 <code>UPDATE OF ustun</code>), <code>DELETE</code>."},
-   {"t":"BEFORE trigger","d":"已注册的操作 <b>在此之前</b> 对于验证和拒绝值来说，这是非常方便的."},
-   {"t":"AFTER trigger","d":"已注册的操作 <b>然后</b> 审计日志是用来更新其他表格的."},
-   {"t":"INSTEAD OF trigger","d":"动作 <b>取代了</b> 它是基于 SQLite，PostgreSQL，Oracle 和 SQL Server 的数据库. <b>显示 （VIEW）</b> ustida qo‘llanadi."},
-   {"t":"NEW 和 OLD","d":"Trigger ichidagi maxsus nomlar: <code>NEW.ustun</code> — yozilayotgan yangi qiymat, <code>OLD.ustun</code> — o‘zgarishdan oldingi eski qiymat."},
-   {"t":"在每一行","d":"行级触发： 已发生的操作 <b>每个行</b> 这就是 SQLite 里面的唯一一个类型."},
-   {"t":"WHEN sharti","d":"Trigger tanasi faqat shart rost bo‘lganda bajariladi: <code>WHEN NEW.ball &lt;&gt; OLD.ball</code>."},
-   {"t":"RAISE()","d":"SQLite trigger ichida xato chiqarish yoki qatorni o‘tkazib yuborish: <code>RAISE(ABORT, 'xabar')</code>, <code>RAISE(IGNORE)</code>. MySQL’da o‘xshashi — <code>SIGNAL</code>."},
-   {"t":"审计日志（audit log）","d":"一个表，记录了谁在什么时候将哪一个值更改为什么. 触发器最常见的应用."}
+   {"t":"触发器（trigger）","d":"存储在数据库中的 SQL 代码，当表上发生指定事件（INSERT、UPDATE 或 DELETE）时由 DBMS <b>自动</b>执行。"},
+   {"t":"事件（event）","d":"“唤醒”触发器的操作：<code>INSERT</code>、<code>UPDATE</code>（或 <code>UPDATE OF ustun</code>）、<code>DELETE</code>。"},
+   {"t":"BEFORE trigger","d":"在操作写入表<b>之前</b>运行。便于做校验和拒绝某个值。"},
+   {"t":"AFTER trigger","d":"在操作写入表<b>之后</b>运行。用于审计日志和更新其他表。"},
+   {"t":"INSTEAD OF trigger","d":"<b>代替</b>原操作运行。在 SQLite、PostgreSQL、Oracle 和 SQL Server 中主要用于<b>视图（VIEW）</b>。"},
+   {"t":"NEW 和 OLD","d":"触发器内部的特殊名称：<code>NEW.ustun</code> 是正在写入的新值，<code>OLD.ustun</code> 是修改前的旧值。"},
+   {"t":"FOR EACH ROW","d":"行级触发器：对操作涉及的<b>每一行</b>分别执行一次。SQLite 只有这一种。"},
+   {"t":"WHEN 条件","d":"仅当条件为真时才执行触发器体：<code>WHEN NEW.ball &lt;&gt; OLD.ball</code>。"},
+   {"t":"RAISE()","d":"在 SQLite 触发器内抛出错误或跳过某行：<code>RAISE(ABORT, 'xabar')</code>、<code>RAISE(IGNORE)</code>。MySQL 中类似的是 <code>SIGNAL</code>。"},
+   {"t":"审计日志（audit log）","d":"记录谁在何时把哪个值改成了什么的表。这是触发器最著名的用途。"}
   ]
   </script></div>
 </section>
@@ -811,12 +811,12 @@ SELECT * FROM audit;
     function $(s){return w.querySelector(s);}
     function on(t){return w.querySelector('input[data-t="'+t+'"]').checked;}
     function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
-    function reset(){rows=BASE.map(function(r){return r.slice();});audit=[];arxiv=[];sel=0;soat=0;draw();$('.m10-log').innerHTML='<div class="v">选择一行并执行...</div>';$('.m10-new').textContent='—';$('.m10-old').textContent='—';}
+    function reset(){rows=BASE.map(function(r){return r.slice();});audit=[];arxiv=[];sel=0;soat=0;draw();$('.m10-log').innerHTML='<div class="v">请选择一行并执行操作……</div>';$('.m10-new').textContent='—';$('.m10-old').textContent='—';}
     function vaqt(){soat++;var m=(soat*7)%60;return '02:'+(m<10?'0':'')+m;}
     function draw(flashId){
-      $('.m10-tb').innerHTML=rows.map(function(r,i){return '<tr data-i="'+i+'" class="'+(i===sel?'sel ':'')+(r[0]===flashId?'flash':'')+'"><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+r[2]+'</td></tr>';}).join('')||'<tr><td colspan="3">(bo‘sh)</td></tr>';
-      $('.m10-au').innerHTML=audit.map(function(a,i){return '<tr><td>'+a[0]+'</td><td>'+a[1]+'</td><td>'+a[2]+'</td><td>'+a[3]+'</td></tr>';}).join('')||'<tr><td colspan="4" style="color:var(--muted)">(bo‘sh)</td></tr>';
-      $('.m10-ar').innerHTML=arxiv.map(function(a){return '<tr><td>'+a[0]+'</td><td>'+esc(a[1])+'</td><td>'+a[2]+'</td></tr>';}).join('')||'<tr><td colspan="3" style="color:var(--muted)">(bo‘sh)</td></tr>';
+      $('.m10-tb').innerHTML=rows.map(function(r,i){return '<tr data-i="'+i+'" class="'+(i===sel?'sel ':'')+(r[0]===flashId?'flash':'')+'"><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+r[2]+'</td></tr>';}).join('')||'<tr><td colspan="3">（空）</td></tr>';
+      $('.m10-au').innerHTML=audit.map(function(a,i){return '<tr><td>'+a[0]+'</td><td>'+a[1]+'</td><td>'+a[2]+'</td><td>'+a[3]+'</td></tr>';}).join('')||'<tr><td colspan="4" style="color:var(--muted)">（空）</td></tr>';
+      $('.m10-ar').innerHTML=arxiv.map(function(a){return '<tr><td>'+a[0]+'</td><td>'+esc(a[1])+'</td><td>'+a[2]+'</td></tr>';}).join('')||'<tr><td colspan="3" style="color:var(--muted)">（空）</td></tr>';
     }
     function play(steps,done){
       busy=true; var L=$('.m10-log'); L.innerHTML='';
@@ -828,25 +828,25 @@ SELECT * FROM audit;
       $('.m10-new').textContent='ball='+v; $('.m10-old').textContent='ball='+r[2];
       st.push(['','  NEW.ball = '+v+',  OLD.ball = '+r[2]]);
       if(on('chk')){
-        if(v<0||v>100){st.push(['b','① BEFORE tg_ball_tekshir: NEW.ball='+v+' — 0..100 oralig‘ida emas!']);st.push(['b','  RAISE(ABORT, \'Ball 0..100 bo‘lishi kerak\') ✖ amal bekor qilindi, jadval o‘zgarmadi']);play(st,cb);return;}
-        st.push(['a','在 tg_ball_check： '+v+' — to‘g‘ri qiymat ✓']);
-      } else st.push(['','1 BEFORE 没有触发器 （已关闭）']);
+        if(v<0||v>100){st.push(['b','① BEFORE tg_ball_tekshir: NEW.ball='+v+' ——不在 0..100 范围内！']);st.push(['b','  RAISE(ABORT, \'Ball 0..100 bo‘lishi kerak\') ✖ 操作已取消，表未改变']);play(st,cb);return;}
+        st.push(['a','① BEFORE tg_ball_tekshir: '+v+' ——值有效 ✓']);
+      } else st.push(['','① 没有 BEFORE 触发器（已关闭）']);
       var id=r[0], old=r[2];
       st.push(['j','② Jadvalga yozildi: id='+id+' ball '+old+' → '+v,function(){r[2]=v;draw(id);}]);
       if(on('aud')){
-        if(old===v) st.push(['','③ AFTER tg_audit: WHEN OLD.ball &lt;&gt; NEW.ball — yolg‘on, jurnalga yozilmadi']);
-        else st.push(['a','3 AFTER tg_audit： INSERT INTO audit VALUES （在此过程中 ， 必须使用'+id+', '+old+', '+v+', …) ✓',function(){audit.push([id,old,v,vaqt()]);draw();}]);
-      } else st.push(['b','3 AFTER 审计被删除了！']);
-      st.push(['s','✔ COMMIT 已完成交易']);
+        if(old===v) st.push(['','③ AFTER tg_audit：WHEN OLD.ball &lt;&gt; NEW.ball——为假，未写入日志']);
+        else st.push(['a','③ AFTER tg_audit: INSERT INTO audit VALUES ('+id+', '+old+', '+v+', …) ✓',function(){audit.push([id,old,v,vaqt()]);draw();}]);
+      } else st.push(['b','③ AFTER 审计已关闭——没有留下任何痕迹！']);
+      st.push(['s','✔ COMMIT——事务已完成']);
       play(st,cb);
     }
     function del(i){
       var r=rows[i]; if(!r) return;
       var st=[['s','▶ <b>DELETE</b> FROM baholar WHERE id = '+r[0]+';']];
-      $('.m10-old').textContent='id='+r[0]+', ball='+r[2]; $('.m10-new').textContent='(DELETE’da NEW yo‘q)';
-      st.push(['j','已从表中删除一行',function(){rows.splice(rows.indexOf(r),1);sel=0;draw();}]);
+      $('.m10-old').textContent='id='+r[0]+', ball='+r[2]; $('.m10-new').textContent='（DELETE 中没有 NEW）';
+      st.push(['j','① 该行已从表中删除',function(){rows.splice(rows.indexOf(r),1);sel=0;draw();}]);
       if(on('arx')) st.push(['a','② AFTER tg_arxiv: INSERT INTO arxiv VALUES (OLD.id='+r[0]+', OLD.talaba, OLD.ball) ✓',function(){arxiv.push(r.slice());draw();}]);
-      else st.push(['b','2 已删除存档触发器 数据完全丢失！']);
+      else st.push(['b','② 归档触发器已关闭——数据彻底丢失！']);
       st.push(['s','✔ COMMIT']);
       play(st);
     }
@@ -859,8 +859,8 @@ SELECT * FROM audit;
     $('.m10-rs').addEventListener('click',function(){if(!busy)reset();});
     $('.m10-hack').addEventListener('click',function(){
       if(busy)return; var q=[]; rows.forEach(function(r,i){if(r[2]<60)q.push(i);});
-      if(!q.length){play([['','犯罪者没有找到目标：不低于60分.']]);return;}
-      (function next(k){ if(k>=q.length){ var L=$('.m10-log'),d=document.createElement('div');d.className='v '+(on('aud')?'a':'b');d.innerHTML=on('aud')?'🕵️ Xulosa: '+q.length+' 审计日记里有旧的分数，时间和记录号码.':'️摘要：审计被取消了 没有修改记录. 这项工作未关闭';L.appendChild(d);L.scrollTop=L.scrollHeight;return;} update(q[k],90,function(){next(k+1);}); })(0);
+      if(!q.length){play([['','作案者没有找到目标：没有低于 60 的分数。']]);return;}
+      (function next(k){ if(k>=q.length){ var L=$('.m10-log'),d=document.createElement('div');d.className='v '+(on('aud')?'a':'b');d.innerHTML=on('aud')?'🕵️ 小结： '+q.length+' 处改动已记入审计日志——有旧分数、时间和记录编号。立案了！':'🕵️ 结论：审计已关闭——改动未留任何痕迹。案件未能告破。';L.appendChild(d);L.scrollTop=L.scrollHeight;return;} update(q[k],90,function(){next(k+1);}); })(0);
     });
     reset();
   })();
@@ -945,11 +945,11 @@ SELECT * FROM arxiv;
   </div>
 
   <div class="w-tf" data-title="快速检测：主题 10.1"><script type="application/json">
-  [{"s":"Triggerni dastur <code>CALL tg_audit();</code> kabi buyruq bilan chaqiradi.","a":false,"e":"触发器永远不会被直接调用，它会由一个事件 （INSERT/UPDATE/DELETE） 启动. CALL 是指程序 （12 号讲座）."},
-   {"s":"INSERT triggeri ichida <code>OLD.ball</code> ga murojaat qilib bo‘lmaydi.","a":true,"e":"当我们添加一个新行时，就没有旧的行了，只有NEW."},
-   {"s":"在 SQLite 中 <code>FOR EACH STATEMENT</code> 它们有触发器.","a":false,"e":"SQLite （和MySQL） 仅支持行级触发器. 在PostgreSQL，Oracle，SQL Server中使用了查询级触发器."},
-   {"s":"如果 AFTER 触发器出现错误，则将取消主要的 UPDATE.","a":true,"e":"触发器只能在一个交易中执行请求：如果其中的任何部分失败，则会将所有内容倒退."},
-   {"s":"在 SQL Server 中取代 NEW 和 OLD <code>inserted</code> 和第 <code>deleted</code> 您可以使用","a":true,"e":"SQL Server 的触发器在查询级别运行，因此所有已变的行都会存在于虚拟表中."}]
+  [{"s":"程序用 <code>CALL tg_audit();</code> 之类的命令调用触发器。","a":false,"e":"触发器从不被直接调用——由表上的事件（INSERT/UPDATE/DELETE）触发。CALL 用于存储过程（第12讲）。"},
+   {"s":"在 INSERT 触发器中不能引用 <code>OLD.ball</code>。","a":true,"e":"添加新行时不存在“旧”行，只有 NEW。"},
+   {"s":"SQLite 也有 <code>FOR EACH STATEMENT</code> 触发器。","a":false,"e":"SQLite（和 MySQL）只支持行级触发器。语句级在 PostgreSQL、Oracle、SQL Server 中才有。"},
+   {"s":"若 AFTER 触发器出错，主 UPDATE 也会被撤销。","a":true,"e":"触发器与语句在同一事务中运行：任何一部分失败，全部回滚。"},
+   {"s":"SQL Server 中用 <code>inserted</code> 和 <code>deleted</code> 表代替 NEW 和 OLD。","a":true,"e":"SQL Server 触发器按语句级工作，所以所有改动的行都在这些虚拟表中。"}]
   </script></div>
 </section>
 
@@ -1088,10 +1088,10 @@ SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger';
   <div class="callout warn"><span class="ct">注意：触发器链</span><p>A 表上的触发器修改 B 表，而 B 表上的触发器又修改 A 表……这样的链条可能无限循环。SQLite 默认设置为 <code>PRAGMA recursive_triggers = OFF</code>——触发器不会再次触发自身。MySQL 则完全禁止触发器修改它所绑定的表。请把触发器链画出来，提前规划好。</p></div>
 
   <div class="w-trials" data-title="先预测，再检查"><script type="application/json">
-  [{"t":"WHEN filtri","task":"<p><code>tg_audit_ball</code> (Dalil №1) bor. Bajariladi: <code>UPDATE baholar SET ball = ball;</code> (5 ta qator).</p>","predict":{"q":"审计表有多少条目？","o":["5","0","1","Xato chiqadi"],"a":1},"result":"<b>0 ta</b>","why":"UPDATE 5 ta qatorga tegdi va trigger 5 marta «uyg‘ondi», lekin har safar <code>WHEN OLD.ball &lt;&gt; NEW.ball</code> yolg‘on bo‘ldi — tana bajarilmadi.","more":"在参数1窗口中尝试：在最后添加此UPDATE."},
-   {"t":"多行INSERT","task":"<p><code>tg_sotuv</code> bor. Bajariladi: <code>INSERT INTO sotuv (mahsulot_id, soni) VALUES (1,10),(1,10),(1,10);</code></p>","predict":{"q":"剩下的面包是120块，现在有多少？","o":["110","90","120","错误"],"a":1},"result":"<b>90</b>","why":"Bitta INSERT uchta qator qo‘shdi; qator darajasidagi trigger <b>har bir qator uchun</b> alohida ishlaydi: 120 − 10 − 10 − 10 = 90."},
-   {"t":"堕胎和交易","task":"<p><code>tg_summa_tekshir</code> bor. Bajariladi: <code>INSERT INTO otkazma (kimdan,kimga,summa) VALUES ('A','B',100), ('C','D',-5), ('E','F',300);</code></p>","predict":{"q":"这里有多少个新行？","o":["2","1","0","3"],"a":2},"result":"<b>0个</b> 错误：总和必须是正数","why":"<code>RAISE(ABORT)</code> butun INSERT buyrug‘ini bekor qiladi — undan oldin qo‘shilgan ('A','B',100) qatori ham orqaga qaytariladi.","more":"<code>RAISE(FAIL)</code> bo‘lganida birinchi qator qolardi, <code>RAISE(IGNORE)</code> bo‘lganida esa 1- va 3-qatorlar qo‘shilardi."},
-   {"t":"DELETE’da NEW","task":"<pre class=\"code\">CREATE TRIGGER t1 AFTER DELETE ON baholar\nBEGIN\n  INSERT INTO arxiv VALUES (NEW.id, NEW.talaba, NEW.fan, NEW.ball);\nEND;</pre>","predict":{"q":"当第一个 DELETE 执行时会发生什么？","o":["发生错误并取消 DELETE","将NULL写入存档","Hammasi ishlaydi","只有写 id"],"a":0},"result":"<b>Error</b>: no such column: NEW.id","why":"在 DELETE 中没有新行，只有 OLD. SQLite 会创建一个触发器，但是当它第一次运行时无法找到 NEW 并且将返回整个 DELETE .","more":"错误发生在运行过程中，而不是创建过程中，所以请立即通过测试请求对每个触发器进行验证."}]
+  [{"t":"WHEN filtri","task":"已有 <p><code>tg_audit_ball</code>（证据 №1）。执行：<code>UPDATE baholar SET ball = ball;</code>（5 行）。</p>","predict":{"q":"audit 表中会写入多少条记录？","o":["5","0","1","会报错"],"a":1},"result":"<b>0 ta</b>","why":"UPDATE 涉及 5 行，触发器“醒来”5 次，但每次 <code>WHEN OLD.ball &lt;&gt; NEW.ball</code> 都为假——触发器体没有执行。","more":"请在“证据 №1”窗口中试一试：在末尾加上这条 UPDATE。"},
+   {"t":"多行 INSERT","task":"已有 <p><code>tg_sotuv</code>。执行：<code>INSERT INTO sotuv (mahsulot_id, soni) VALUES (1,10),(1,10),(1,10);</code></p>","predict":{"q":"面包库存原为 120。现在是多少？","o":["110","90","120","错误"],"a":1},"result":"<b>90</b>","why":"一条 INSERT 添加了三行；行级触发器<b>对每一行</b>分别执行：120 − 10 − 10 − 10 = 90。"},
+   {"t":"Abort 与事务","task":"已有 <p><code>tg_summa_tekshir</code>。执行：<code>INSERT INTO otkazma (kimdan,kimga,summa) VALUES ('A','B',100), ('C','D',-5), ('E','F',300);</code></p>","predict":{"q":"表中会保留几行新数据？","o":["2","1","0","3"],"a":2},"result":"<b>0 行</b>——错误：金额必须为正数","why":"<code>RAISE(ABORT)</code> 会取消整条 INSERT 语句——此前添加的 ('A','B',100) 行也一并回滚。","more":"若用 <code>RAISE(FAIL)</code>，第一行会保留；若用 <code>RAISE(IGNORE)</code>，第 1 和第 3 行会被添加。"},
+   {"t":"DELETE 中的 NEW","task":"<pre class=\"code\">CREATE TRIGGER t1 AFTER DELETE ON baholar\nBEGIN\n  INSERT INTO arxiv VALUES (NEW.id, NEW.talaba, NEW.fan, NEW.ball);\nEND;</pre>","predict":{"q":"执行第一条 DELETE 时会发生什么？","o":["报错，DELETE 被撤销","归档中写入 NULL","一切正常","只写入 id"],"a":0},"result":"<b>Error</b>: no such column: NEW.id","why":"DELETE 中没有新行——只有 OLD。SQLite 会创建该触发器，但首次触发时找不到 NEW，整条 DELETE 会回滚。","more":"错误不是在创建时出现，而是在运行时——因此每个触发器都要立即用测试语句检查。"}]
   </script></div>
 
   <div class="boss">
@@ -1182,23 +1182,23 @@ SELECT * FROM mahsulot;
     <div><span class="e">❤️</span><b>Instagram 点赞</b>点赞或取消点赞时，帖子的“点赞数”计数器自动更新。</div>
   </div>
   <div class="w-match" data-title="任务 ↔ 触发器类型"><script type="application/json">
-  [["如果分数在0.100之外，则拒绝记录","BEFORE INSERT/UPDATE + RAISE(ABORT)"],["在价格变化时将旧价格写入历史记录表","AFTER UPDATE OF 的价格"],["将已删除的客户端迁移到档案中","删除 （使用OLD）"],["将VIEW输入的行分成两个表","在视图中插入"],["减少销售后的库存","在 AFTER INSERT （NEW） 中"]]
+  [["分数超出 0..100 时拒绝写入","BEFORE INSERT/UPDATE + RAISE(ABORT)"],["价格变动时把旧价格写入历史表","AFTER UPDATE OF narx"],["把删除的客户移入归档","AFTER DELETE（使用 OLD）"],["把通过 VIEW 插入的行分配到两张表","INSTEAD OF INSERT ON view"],["销售后扣减库存","AFTER INSERT（使用 NEW）"]]
   </script></div>
 </section>
 
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 10 结业测试"><script type="application/json">
-  [{"q":"触发器是如何启动的？","o":["当表中发生了指定事件 （INSERT/UPDATE/DELETE） 时自动执行","使用CALL命令","每天在规定的时间","只有当管理员允许时"],"a":0,"e":"一个事件触发了触发器. 时间驱动的任务是 event scheduler， cron等其他机制."},
-   {"q":"在 UPDATE 触发器中，如何获取变更前的值？","o":["OLD.ustun","NEW.ustun","PREV.ustun","ustun_old"],"a":0,"e":"老是旧的，新是新的行."},
-   {"q":"什么类型的触发器最适合在输入表之前检查值？","o":["BEFORE","AFTER","INSTEAD OF","在每一个声明中"],"a":0,"e":"BEFORE — yozuvdan oldin; xato bo‘lsa amalni to‘xtatadi."},
-   {"q":"在SQLite中，在哪里可以创建INSTEAD OF触发器？","o":["仅在VIEW上使用","仅在表上","Har ikkisida","Hech qayerda"],"a":0,"e":"SQLite’da INSTEAD OF faqat VIEW uchun; jadvallar uchun BEFORE/AFTER."},
-   {"q":"<code>RAISE(IGNORE)</code> nima qiladi?","o":["无误跳过当前行","取消整个交易","删除消息并继续","关闭触发器"],"a":0,"e":"它不会被输入到表格中，也不会产生错误."},
-   {"q":"一个INSERT添加了4行. 在SQLite中，AFTER INSERT触发的次数是多少？","o":["4","1","0","不取决于行数， 2"],"a":0,"e":"在每一行中，排列级触发器一次."},
-   {"q":"在MySQL中，什么可以用于触发内错误？","o":["SIGNAL SQLSTATE '45000'","RAISE(ABORT)","THROW","EXIT TRIGGER"],"a":0,"e":"SIGNAL — MySQL’ning xato chiqarish operatori; RAISE() — SQLite’niki."},
-   {"q":"在SQL Server触发器中，什么取代了NEW和OLD？","o":["插入和删除的虚拟表",":NEW va :OLD","@ 新和旧","NEW_TABLE 和 OLD_TABLE 列"],"a":0,"e":"SQL Server so‘rov darajasida ishlaydi; o‘zgargan qatorlar inserted/deleted jadvallarida."},
-   {"q":"在哪些情况下，使用CHECK限制而不是触发器更好？","o":["价格 &gt; 仅依赖于此行的简单规则 ，如0","检查其他表中的余数","记录更改历史","通过 VIEW 来写"],"a":0,"e":"对于一系列自主规则，CHECK更快速和可见."},
-   {"q":"如何在 SQLite 中更改已有的触发器？","o":["DROP TRIGGER，然后重新创建","ALTER TRIGGER","UPDATE sqlite_master","REPLACE TRIGGER"],"a":0,"e":"SQLite没有 ALTER TRIGGER"}]
+  [{"q":"触发器是如何启动的？","o":["表上发生指定事件（INSERT/UPDATE/DELETE）时自动启动","用 CALL 命令","每天在指定时间","仅在管理员允许时"],"a":0,"e":"触发器由事件唤醒。按时间执行的任务要用其他机制，如“event scheduler”、cron。"},
+   {"q":"在 UPDATE 触发器中如何取得修改前的值？","o":["OLD.ustun","NEW.ustun","PREV.ustun","ustun_old"],"a":0,"e":"OLD 是旧行，NEW 是新行。"},
+   {"q":"在值写入表之前进行检查，最适合哪种触发器？","o":["BEFORE","AFTER","INSTEAD OF","FOR EACH STATEMENT"],"a":0,"e":"BEFORE——写入之前；出错时中止操作。"},
+   {"q":"在 SQLite 中，INSTEAD OF 触发器可以建在哪里？","o":["只能建在视图（VIEW）上","只能建在表上","两者都可以","Hech qayerda"],"a":0,"e":"SQLite 中 INSTEAD OF 只用于 VIEW；表使用 BEFORE/AFTER。"},
+   {"q":"<code>RAISE(IGNORE)</code> 做什么？","o":["不报错地跳过当前行","撤销整个事务","显示消息后继续","停用触发器"],"a":0,"e":"该行不写入表，也不报错。"},
+   {"q":"一条 INSERT 添加了 4 行。SQLite 中的 AFTER INSERT 触发器会执行几次？","o":["4","1","0","2 次，与行数无关"],"a":0,"e":"行级触发器对每一行执行一次。"},
+   {"q":"在 MySQL 中用什么从触发器内抛出错误？","o":["SIGNAL SQLSTATE '45000'","RAISE(ABORT)","THROW","EXIT TRIGGER"],"a":0,"e":"SIGNAL 是 MySQL 抛错语句；RAISE() 是 SQLite 的。"},
+   {"q":"SQL Server 触发器中用什么代替 NEW 和 OLD？","o":["inserted 和 deleted 虚拟表",":NEW 和 :OLD","@new 和 @old","NEW_TABLE 和 OLD_TABLE 列"],"a":0,"e":"SQL Server 按语句级工作；改动的行在 inserted/deleted 表中。"},
+   {"q":"什么情况下用 CHECK 约束比用触发器更好？","o":["只依赖本行的简单规则，如 narx &gt; 0","根据另一张表的库存做检查","记录变更历史","通过 VIEW 写入"],"a":0,"e":"对于只依赖本行的规则，CHECK 更快也更直观。"},
+   {"q":"在 SQLite 中要修改现有触发器该怎么做？","o":["先 DROP TRIGGER，再重新 CREATE TRIGGER","ALTER TRIGGER","UPDATE sqlite_master","REPLACE TRIGGER"],"a":0,"e":"SQLite 没有 ALTER TRIGGER。"}]
   </script></div>
 </section>
 
@@ -1228,7 +1228,7 @@ SELECT * FROM mahsulot;
     <li>简短总结：哪条规则本可以用 CHECK 或 FOREIGN KEY 代替触发器来实现？</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Kutubxona: kitob(nusxalar_soni), ijara, kitobxon — ijara berilganda nusxalar kamaysin, qaytarilganda ortsin; nusxa 0 bo‘lsa ijara rad etilsin.","Onlayn do‘kon: mahsulot, buyurtma, buyurtma_qatori — buyurtma summasi avtomatik hisoblansin; narx o‘zgarishlari tarixga yozilsin.","Bank: hisob, tranzaksiya — balans avtomatik yangilansin; balansdan ortiq yechish taqiqlansin; har amal audit jurnaliga tushsin.","Dekanat: talaba, fan, baho — ball 0..100 bo‘lsin; har o‘zgarish auditga yozilsin; talabaning o‘rtacha bali alohida jadvalda yangilanib tursin.","Poliklinika: shifokor, bemor, qabul — shifokorning bir vaqtdagi ikki qabuli taqiqlansin; bekor qilingan qabul arxivga ko‘chsin.","Avtoturargoh: joy, avtomobil, tashrif — band joyga ikkinchi avtomobil qo‘yilmasin; chiqishda to‘lov avtomatik hisoblansin.","Mehmonxona: xona, mijoz, bron — sanalari kesishgan bron rad etilsin; bron o‘chirilsa arxivga tushsin.","Telegram-kanal: post, layk, izoh — layk va izohlar soni postda avtomatik yangilansin; o‘chirilgan izohlar arxivlansin.","Ombor: mahsulot, kirim, chiqim — qoldiq avtomatik; qoldiqdan ko‘p chiqim taqiqlansin; qoldiq 5 dan kam bo‘lsa «buyurtma_kerak» jadvaliga yozuv tushsin.","Sport klubi: a’zo, abonement, tashrif — muddati o‘tgan abonement bilan tashrif rad etilsin; tashriflar soni hisoblansin.","Taksi xizmati: haydovchi, safar, reyting — safar yakunlanganda haydovchining o‘rtacha reytingi yangilansin; manfiy masofa taqiqlansin.","Universitet yotoqxonasi: xona(sig‘im), talaba, joylashuv — xona to‘lganda yangi joylashuv rad etilsin; ko‘chishlar tarixi yozilsin."]
+  ["Kutubxona: kitob(nusxalar_soni), ijara, kitobxon — ijara berilganda nusxalar kamaysin, qaytarilganda ortsin; nusxa 0 bo‘lsa ijara rad etilsin.","网上商店：商品、订单、订单行——订单金额自动计算；价格变动写入历史。","银行：账户、交易——余额自动更新；禁止超额取款；每笔操作记入审计日志。","教务处：学生、课程、成绩——分数须在 0..100；每次改动写入审计；学生平均分在单独的表中持续更新。","综合门诊：医生、患者、就诊——禁止同一医生同一时间有两个预约；取消的预约移入归档。","停车场：车位、车辆、停车记录——占用车位不得再停第二辆车；出场时自动计算费用。","酒店：客房、客户、预订——日期重叠的预订予以拒绝；删除的预订进入归档。","Telegram 频道：帖子、点赞、评论——帖子上的点赞数和评论数自动更新；删除的评论归档。","Ombor: mahsulot, kirim, chiqim — qoldiq avtomatik; qoldiqdan ko‘p chiqim taqiqlansin; qoldiq 5 dan kam bo‘lsa «buyurtma_kerak» jadvaliga yozuv tushsin.","体育俱乐部：会员、会籍卡、到访——会籍过期的到访予以拒绝；统计到访次数。","出租车服务：司机、行程、评分——行程结束时更新司机平均评分；禁止负的里程。","大学宿舍：房间（容量）、学生、入住——房间住满时拒绝新的入住；记录搬迁历史。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1426,7 +1426,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1440,7 +1440,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1461,7 +1461,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' 或 ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1572,7 +1572,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

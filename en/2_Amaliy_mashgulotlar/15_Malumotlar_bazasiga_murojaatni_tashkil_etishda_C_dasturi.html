@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"SQLite amalgamation","d":"Butun SQLite kutubxonasi bitta <code>sqlite3.c</code> va bitta <code>sqlite3.h</code> faylida. Loyihaga qo‘shib kompilyatsiya qilinadi."},
-   {"t":"sqlite3*","d":"A pointer to an open database object. <code>sqlite3_open</code> He creates <code>sqlite3_close</code> It closes."},
-   {"t":"sqlite3_stmt*","d":"Compiled SQL operator. <code>sqlite3_prepare_v2</code> He creates <code>sqlite3_finalize</code> He will destroy them."},
-   {"t":"sqlite3_bind_*","d":"<code>?</code> returns a value to the parameter. index <b>from 1</b> It starts with bind_text, bind_int, bind_double, and bind_null."},
-   {"t":"sqlite3_step","d":"Performs a one-step operator: if the result is SQLITE_ROW (100), then it is SQLITE_DONE (101)."},
-   {"t":"sqlite3_column_*","d":"Returns the value of a column from the current row. index <b>from 0</b> It starts with column_int, column_text, column_double, and column_type."},
-   {"t":"sqlite3_reset","d":"Returns the operator with new values. Linked values are retained."},
-   {"t":"sqlite3_errmsg","d":"The last error text in the connection was: no such table: ..., UNIQUE constraint failed: ...."}
+   {"t":"SQLite amalgamation","d":"The whole SQLite library is in one <code>sqlite3.c</code> file and one <code>sqlite3.h</code> file. It is added to the project and compiled."},
+   {"t":"sqlite3*","d":"A pointer to an open database (connection) object. Created by <code>sqlite3_open</code>, closed by <code>sqlite3_close</code>."},
+   {"t":"sqlite3_stmt*","d":"A prepared (compiled) SQL statement. Created by <code>sqlite3_prepare_v2</code>, destroyed by <code>sqlite3_finalize</code>."},
+   {"t":"sqlite3_bind_*","d":"Gives a value to a <code>?</code> parameter. The index starts <b>at 1</b>: bind_text, bind_int, bind_double, bind_null."},
+   {"t":"sqlite3_step","d":"Executes the statement by one step: SQLITE_ROW (100) if there is a result row, SQLITE_DONE (101) when finished."},
+   {"t":"sqlite3_column_*","d":"Gets a column value from the current row. The index starts <b>at 0</b>: column_int, column_text, column_double, column_type."},
+   {"t":"sqlite3_reset","d":"Returns the statement to the beginning — it can be run again with new values. Bound values are kept."},
+   {"t":"sqlite3_errmsg","d":"The text of the last error on the connection: “no such table: …”, “UNIQUE constraint failed: …”."}
   ]
   </script></div>
 </section>
@@ -698,10 +698,10 @@ code{color:var(--accent)}
     <tr><td><code>SQLITE_DONE</code></td><td>101</td><td><code>sqlite3_step</code>: executed, no more rows</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"<code>sqlite3_bind_*</code> The index of the parameter starts at 0.","a":false,"e":"Parameters from 1: first <code>?</code> Columns 1 and 2 (<code>sqlite3_column_*</code>) from 0."},
-   {"s":"For each row of the SELECT result <code>sqlite3_step</code> Returns the value of SQLITE_ROW.","a":true,"e":"Returns SQLITE_DONE when the rows end."},
-   {"s":"When INSERT is executed <code>sqlite3_step</code> typically returns SQLITE_DONE.","a":true,"e":"There are no result rows, so the operator ends in one step."},
-   {"s":"SQLite requires a separate server process to run.","a":false,"e":"SQLite embedded MBBT: the library that runs in the application process."}]
+  [{"s":"In <code>sqlite3_bind_*</code> the parameter index starts at 0.","a":false,"e":"Parameters count from 1: the first <code>?</code> is 1. Columns (<code>sqlite3_column_*</code>), however, count from 0."},
+   {"s":"For every row of a SELECT result <code>sqlite3_step</code> returns SQLITE_ROW.","a":true,"e":"When the rows run out, SQLITE_DONE is returned."},
+   {"s":"When an INSERT is executed, <code>sqlite3_step</code> usually returns SQLITE_DONE.","a":true,"e":"There are no result rows, and the statement finishes in one step."},
+   {"s":"SQLite needs a separate server process to work.","a":false,"e":"SQLite is an embedded DBMS: the library runs inside the program’s process."}]
   </script></div>
 </section>
 
@@ -831,27 +831,27 @@ Jasur Qodirov (38)</pre></div>
       w.querySelectorAll('.a15-st span').forEach(function(s){s.className=s.getAttribute('data-s')===holat?'on':'';});
       if(rc!==undefined)Q('.a15-rc').textContent='rc = '+rc;
       if(iz!==undefined)Q('.a15-iz').textContent=iz;
-      Q('.a15-con').textContent=con||'(konsol bo‘sh)';
+      Q('.a15-con').textContent=con||'(console is empty)';
       Q('.a15-rb').disabled=(holat!=='tugagan'||k!=='reset');
     }
     var bosqich;
-    function boshla(){f=Q('.a15-bad').checked?'bad':'';bosqich='open';k='';qator=-1;holat='yo‘q';con='';chiz('—','Start with the next step.');}
+    function boshla(){f=Q('.a15-bad').checked?'bad':'';bosqich='open';k='';qator=-1;holat='no';con='';chiz('—','Start with “Next step”.');}
     function tanla(){var t=Q('.a15-t').value;qatorlar=BAZA.filter(function(r){return r[1]===t;}).sort(function(a,b){return a[0]<b[0]?-1:1;});}
     function keyingi(){
-      if(bosqich==='open'){qator=0;bosqich='prep';chiz('SQLITE_OK (0)','The database file is open (if not, it will be created). db the connection index.');return;}
+      if(bosqich==='open'){qator=0;bosqich='prep';chiz('SQLITE_OK (0)','The database file was opened (created if it did not exist). db is the connection pointer.');return;}
       if(bosqich==='prep'){qator=1;
-        if(f==='bad'){bosqich='close';holat='yo‘q';con+='no such table: gumonlanuvchi\n';chiz('SQLITE_ERROR (1)','Tayyorlashda xato: jadval topilmadi. st = nullptr bo‘lib qoldi. sqlite3_errmsg(db) sababini aytadi. Endi faqat bazani yopish kerak.');return;}
-        bosqich='bind';holat='tayyor';chiz('SQLITE_OK (0)','SQL text parsed and converted to executable bytecode. ? is still empty value NULL');return;}
-      if(bosqich==='bind'){qator=2;tanla();bosqich='step';holat='bog‘langan';k='';chiz('SQLITE_OK (0)','1-parametrga «'+Q('.a15-t').value+'is linked. SQLITE_TRANSIENT SQLite receives its own copy of the value.');return;}
+        if(f==='bad'){bosqich='close';holat='no';con+='no such table: gumonlanuvchi\n';chiz('SQLITE_ERROR (1)','Error while preparing: the table was not found. st remained nullptr. sqlite3_errmsg(db) tells the reason. Now all that is left is to close the database.');return;}
+        bosqich='bind';holat='tayyor';chiz('SQLITE_OK (0)','The SQL text was parsed and turned into executable code (bytecode). ? is still empty — its value is NULL.');return;}
+      if(bosqich==='bind'){qator=2;tanla();bosqich='step';holat='bound';k='';chiz('SQLITE_OK (0)','1-parametrga «'+Q('.a15-t').value+'» was bound. SQLITE_TRANSIENT — SQLite takes its own copy of the value.');return;}
       if(bosqich==='step'){
-        if(qator===3&&qatorlar.length&&k!=='out'){qator=4;k='out';var r=qatorlar.shift();con+=r[0]+' ('+r[2]+')\n';chiz(undefined,'column_text(st, 0) → «'+r[0]+'», column_int(st, 1) → '+r[2]+'. Ustun indekslari 0 dan!');return;}
+        if(qator===3&&qatorlar.length&&k!=='out'){qator=4;k='out';var r=qatorlar.shift();con+=r[0]+' ('+r[2]+')\n';chiz(undefined,'column_text(st, 0) → “'+r[0]+'”, column_int(st, 1) → '+r[2]+'. Column indexes start at 0!');return;}
         qator=3;k='';
-        if(qatorlar.length){holat='ishlamoqda';chiz('SQLITE_ROW (100)','Another series of ready-made cycle bodies are performed.');return;}
-        holat='tugagan';bosqich='reset';chiz('SQLITE_DONE (101)','The rows end, the loop stops. Operator is still alive and can either reuse it or complete it.');return;}
-      if(bosqich==='reset'){qator=5;k='reset';bosqich='final';chiz('SQLITE_OK (0)','Operator returned to the beginning. Linked value saved! Now try another circuit with Reconnect or continue.');return;}
-      if(bosqich==='final'){qator=6;k='';holat='yakunlangan';bosqich='close';chiz('SQLITE_OK (0)','The operator has been removed from memory. use st now error (SQLITE_MISUSE).');return;}
-      if(bosqich==='close'){qator=7;bosqich='end';chiz('SQLITE_OK (0)','The database is closed. sqlite3_close would return SQLITE_BUSY (5) if there was an unfinished operator left.');return;}
-      chiz(undefined,'The job is done. Start from scratch with');
+        if(qatorlar.length){holat='ishlamoqda';chiz('SQLITE_ROW (100)','Another row is ready — the loop body is executed.');return;}
+        holat='tugagan';bosqich='reset';chiz('SQLITE_DONE (101)','The rows are exhausted, the loop stops. The statement is still alive — it can be reused or finalized.');return;}
+      if(bosqich==='reset'){qator=5;k='reset';bosqich='final';chiz('SQLITE_OK (0)','The statement was reset to the beginning. The bound value was kept! Now try another district with “🔁 Rebind” or continue.');return;}
+      if(bosqich==='final'){qator=6;k='';holat='yakunlangan';bosqich='close';chiz('SQLITE_OK (0)','The statement was removed from memory. Using st now is an error (SQLITE_MISUSE).');return;}
+      if(bosqich==='close'){qator=7;bosqich='end';chiz('SQLITE_OK (0)','The database is closed. If an unfinalized statement had remained, sqlite3_close would have returned SQLITE_BUSY (5).');return;}
+      chiz(undefined,'The job is finished. Start anew with “⟲ Again”.');
     }
     Q('.a15-nx').addEventListener('click',keyingi);
     Q('.a15-rs').addEventListener('click',boshla);
@@ -881,10 +881,10 @@ db.close()                                             # finalize + close
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="C API pitfalls"><script type="application/json">
-  [{"t":"Indeks chalkashligi","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT ism FROM t WHERE tuman = ?\", -1, &amp;st, nullptr);\nint rc = sqlite3_bind_text(st, 0, \"Asaka\", -1, SQLITE_TRANSIENT);</pre>","predict":{"q":"What is rc?","o":["SQLITE_OK (0)","SQLITE_RANGE (25)","SQLITE_ROW (100)","SQLITE_MISUSE (21)"],"a":1},"result":"<code>SQLITE_RANGE</code> (25)","why":"Parametrlar 1 dan raqamlanadi; 0-indeksli parametr yo‘q.","more":"Remember this: <b>bind from 1, column from 0</b>."},
-   {"t":"Yakunlanmagan operator","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT * FROM t\", -1, &amp;st, nullptr);\nsqlite3_step(st);\nint rc = sqlite3_close(db);   // finalize unutildi</pre>","predict":{"q":"What is rc?","o":["SQLITE_OK closes all","SQLITE_BUSY (5) cannot close the database","SQLITE_DONE","The program crashes"],"a":1},"result":"<code>SQLITE_BUSY</code>: unable to close due to unfinalized statements","why":"<code>sqlite3_close</code> It doesn't close the connection as long as there are unfinished operators.","more":"All first <code>sqlite3_finalize</code>(delayed closing) <code>sqlite3_close_v2</code> There are others.)"},
-   {"t":"The output of NULL text","task":"<pre class=\"code\">// tuman ustuni NULL bo‘lgan qator\nconst unsigned char* t = sqlite3_column_text(st, 2);\nstd::cout &lt;&lt; (const char*)t;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Empty row","«NULL» chiqadi","Unknown behavior: frequent program crashes","Kompilyatsiya xatosi"],"a":2},"result":"<code>t == nullptr</code> → nullptr’ni oqimga chiqarish aniqlanmagan xulq","why":"For the NULL value <code>sqlite3_column_text</code> is the value of nullptr","more":"Tekshiring: <code>t ? (const char*)t : \"(noma’lum)\"</code> yoki <code>sqlite3_column_type(st, 2) == SQLITE_NULL</code>."},
-   {"t":"link after reset","task":"<pre class=\"code\">sqlite3_bind_text(st, 1, \"Asaka\", -1, SQLITE_TRANSIENT);\nwhile (sqlite3_step(st) == SQLITE_ROW) { … }\nsqlite3_reset(st);\nwhile (sqlite3_step(st) == SQLITE_ROW) { … }   // yangi bind yo‘q</pre>","predict":{"q":"What district does the second cycle cover?","o":["None of the parameters is NULL","Yana Asaka","This is the error: SQLITE_MISUSE","Barcha tumanlar"],"a":1},"result":"Yana <b>Asaka</b>","why":"<code>sqlite3_reset</code> does not delete linked values.","more":"Tozalash uchun — <code>sqlite3_clear_bindings(st)</code>."}]
+  [{"t":"Index mix-up","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT ism FROM t WHERE tuman = ?\", -1, &amp;st, nullptr);\nint rc = sqlite3_bind_text(st, 0, \"Asaka\", -1, SQLITE_TRANSIENT);</pre>","predict":{"q":"What is rc equal to?","o":["SQLITE_OK (0)","SQLITE_RANGE (25)","SQLITE_ROW (100)","SQLITE_MISUSE (21)"],"a":1},"result":"<code>SQLITE_RANGE</code> (25)","why":"Parameters are numbered from 1; there is no parameter with index 0.","more":"Remember: <b>bind from 1, column from 0</b>."},
+   {"t":"Yakunlanmagan operator","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT * FROM t\", -1, &amp;st, nullptr);\nsqlite3_step(st);\nint rc = sqlite3_close(db);   // finalize unutildi</pre>","predict":{"q":"What is rc equal to?","o":["SQLITE_OK — everything is closed","SQLITE_BUSY (5) — the database is not closed","SQLITE_DONE","The program crashes"],"a":1},"result":"<code>SQLITE_BUSY</code>: unable to close due to unfinalized statements","why":"<code>sqlite3_close</code> does not close the connection while there are unfinalized statements.","more":"First <code>sqlite3_finalize</code> all of them. (There is also <code>sqlite3_close_v2</code>, which closes with a delay.)"},
+   {"t":"Printing NULL text","task":"<pre class=\"code\">// a row whose tuman column is NULL\nconst unsigned char* t = sqlite3_column_text(st, 2);\nstd::cout &lt;&lt; (const char*)t;</pre>","predict":{"q":"What happens?","o":["An empty string is output","“NULL” is output","Undefined behaviour: the program often crashes","Compile error"],"a":2},"result":"<code>t == nullptr</code> → writing nullptr to a stream is undefined behaviour","why":"For a NULL value <code>sqlite3_column_text</code> returns nullptr.","more":"Check: <code>t ? (const char*)t : \"(noma’lum)\"</code> or <code>sqlite3_column_type(st, 2) == SQLITE_NULL</code>."},
+   {"t":"Binding after reset","task":"<pre class=\"code\">sqlite3_bind_text(st, 1, \"Asaka\", -1, SQLITE_TRANSIENT);\nwhile (sqlite3_step(st) == SQLITE_ROW) { … }\nsqlite3_reset(st);\nwhile (sqlite3_step(st) == SQLITE_ROW) { … }   // yangi bind yo‘q</pre>","predict":{"q":"Which district does the second loop work with?","o":["None — the parameter becomes NULL","Asaka again","Error: SQLITE_MISUSE","All districts"],"a":1},"result":"<b>Asaka</b> again","why":"<code>sqlite3_reset</code> does not clear bound values.","more":"To clear them — <code>sqlite3_clear_bindings(st)</code>."}]
   </script></div>
 </section>
 
@@ -1167,11 +1167,11 @@ else:
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"What is the correct condition for a SELECT result reading loop?","o":["while (sqlite3_step(st) == SQLITE_ROW)","while (sqlite3_step(st) == SQLITE_OK)","while (sqlite3_step(st) == SQLITE_DONE)","while (sqlite3_column_int(st, 0))"],"a":0,"e":"SQLITE_ROW (100) for each row , followed by SQLITE_DONE (101) at the end ."},
-   {"q":"What function is called before bind to reuse the same INSERT with different values?","o":["sqlite3_reset","sqlite3_finalize","sqlite3_close","sqlite3_open"],"a":0,"e":"reset operatorni boshiga qaytaradi; finalize esa uni o‘chiradi."},
-   {"q":"Where do the parameter and column indexes start?","o":["bind from 1, column from 0","ikkalasi 0 dan","ikkalasi 1 dan","bind from 0, column from 1"],"a":0,"e":"The classic trap is the SQLITE_RANGE error."},
-   {"q":"sqlite3.c ni loyihaga qo‘shishning to‘g‘ri usuli?","o":["gcc -c sqlite3.c, keyin g++ … sqlite3.o","g++ sqlite3.c kartoteka.cpp","#include \"sqlite3.c\" har cpp faylda","sqlite3.c ni sqlite3.cpp deb nomlash"],"a":0,"e":"sqlite3.c — C kodi, C kompilyatori bilan yig‘iladi."},
-   {"q":"What's the easiest way to speed up 1000 INSERT?","o":["Enter all of them in COMMIT","sqlite3_close after each INSERT","Running the sqlite3_exec","Indekslarni ko‘paytirish"],"a":0,"e":"Each command is written to disk each time it's a separate transaction."}]
+  [{"q":"Which is the correct condition for a loop that reads a SELECT result?","o":["while (sqlite3_step(st) == SQLITE_ROW)","while (sqlite3_step(st) == SQLITE_OK)","while (sqlite3_step(st) == SQLITE_DONE)","while (sqlite3_column_int(st, 0))"],"a":0,"e":"SQLITE_ROW (100) for every row, SQLITE_DONE (101) at the end."},
+   {"q":"Which function is called before bind to reuse one INSERT with different values?","o":["sqlite3_reset","sqlite3_finalize","sqlite3_close","sqlite3_open"],"a":0,"e":"reset returns the statement to the beginning, while finalize destroys it."},
+   {"q":"Where do parameter and column indexes start?","o":["bind — from 1, column — from 0","both from 0","both from 1","bind — from 0, column — from 1"],"a":0,"e":"The classic trap: this is where the SQLITE_RANGE error comes from."},
+   {"q":"What is the correct way to add sqlite3.c to a project?","o":["gcc -c sqlite3.c, then g++ … sqlite3.o","g++ sqlite3.c kartoteka.cpp","#include \"sqlite3.c\" in every cpp file","Renaming sqlite3.c to sqlite3.cpp"],"a":0,"e":"sqlite3.c is C code and is built with a C compiler."},
+   {"q":"The simplest way to speed up 1000 INSERTs?","o":["Wrap them all in BEGIN … COMMIT","sqlite3_close after every INSERT","Use sqlite3_exec","Add more indexes"],"a":0,"e":"If each statement is a separate transaction, data is written to disk every time."}]
   </script></div>
 </section>
 
@@ -1193,7 +1193,7 @@ else:
   <h2>Independent work</h2>
   <p>Independent study topic from the course syllabus: <b>“A C++ program for organising database access”</b> (6 hours). For your variant, write a C++ console program using the SQLite C API: creating a table, inserting at least 8 records with one prepared INSERT, two different parameterised searches, a statistics query and error handling.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Kutubxona: kitoblar(id, nom, muallif, yil). Qidiruv: muallif bo‘yicha; yillar oralig‘i bo‘yicha. Statistika: har muallifning kitoblari soni.","Poliklinika: bemorlar(id, fio, tuman, tugilgan_yil). Qidiruv: tuman; yosh oralig‘i. Statistika: tumanlar bo‘yicha bemorlar.","Avtoturargoh: avtomobillar(id, raqam, model, rang). Qidiruv: rang; raqam qismi (LIKE ?). Statistika: modellar bo‘yicha.","Talabalar: talabalar(id, fio, guruh, gpa). Qidiruv: guruh; GPA oralig‘i. Statistika: guruhlar bo‘yicha o‘rtacha GPA.","Ombor: mahsulotlar(id, nom, toifa, qoldiq). Qidiruv: toifa; qoldiq chegarasi. Statistika: toifalar bo‘yicha jami qoldiq.","Kinoteatr: filmlar(id, nom, janr, davomiylik). Qidiruv: janr; davomiylik oralig‘i. Statistika: janrlar bo‘yicha.","Sport klubi: azolar(id, ism, abonement, yosh). Qidiruv: abonement turi; yosh oralig‘i. Statistika: abonementlar bo‘yicha.","Pochta: posilkalar(id, kimga, shahar, vazn). Qidiruv: shahar; vazn oralig‘i. Statistika: shaharlar bo‘yicha jami vazn.","Mehmonxona: xonalar(id, raqam, turi, narx). Qidiruv: turi; narx oralig‘i. Statistika: turlar bo‘yicha o‘rtacha narx.","Avtobus parki: reyslar(id, yonalish, haydovchi, masofa). Qidiruv: haydovchi; masofa oralig‘i. Statistika: yo‘nalishlar bo‘yicha.","Detektiv agentligi: dalillar(id, ish_id, turi, topilgan). Qidiruv: turi; ish raqami. Statistika: turlar bo‘yicha dalillar.","Kafe: taomlar(id, nom, toifa, narx). Qidiruv: toifa; narx oralig‘i. Statistika: toifalar bo‘yicha taomlar soni."]
+  ["Kutubxona: kitoblar(id, nom, muallif, yil). Qidiruv: muallif bo‘yicha; yillar oralig‘i bo‘yicha. Statistika: har muallifning kitoblari soni.","Poliklinika: bemorlar(id, fio, tuman, tugilgan_yil). Qidiruv: tuman; yosh oralig‘i. Statistika: tumanlar bo‘yicha bemorlar.","Avtoturargoh: avtomobillar(id, raqam, model, rang). Qidiruv: rang; raqam qismi (LIKE ?). Statistika: modellar bo‘yicha.","Talabalar: talabalar(id, fio, guruh, gpa). Qidiruv: guruh; GPA oralig‘i. Statistika: guruhlar bo‘yicha o‘rtacha GPA.","Ombor: mahsulotlar(id, nom, toifa, qoldiq). Qidiruv: toifa; qoldiq chegarasi. Statistika: toifalar bo‘yicha jami qoldiq.","Kinoteatr: filmlar(id, nom, janr, davomiylik). Qidiruv: janr; davomiylik oralig‘i. Statistika: janrlar bo‘yicha.","Sports club: azolar(id, ism, abonement, yosh). Search: membership type; age range. Statistics: by memberships.","Pochta: posilkalar(id, kimga, shahar, vazn). Qidiruv: shahar; vazn oralig‘i. Statistika: shaharlar bo‘yicha jami vazn.","Mehmonxona: xonalar(id, raqam, turi, narx). Qidiruv: turi; narx oralig‘i. Statistika: turlar bo‘yicha o‘rtacha narx.","Bus depot: reyslar(id, yonalish, haydovchi, masofa). Search: driver; distance range. Statistics: by routes.","Detective agency: dalillar(id, ish_id, turi, topilgan). Search: type; case number. Statistics: evidence by types.","Kafe: taomlar(id, nom, toifa, narx). Qidiruv: toifa; narx oralig‘i. Statistika: toifalar bo‘yicha taomlar soni."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1545,7 +1545,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

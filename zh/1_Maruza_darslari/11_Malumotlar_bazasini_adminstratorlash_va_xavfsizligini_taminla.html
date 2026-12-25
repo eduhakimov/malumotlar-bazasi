@@ -621,7 +621,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/11_Malumotlar_bazasini_adminstratorlash_va_xavfsizligini_taminla.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/1_Maruza_darslari/11_Malumotlar_bazasini_adminstratorlash_va_xavfsizligini_taminla.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/1_Maruza_darslari/11_Malumotlar_bazasini_adminstratorlash_va_xavfsizligini_taminla.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/1_Maruza_darslari/11_Malumotlar_bazasini_adminstratorlash_va_xavfsizligini_taminla.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/11_Malumotlar_bazasini_adminstratorlash_va_xavfsizligini_taminla.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "M11", "kind": "maruza", "num": 11, "prog": "mb", "title": "数据库管理与安全保障", "lead": "“Shifo”诊所的数据库三天里发生了三桩“罪案”：价格列里写进了<i>“bepul”</i>（免费）这个词，同一个电话号码给了两位患者，还有人用不带<code>WHERE</code>的UPDATE把所有患者的医生都换掉了。今天我们用数据库管理员（DBA）的眼光来看：<b>正确的数据类型</b>、<b>严谨的表结构</b>、<b>约束</b>和<b>安全修改</b>——保护数据库的四层屏障。你将在本页的SQLite中逐一试验，并在模拟器中管理用户权限。", "duration": "2 个学时（80 分钟）", "goals": ["区分SQL的主要数据类型（整数、定点数、浮点数、字符串、日期、布尔、二进制），并为每个字段选择合适的类型", "解释SQLite的动态类型（type affinity）特性及其带来的风险", "用CREATE TABLE、ALTER TABLE、DROP TABLE和CREATE TABLE … AS SELECT管理表", "用NOT NULL、UNIQUE、PRIMARY KEY、FOREIGN KEY、CHECK和DEFAULT约束保证数据完整性", "按安全流程执行INSERT、UPDATE、DELETE和UPSERT操作", "解释GRANT / REVOKE、最小权限原则以及防范SQL injection的思路"], "plan": ["SQL语言中的数据类型", "表的操作", "表的约束", "字段值的插入、删除与修改"], "file": "11_Malumotlar_bazasini_adminstratorlash_va_xavfsizligini_taminla.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M11", "kind": "maruza", "num": 11, "prog": "mb", "title": "数据库管理与安全保障", "lead": "“Shifo”诊所的数据库三天里发生了三桩“罪案”：价格列里写进了<i>“bepul”</i>（免费）这个词，同一个电话号码给了两位患者，还有人用不带<code>WHERE</code>的UPDATE把所有患者的医生都换掉了。今天我们用数据库管理员（DBA）的眼光来看：<b>正确的数据类型</b>、<b>严谨的表结构</b>、<b>约束</b>和<b>安全修改</b>——保护数据库的四层屏障。你将在本页的SQLite中逐一试验，并在模拟器中管理用户权限。", "duration": "2课时（80分钟）", "goals": ["区分SQL的主要数据类型（整数、定点数、浮点数、字符串、日期、布尔、二进制），并为每个字段选择合适的类型", "解释SQLite的动态类型（type affinity）特性及其带来的风险", "用CREATE TABLE、ALTER TABLE、DROP TABLE和CREATE TABLE … AS SELECT管理表", "用NOT NULL、UNIQUE、PRIMARY KEY、FOREIGN KEY、CHECK和DEFAULT约束保证数据完整性", "按安全流程执行INSERT、UPDATE、DELETE和UPSERT操作", "解释GRANT / REVOKE、最小权限原则以及防范SQL injection的思路"], "plan": ["SQL语言中的数据类型", "表的操作", "表的约束", "字段值的插入、删除与修改"], "file": "11_Malumotlar_bazasini_adminstratorlash_va_xavfsizligini_taminla.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
@@ -659,16 +659,16 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"MB administratori (DBA)","d":"Bazani o‘rnatish, sozlash, foydalanuvchi va huquqlarni boshqarish, zaxira nusxa olish, unumdorlik va xavfsizlik uchun javobgar mutaxassis (Database Administrator)."},
-   {"t":"Ma’lumot turi (data type)","d":"Ustunda qanday qiymat saqlanishini belgilaydi: <code>INTEGER</code>, <code>DECIMAL(10,2)</code>, <code>VARCHAR(50)</code>, <code>DATE</code>…"},
-   {"t":"Type affinity","d":"SQLite xususiyati: ustun turi — «tavsiya», qat’iy talab emas. INTEGER ustuniga matn ham yozilishi mumkin."},
-   {"t":"Cheklov (constraint)","d":"Jadvalga yoziladigan qiymatlarga qo‘yilgan qoida: NOT NULL, UNIQUE, PRIMARY KEY, FOREIGN KEY, CHECK, DEFAULT."},
-   {"t":"Yaxlitlik (integrity)","d":"Bazadagi ma’lumotlarning to‘g‘ri, izchil va o‘zaro mos bo‘lishi. Cheklovlar uning qo‘riqchisi."},
-   {"t":"GRANT / REVOKE","d":"Foydalanuvchiga huquq berish va qaytib olish buyruqlari (DCL — Data Control Language): <code>GRANT SELECT ON bemor TO kassir;</code>"},
-   {"t":"Eng kam imtiyoz prinsipi","d":"Har bir foydalanuvchiga faqat o‘z ishi uchun <b>zarur bo‘lgan minimal</b> huquq beriladi (principle of least privilege)."},
-   {"t":"Rol (role)","d":"Huquqlar to‘plami. Huquq rolga beriladi, rol esa foydalanuvchilarga: «shifokor», «registrator», «kassir»."},
-   {"t":"SQL injection","d":"Foydalanuvchi kiritgan matn SQL so‘rovga to‘g‘ridan-to‘g‘ri ulanib, so‘rov ma’nosini o‘zgartirib yuborishi. Himoyasi — parametrli so‘rovlar."},
-   {"t":"Zaxira nusxa (backup)","d":"Bazaning ma’lum vaqtdagi nusxasi. Xato yoki hujumdan keyin tiklash uchun. «Tekshirilmagan backup — backup emas»."}
+   {"t":"MB administratori (DBA)","d":"负责数据库安装配置、用户与权限管理、备份、性能和安全的专业人员（Database Administrator）。"},
+   {"t":"数据类型（data type）","d":"Ustunda qanday qiymat saqlanishini belgilaydi: <code>INTEGER</code>, <code>DECIMAL(10,2)</code>, <code>VARCHAR(50)</code>, <code>DATE</code>…"},
+   {"t":"Type affinity","d":"SQLite 的特点：列类型只是“建议”，并非强制要求。INTEGER 列中也可以写入文本。"},
+   {"t":"约束（constraint）","d":"对写入表中的值施加的规则：NOT NULL、UNIQUE、PRIMARY KEY、FOREIGN KEY、CHECK、DEFAULT。"},
+   {"t":"完整性（integrity）","d":"数据库中数据正确、一致且相互协调。约束是它的守卫。"},
+   {"t":"GRANT / REVOKE","d":"授予和收回用户权限的命令（DCL——Data Control Language）：<code>GRANT SELECT ON bemor TO kassir;</code>"},
+   {"t":"最小权限原则","d":"每个用户只授予其工作<b>所必需的最小</b>权限（principle of least privilege）。"},
+   {"t":"Rol (role)","d":"权限的集合。权限授予角色，角色再授予用户：“医生”“挂号员”“收银员”。"},
+   {"t":"SQL injection","d":"用户输入的文本被直接拼接进 SQL 查询，从而改变查询含义。防护办法是参数化查询。"},
+   {"t":"备份（backup）","d":"数据库在某一时刻的副本。用于在出错或遭攻击后恢复。“未经验证的备份不算备份”。"}
   ]
   </script></div>
   <div class="grid c3">
@@ -704,7 +704,7 @@ SELECT 0.1 + 0.2 AS float_natija,
   <h3>电话号码难道不是数字吗？</h3>
   <p>经典陷阱：“电话号码里只有数字，所以用 INTEGER”。可是 <code>+998</code> 里有“+”号，开头可能有零（<code>0712…</code>），长度是 12–13 位，最重要的是——<b>电话号码不做算术运算</b>。把两个电话号码相加毫无意义。规则是：<b>用来计算的是数字，用来标识的是字符串</b>。护照号、个人识别号（PINFL）、邮政编码、银行卡号——统统是字符串。</p>
   <div class="w-match" data-title="字段 ↔ 最合适的类型"><script type="application/json">
-  [["Xizmat narxi (so‘m, tiyin bilan)","DECIMAL(12,2)"],["Telefon raqami +998 90 123 45 67","VARCHAR(13)"],["Bemorning tug‘ilgan sanasi","DATE"],["Qabulga kelgan aniq vaqt","TIMESTAMP"],["Sug‘urtasi bormi (ha/yo‘q)","BOOLEAN"],["Rentgen surati","BLOB"],["Tana harorati (36.6)","REAL / FLOAT"]]
+  [["服务价格（苏姆，含梯因）","DECIMAL(12,2)"],["电话号码 +998 90 123 45 67","VARCHAR(13)"],["患者出生日期","DATE"],["就诊到达的准确时间","TIMESTAMP"],["是否有保险（是/否）","BOOLEAN"],["Rentgen surati","BLOB"],["体温（36.6）","REAL / FLOAT"]]
   </script></div>
 
   <h3>SQLite 的特点：“类型只是建议”</h3>
@@ -865,8 +865,8 @@ CREATE TABLE bemor_s1 AS SELECT * FROM bemor WHERE shifokor_id = 1;
       var a=G.amaliyotchi, ok1=T.every(function(t){var x=a[t]||[];return t==='tashxis'?(x.length===1&&x[0]==='SELECT'):x.length===0;});
       var ok2=!has('registrator','bemor','DELETE')&&has('registrator','bemor','SELECT')&&has('registrator','bemor','INSERT')&&has('registrator','bemor','UPDATE');
       var r=q('.m11-res');
-      if(ok1&&ok2){r.innerHTML='<b style="color:var(--ok)">🎉 To‘g‘ri! Eng kam imtiyoz prinsipi bajarildi. +20 XP</b>'; if(window.KG&&window.KG.toast) window.KG.toast('🕵️ Huquqlar to‘g‘ri sozlandi!');}
-      else r.innerHTML='<b style="color:var(--bad)">Hali emas: '+(!ok1?'amaliyotchida faqat tashxis → SELECT bo‘lishi kerak. ':'')+(!ok2?'registratorda bemor uchun SELECT, INSERT, UPDATE qolsin, DELETE olinsin.':'')+'</b>';
+      if(ok1&&ok2){r.innerHTML='<b style="color:var(--ok)">🎉 正确！符合最小权限原则。+20 XP</b>'; if(window.KG&&window.KG.toast) window.KG.toast('🕵️ 权限配置正确！');}
+      else r.innerHTML='<b style="color:var(--bad)">还不对： '+(!ok1?'实习生应只有 tashxis → SELECT。 ':'')+(!ok2?'挂号员对 bemor 应保留 SELECT、INSERT、UPDATE，去掉 DELETE。':'')+'</b>';
     });
     init(); draw();
   })();
@@ -985,10 +985,10 @@ INSERT OR IGNORE INTO xizmat VALUES (7, 'UZI', 180000, 30);
 SELECT * FROM xizmat;
   </script></div>
   <div class="w-tf" data-title="快速检测：约束"><script type="application/json">
-  [{"s":"PRIMARY KEY ustunida NULL va takror qiymat bo‘lishi mumkin emas.","a":true,"e":"PRIMARY KEY = UNIQUE + NOT NULL (SQLite’da faqat INTEGER PRIMARY KEY uchun NULL avtomatik raqamga aylanadi)."},
-   {"s":"UNIQUE ustunda bir nechta NULL qiymat bo‘lishi mumkin.","a":true,"e":"SQL standartida NULL «noma’lum» — ikki NULL teng hisoblanmaydi. SQLite, PostgreSQL, MySQL shunday ishlaydi (SQL Server’da esa faqat bitta NULL)."},
-   {"s":"SQLite’da FOREIGN KEY har doim avtomatik tekshiriladi.","a":false,"e":"PRAGMA foreign_keys = ON yoqilishi kerak."},
-   {"s":"ON DELETE CASCADE bosh yozuv o‘chirilganda bog‘liq yozuvlarni ham o‘chiradi.","a":true,"e":"Masalan, buyurtma o‘chsa — uning barcha qatorlari ham."}]
+  [{"s":"PRIMARY KEY 列不能有 NULL 和重复值。","a":true,"e":"PRIMARY KEY = UNIQUE + NOT NULL（在 SQLite 中，只有 INTEGER PRIMARY KEY 的 NULL 会自动变成编号）。"},
+   {"s":"UNIQUE 列中可以有多个 NULL 值。","a":true,"e":"SQL 标准中 NULL 表示“未知”——两个 NULL 不视为相等。SQLite、PostgreSQL、MySQL 都是如此（SQL Server 则只允许一个 NULL）。"},
+   {"s":"SQLite 中 FOREIGN KEY 总是自动检查。","a":false,"e":"必须开启 PRAGMA foreign_keys = ON。"},
+   {"s":"ON DELETE CASCADE 在删除主记录时一并删除关联记录。","a":true,"e":"例如删除订单时，它的所有订单行也一并删除。"}]
   </script></div>
 </section>
 
@@ -1098,17 +1098,17 @@ ON CONFLICT (telefon) DO UPDATE SET fio = excluded.fio;
     function go(){
       var l=q('.m11i-l').value,p=q('.m11i-p').value,safe=q('.m11i-safe').checked,r=q('.m11i-res');
       if(safe){
-        q('.m11i-sql').innerHTML="SELECT * FROM foydalanuvchi\nWHERE login = <span class='pm'>?</span> AND parol_xesh = <span class='pm'>sha256(?)</span>;\n-- parametrlar alohida yuboriladi: ["+esc(JSON.stringify(l))+", "+esc(JSON.stringify(p))+"]";
-        if(USERS[l]&&USERS[l]===p){r.style.color='var(--ok)';r.textContent='✅ Xush kelibsiz, '+l+'! (to‘g‘ri parol)';}
-        else {r.style.color='var(--ok)';r.textContent='🛡 Kirish rad etildi: login yoki parol noto‘g‘ri. Kiritilgan matn faqat MATN sifatida solishtirildi — SQL kodi ishlamadi.';}
+        q('.m11i-sql').innerHTML="SELECT * FROM foydalanuvchi\nWHERE login = <span class='pm'>?</span> AND parol_xesh = <span class='pm'>sha256(?)</span>;\n-- 参数单独传递：["+esc(JSON.stringify(l))+", "+esc(JSON.stringify(p))+"]";
+        if(USERS[l]&&USERS[l]===p){r.style.color='var(--ok)';r.textContent='✅ 欢迎， '+l+'！（密码正确）';}
+        else {r.style.color='var(--ok)';r.textContent='🛡 拒绝登录：用户名或密码错误。输入内容只作为文本进行比较——没有执行任何 SQL 代码。';}
         return;
       }
       var sql="SELECT * FROM foydalanuvchi\nWHERE login = '"+l+"' AND parol = '"+p+"';";
       var inj=/'\s*(or|OR|Or)\s+.*=|'\s*--|'\s*;/.test(l+"\u0000"+p);
       q('.m11i-sql').innerHTML=esc("SELECT * FROM foydalanuvchi\nWHERE login = '").concat('<span class="'+(inj?'hl':'')+'">'+esc(l)+'</span>',esc("' AND parol = '"),'<span class="'+(inj?'hl':'')+'">'+esc(p)+'</span>',esc("';"));
-      if(inj){r.style.color='var(--bad)';r.innerHTML='🚨 BUZILDI! Shart doim rost bo‘lib qoldi va birinchi foydalanuvchi — <b>admin</b> nomidan kirildi. Qizil qism matn emas, SQL kodi sifatida bajarildi.';}
-      else if(USERS[l]&&USERS[l]===p){r.style.color='var(--ok)';r.textContent='✅ Xush kelibsiz, '+l+'!';}
-      else {r.style.color='var(--warn)';r.textContent='Kirish rad etildi: login yoki parol noto‘g‘ri.';}
+      if(inj){r.style.color='var(--bad)';r.innerHTML='🚨 被攻破了！条件变得恒为真，以第一个用户——<b>admin</b> 的身份登录了。红色部分不是作为文本，而是作为 SQL 代码执行了。';}
+      else if(USERS[l]&&USERS[l]===p){r.style.color='var(--ok)';r.textContent='✅ 欢迎， '+l+'!';}
+      else {r.style.color='var(--warn)';r.textContent='拒绝登录：用户名或密码错误。';}
     }
     q('.m11i-go').addEventListener('click',go);
     q('.m11i-ex').addEventListener('click',function(){q('.m11i-l').value='admin';q('.m11i-p').value="' OR '1'='1";go();});
@@ -1170,27 +1170,27 @@ SELECT * FROM bemor;
     <div><span class="e">🛒</span><b>Uzum Market</b>删除商品时它的图片一并删除（CASCADE），但订单保留（RESTRICT）。</div>
   </div>
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
-  [{"s":"SQLite’da INTEGER ustunga 'bepul' matnini yozib bo‘lmaydi.","a":false,"e":"Type affinity tufayli yoziladi — CHECK yoki STRICT kerak."},
-   {"s":"REVOKE buyrug‘i foydalanuvchini o‘chiradi.","a":false,"e":"REVOKE faqat huquqni qaytarib oladi; foydalanuvchini o‘chirish — DROP USER."},
-   {"s":"CREATE TABLE … AS SELECT jadval nusxasini oladi, lekin cheklovlarni (PK, UNIQUE, CHECK) ko‘chirmaydi.","a":true,"e":"Faqat ustunlar va ma’lumot ko‘chadi. To‘liq zaxira uchun mysqldump, VACUUM INTO va h.k."},
-   {"s":"Parametrli so‘rov SQL injection’ning oldini oladi.","a":true,"e":"Qiymat SQL matnidan alohida yuboriladi va hech qachon kod sifatida talqin qilinmaydi."},
-   {"s":"MySQL’dagi SQL_SAFE_UPDATES kalit ustunli WHERE (yoki LIMIT) bo‘lmagan UPDATE’ni taqiqlaydi.","a":true,"e":"Bu — WHERE’ni unutishdan himoyalovchi sozlama (MySQL Workbench’da sukut bo‘yicha yoqilgan)."}]
+  [{"s":"在 SQLite 中无法把文本 'bepul' 写入 INTEGER 列。","a":false,"e":"由于类型亲和性（type affinity），它会被写入——需要 CHECK 或 STRICT。"},
+   {"s":"REVOKE 命令会删除用户。","a":false,"e":"REVOKE 只收回权限；删除用户要用 DROP USER。"},
+   {"s":"CREATE TABLE … AS SELECT 能复制表，但不复制约束（PK、UNIQUE、CHECK）。","a":true,"e":"只复制列和数据。完整备份要用 mysqldump、VACUUM INTO 等。"},
+   {"s":"参数化查询可防止 SQL 注入。","a":true,"e":"值与 SQL 文本分开传递，永远不会被当作代码解释。"},
+   {"s":"MySQL 的 SQL_SAFE_UPDATES 禁止不带键列 WHERE（或 LIMIT）的 UPDATE。","a":true,"e":"这是防止漏写 WHERE 的设置（MySQL Workbench 中默认开启）。"}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 11 结业测试"><script type="application/json">
-  [{"q":"Xizmat narxini (so‘m va tiyin) saqlash uchun eng to‘g‘ri tur qaysi?","o":["DECIMAL(12,2)","FLOAT","VARCHAR(20)","REAL"],"a":0,"e":"Aniq o‘nlik tur yaxlitlash xatosiz saqlaydi."},
-   {"q":"Telefon raqami uchun nega INTEGER emas, satr tanlanadi?","o":["U bilan arifmetik amal bajarilmaydi, «+» va boshidagi nollar saqlanishi kerak","INTEGER juda sekin","SQL’da INTEGER 9 xonadan oshmaydi","Telefon NULL bo‘lishi mumkin"],"a":0,"e":"Identifikatorlar — satr."},
-   {"q":"SQLite’da <code>SELECT typeof('85000')</code> natijasi?","o":["text","integer","real","numeric"],"a":0,"e":"Literal qo‘shtirnoqda — matn. Affinity faqat ustunga yozishda ishlaydi."},
-   {"q":"Mavjud jadvalga yangi ustun qo‘shadigan buyruq qaysi?","o":["ALTER TABLE bemor ADD COLUMN email TEXT;","UPDATE TABLE bemor ADD email;","INSERT COLUMN email INTO bemor;","CREATE COLUMN email ON bemor;"],"a":0,"e":"Tuzilishni ALTER TABLE o‘zgartiradi."},
-   {"q":"Foydalanuvchiga bemor jadvalini faqat o‘qish huquqini beradigan buyruq?","o":["GRANT SELECT ON bemor TO kassir;","ALLOW READ bemor FOR kassir;","REVOKE ALL ON bemor FROM kassir;","SET kassir = SELECT;"],"a":0,"e":"GRANT — huquq berish (DCL)."},
-   {"q":"Qaysi cheklov boshqa jadvaldagi mavjud qiymatga havolani kafolatlaydi?","o":["FOREIGN KEY","UNIQUE","CHECK","DEFAULT"],"a":0,"e":"Havola yaxlitligi — FOREIGN KEY."},
-   {"q":"Shifokor o‘chirilganda uning bemorlari ham o‘chishi uchun FK qanday yoziladi?","o":["REFERENCES shifokor(id) ON DELETE CASCADE","REFERENCES shifokor(id) ON DELETE RESTRICT","REFERENCES shifokor(id) ON DELETE SET NULL","REFERENCES shifokor(id) ON UPDATE CASCADE"],"a":0,"e":"CASCADE — bog‘liq qatorlarni ham o‘chiradi."},
-   {"q":"<code>UPDATE bemor SET shifokor_id = 7;</code> nima qiladi?","o":["Barcha bemorlarning shifokor_id ni 7 ga o‘zgartiradi","Faqat id = 7 bo‘lgan bemorni o‘zgartiradi","Xato beradi — WHERE majburiy","Hech narsa qilmaydi"],"a":0,"e":"WHERE bo‘lmasa — barcha qatorlar."},
-   {"q":"«Bor bo‘lsa yangilash, yo‘q bo‘lsa qo‘shish» amali qanday ataladi?","o":["UPSERT","MERGE JOIN","REPLACE VIEW","TRUNCATE"],"a":0,"e":"SQLite/PostgreSQL: INSERT … ON CONFLICT DO UPDATE; MySQL: ON DUPLICATE KEY UPDATE."},
-   {"q":"SQL injection’dan asosiy himoya?","o":["Parametrli (tayyorlangan) so‘rovlar","Jadval nomini murakkab qilish","Barcha ustunlarni TEXT qilish","SELECT * dan foydalanmaslik"],"a":0,"e":"Qiymatlar kod sifatida talqin qilinmaydi."}]
+  [{"q":"存储服务价格（苏姆和梯因）最合适的类型是什么？","o":["DECIMAL(12,2)","FLOAT","VARCHAR(20)","REAL"],"a":0,"e":"精确的十进制类型存储时没有舍入误差。"},
+   {"q":"电话号码为什么选字符串而不是 INTEGER？","o":["它不参与算术运算，且“+”和前导零必须保留","INTEGER 非常慢","SQL 中 INTEGER 不超过 9 位","电话号码可以为 NULL"],"a":0,"e":"标识符是字符串。"},
+   {"q":"在 SQLite 中 <code>SELECT typeof('85000')</code> 的结果是什么？","o":["text","integer","real","numeric"],"a":0,"e":"带引号的字面量是文本。亲和性只在写入列时起作用。"},
+   {"q":"哪个命令向现有表中添加新列？","o":["ALTER TABLE bemor ADD COLUMN email TEXT;","UPDATE TABLE bemor ADD email;","INSERT COLUMN email INTO bemor;","CREATE COLUMN email ON bemor;"],"a":0,"e":"修改结构用 ALTER TABLE。"},
+   {"q":"哪个命令授予用户对 bemor 表的只读权限？","o":["GRANT SELECT ON bemor TO kassir;","ALLOW READ bemor FOR kassir;","REVOKE ALL ON bemor FROM kassir;","SET kassir = SELECT;"],"a":0,"e":"GRANT——授予权限（DCL）。"},
+   {"q":"哪种约束保证引用另一张表中已存在的值？","o":["FOREIGN KEY","UNIQUE","CHECK","DEFAULT"],"a":0,"e":"参照完整性——FOREIGN KEY。"},
+   {"q":"如何编写 FK，使删除医生时其患者也一并删除？","o":["REFERENCES shifokor(id) ON DELETE CASCADE","REFERENCES shifokor(id) ON DELETE RESTRICT","REFERENCES shifokor(id) ON DELETE SET NULL","REFERENCES shifokor(id) ON UPDATE CASCADE"],"a":0,"e":"CASCADE 会一并删除关联的行。"},
+   {"q":"<code>UPDATE bemor SET shifokor_id = 7;</code> 会做什么？","o":["把所有患者的 shifokor_id 改为 7","只修改 id = 7 的患者","报错——必须有 WHERE","什么也不做"],"a":0,"e":"没有 WHERE 就作用于所有行。"},
+   {"q":"“有则更新，无则插入”的操作叫什么？","o":["UPSERT","MERGE JOIN","REPLACE VIEW","TRUNCATE"],"a":0,"e":"SQLite/PostgreSQL: INSERT … ON CONFLICT DO UPDATE; MySQL: ON DUPLICATE KEY UPDATE."},
+   {"q":"防范 SQL 注入的主要手段是什么？","o":["参数化（预编译）查询","把表名取得很复杂","把所有列设为 TEXT","不使用 SELECT *"],"a":0,"e":"值不会被当作代码解释。"}]
   </script></div>
 </section>
 
@@ -1220,7 +1220,7 @@ SELECT * FROM bemor;
     <li>创建至少 1 个隐藏敏感列的 VIEW；写出备份计划（何时备份、备份到哪里、由谁测试恢复）。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Xususiy klinika: bemor, shifokor, qabul, to‘lov; rollar — registrator, shifokor, kassir, bosh shifokor.","Maktab elektron kundaligi: o‘quvchi, o‘qituvchi, fan, baho; rollar — o‘qituvchi, sinf rahbari, ota-ona, direktor.","Onlayn do‘kon: mijoz, mahsulot, buyurtma, to‘lov; rollar — operator, omborchi, buxgalter, marketolog.","Bank filiali: mijoz, hisob, karta, tranzaksiya; rollar — operator, kassir, auditor, filial boshlig‘i.","Universitet dekanati: talaba, guruh, fan, baho; rollar — dekan, tyutor, o‘qituvchi, talaba.","Kutubxona: kitob, kitobxon, ijara, jarima; rollar — kutubxonachi, direktor, kitobxon (o‘zini ko‘rish).","Avtosalon: avtomobil, mijoz, shartnoma, test-drayv; rollar — sotuvchi, menejer, buxgalter.","Mehmonxona: xona, mehmon, bron, xizmat; rollar — resepshn, xonadon xizmati, menejer.","Fitnes klub: a’zo, murabbiy, abonement, tashrif; rollar — administrator, murabbiy, kassir.","Yetkazib berish xizmati: buyurtma, kuryer, manzil, to‘lov; rollar — dispetcher, kuryer, buxgalter.","Dorixona tarmog‘i: dori, filial, qoldiq, sotuv; rollar — farmatsevt, omborchi, tarmoq menejeri.","Ijtimoiy tarmoq (mini): foydalanuvchi, post, izoh, shikoyat; rollar — oddiy foydalanuvchi, moderator, administrator."]
+  ["私立诊所：患者、医生、就诊、缴费；角色——挂号员、医生、收银员、主任医师。","学校电子记分册：学生、教师、科目、成绩；角色——任课教师、班主任、家长、校长。","网上商店：顾客、商品、订单、支付；角色——操作员、仓库管理员、会计、营销员。","银行支行：客户、账户、银行卡、交易；角色——操作员、收银员、审计员、支行行长。","大学教务处：学生、班组、课程、成绩；角色——院长、辅导员、教师、学生。","图书馆：图书、读者、借阅、罚款；角色——图书管理员、馆长、读者（查看本人信息）。","汽车经销店：汽车、客户、合同、试驾；角色——销售员、经理、会计。","酒店：客房、客人、预订、服务；角色——前台、客房服务、经理。","健身俱乐部：会员、教练、会籍卡、到访；角色——管理员、教练、收银员。","配送服务：订单、快递员、地址、支付；角色——调度员、快递员、会计。","连锁药店：药品、分店、库存、销售；角色——药师、仓库管理员、连锁经理。","社交网络（迷你版）：用户、帖子、评论、举报；角色——普通用户、版主、管理员。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1418,7 +1418,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1432,7 +1432,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1564,7 +1564,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

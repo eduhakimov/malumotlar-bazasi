@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Agregat funksiya","d":"Вычисляет одно из нескольких значений: <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>."},
-   {"t":"GROUP BY","d":"Qatorlarni ko‘rsatilgan ustun(lar) qiymati bo‘yicha guruhlarga ajratadi; agregat har bir guruh uchun alohida hisoblanadi."},
-   {"t":"HAVING","d":"Фильтрует группы по условиям. Условия с агрегатной функцией записываются только здесь."},
-   {"t":"UNION","d":"Объединяет результаты двух запросов и удаляет дублирующие строки."},
-   {"t":"UNION ALL","d":"Соединяет, но не отключает повторения работает быстрее."},
-   {"t":"INTERSECT","d":"Итоговые строки обоих запросов (пересечение)."},
-   {"t":"MINUS / EXCEPT","d":"Первый результат содержит строки, а второй - нет. <code>MINUS</code>, SQLite, PostgreSQL и SQL Server <code>EXCEPT</code>."},
-   {"t":"Условие совпадающих столбцов","d":"В совокупности действий оба запроса должны иметь одинаковое количество столбцов и соответствующие типы."}
+   {"t":"Агрегатная функция","d":"Вычисляет одно значение из многих строк: <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>."},
+   {"t":"GROUP BY","d":"Разбивает строки на группы по значениям указанных столбцов; агрегат вычисляется отдельно для каждой группы."},
+   {"t":"HAVING","d":"Фильтрует группы по условию. Условия с агрегатными функциями пишутся только здесь."},
+   {"t":"UNION","d":"Объединяет результаты двух запросов и удаляет повторяющиеся строки."},
+   {"t":"UNION ALL","d":"Объединяет, но не удаляет повторы — работает быстрее."},
+   {"t":"INTERSECT","d":"Строки, которые есть в результатах обоих запросов (пересечение)."},
+   {"t":"MINUS / EXCEPT","d":"Строки, которые есть в первом результате, но нет во втором (разность). В Oracle — <code>MINUS</code>, в SQLite, PostgreSQL, SQL Server — <code>EXCEPT</code>."},
+   {"t":"Условие совместимости столбцов","d":"В операциях над множествами у обоих запросов должно быть равное число столбцов совместимых типов."}
   ]
   </script></div>
 </section>
@@ -698,7 +698,7 @@ code{color:var(--accent)}
   <h3>В каком порядке выполняется SELECT?</h3>
   <p>Мы пишем SELECT первым, а СУБД выполняет его почти в конце. Знание этого порядка объясняет причину многих ошибок (например, почему агрегат нельзя писать в WHERE). Расположите шаги в правильном порядке <b>выполнения</b>:</p>
   <div class="w-order" data-title="Логический порядок выполнения запроса"><script type="application/json">
-  ["<code>FROM</code> — jadval(lar) olinadi","<code>WHERE</code> фильтровать строки","<code>GROUP BY</code> создаются группы","<code>HAVING</code> фильтровать группы","<code>SELECT</code> считаются столбцы и агрегаты","<code>ORDER BY</code> выделяется","<code>LIMIT</code> ограничивается количеством строк"]
+  ["<code>FROM</code> — берутся таблица (таблицы)","<code>WHERE</code> — фильтруются строки","<code>GROUP BY</code> — формируются группы","<code>HAVING</code> — фильтруются группы","<code>SELECT</code> — вычисляются столбцы и агрегаты","<code>ORDER BY</code> — выполняется сортировка","<code>LIMIT</code> — ограничивается число строк"]
   </script></div>
 </section>
 
@@ -753,7 +753,7 @@ code{color:var(--accent)}
       q('.a05-bx').innerHTML=html;
       var arg=f==='COUNT'?'*':'summa';
       q('.a05-sql').textContent='SELECT '+NM[g]+', '+f+'('+arg+') AS natija\nFROM tolovlar\n'+(wh?'WHERE xizmat = \'Taksi\'\n':'')+'GROUP BY '+NM[g]+'\n'+(h>0?'HAVING '+f+'('+arg+') > '+h+';':';');
-      q('.a05-info').textContent=(wh?'WHERE avval '+(T.length-rows.length)+' Удалить строку из группировки. ':'')+'Guruhlar: '+ord.length+' и прошли через ИАВИН: '+pass+' Каждая группа в конечном итоге превращается в одну строку.';
+      q('.a05-info').textContent=(wh?'WHERE сначала '+(T.length-rows.length)+' стр. отброшено ДО группировки. ':'')+'Групп: '+ord.length+' , прошли HAVING: '+pass+' . Каждая группа превращается в ОДНУ строку результата.';
     }
     [].forEach.call(w.querySelectorAll('select,input'),function(x){x.addEventListener('input',upd);x.addEventListener('change',upd);});
     upd();
@@ -784,9 +784,9 @@ ORDER BY jami DESC;
   </script></div>
 
   <div class="w-trials" data-title="Пробы: ловушки GROUP BY"><script type="application/json">
-  [{"t":"Агрегат в WHERE","task":"<pre class=\"code\">SELECT mijoz, COUNT(*) FROM tolovlar\nWHERE COUNT(*) &gt; 3\nGROUP BY mijoz;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Малика и Сардор выходят","Ошибка: агрегат не используется в WHERE","Bo‘sh natija","Barcha mijozlar"],"a":1},"result":"<b>Xato</b>: misuse of aggregate: COUNT()","why":"Группировка WHERE <b>перед этим</b> пока нет ни группы, ни COUNT","more":"To‘g‘ri: <code>GROUP BY mijoz HAVING COUNT(*) &gt; 3</code>."},
-   {"t":"В GROUP BY отсутствует столбец","task":"<pre class=\"code\">SELECT mijoz, xizmat, SUM(summa)\nFROM tolovlar\nGROUP BY mijoz;</pre>","predict":{"q":"SQLite’da natija?","o":["Ошибка","Одна строка для каждого клиента, Служба случайные значения в группе","Строка для каждой службы","Bo‘sh"],"a":1},"result":"SQLite работает, но <code>xizmat</code> выводит значение любой строки в группе","why":"Aziz guruhida 3 xil xizmat bor — qaysi birini ko‘rsatish kerak? SQLite «yalang‘och ustun»ga ruxsat beradi, PostgreSQL va MySQL (ONLY_FULL_GROUP_BY rejimida, 5.7 dan sukut bo‘yicha) esa xato beradi.","more":"Правило: Каждый столбец в SELECT должен быть либо в GROUP BY, либо внутри агрегата."},
-   {"t":"COUNT(*) va COUNT(ustun)","task":"<p>Jadvalda 10 ta qator bor, ulardan 3 tasida <code>telefon</code> NULL. <code>SELECT COUNT(*), COUNT(telefon) FROM …</code></p>","predict":{"q":"Natija?","o":["10, 10","10, 7","7, 7","7, 10"],"a":1},"result":"10 va 7","why":"COUNT(*) qatorlarni sanaydi, COUNT(ustun) faqat NULL bo‘lmagan qiymatlarni."}]
+  [{"t":"Агрегат внутри WHERE","task":"<pre class=\"code\">SELECT mijoz, COUNT(*) FROM tolovlar\nWHERE COUNT(*) &gt; 3\nGROUP BY mijoz;</pre>","predict":{"q":"Что произойдёт?","o":["Выводятся Malika и Sardor","Ошибка: агрегат не используется в WHERE","Пустой результат","Все клиенты"],"a":1},"result":"<b>Ошибка</b>: misuse of aggregate: COUNT()","why":"WHERE выполняется <b>до</b> группировки — в этот момент ещё нет ни групп, ни COUNT.","more":"Правильно: <code>GROUP BY mijoz HAVING COUNT(*) &gt; 3</code>."},
+   {"t":"Столбец, которого нет в GROUP BY","task":"<pre class=\"code\">SELECT mijoz, xizmat, SUM(summa)\nFROM tolovlar\nGROUP BY mijoz;</pre>","predict":{"q":"Результат в SQLite?","o":["Ошибка","Одна строка на клиента, xizmat — случайное значение из группы","Строка для каждой услуги","Пусто"],"a":1},"result":"SQLite выполняет запрос, но в столбце <code>xizmat</code> окажется значение произвольной строки группы","why":"В группе Азиза 3 разные услуги — какую показать? SQLite разрешает «голый столбец», а PostgreSQL и MySQL (в режиме ONLY_FULL_GROUP_BY, по умолчанию с 5.7) выдают ошибку.","more":"Правило: каждый столбец в SELECT должен быть либо в GROUP BY, либо внутри агрегата."},
+   {"t":"COUNT(*) и COUNT(столбец)","task":"<p>В таблице 10 строк, в 3 из них <code>telefon</code> равен NULL. <code>SELECT COUNT(*), COUNT(telefon) FROM …</code></p>","predict":{"q":"Natija?","o":["10, 10","10, 7","7, 7","7, 10"],"a":1},"result":"10 и 7","why":"COUNT(*) считает строки, COUNT(столбец) — только значения, отличные от NULL."}]
   </script></div>
 
   <h3>Самостоятельные задания (5.1)</h3>
@@ -920,10 +920,10 @@ HAVING AVG(summa) > 60000;
   <script>
   (function(){
     var w=document.getElementById('a05-vn'); if(!w) return;
-    var V={u:{z:['A','B','I'],s:'SELECT ism FROM bozor_kamerasi\nUNION\nSELECT ism FROM vokzal_kamerasi;',r:'6 имен: Бекзод, Джасур, Лайло, Малика, Отабек, Сардор. (Если UNION ALL 9 строк: Джасур 3 раза, Сардор 2 раза.)'},
-      i:{z:['I'],s:'SELECT ism FROM bozor_kamerasi\nINTERSECT\nSELECT ism FROM vokzal_kamerasi;',r:'2 имени: Смелый, Сардор были в обоих местах.'},
-      a:{z:['A'],s:'SELECT ism FROM bozor_kamerasi\nEXCEPT            -- Oracle: MINUS\nSELECT ism FROM vokzal_kamerasi;',r:'2 имени: Лайло, Отабек только на рынке.'},
-      b:{z:['B'],s:'SELECT ism FROM vokzal_kamerasi\nEXCEPT            -- Oracle: MINUS\nSELECT ism FROM bozor_kamerasi;',r:'2 имени: Бекзод, Малика только на вокзале.'}};
+    var V={u:{z:['A','B','I'],s:'SELECT ism FROM bozor_kamerasi\nUNION\nSELECT ism FROM vokzal_kamerasi;',r:'6 имён: Bekzod, Jasur, Laylo, Malika, Otabek, Sardor. (С UNION ALL было бы 9 строк: Jasur 3 раза, Sardor 2 раза.)'},
+      i:{z:['I'],s:'SELECT ism FROM bozor_kamerasi\nINTERSECT\nSELECT ism FROM vokzal_kamerasi;',r:'2 имени: Jasur, Sardor — они были в обоих местах. Главные подозреваемые!'},
+      a:{z:['A'],s:'SELECT ism FROM bozor_kamerasi\nEXCEPT            -- Oracle: MINUS\nSELECT ism FROM vokzal_kamerasi;',r:'2 имени: Laylo, Otabek — только на рынке.'},
+      b:{z:['B'],s:'SELECT ism FROM vokzal_kamerasi\nEXCEPT            -- Oracle: MINUS\nSELECT ism FROM bozor_kamerasi;',r:'2 имени: Bekzod, Malika — только на вокзале. Разность не коммутативна!'}};
     function set(k){var v=V[k];
       w.querySelector('.a05-zA').classList.toggle('on',v.z.indexOf('A')>=0);w.querySelector('.a05-zB').classList.toggle('on',v.z.indexOf('B')>=0);w.querySelector('.a05-zI').classList.toggle('on',v.z.indexOf('I')>=0);
       if(k==='a'||k==='b'){w.querySelector('.a05-zI').classList.add('a05-x');}
@@ -1053,9 +1053,9 @@ SELECT mijoz FROM tolovlar WHERE xizmat = 'Internet';
   </script></div>
 
   <div class="w-trials" data-title="Пробы: операции над множествами"><script type="application/json">
-  [{"t":"UNION или UNION","task":"<pre class=\"code\">SELECT ism FROM bozor_kamerasi\nUNION ALL\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Nechta qator?","o":["6","9","2","5"],"a":1},"result":"9 ta (5 + 4)","why":"UNION ALL не удаляет дубликаты, а UNION возвращает 6 уникальных имен.","more":"Если ясно, что повторений не будет, то UNION ALL не требует быстрой сортировки/сварки ."},
-   {"t":"Количество столбцов изменяется","task":"<pre class=\"code\">SELECT ism, vaqt FROM bozor_kamerasi\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Natija?","o":["7 ta qator","Ошибка: не равное количество столбцов","время заполняется NULL","Только рыночные данные"],"a":1},"result":"<b>Ошибка</b>: SELECTs to the left and right of UNION не имеют одинакового количества колонк результатов","why":"Действия набора используются только для результатов, имеющих одинаковый формат.","more":"Заменить недостающий столбец , если это необходимо <code>NULL AS vaqt</code> Запиши."},
-   {"t":"ORDER BY посередине","task":"<pre class=\"code\">SELECT ism FROM bozor_kamerasi ORDER BY ism\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Ishlaydi","Синтаксическая ошибка","Отсортировать только первую часть","Natija bo‘sh"],"a":1},"result":"<b>Ошибка</b>Класс ORDER BY должен появиться после UNION , а не раньше","why":"ORDER BY относится ко всему результату комбинации, и только одна в конце."}]
+  [{"t":"UNION или UNION ALL","task":"<pre class=\"code\">SELECT ism FROM bozor_kamerasi\nUNION ALL\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Сколько строк?","o":["6","9","2","5"],"a":1},"result":"9 ta (5 + 4)","why":"UNION ALL не удаляет повторы. А UNION вернул бы 6 уникальных имён.","more":"Если повторов точно нет, UNION ALL быстрее — не нужно сортировать и сравнивать."},
+   {"t":"Разное число столбцов","task":"<pre class=\"code\">SELECT ism, vaqt FROM bozor_kamerasi\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Natija?","o":["7 строк","Ошибка: число столбцов не равно","Столбец vaqt заполняется NULL","Только данные о рынке"],"a":1},"result":"<b>Ошибка</b>: SELECTs to the left and right of UNION do not have the same number of result columns","why":"Операции над множествами — только для результатов одинаковой «формы».","more":"При необходимости вместо недостающего столбца напишите <code>NULL AS vaqt</code>."},
+   {"t":"ORDER BY посередине","task":"<pre class=\"code\">SELECT ism FROM bozor_kamerasi ORDER BY ism\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Что произойдёт?","o":["Работает","Синтаксическая ошибка","Сортируется только первая часть","Результат пуст"],"a":1},"result":"<b>Ошибка</b>: ORDER BY clause should come after UNION not before","why":"ORDER BY относится ко всему объединённому результату и пишется один раз, в конце."}]
   </script></div>
 </section>
 
@@ -1130,11 +1130,11 @@ SELECT mijoz FROM tolovlar WHERE xizmat = 'Taksi' GROUP BY mijoz HAVING SUM(summ
     <li>В операциях над множествами число столбцов одинаково, а ORDER BY — только в конце.</li>
   </ol></div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Qaysi bo‘limda <code>SUM(summa) &gt; 100000</code> sharti yoziladi?","o":["HAVING","WHERE","FROM","ORDER BY"],"a":0,"e":"Совокупное условие для групп."},
-   {"q":"<code>COUNT(telefon)</code> NULL qiymatlarni qanday hisoblaydi?","o":["Sanamaydi","Считает нулевым","Xato beradi","Двойной отсчет"],"a":0,"e":"COUNT(ustun) faqat NULL bo‘lmagan qiymatlarni sanaydi."},
-   {"q":"В Oracle <code>MINUS</code> что это такое в SQLite?","o":["EXCEPT","DIFFERENCE","NOT UNION","SUBTRACT"],"a":0,"e":"Стандартное имя SQL EXCEPT."},
-   {"q":"<code>UNION</code> и <code>UNION ALL</code> Какая разница?","o":["UNION устраняет дубликаты, UNION ALL отсутствует","Удалить дубликаты UNION ALL","Farqi yo‘q","UNION только для двух таблиц"],"a":0,"e":"UNION ALL работает быстрее, потому что не проверяет повторно."},
-   {"q":"для 5-строчных и 4-строчных результатов <code>INTERSECT</code> Сколько строк будет возвращаться?","o":["4","5","9","20"],"a":0,"e":"Пересечение не может быть больше меньшего множества."}]
+  [{"q":"В какой части запроса пишется условие <code>SUM(summa) &gt; 100000</code>?","o":["HAVING","WHERE","FROM","ORDER BY"],"a":0,"e":"Условие с агрегатом — для групп."},
+   {"q":"<code>COUNT(telefon)</code> NULL qiymatlarni qanday hisoblaydi?","o":["Sanamaydi","Считает их нулями","Выдаст ошибку","Считает дважды"],"a":0,"e":"COUNT(столбец) считает только значения, отличные от NULL."},
+   {"q":"Аналог <code>MINUS</code> из Oracle в SQLite?","o":["EXCEPT","DIFFERENCE","NOT UNION","SUBTRACT"],"a":0,"e":"Название в стандартном SQL — EXCEPT."},
+   {"q":"Чем различаются <code>UNION</code> и <code>UNION ALL</code>?","o":["UNION удаляет повторы, UNION ALL — нет","UNION ALL удаляет повторы","Нет разницы","UNION — только для двух таблиц"],"a":0,"e":"UNION ALL быстрее, потому что не проверяет повторы."},
+   {"q":"Сколько строк максимум вернёт <code>INTERSECT</code> для результатов из 5 и 4 строк?","o":["4","5","9","20"],"a":0,"e":"Пересечение не может быть больше меньшего множества."}]
   </script></div>
 </section>
 
@@ -1162,7 +1162,7 @@ SELECT mijoz FROM tolovlar WHERE xizmat = 'Taksi' GROUP BY mijoz HAVING SUM(summ
     <li>Напишите хотя бы один запрос в синтаксисе Oracle (MINUS) и SQLite (EXCEPT) и объясните различие.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Universitet: fakultetlar bo‘yicha o‘rtacha GPA (3.5 dan yuqorilar); ham sport, ham IT to‘garagidagi talabalar (INTERSECT).","Kutubxona: janrlar bo‘yicha kitoblar soni (10 dan ko‘p); 2024-yilda olgan, lekin 2025-yilda olmagan kitobxonlar (EXCEPT).","Poliklinika: shifokorlar bo‘yicha qabullar soni; ham terapevt, ham stomatologga borgan bemorlar.","Onlayn do‘kon: toifalar bo‘yicha savdo summasi; Uzum yoki Wildberries’da xarid qilgan barcha mijozlar (UNION).","Taksi: haydovchilar bo‘yicha o‘rtacha reyting (4.8 dan past); kunduzi va kechasi ishlagan haydovchilar.","Futbol: jamoalar bo‘yicha gollar soni; ikkala mavsumda ham o‘ynagan futbolchilar.","Bank: filiallar bo‘yicha kreditlar summasi; depoziti bor, lekin krediti yo‘q mijozlar.","Kinoteatr: filmlar bo‘yicha sotilgan chiptalar (100 dan ko‘p); shanba va yakshanba ham kelgan tomoshabinlar.","Mehmonxona: oylar bo‘yicha band xonalar soni; 2024 va 2025-yillarda ham kelgan mehmonlar.","Telegram bot: kunlar bo‘yicha xabarlar soni; botni ishga tushirgan, lekin to‘lov qilmagan foydalanuvchilar.","Sport zali: trenerlar bo‘yicha mijozlar soni; yoga va fitnesga ham yozilganlar.","Logistika: yo‘nalishlar bo‘yicha yuk og‘irligi; Toshkent yoki Samarqandga yuk jo‘natgan barcha mijozlar."]
+  ["Университет: средний GPA по факультетам (выше 3.5); студенты и спортивного, и IT-кружка (INTERSECT).","Библиотека: число книг по жанрам (больше 10); читатели, бравшие книги в 2024, но не в 2025 году (EXCEPT).","Поликлиника: число приёмов по врачам; пациенты, побывавшие и у терапевта, и у стоматолога.","Интернет-магазин: сумма продаж по категориям; все клиенты, покупавшие на Uzum или Wildberries (UNION).","Такси: средний рейтинг водителей (ниже 4.8); водители, работавшие и днём, и ночью.","Футбол: число голов по командам; футболисты, игравшие в обоих сезонах.","Банк: сумма кредитов по филиалам; клиенты, у которых есть вклад, но нет кредита.","Кинотеатр: проданные билеты по фильмам (больше 100); зрители, приходившие и в субботу, и в воскресенье.","Гостиница: число занятых номеров по месяцам; гости, приезжавшие и в 2024, и в 2025 году.","Telegram-бот: число сообщений по дням; пользователи, запустившие бота, но не оплатившие.","Спортзал: число клиентов по тренерам; записанные и на йогу, и на фитнес.","Логистика: вес грузов по направлениям; все клиенты, отправлявшие груз в Ташкент или Самарканд."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценки</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1506,7 +1506,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

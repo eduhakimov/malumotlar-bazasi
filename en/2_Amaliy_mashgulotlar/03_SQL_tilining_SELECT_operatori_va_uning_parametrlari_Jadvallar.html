@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"SELECT","d":"The result is , a new temporary table."},
-   {"t":"Proyeksiya","d":"Select required columns: <code>SELECT ism, yosh</code>. The function of π in relational algebra."},
-   {"t":"Seleksiya (filtrlash)","d":"Select rows that match the condition: <code>WHERE yosh &gt; 25</code>. The function σ in relational algebra."},
-   {"t":"Nicknamed (AS)","d":"The resulting name of the column or expression: <code>summa / 1000 AS ming_som</code>."},
+   {"t":"SELECT","d":"The operator that reads (selects) data from the database. Its result is a new, temporary table."},
+   {"t":"Proyeksiya","d":"Choosing the needed columns: <code>SELECT ism, yosh</code>. The π operation of relational algebra."},
+   {"t":"Selection (filtering)","d":"Selecting rows that match a condition: <code>WHERE yosh &gt; 25</code>. The σ operation of relational algebra."},
+   {"t":"Alias (AS)","d":"The name given to a column or expression in the result: <code>summa / 1000 AS ming_som</code>."},
    {"t":"DISTINCT","d":"Removes duplicate rows from the result: <code>SELECT DISTINCT shahar</code>."},
-   {"t":"Predikat","d":"True or false (or unknown) value condition: <code>summa BETWEEN 100000 AND 500000</code>."},
-   {"t":"ORDER BY","d":"Sort the result: <code>ASC</code> growth (per second), <code>DESC</code> decrease."},
-   {"t":"LIMIT / OFFSET","d":"Taking only N rows from the result and skipping M at the beginning."}
+   {"t":"Predikat","d":"A condition that yields true or false (or unknown): <code>summa BETWEEN 100000 AND 500000</code>."},
+   {"t":"ORDER BY","d":"Sorting the result: <code>ASC</code> — ascending (default), <code>DESC</code> — descending."},
+   {"t":"LIMIT / OFFSET","d":"Taking only N rows of the result and skipping the first M. MySQL and SQLite syntax."}
   ]
   </script></div>
 </section>
@@ -689,10 +689,10 @@ code{color:var(--accent)}
     <tr><td><code>IS [NOT] NULL</code></td><td><code>alibi IS NULL</code></td><td>checking for a missing value</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"<code>BETWEEN 20 AND 30</code> And it's not just about the 20 and 30.","a":true,"e":"BETWEEN — yopiq oraliq: <code>yosh &gt;= 20 AND yosh &lt;= 30</code>."},
-   {"s":"<code>WHERE alibi = NULL</code> alibisi yo‘qlarni topadi.","a":false,"e":"NULL bilan taqqoslash noma’lum natija beradi; <code>IS NULL</code> kerak."},
-   {"s":"<code>ORDER BY</code> if not, the result is always sorted by id.","a":false,"e":"The order is not guaranteed (a property of the relation), it often appears that way, but you can't rely on it."},
-   {"s":"SQL keywords can also be lowercase: <code>select * from t</code>.","a":true,"e":"Kalit so‘zlar registrga sezgir emas; katta harf — faqat o‘qishni osonlashtiruvchi odat."}]
+  [{"s":"The condition <code>BETWEEN 20 AND 30</code> includes 20 and 30 as well.","a":true,"e":"BETWEEN — yopiq oraliq: <code>yosh &gt;= 20 AND yosh &lt;= 30</code>."},
+   {"s":"<code>WHERE alibi = NULL</code> finds those without an alibi.","a":false,"e":"A comparison with NULL gives an unknown result; <code>IS NULL</code> is needed."},
+   {"s":"If <code>ORDER BY</code> is not written, the result is always sorted by id.","a":false,"e":"The order is not guaranteed (a property of a relation). It often comes out that way, but you cannot rely on it."},
+   {"s":"SQL keywords can also be written in lower case: <code>select * from t</code>.","a":true,"e":"Keywords are not case-sensitive; upper case is just a habit that makes reading easier."}]
   </script></div>
 </section>
 
@@ -737,7 +737,7 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a03-kv'); if(!w) return;
     var C=['id','ism','yosh','shahar','mashina'];
-    var R=[[1,'Aziz Karimov',24,'Andijon','Cobalt oq'],[2,'Malika Yusupova',31,'Asaka','Spark qora'],[3,'Jasur Tursunov',19,'Andijon',null],[4,'Dilnoza Ergasheva',27,'Xonobod','Nexia kulrang'],[5,'Bobur Aliyev',35,'Andijon','Cobalt qora'],[6,'Sevara Qodirova',22,'Shahrixon','Malibu oq'],[7,'Otabek Rahimov',29,'Asaka','Cobalt kulrang'],[8,'Nilufar Saidova',26,'Andijon','Tracker qora']];
+    var R=[[1,'Aziz Karimov',24,'Andijon','Cobalt oq'],[2,'Malika Yusupova',31,'Asaka','Spark black'],[3,'Jasur Tursunov',19,'Andijon',null],[4,'Dilnoza Ergasheva',27,'Xonobod','Nexia gray'],[5,'Bobur Aliyev',35,'Andijon','Cobalt black'],[6,'Sevara Qodirova',22,'Shahrixon','Malibu oq'],[7,'Otabek Rahimov',29,'Asaka','Cobalt gray'],[8,'Nilufar Saidova',26,'Andijon','Tracker black']];
     var WT=['','shahar = \'Andijon\'','yosh > 25','mashina LIKE \'%Cobalt%\'','mashina IS NULL','shahar = \'Asaka\' OR yosh < 23'];
     var WF=[function(){return true;},function(r){return r[3]==='Andijon';},function(r){return r[2]>25;},function(r){return r[4]!==null&&r[4].toLowerCase().indexOf('cobalt')>=0;},function(r){return r[4]===null;},function(r){return r[3]==='Asaka'||r[2]<23;}];
     var step=0;
@@ -754,7 +754,7 @@ code{color:var(--accent)}
       var c=cfg(); w.querySelector('.a03k-sql').innerHTML=sql(c,step);
       w.querySelectorAll('.a03k-st span').forEach(function(s,i){ s.className=(i+1===step?'on':(i+1<step?'done':'')); });
       var x='', rows=R.map(function(r){return {r:r,out:false};}), showCols=C.slice(), dimCols=[];
-      if(step===0){ w.querySelector('.a03k-h').innerHTML=''; w.querySelector('.a03k-b').innerHTML=''; w.querySelector('.a03k-x').textContent='Select Settings and click Next.'; return; }
+      if(step===0){ w.querySelector('.a03k-h').innerHTML=''; w.querySelector('.a03k-b').innerHTML=''; w.querySelector('.a03k-x').textContent='Choose the settings and press “Next step”.'; return; }
       if(step>=2){ rows.forEach(function(o){ o.out=!WF[c.w](o.r); }); }
       if(step>=3){ rows=rows.filter(function(o){return !o.out;}); dimCols=C.filter(function(k){return c.cols.indexOf(k)<0;}); }
       if(step>=4){ showCols=c.cols; if(c.d){ var seen={}; rows=rows.filter(function(o){ var k=c.cols.map(function(k2){return o.r[C.indexOf(k2)];}).join('|'); if(seen[k]) return false; seen[k]=1; return true; }); } dimCols=[]; }
@@ -764,7 +764,7 @@ code{color:var(--accent)}
       var vis=step>=4?showCols:C;
       w.querySelector('.a03k-h').innerHTML='<tr>'+vis.map(function(k){return '<th class="'+(dimCols.indexOf(k)>=0?'dim':'')+'">'+k+'</th>';}).join('')+'</tr>';
       w.querySelector('.a03k-b').innerHTML=rows.map(function(o){ return '<tr class="'+(o.out?'out':'')+'">'+vis.map(function(k){ var v=o.r[C.indexOf(k)]; return '<td class="'+(dimCols.indexOf(k)>=0?'dim':'')+'">'+(v===null?'<i>NULL</i>':v)+'</td>'; }).join('')+'</tr>'; }).join('');
-      var T=['','FROM: All of the UN table '+R.length+' qatorini oldi.',c.w?'WHERE: rows that do not meet the condition are crossed out ('+rows.filter(function(o){return o.out;}).length+' ta).':'WHERE does not pass all rows.','SELECT: only the selected columns are left (negative columns will be discarded).',c.d?'DISTINCT: the same rows shortened to one.':'DISTINCT is omitted',c.o?'ORDER BY: rows '+c.o+' bo‘yicha saralandi.':'No ORDER BY Order is not guaranteed.',c.l?'LIMIT: first only '+c.l+' So we\'re left with a row.':'There is no LIMIT. ✅ Final result: '+rows.length+' ta qator.'];
+      var T=['','FROM: the DBMS takes all '+R.length+' row was taken.',c.w?'WHERE: rows not matching the condition were crossed out ('+rows.filter(function(o){return o.out;}).length+' ta).':'No WHERE — all rows pass.','SELECT: only the chosen columns remain (the dimmed columns are dropped).',c.d?'DISTINCT: identical rows were merged into one.':'No DISTINCT — this step is skipped.',c.o?'ORDER BY: rows sorted by column '+c.o+' — done.':'No ORDER BY — the order is not guaranteed.',c.l?'LIMIT: only the first '+c.l+' row(s) remain. ✅ Final result.':'No LIMIT. ✅ Final result: '+rows.length+' row(s).'];
       w.querySelector('.a03k-x').textContent=T[step];
     }
     w.querySelector('.a03k-n').addEventListener('click',function(){ step=Math.min(6,step+1); render(); });
@@ -858,10 +858,10 @@ WHERE tur = 'naqd yechish'
   <h3>Test cases: predict first, then check</h3>
   <p>Check each test by running it in the example window above (the transactions table) or in the “Lab” window below (the suspects table).</p>
   <div class="w-trials" data-title="WHERE pitfalls"><script type="application/json">
-  [{"t":"Priority of AND and OR","task":"<pre class=\"code\">SELECT ism FROM gumonlanuvchilar\nWHERE shahar = 'Asaka' OR shahar = 'Xonobod' AND yosh &gt; 30;</pre>","predict":{"q":"How many rows are returned?","o":["2 (only over 30)","4 ta","5 ta","0 ta"],"a":1},"result":"4 of them are: Malika (31 , Asaka), Otabek (29 , Asaka), Sardor (30 , Asaka), Ulugbek (41 , Khanabad)","why":"AND avval bajariladi: <code>shahar = 'Asaka' OR (shahar = 'Xonobod' AND yosh &gt; 30)</code>. Asakaliklar yoshidan qat’i nazar o‘tadi; Xonoboddan faqat Ulug‘bek (41) — Dilnoza 27 yoshda.","more":"Niyat «Asaka yoki Xonobod va 30 dan katta» bo‘lsa: <code>(shahar = 'Asaka' OR shahar = 'Xonobod') AND yosh &gt; 30</code> → 2 ta."},
-   {"t":"NOT and NULL","task":"<pre class=\"code\">SELECT COUNT(*) FROM gumonlanuvchilar\nWHERE mashina NOT LIKE '%Cobalt%';</pre><p>(12 kishidan 4 tasida Cobalt, 2 tasida mashina yo‘q — NULL)</p>","predict":{"q":"Natija?","o":["8","6","12","2"],"a":1},"result":"<code>6</code>","why":"Mashinasi NULL bo‘lgan 2 kishi uchun shart <b>noma’lum</b> — ular natijaga kirmaydi. 12 − 4 (Cobalt) − 2 (NULL) = 6, garchi «Cobalt emaslar» aslida 8 kishi bo‘lsa ham.","more":"To add people without a car: <code>… OR mashina IS NULL</code>."},
-   {"t":"LOC and uppercase","task":"<pre class=\"code\">SELECT ism FROM gumonlanuvchilar\nWHERE mashina LIKE '%cobalt%';</pre>","predict":{"q":"Natija qanday?","o":["Empty Cobalt with capital","All owners of Cobalt (4 people)","Error","Only one row"],"a":1},"result":"4 ta qator","why":"In SQLite, LIKE is not register-sensitive for Latin (ASCII) characters. In MySQL, it's also not register-sensitive in common collations. In PostgreSQL, LIKE is register-sensitive where <code>ILIKE</code> is used.","more":"Note: In SQLite, the LIKE becomes register sensitive for non-ASCII characters such as Cyrillic or ʻ."},
-   {"t":"Numbers as text","task":"<pre class=\"code\">SELECT '9' &gt; '10', 9 &gt; 10;</pre>","predict":{"q":"Natija qanday?","o":["0 va 0","1 va 0","0 va 1","1 va 1"],"a":1},"result":"<code>1</code> va <code>0</code>","why":"Texts are compared by marking: 9 &gt; 1, so this is 9. &gt; 10 is true, and numbers are in order of value.","more":"Shu sababli summa, yosh kabi ustunlar albatta son toifasida saqlanishi kerak. Sana-vaqt esa 'YYYY-MM-DD HH:MM' formatida bo‘lsagina matn sifatida to‘g‘ri taqqoslanadi."}]
+  [{"t":"Precedence of AND and OR","task":"<pre class=\"code\">SELECT ism FROM gumonlanuvchilar\nWHERE shahar = 'Asaka' OR shahar = 'Xonobod' AND yosh &gt; 30;</pre>","predict":{"q":"How many rows are returned?","o":["2 (only those older than 30)","4 ta","5 ta","0 ta"],"a":1},"result":"4: Malika (31, Asaka), Otabek (29, Asaka), Sardor (30, Asaka), Ulug‘bek (41, Xonobod)","why":"AND is evaluated first: <code>shahar = 'Asaka' OR (shahar = 'Xonobod' AND yosh &gt; 30)</code>. Residents of Asaka pass regardless of age; from Xonobod only Ulug‘bek (41) does — Dilnoza is 27.","more":"If you meant “Asaka or Xonobod, and older than 30”: <code>(shahar = 'Asaka' OR shahar = 'Xonobod') AND yosh &gt; 30</code> → 2 rows."},
+   {"t":"NOT and NULL","task":"<pre class=\"code\">SELECT COUNT(*) FROM gumonlanuvchilar\nWHERE mashina NOT LIKE '%Cobalt%';</pre><p>(of 12 people, 4 have a Cobalt and 2 have no car — NULL)</p>","predict":{"q":"Natija?","o":["8","6","12","2"],"a":1},"result":"<code>6</code>","why":"For the 2 people whose car is NULL the condition is <b>unknown</b> — they do not get into the result. 12 − 4 (Cobalt) − 2 (NULL) = 6, although there are actually 8 people without a Cobalt.","more":"To include people without a car too: <code>… OR mashina IS NULL</code>."},
+   {"t":"LIKE and letter case","task":"<pre class=\"code\">SELECT ism FROM gumonlanuvchilar\nWHERE mashina LIKE '%cobalt%';</pre>","predict":{"q":"Natija qanday?","o":["Empty — “Cobalt” is capitalised","All Cobalt owners (4 people)","Error","Only one row"],"a":1},"result":"4 rows","why":"In SQLite LIKE is case-insensitive for Latin (ASCII) letters. In MySQL, the usual collations are case-insensitive too. In PostgreSQL LIKE is case-sensitive — there <code>ILIKE</code> is used.","more":"Note: in SQLite LIKE remains case-sensitive for non-ASCII letters such as Cyrillic or “o‘”."},
+   {"t":"Numbers stored as text","task":"<pre class=\"code\">SELECT '9' &gt; '10', 9 &gt; 10;</pre>","predict":{"q":"Natija qanday?","o":["0 and 0","1 and 0","0 and 1","1 and 1"],"a":1},"result":"<code>1</code> and <code>0</code>","why":"Strings are compared character by character: “9” &gt; “1”, so '9' &gt; '10' is true. Numbers are compared by value.","more":"That is why columns such as amount or age must be stored with a numeric type. Date and time compare correctly as text only in the 'YYYY-MM-DD HH:MM' format."}]
   </script></div>
   <div class="w-sql" data-title="Lab: the suspects" data-desc="Run your tests here. The “📋 Tables” button shows the list of columns." data-rows="4">
   <script type="text/plain" class="baza">
@@ -1198,11 +1198,11 @@ ORDER BY summa DESC;
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"What is the logical order of execution for SELECT query parts?","o":["From where to select order by limit","SELECT from where order by limit","Where from Select Limit Order by","From Select Where Order By Limit"],"a":0,"e":"First the table, then the row filter, then the columns, and finally sorting and delimiting."},
-   {"q":"<code>yosh BETWEEN 20 AND 30</code> What's a condition that is equal to?","o":["<code>yosh &gt;= 20 AND yosh &lt;= 30</code>","<code>yosh &gt; 20 AND yosh &lt; 30</code>","<code>yosh &gt;= 20 OR yosh &lt;= 30</code>","<code>yosh IN (20, 30)</code>"],"a":0,"e":"BETWEEN extends beyond borders as well."},
-   {"q":"What is the correct criterion for finding cities whose names start with A?","o":["<code>shahar LIKE 'A%'</code>","<code>shahar LIKE '%A'</code>","<code>shahar = 'A*'</code>","<code>shahar LIKE 'A_'</code>"],"a":0,"e":"% — istalgan uzunlikdagi davom; '%A' — A bilan tugaydi; 'A_' — aynan 2 harfli."},
-   {"q":"<code>ORDER BY shahar, yosh DESC</code> how does he choose?","o":["City growth in decreasing order of age within city","Both in descending order","Only by age","Cities in decreasing order of age"],"a":0,"e":"DESC faqat o‘zidan oldingi ustunga tegishli; shahar uchun sukut bo‘yicha ASC."},
-   {"q":"How do you write the 3 largest sums in MS SQL Server?","o":["<code>SELECT TOP 3 … ORDER BY summa DESC</code>","<code>… ORDER BY summa DESC LIMIT 3</code>","<code>… FETCH 3</code>","<code>SELECT FIRST 3 …</code>"],"a":0,"e":"LIMIT — SQLite/MySQL/PostgreSQL; TOP — SQL Server va Access; FETCH FIRST — standart va Oracle."}]
+  [{"q":"In what logical order are the parts of a SELECT query executed?","o":["FROM → WHERE → SELECT → ORDER BY → LIMIT","SELECT → FROM → WHERE → ORDER BY → LIMIT","WHERE → FROM → SELECT → LIMIT → ORDER BY","FROM → SELECT → WHERE → ORDER BY → LIMIT"],"a":0,"e":"First the table, then the row filter, then the columns, then sorting and limiting."},
+   {"q":"Which condition is equivalent to <code>yosh BETWEEN 20 AND 30</code>?","o":["<code>yosh &gt;= 20 AND yosh &lt;= 30</code>","<code>yosh &gt; 20 AND yosh &lt; 30</code>","<code>yosh &gt;= 20 OR yosh &lt;= 30</code>","<code>yosh IN (20, 30)</code>"],"a":0,"e":"BETWEEN includes the boundaries too."},
+   {"q":"Which condition correctly finds cities whose names begin with the letter “A”?","o":["<code>shahar LIKE 'A%'</code>","<code>shahar LIKE '%A'</code>","<code>shahar = 'A*'</code>","<code>shahar LIKE 'A_'</code>"],"a":0,"e":"% — a continuation of any length; '%A' — ends with A; 'A_' — exactly 2 letters."},
+   {"q":"How does <code>ORDER BY shahar, yosh DESC</code> sort?","o":["City ascending, and within one city age descending","Both in descending order","Only by age","City descending, age ascending"],"a":0,"e":"DESC applies only to the column right before it; for the city the default is ASC."},
+   {"q":"How is “the top 3 amounts” written in MS SQL Server?","o":["<code>SELECT TOP 3 … ORDER BY summa DESC</code>","<code>… ORDER BY summa DESC LIMIT 3</code>","<code>… FETCH 3</code>","<code>SELECT FIRST 3 …</code>"],"a":0,"e":"LIMIT — SQLite/MySQL/PostgreSQL; TOP — SQL Server and Access; FETCH FIRST — the standard and Oracle."}]
   </script></div>
 </section>
 
@@ -1573,7 +1573,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

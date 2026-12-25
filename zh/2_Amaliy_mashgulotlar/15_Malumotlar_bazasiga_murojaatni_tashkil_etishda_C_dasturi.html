@@ -621,7 +621,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/15_Malumotlar_bazasiga_murojaatni_tashkil_etishda_C_dasturi.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/2_Amaliy_mashgulotlar/15_Malumotlar_bazasiga_murojaatni_tashkil_etishda_C_dasturi.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/2_Amaliy_mashgulotlar/15_Malumotlar_bazasiga_murojaatni_tashkil_etishda_C_dasturi.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/2_Amaliy_mashgulotlar/15_Malumotlar_bazasiga_murojaatni_tashkil_etishda_C_dasturi.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/15_Malumotlar_bazasiga_murojaatni_tashkil_etishda_C_dasturi.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "A15", "kind": "amaliy", "num": 15, "prog": "mb", "title": "用 C++ 程序组织对数据库的访问", "lead": "<b>实践作业15：“C++档案卡片库”。</b>讲座中我们见过ADO、ODBC和MySQL——它们需要服务器、驱动和配置。而今天这条路在任何电脑上10分钟就能跑起来：<b>SQLite C API</b>。一个<code>sqlite3.c</code>文件，你的C++程序就有了自己的数据库。我们建立嫌疑人档案库，填充、检索并捕获错误；每个C++步骤的Python孪生版本会在本页面自动检查。", "duration": "2 个学时（80 分钟）", "goals": ["将 SQLite 库链接到 C++ 项目并编译程序", "按正确顺序使用 sqlite3_open、sqlite3_exec、sqlite3_prepare_v2、sqlite3_bind_*、sqlite3_step、sqlite3_column_*、sqlite3_finalize、sqlite3_close 函数", "通过 sqlite3_reset 重复使用预处理语句，高效插入大量记录", "通过返回码（SQLITE_OK、SQLITE_ROW、SQLITE_DONE……）和 sqlite3_errmsg 定位错误", "为 C++ 中的每一步编写 Python sqlite3 等价代码，并自动检查结果"], "plan": ["用 C++ 程序组织对数据库的访问"], "file": "15_Malumotlar_bazasiga_murojaatni_tashkil_etishda_C_dasturi.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A15", "kind": "amaliy", "num": 15, "prog": "mb", "title": "用 C++ 程序组织对数据库的访问", "lead": "<b>实践作业15：“C++档案卡片库”。</b>讲座中我们见过ADO、ODBC和MySQL——它们需要服务器、驱动和配置。而今天这条路在任何电脑上10分钟就能跑起来：<b>SQLite C API</b>。一个<code>sqlite3.c</code>文件，你的C++程序就有了自己的数据库。我们建立嫌疑人档案库，填充、检索并捕获错误；每个C++步骤的Python孪生版本会在本页面自动检查。", "duration": "2课时（80分钟）", "goals": ["将 SQLite 库链接到 C++ 项目并编译程序", "按正确顺序使用 sqlite3_open、sqlite3_exec、sqlite3_prepare_v2、sqlite3_bind_*、sqlite3_step、sqlite3_column_*、sqlite3_finalize、sqlite3_close 函数", "通过 sqlite3_reset 重复使用预处理语句，高效插入大量记录", "通过返回码（SQLITE_OK、SQLITE_ROW、SQLITE_DONE……）和 sqlite3_errmsg 定位错误", "为 C++ 中的每一步编写 Python sqlite3 等价代码，并自动检查结果"], "plan": ["用 C++ 程序组织对数据库的访问"], "file": "15_Malumotlar_bazasiga_murojaatni_tashkil_etishda_C_dasturi.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"SQLite amalgamation","d":"Butun SQLite kutubxonasi bitta <code>sqlite3.c</code> va bitta <code>sqlite3.h</code> faylida. Loyihaga qo‘shib kompilyatsiya qilinadi."},
-   {"t":"sqlite3*","d":"开放数据库 （连接） 对象的指标 <code>sqlite3_open</code> 他创造万物， <code>sqlite3_close</code> 现在关闭."},
-   {"t":"sqlite3_stmt*","d":"已编译的 SQL 操作符 <code>sqlite3_prepare_v2</code> 他创造万物， <code>sqlite3_finalize</code> 没有人会杀死你."},
-   {"t":"sqlite3_bind_*","d":"<code>?</code> 返回参数的值. 指数 <b>1 个</b> 开始于：bind_text，bind_int，bind_double和bind_null."},
-   {"t":"sqlite3_step","d":"运算符执行一个步骤：结果行是 SQLITE_ROW （100），结束为 SQLITE_DONE （101）."},
-   {"t":"sqlite3_column_*","d":"从当前行中获取一个数值. index <b>从0开始</b> 开始于：column_int， column_text， column_double和 column_type."},
-   {"t":"sqlite3_reset","d":"返回运算符的头部  可以重新执行新的值. 关联的值将被保留"},
-   {"t":"sqlite3_errmsg","d":"连接的最后一个错误文本是： no such table： ...， UNIQUE constraint failed： ...."}
+   {"t":"SQLite amalgamation","d":"整个 SQLite 库就在一个 <code>sqlite3.c</code> 和一个 <code>sqlite3.h</code> 文件里。加入项目一起编译即可。"},
+   {"t":"sqlite3*","d":"指向已打开数据库（连接）对象的指针。由 <code>sqlite3_open</code> 创建，由 <code>sqlite3_close</code> 关闭。"},
+   {"t":"sqlite3_stmt*","d":"已准备（编译）好的 SQL 语句。由 <code>sqlite3_prepare_v2</code> 创建，由 <code>sqlite3_finalize</code> 销毁。"},
+   {"t":"sqlite3_bind_*","d":"给 <code>?</code> 参数赋值。索引<b>从 1</b>开始：bind_text、bind_int、bind_double、bind_null。"},
+   {"t":"sqlite3_step","d":"让语句执行一步：有结果行时返回 SQLITE_ROW (100)，结束时返回 SQLITE_DONE (101)。"},
+   {"t":"sqlite3_column_*","d":"从当前行读取列值。索引<b>从 0</b>开始：column_int、column_text、column_double、column_type。"},
+   {"t":"sqlite3_reset","d":"把语句复位到开头——可以用新值再次执行。已绑定的值会保留。"},
+   {"t":"sqlite3_errmsg","d":"该连接上最后一次错误的文本：“no such table: …”“UNIQUE constraint failed: …”。"}
   ]
   </script></div>
 </section>
@@ -698,10 +698,10 @@ code{color:var(--accent)}
     <tr><td><code>SQLITE_DONE</code></td><td>101</td><td><code>sqlite3_step</code>：执行完毕，没有更多行</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"<code>sqlite3_bind_*</code> 参数的索引是0","a":false,"e":"参数从 1： 一开始 <code>?</code> 1. 列为 （<code>sqlite3_column_*</code>） 从0."},
-   {"s":"每个 SELECT 结果行 <code>sqlite3_step</code> 返回的是 SQLITE_ROW","a":true,"e":"返回 SQLITE_DONE 在行结束时."},
-   {"s":"在 INSERT 执行时 <code>sqlite3_step</code> 通常返回的是 SQLITE_DONE.","a":true,"e":"没有结果行，操作员只需要一步."},
-   {"s":"为了运行 SQLite，它需要一个独立的服务器进程.","a":false,"e":"SQLite  内嵌的 MBBT： 在应用程序进程中运行的库."}]
+  [{"s":"<code>sqlite3_bind_*</code> 中的参数索引从 0 开始。","a":false,"e":"参数从 1 开始编号：第一个 <code>?</code> 是 1。而列（<code>sqlite3_column_*</code>）从 0 开始。"},
+   {"s":"对 SELECT 结果的每一行，<code>sqlite3_step</code> 返回 SQLITE_ROW。","a":true,"e":"行读完时返回 SQLITE_DONE。"},
+   {"s":"执行 INSERT 时，<code>sqlite3_step</code> 通常返回 SQLITE_DONE。","a":true,"e":"没有结果行，语句一步即结束。"},
+   {"s":"SQLite 运行需要单独的服务器进程。","a":false,"e":"SQLite 是嵌入式（embedded）DBMS：库在程序进程内运行。"}]
   </script></div>
 </section>
 
@@ -831,27 +831,27 @@ Jasur Qodirov (38)</pre></div>
       w.querySelectorAll('.a15-st span').forEach(function(s){s.className=s.getAttribute('data-s')===holat?'on':'';});
       if(rc!==undefined)Q('.a15-rc').textContent='rc = '+rc;
       if(iz!==undefined)Q('.a15-iz').textContent=iz;
-      Q('.a15-con').textContent=con||'(konsol bo‘sh)';
+      Q('.a15-con').textContent=con||'（控制台为空）';
       Q('.a15-rb').disabled=(holat!=='tugagan'||k!=='reset');
     }
     var bosqich;
-    function boshla(){f=Q('.a15-bad').checked?'bad':'';bosqich='open';k='';qator=-1;holat='yo‘q';con='';chiz('—','从下一个步骤开始.');}
+    function boshla(){f=Q('.a15-bad').checked?'bad':'';bosqich='open';k='';qator=-1;holat='否';con='';chiz('—','请点击“下一步”开始。');}
     function tanla(){var t=Q('.a15-t').value;qatorlar=BAZA.filter(function(r){return r[1]===t;}).sort(function(a,b){return a[0]<b[0]?-1:1;});}
     function keyingi(){
-      if(bosqich==='open'){qator=0;bosqich='prep';chiz('SQLITE_OK (0)','数据库文件已打开 （如果没有，将创建）. db 连接指标.');return;}
+      if(bosqich==='open'){qator=0;bosqich='prep';chiz('SQLITE_OK (0)','数据库文件已打开（不存在则创建）。db 是连接指针。');return;}
       if(bosqich==='prep'){qator=1;
-        if(f==='bad'){bosqich='close';holat='yo‘q';con+='no such table: gumonlanuvchi\n';chiz('SQLITE_ERROR (1)','Tayyorlashda xato: jadval topilmadi. st = nullptr bo‘lib qoldi. sqlite3_errmsg(db) sababini aytadi. Endi faqat bazani yopish kerak.');return;}
-        bosqich='bind';holat='tayyor';chiz('SQLITE_OK (0)','解析了SQL文本并将其转换为可执行的字节码. ？ 还是空值 NULL');return;}
-      if(bosqich==='bind'){qator=2;tanla();bosqich='step';holat='bog‘langan';k='';chiz('SQLITE_OK (0)','1-parametrga «'+Q('.a15-t').value+'被链接. SQLITE_TRANSIENT 将其值复制为 SQLite');return;}
+        if(f==='bad'){bosqich='close';holat='否';con+='no such table: gumonlanuvchi\n';chiz('SQLITE_ERROR (1)','准备语句时出错：找不到表。st 仍为 nullptr。sqlite3_errmsg(db) 会给出原因。现在只需关闭数据库。');return;}
+        bosqich='bind';holat='tayyor';chiz('SQLITE_OK (0)','SQL 文本经过解析，变成了可执行代码（bytecode）。? 还是空的——值为 NULL。');return;}
+      if(bosqich==='bind'){qator=2;tanla();bosqich='step';holat='已绑定';k='';chiz('SQLITE_OK (0)','1-parametrga «'+Q('.a15-t').value+'» 已绑定。SQLITE_TRANSIENT 表示 SQLite 会保存该值的副本。');return;}
       if(bosqich==='step'){
-        if(qator===3&&qatorlar.length&&k!=='out'){qator=4;k='out';var r=qatorlar.shift();con+=r[0]+' ('+r[2]+')\n';chiz(undefined,'column_text(st, 0) → «'+r[0]+'», column_int(st, 1) → '+r[2]+'. Ustun indekslari 0 dan!');return;}
+        if(qator===3&&qatorlar.length&&k!=='out'){qator=4;k='out';var r=qatorlar.shift();con+=r[0]+' ('+r[2]+')\n';chiz(undefined,'column_text(st, 0) → “'+r[0]+'”，column_int(st, 1) → '+r[2]+'。列索引从 0 开始！');return;}
         qator=3;k='';
-        if(qatorlar.length){holat='ishlamoqda';chiz('SQLITE_ROW (100)','再做一系列的循环.');return;}
-        holat='tugagan';bosqich='reset';chiz('SQLITE_DONE (101)','行数结束，循环终止. 运算符仍然活着可以重复使用或完成它.');return;}
-      if(bosqich==='reset'){qator=5;k='reset';bosqich='final';chiz('SQLITE_OK (0)','运算符返回开始. 已连接的值被保留了！ 现在可以使用重连接测试另一个区域，或者继续下去.');return;}
-      if(bosqich==='final'){qator=6;k='';holat='yakunlangan';bosqich='close';chiz('SQLITE_OK (0)','运算符已从内存中删除. 使用st是错误的 （SQLITE_MISUSE）.');return;}
-      if(bosqich==='close'){qator=7;bosqich='end';chiz('SQLITE_OK (0)','数据库已关闭. 如果有未完成的操作符，sqlite3_close将返回SQLITE_BUSY （5）.');return;}
-      chiz(undefined,'已关闭，请重新开始.');
+        if(qatorlar.length){holat='ishlamoqda';chiz('SQLITE_ROW (100)','又一行已就绪——执行循环体。');return;}
+        holat='tugagan';bosqich='reset';chiz('SQLITE_DONE (101)','行读完了，循环停止。语句仍然存在——可以复用或结束它。');return;}
+      if(bosqich==='reset'){qator=5;k='reset';bosqich='final';chiz('SQLITE_OK (0)','语句已复位。绑定的值仍然保留！现在可用“🔁 重新绑定”试试另一个区，或继续执行。');return;}
+      if(bosqich==='final'){qator=6;k='';holat='yakunlangan';bosqich='close';chiz('SQLITE_OK (0)','语句已从内存中删除。现在再使用 st 就是错误（SQLITE_MISUSE）。');return;}
+      if(bosqich==='close'){qator=7;bosqich='end';chiz('SQLITE_OK (0)','数据库已关闭。如果还有未结束的语句，sqlite3_close 会返回 SQLITE_BUSY (5)。');return;}
+      chiz(undefined,'工作已结束。点击“⟲ 重来”重新开始。');
     }
     Q('.a15-nx').addEventListener('click',keyingi);
     Q('.a15-rs').addEventListener('click',boshla);
@@ -881,10 +881,10 @@ db.close()                                             # finalize + close
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="C API 的陷阱"><script type="application/json">
-  [{"t":"Indeks chalkashligi","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT ism FROM t WHERE tuman = ?\", -1, &amp;st, nullptr);\nint rc = sqlite3_bind_text(st, 0, \"Asaka\", -1, SQLITE_TRANSIENT);</pre>","predict":{"q":"rc 是什么？","o":["SQLITE_OK (0)","SQLITE_RANGE (25)","SQLITE_ROW (100)","SQLITE_MISUSE (21)"],"a":1},"result":"<code>SQLITE_RANGE</code> (25)","why":"Parametrlar 1 dan raqamlanadi; 0-indeksli parametr yo‘q.","more":"记住： <b>bind  1 的值，column  0 的值</b>."},
-   {"t":"Yakunlanmagan operator","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT * FROM t\", -1, &amp;st, nullptr);\nsqlite3_step(st);\nint rc = sqlite3_close(db);   // finalize unutildi</pre>","predict":{"q":"rc 是什么？","o":["关闭所有 SQLITE_OK","SQLITE_BUSY （5） 无法关闭数据库","SQLITE_DONE","应用程序崩"],"a":1},"result":"<code>SQLITE_BUSY</code>： 不能因未完成的语句而关闭","why":"<code>sqlite3_close</code> 没有一个连接被关闭，只要有未完成的操作符.","more":"首先所有 <code>sqlite3_finalize</code>（延期关闭的 <code>sqlite3_close_v2</code> 现在我们有"},
-   {"t":"输出 NULL 的文本","task":"<pre class=\"code\">// tuman ustuni NULL bo‘lgan qator\nconst unsigned char* t = sqlite3_column_text(st, 2);\nstd::cout &lt;&lt; (const char*)t;</pre>","predict":{"q":"Nima bo‘ladi?","o":["输出一个空行","«NULL» chiqadi","不确定行为： 程序经常崩","Kompilyatsiya xatosi"],"a":2},"result":"<code>t == nullptr</code> → nullptr’ni oqimga chiqarish aniqlanmagan xulq","why":"对于 NULL 的值 <code>sqlite3_column_text</code> 返回了 nullptr.","more":"Tekshiring: <code>t ? (const char*)t : \"(noma’lum)\"</code> yoki <code>sqlite3_column_type(st, 2) == SQLITE_NULL</code>."},
-   {"t":"在重置后连接","task":"<pre class=\"code\">sqlite3_bind_text(st, 1, \"Asaka\", -1, SQLITE_TRANSIENT);\nwhile (sqlite3_step(st) == SQLITE_ROW) { … }\nsqlite3_reset(st);\nwhile (sqlite3_step(st) == SQLITE_ROW) { … }   // yangi bind yo‘q</pre>","predict":{"q":"第二个周期在哪一个地区工作？","o":["没有任何的参数是NULL","Yana Asaka","错误： SQLITE_MISUSE （没有）","Barcha tumanlar"],"a":1},"result":"Yana <b>Asaka</b>","why":"<code>sqlite3_reset</code> 不会删除相关值.","more":"Tozalash uchun — <code>sqlite3_clear_bindings(st)</code>."}]
+  [{"t":"索引混淆","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT ism FROM t WHERE tuman = ?\", -1, &amp;st, nullptr);\nint rc = sqlite3_bind_text(st, 0, \"Asaka\", -1, SQLITE_TRANSIENT);</pre>","predict":{"q":"rc 等于多少？","o":["SQLITE_OK (0)","SQLITE_RANGE (25)","SQLITE_ROW (100)","SQLITE_MISUSE (21)"],"a":1},"result":"<code>SQLITE_RANGE</code> (25)","why":"参数从 1 开始编号；没有索引为 0 的参数。","more":"记住：<b>bind 从 1 开始，column 从 0 开始</b>。"},
+   {"t":"Yakunlanmagan operator","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT * FROM t\", -1, &amp;st, nullptr);\nsqlite3_step(st);\nint rc = sqlite3_close(db);   // finalize unutildi</pre>","predict":{"q":"rc 等于多少？","o":["SQLITE_OK——全部关闭","SQLITE_BUSY (5)——数据库不会关闭","SQLITE_DONE","程序崩溃"],"a":1},"result":"<code>SQLITE_BUSY</code>: unable to close due to unfinalized statements","why":"只要还有未结束的语句，<code>sqlite3_close</code> 就不会关闭连接。","more":"请先对所有语句执行 <code>sqlite3_finalize</code>。（还有延迟关闭的 <code>sqlite3_close_v2</code>。）"},
+   {"t":"输出 NULL 文本","task":"<pre class=\"code\">// tuman 列为 NULL 的行\nconst unsigned char* t = sqlite3_column_text(st, 2);\nstd::cout &lt;&lt; (const char*)t;</pre>","predict":{"q":"会发生什么？","o":["输出空字符串","输出“NULL”","未定义行为：程序经常崩溃","编译错误"],"a":2},"result":"<code>t == nullptr</code> → 把 nullptr 输出到流是未定义行为","why":"对 NULL 值，<code>sqlite3_column_text</code> 返回 nullptr。","more":"请进行检查：<code>t ? (const char*)t : \"(noma’lum)\"</code> 或 <code>sqlite3_column_type(st, 2) == SQLITE_NULL</code>。"},
+   {"t":"reset 之后的绑定","task":"<pre class=\"code\">sqlite3_bind_text(st, 1, \"Asaka\", -1, SQLITE_TRANSIENT);\nwhile (sqlite3_step(st) == SQLITE_ROW) { … }\nsqlite3_reset(st);\nwhile (sqlite3_step(st) == SQLITE_ROW) { … }   // yangi bind yo‘q</pre>","predict":{"q":"第二个循环按哪个区执行？","o":["都不是——参数变为 NULL","又是 Asaka","报错：SQLITE_MISUSE","所有区"],"a":1},"result":"又是 <b>Asaka</b>","why":"<code>sqlite3_reset</code> 不会清除已绑定的值。","more":"要清除它们——用 <code>sqlite3_clear_bindings(st)</code>。"}]
   </script></div>
 </section>
 
@@ -1167,11 +1167,11 @@ else:
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"什么是SELECT结果读取循环的正确条件？","o":["while (sqlite3_step(st) == SQLITE_ROW)","while (sqlite3_step(st) == SQLITE_OK)","while (sqlite3_step(st) == SQLITE_DONE)","while (sqlite3_column_int(st, 0))"],"a":0,"e":"每个行为 SQLITE_ROW （100），最后是 SQLITE_DONE （101）."},
-   {"q":"在bind之前调用哪个函数来重复使用相同的INSERT以不同的值？","o":["sqlite3_reset","sqlite3_finalize","sqlite3_close","sqlite3_open"],"a":0,"e":"reset operatorni boshiga qaytaradi; finalize esa uni o‘chiradi."},
-   {"q":"参数和列索引从哪里开始？","o":["bind  1 的值，column  0 的值","ikkalasi 0 dan","ikkalasi 1 dan","bind  从0开始，column  从1开始"],"a":0,"e":"这是一个经典的陷： SQLITE_RANGE 错误."},
-   {"q":"sqlite3.c ni loyihaga qo‘shishning to‘g‘ri usuli?","o":["gcc -c sqlite3.c, keyin g++ … sqlite3.o","g++ sqlite3.c kartoteka.cpp","#include \"sqlite3.c\" har cpp faylda","sqlite3.c ni sqlite3.cpp deb nomlash"],"a":0,"e":"sqlite3.c — C kodi, C kompilyatori bilan yig‘iladi."},
-   {"q":"1000个INSERT加快的最简单方法？","o":["将所有内容包含在 COMMIT 中","在每一个 INSERT 后，sqlite3_close","使用sqlite3_exec","Indekslarni ko‘paytirish"],"a":0,"e":"每个命令都是单独的交易，每次都会被写到磁盘上."}]
+  [{"q":"读取 SELECT 结果的循环，正确的条件是哪个？","o":["while (sqlite3_step(st) == SQLITE_ROW)","while (sqlite3_step(st) == SQLITE_OK)","while (sqlite3_step(st) == SQLITE_DONE)","while (sqlite3_column_int(st, 0))"],"a":0,"e":"每一行返回 SQLITE_ROW (100)，最后返回 SQLITE_DONE (101)。"},
+   {"q":"要用不同的值重复使用同一条 INSERT，在 bind 之前应调用哪个函数？","o":["sqlite3_reset","sqlite3_finalize","sqlite3_close","sqlite3_open"],"a":0,"e":"reset 把语句复位到开头；finalize 则销毁它。"},
+   {"q":"参数和列的索引从几开始？","o":["bind 从 1，column 从 0","两者都从 0","两者都从 1","bind 从 0，column 从 1"],"a":0,"e":"经典陷阱：SQLITE_RANGE 错误就由此而来。"},
+   {"q":"把 sqlite3.c 加入项目的正确方式是什么？","o":["gcc -c sqlite3.c，然后 g++ … sqlite3.o","g++ sqlite3.c kartoteka.cpp","在每个 cpp 文件中 #include \"sqlite3.c\"","把 sqlite3.c 改名为 sqlite3.cpp"],"a":0,"e":"sqlite3.c 是 C 代码，要用 C 编译器编译。"},
+   {"q":"加快 1000 条 INSERT 最简单的办法是什么？","o":["把它们全部放进 BEGIN … COMMIT","每条 INSERT 后调用 sqlite3_close","使用 sqlite3_exec","增加索引"],"a":0,"e":"如果每条语句都是单独的事务，每次都要写盘。"}]
   </script></div>
 </section>
 
@@ -1193,7 +1193,7 @@ else:
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习课题：<b>“用于组织数据库访问的 C++ 程序”</b>（6 学时）。请按你的题目编写使用 SQLite C API 的 C++ 控制台程序：创建表、用一条预处理 INSERT 插入至少 8 条记录、两种不同的参数化查询、一个统计查询以及错误处理。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Kutubxona: kitoblar(id, nom, muallif, yil). Qidiruv: muallif bo‘yicha; yillar oralig‘i bo‘yicha. Statistika: har muallifning kitoblari soni.","Poliklinika: bemorlar(id, fio, tuman, tugilgan_yil). Qidiruv: tuman; yosh oralig‘i. Statistika: tumanlar bo‘yicha bemorlar.","Avtoturargoh: avtomobillar(id, raqam, model, rang). Qidiruv: rang; raqam qismi (LIKE ?). Statistika: modellar bo‘yicha.","Talabalar: talabalar(id, fio, guruh, gpa). Qidiruv: guruh; GPA oralig‘i. Statistika: guruhlar bo‘yicha o‘rtacha GPA.","Ombor: mahsulotlar(id, nom, toifa, qoldiq). Qidiruv: toifa; qoldiq chegarasi. Statistika: toifalar bo‘yicha jami qoldiq.","Kinoteatr: filmlar(id, nom, janr, davomiylik). Qidiruv: janr; davomiylik oralig‘i. Statistika: janrlar bo‘yicha.","Sport klubi: azolar(id, ism, abonement, yosh). Qidiruv: abonement turi; yosh oralig‘i. Statistika: abonementlar bo‘yicha.","Pochta: posilkalar(id, kimga, shahar, vazn). Qidiruv: shahar; vazn oralig‘i. Statistika: shaharlar bo‘yicha jami vazn.","Mehmonxona: xonalar(id, raqam, turi, narx). Qidiruv: turi; narx oralig‘i. Statistika: turlar bo‘yicha o‘rtacha narx.","Avtobus parki: reyslar(id, yonalish, haydovchi, masofa). Qidiruv: haydovchi; masofa oralig‘i. Statistika: yo‘nalishlar bo‘yicha.","Detektiv agentligi: dalillar(id, ish_id, turi, topilgan). Qidiruv: turi; ish raqami. Statistika: turlar bo‘yicha dalillar.","Kafe: taomlar(id, nom, toifa, narx). Qidiruv: toifa; narx oralig‘i. Statistika: toifalar bo‘yicha taomlar soni."]
+  ["Kutubxona: kitoblar(id, nom, muallif, yil). Qidiruv: muallif bo‘yicha; yillar oralig‘i bo‘yicha. Statistika: har muallifning kitoblari soni.","Poliklinika: bemorlar(id, fio, tuman, tugilgan_yil). Qidiruv: tuman; yosh oralig‘i. Statistika: tumanlar bo‘yicha bemorlar.","Avtoturargoh: avtomobillar(id, raqam, model, rang). Qidiruv: rang; raqam qismi (LIKE ?). Statistika: modellar bo‘yicha.","Talabalar: talabalar(id, fio, guruh, gpa). Qidiruv: guruh; GPA oralig‘i. Statistika: guruhlar bo‘yicha o‘rtacha GPA.","Ombor: mahsulotlar(id, nom, toifa, qoldiq). Qidiruv: toifa; qoldiq chegarasi. Statistika: toifalar bo‘yicha jami qoldiq.","Kinoteatr: filmlar(id, nom, janr, davomiylik). Qidiruv: janr; davomiylik oralig‘i. Statistika: janrlar bo‘yicha.","体育俱乐部：azolar(id, ism, abonement, yosh)。查询：会员卡类型；年龄范围。统计：按会员卡。","Pochta: posilkalar(id, kimga, shahar, vazn). Qidiruv: shahar; vazn oralig‘i. Statistika: shaharlar bo‘yicha jami vazn.","Mehmonxona: xonalar(id, raqam, turi, narx). Qidiruv: turi; narx oralig‘i. Statistika: turlar bo‘yicha o‘rtacha narx.","公交车队：reyslar(id, yonalish, haydovchi, masofa)。查询：司机；距离范围。统计：按线路。","侦探社：dalillar(id, ish_id, turi, topilgan)。查询：类型；案件编号。统计：按类型统计证据。","Kafe: taomlar(id, nom, toifa, narx). Qidiruv: toifa; narx oralig‘i. Statistika: toifalar bo‘yicha taomlar soni."]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1399,7 +1399,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1413,7 +1413,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1545,7 +1545,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

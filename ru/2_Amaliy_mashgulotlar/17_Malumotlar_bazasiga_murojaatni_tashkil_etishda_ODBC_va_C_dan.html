@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"BufferLength","d":"SQLBindCol/SQLGetData ga beriladigan bufer o‘lchami <b>baytlarda</b>, satr uchun yakunlovchi <code>\\0</code> ham shunga kiradi."},
-   {"t":"StrLen_or_Ind (индикатор)","d":"Drayver yozadigan SQLLEN: qaytarilishi mumkin bo‘lgan ma’lumot uzunligi (baytda, \\0 siz) yoki SQL_NULL_DATA (−1)."},
-   {"t":"01004","d":"SQLSTATE: String data, right truncated строка не вмещалась в буфер и была прервана. Функция возвращает SQL_SUCCESS_WITH_INFO"},
-   {"t":"22002","d":"SQLSTATE: Indicator variable required but not supplied Получено значение NULL, но индикатор не поставлен."},
-   {"t":"Функции каталога","d":"Функции ODBC, запрашивающие структуру базы данных: SQLTables (таблицы), SQLColumns (колонки), SQLPrimaryKeys, SQLStatistics. Результат будет извлечен как обычный SELECT."},
-   {"t":"SQLDescribeCol","d":"Возвращает название колонки, тип SQL, размер и вероятность NULL для универсального вывода."},
-   {"t":"SQLEndTran","d":"Завершает транзакцию, когда autocommit отключен: SQL_COMMIT или SQL_ROLLBACK."},
-   {"t":"RAII o‘rami","d":"Класс C++ с выделением дескриптора в конструкторе и его разблокировкой в деструкторе. Объекты уничтожаются в обратном порядке Соответствует требованиям ODBC."}
+   {"t":"BufferLength","d":"Размер буфера для SQLBindCol/SQLGetData задаётся <b>в байтах</b>, и для строки в него входит завершающий <code>\\0</code>."},
+   {"t":"StrLen_or_Ind (индикатор)","d":"SQLLEN, который записывает драйвер: длина доступных для возврата данных (в байтах, без \\0) или SQL_NULL_DATA (−1)."},
+   {"t":"01004","d":"SQLSTATE: String data, right truncated — строка не поместилась в буфер и обрезана. Функция возвращает SQL_SUCCESS_WITH_INFO."},
+   {"t":"22002","d":"SQLSTATE: Indicator variable required but not supplied — пришло значение NULL, а индикатор не задан."},
+   {"t":"Функции каталога","d":"Функции ODBC, запрашивающие структуру базы: SQLTables (таблицы), SQLColumns (столбцы), SQLPrimaryKeys, SQLStatistics. Результат извлекается как обычный SELECT."},
+   {"t":"SQLDescribeCol","d":"Возвращает имя столбца результата, его SQL-тип, размер и допустимость NULL — нужно для универсального вывода."},
+   {"t":"SQLEndTran","d":"Завершает транзакцию при отключённом автокоммите: SQL_COMMIT или SQL_ROLLBACK."},
+   {"t":"Обёртка RAII","d":"Класс C++, выделяющий дескриптор в конструкторе и освобождающий в деструкторе. Объекты уничтожаются в обратном порядке — ровно так, как требует ODBC."}
   ]
   </script></div>
 </section>
@@ -688,10 +688,10 @@ code{color:var(--accent)}
     <tr><td>Значение NULL, индикатора нет</td><td>—</td><td>—</td><td>SQL_ERROR, 22002</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"При пересечении (01004) в индикатор записывается сокращенная длина, записанная на буфер.","a":false,"e":"Показатель записывает полную длину данных, чтобы вы могли определить размер буфера."},
-   {"s":"После строки NULL в связанной буфере может остаться значение предыдущей строки.","a":true,"e":"Если значение NULL, драйвер не будет включать буфер, а просто запишет в индикатор -1. Поэтому сначала проверьте индикатор."},
-   {"s":"Результат SQLTables будет читаться как простой набор результатов с помощью SQLFetch.","a":true,"e":"Функции каталога также создают набор результатов на операторе (STMT): TABLE_CAT, TABLE_SCHEM, TABLE_NAME, TABLE_TYPE, REMARKS."},
-   {"s":"Если Autocommit отключен, изменения могут не отображаться другим подключениям до вызова SQLEndTran.","a":true,"e":"Транзакция не подтверждена в зависимости от степени изоляции другие люди её не увидят."}]
+  [{"s":"При обрезке (01004) в индикатор пишется укороченная длина, записанная в буфер.","a":false,"e":"В индикатор пишется полная длина данных — так вы узнаёте нужный размер буфера."},
+   {"s":"После строки с NULL в привязанном буфере может остаться значение предыдущей строки.","a":true,"e":"При NULL драйвер не трогает буфер, а лишь пишет −1 в индикатор. Поэтому сначала проверяйте индикатор."},
+   {"s":"Результат SQLTables читается через SQLFetch как обычный набор результатов.","a":true,"e":"Каталоговые функции тоже создают набор результатов на операторе (STMT): TABLE_CAT, TABLE_SCHEM, TABLE_NAME, TABLE_TYPE, REMARKS."},
+   {"s":"При отключённом автокоммите изменения могут быть не видны другим соединениям, пока не вызван SQLEndTran.","a":true,"e":"Транзакция не подтверждена — в зависимости от уровня изоляции другие её не видят."}]
   </script></div>
 </section>
 
@@ -877,7 +877,7 @@ id | nom | holat
         if(xato){h+='<tr><td>'+(i+1)+'</td><td>'+(v===null?'<i>NULL</i>':esc(v))+'</td><td>—</td><td>—</td><td>—</td><td class="e">не прочитано (цикл остановился)</td></tr>';return;}
         if(v===null){
           if(!ind){b='—';iv='—';rc='SQL_ERROR · 22002';cl='e';xato=true;}
-          else{b='<span class="a17-old">'+esc(buf||'(bo‘sh)')+'</span> (o‘zgarmadi)';iv='-1 (SQL_NULL_DATA)';rc='SQL_SUCCESS';cl='ok';}
+          else{b='<span class="a17-old">'+esc(buf||'(пусто)')+'</span> (не изменилось)';iv='−1 (SQL_NULL_DATA)';rc='SQL_SUCCESS';cl='ok';}
           h+='<tr><td>'+(i+1)+'</td><td><i>NULL</i></td><td>—</td><td class="a17-b">'+b+'</td><td>'+iv+'</td><td class="'+cl+'">'+rc+'</td></tr>';return;}
         var L=bayt(v,t);kerak=Math.max(kerak,L+term);
         if(L+term<=n){yangi=v;rc='SQL_SUCCESS';cl='ok';}
@@ -886,11 +886,11 @@ id | nom | holat
         h+='<tr><td>'+(i+1)+'</td><td>'+esc(v)+'</td><td>'+L+' + '+term+'</td><td class="a17-b">«'+esc(yangi)+'»</td><td>'+(ind?L:'—')+'</td><td class="'+cl+'">'+rc+'</td></tr>';
       });
       Q('.a17-tb').innerHTML=h;
-      var x='Необходимо для максимального значения: '+kerak+' bayt. ';
-      if(xato)x+='Поиск остановился с ошибкой, потому что в строке NULL не указан индикатор 22002 . ';
-      if(yomon)x+='⚠ '+yomon+' вырезан ряд (01004). Увеличьте буфер по полной длине индикатора.';
-      else if(!xato)x+='✅ Все строки заполнены.'+(n===kerak?' Это наименьший достаточный буфер!':'');
-      if(t==='c')x+=' (UTF-8 da ‘ belgisi 3 bayt; kesish ko‘p baytli belgi o‘rtasiga tushsa, «�» chiqishi mumkin.)';
+      var x='Для самого длинного значения нужно: '+kerak+' байт. ';
+      if(xato)x+='⛔ 22002 на строке с NULL — fetch прервался с ошибкой, так как индикатор не задан. ';
+      if(yomon)x+='⚠ '+yomon+' стр. обрезано (01004). Увеличьте буфер, ориентируясь на полную длину в индикаторе.';
+      else if(!xato)x+='✅ Все строки поместились полностью.'+(n===kerak?' Это минимально достаточный буфер! 🎯':'');
+      if(t==='c')x+=' (В UTF-8 символ ‘ занимает 3 байта; если обрезка придётся на середину многобайтового символа, может появиться «�».)';
       Q('.a17-x').textContent=x;
     }
     w.querySelectorAll('input,select').forEach(function(e){e.addEventListener('input',chiz);e.addEventListener('change',chiz);});
@@ -900,10 +900,10 @@ id | nom | holat
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Ловушки буферов ODBC"><script type="application/json">
-  [{"t":"Связанные параметры и буфер","task":"<pre class=\"code\">char t[31] = \"Asaka\";\nSQLBindParameter(st, 1, …, t, sizeof t, &amp;tInd);\nstrcpy_s(t, \"Xonobod\");\nSQLExecute(st);</pre>","predict":{"q":"С каким районом будет проводиться опрос?","o":["Значение при подключении Asaka","Внутри буфера при выполнении Хонабад","Ошибка: требуется перессылка","Bo‘sh satr"],"a":1},"result":"<b>Xonobod</b>","why":"SQLBindParameter qiymatni emas, bufer manzilini eslab qoladi; drayver qiymatni SQLExecute paytida o‘qiydi (kechiktirilgan bufer).","more":"Таким образом, в цикле достаточно просто изменить внутри буфера. Но буфер должен быть живой до того момента, пока вы не сделаете это если локальная переменная выходит из строя, то это опасно."},
-   {"t":"Вырезанная строка и индикатор","task":"<pre class=\"code\">char ism[10]; SQLLEN ind;\nSQLBindCol(st, 1, SQL_C_CHAR, ism, sizeof ism, &amp;ind);\nSQLFetch(st);   // qiymat: \"Malika Tursunova\" (16 bayt)</pre>","predict":{"q":"Инд и имя?","o":["ind = 9, ism = \"Malika Tu\"","ind = 16, ism = \"Malika Tu\"","ind = 10, ism = \"Malika Tur\"","SQL_ERROR"],"a":1},"result":"<code>ind = 16</code>, <code>ism = \"Malika Tu\"</code> (9 belgi + \\0), rc = SQL_SUCCESS_WITH_INFO (01004)","why":"Buferga BufferLength−1 bayt va \\0 yoziladi; indikator esa to‘liq uzunlikni ko‘rsatadi.","more":"Kerakli bufer = ind + 1. SQLDescribeCol’dagi ustun o‘lchamidan ham foydalaning."},
-   {"t":"Столбцы в результатах каталога","task":"<pre class=\"code\">SQLTables(st, NULL, 0, NULL, 0, NULL, 0, (SQLCHAR*)\"TABLE\", SQL_NTS);\nSQLBindCol(st, 1, SQL_C_CHAR, nom, sizeof nom, &amp;ind);\n// fetch siklida nom ni chiqaramiz</pre>","predict":{"q":"Что стоит за именем?","o":["Jadval nomlari","Каталог (TABLE_CAT) имя базы данных или NULL","Ustun nomlari","Тип таблицы TABLE"],"a":1},"result":"TABLE_CAT имя каталога / базы данных (или NULL)","why":"Колонки результатов SQLTables: 1 TABLE_CAT, 2 TABLE_SCHEM, 3 TABLE_NAME, 4 TABLE_TYPE, 5 REMARKS.","more":"Свяжите столбец 3 с названием таблицы ."},
-   {"t":"Commit unutildi","task":"<pre class=\"code\">SQLSetConnectAttr(dbc, SQL_ATTR_AUTOCOMMIT, (SQLPOINTER)SQL_AUTOCOMMIT_OFF, SQL_IS_UINTEGER);\nSQLExecDirect(st, (SQLCHAR*)\"DELETE FROM dalillar WHERE id = 5\", SQL_NTS);\nSQLDisconnect(dbc);</pre>","predict":{"q":"Nima bo‘ladi?","o":["Запись будет удалена, соединение будет закрыто","SQLDisconnect возвращает SQL_ERROR (25000) есть открытая транзакция","Удалить запись, а затем вернуть ее","Dastur qulaydi"],"a":1},"result":"<code>SQL_ERROR</code>, SQLSTATE <b>25000</b> Состояние недействительной транзакции","why":"ODBC не допускает прерывания с незавершенной транзакцией в режиме ручного подтверждения.","more":"Avval <code>SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT)</code> yoki <code>SQL_ROLLBACK</code>."}]
+  [{"t":"Привязанный параметр и буфер","task":"<pre class=\"code\">char t[31] = \"Asaka\";\nSQLBindParameter(st, 1, …, t, sizeof t, &amp;tInd);\nstrcpy_s(t, \"Xonobod\");\nSQLExecute(st);</pre>","predict":{"q":"С каким районом выполнится запрос?","o":["Asaka — значение на момент привязки","Xonobod — содержимое буфера на момент выполнения","Ошибка: нужно привязать заново","Пустая строка"],"a":1},"result":"<b>Xonobod</b>","why":"SQLBindParameter запоминает не значение, а адрес буфера; драйвер читает значение во время SQLExecute (отложенный буфер).","more":"Поэтому в цикле достаточно менять только содержимое буфера. Но буфер должен «жить» до выполнения — локальная переменная, вышедшая из функции, опасна."},
+   {"t":"Обрезанная строка и индикатор","task":"<pre class=\"code\">char ism[10]; SQLLEN ind;\nSQLBindCol(st, 1, SQL_C_CHAR, ism, sizeof ism, &amp;ind);\nSQLFetch(st);   // qiymat: \"Malika Tursunova\" (16 bayt)</pre>","predict":{"q":"Чем будут ind и ism?","o":["ind = 9, ism = \"Malika Tu\"","ind = 16, ism = \"Malika Tu\"","ind = 10, ism = \"Malika Tur\"","SQL_ERROR"],"a":1},"result":"<code>ind = 16</code>, <code>ism = \"Malika Tu\"</code> (9 belgi + \\0), rc = SQL_SUCCESS_WITH_INFO (01004)","why":"В буфер записываются BufferLength−1 байт и \\0, а индикатор показывает полную длину.","more":"Нужный буфер = ind + 1. Используйте также размер столбца из SQLDescribeCol."},
+   {"t":"Столбец в каталоговом результате","task":"<pre class=\"code\">SQLTables(st, NULL, 0, NULL, 0, NULL, 0, (SQLCHAR*)\"TABLE\", SQL_NTS);\nSQLBindCol(st, 1, SQL_C_CHAR, nom, sizeof nom, &amp;ind);\n// fetch siklida nom ni chiqaramiz</pre>","predict":{"q":"Что попадёт в nom?","o":["Имена таблиц","Каталог (TABLE_CAT) — имя базы или NULL","Имена столбцов","Тип таблицы «TABLE»"],"a":1},"result":"TABLE_CAT — имя каталога/базы (или NULL)","why":"Столбцы результата SQLTables: 1 TABLE_CAT, 2 TABLE_SCHEM, 3 TABLE_NAME, 4 TABLE_TYPE, 5 REMARKS.","more":"Для имени таблицы привязывайте 3-й столбец."},
+   {"t":"Commit unutildi","task":"<pre class=\"code\">SQLSetConnectAttr(dbc, SQL_ATTR_AUTOCOMMIT, (SQLPOINTER)SQL_AUTOCOMMIT_OFF, SQL_IS_UINTEGER);\nSQLExecDirect(st, (SQLCHAR*)\"DELETE FROM dalillar WHERE id = 5\", SQL_NTS);\nSQLDisconnect(dbc);</pre>","predict":{"q":"Что произойдёт?","o":["Запись удалится, соединение закроется","SQLDisconnect вернёт SQL_ERROR (25000) — есть открытая транзакция","Запись удалится, затем вернётся","Программа падает"],"a":1},"result":"<code>SQL_ERROR</code>, SQLSTATE <b>25000</b> — Invalid transaction state","why":"В режиме ручной фиксации ODBC не позволяет отключиться с незавершённой транзакцией.","more":"Сначала <code>SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT)</code> или <code>SQL_ROLLBACK</code>."}]
   </script></div>
 </section>
 
@@ -1226,11 +1226,11 @@ print("Oqish: " + ", ".join(qolgan) if qolgan else "Oqish yo‘q")
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Максимальное значение в верхней строке 30 байт (SQL_C_CHAR). Минимальная достаточная BufferLength?","o":["31","30","29","60"],"a":0,"e":"Yakunlovchi \\0 uchun yana 1 bayt."},
-   {"q":"Что записывается в индикатор при сбое?","o":["Полная длина данных","Длина буфера","−1","0"],"a":0,"e":"Это значение позволяет определить размер буфера."},
-   {"q":"Почему RAII-пакеты особенно удобны в ODBC?","o":["C++ уничтожает объекты в обратном порядке это соответствует требованиям STMT → DBC → ENV","Они ускоряют SQL-запрос","Они шифруют пароль","Они изменят SQLSTATE"],"a":0,"e":"Пусть все происходит в должном порядке."},
-   {"q":"В каком столбце в результате SQLTables находится имя таблицы?","o":["3 (TABLE_NAME)","1 (TABLE_CAT)","2 (TABLE_SCHEM)","4 (TABLE_TYPE)"],"a":0,"e":"1 каталог, 2 схема, 3 название, 4 вид, 5 комментарий."},
-   {"q":"Подтвердить изменения в режиме с отключением автосдачи?","o":["SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT)","SQLCommit(dbc)","SQLExecDirect(st, \"COMMIT\") — yagona yo‘l","SQLFreeHandle(SQL_HANDLE_STMT, st)"],"a":0,"e":"Стандартная транзакционная функция ODBC."}]
+  [{"q":"Самое длинное значение в столбце — 30 байт (SQL_C_CHAR). Минимальный достаточный BufferLength?","o":["31","30","29","60"],"a":0,"e":"Ещё 1 байт для завершающего \\0."},
+   {"q":"Что пишется в индикатор при обрезке?","o":["Полная длина данных","Длина, записанная в буфер","−1","0"],"a":0,"e":"По этому значению можно определить нужный размер буфера."},
+   {"q":"Почему обёртки RAII особенно удобны в ODBC?","o":["C++ уничтожает объекты в обратном порядке — это отвечает требованию STMT → DBC → ENV","Они ускоряют SQL-запрос","Они шифруют пароль","Они меняют SQLSTATE"],"a":0,"e":"Даже при исключении всё освобождается в правильном порядке."},
+   {"q":"В каком столбце результата SQLTables находится имя таблицы?","o":["3 (TABLE_NAME)","1 (TABLE_CAT)","2 (TABLE_SCHEM)","4 (TABLE_TYPE)"],"a":0,"e":"1 — каталог, 2 — схема, 3 — имя, 4 — тип, 5 — примечание."},
+   {"q":"Вызов, фиксирующий изменения при отключённом автокоммите?","o":["SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT)","SQLCommit(dbc)","SQLExecDirect(st, \"COMMIT\") — единственный путь","SQLFreeHandle(SQL_HANDLE_STMT, st)"],"a":0,"e":"Стандартная функция транзакций ODBC."}]
   </script></div>
 </section>
 
@@ -1252,7 +1252,7 @@ print("Oqish: " + ", ".join(qolgan) if qolgan else "Oqish yo‘q")
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Использование ODBC и C++ при организации обращения к базе данных, использование SQL-запросов»</b> (6 часов). На основе образца «odbc_tergov.cpp» напишите программу для базы своего варианта: RAII-обёртки, список таблиц (SQLTables), выполнение параметризованного запроса варианта не менее чем с 3 разными значениями одним подготовленным оператором, универсальный вывод произвольного SELECT и выполнение связанного действия в транзакции (покажите и ROLLBACK).</p>
   <div class="w-variant" data-title="Индивидуальное задание (параметризованный запрос и связанное действие)"><script type="application/json">
-  ["Kutubxona: muallif bo‘yicha kitoblar soni; kitob berish (nusxa −1, ijara +1).","Bank: mijoz bo‘yicha hisoblar soni; o‘tkazma (balans −/+).","Ombor: toifa bo‘yicha qoldiq; chiqim (qoldiq −, harakat +).","Mehmonxona: qavat bo‘yicha bo‘sh xonalar; bron (xona band, bron +).","Poliklinika: shifokor bo‘yicha qabullar; qabulni ko‘chirish (eski vaqt bo‘sh, yangisi band).","Universitet: guruh bo‘yicha talabalar; baho qo‘yish (baho +, reyting yangilanadi).","Kinoteatr: film bo‘yicha seanslar; chipta sotish (o‘rin −1, chipta +).","Avtosalon: model bo‘yicha avtomobillar; sotuv (avtomobil «sotilgan», sotuv +).","Pochta: shahar bo‘yicha posilkalar; posilkani filialga o‘tkazish (sig‘im tekshiruvi bilan).","Sport klubi: abonement turi bo‘yicha a’zolar; to‘lov (muddat +30 kun, to‘lov +).","Detektiv agentligi: tuman bo‘yicha ochiq ishlar; dalilni ko‘chirish (joylar sig‘imi bilan).","Kafe: toifa bo‘yicha taomlar; buyurtma (ingredient −, buyurtma +)."]
+  ["Библиотека: число книг по авторам; выдача книги (экземпляры −1, выдача +1).","Банк: число счетов по клиентам; перевод (баланс −/+).","Склад: остаток по категориям; расход (остаток −, движение +).","Гостиница: свободные номера по этажам; бронирование (номер занят, бронь +).","Поликлиника: приёмы по врачам; перенос приёма (старое время свободно, новое занято).","Университет: студенты по группам; выставление оценки (оценка +, рейтинг обновляется).","Кинотеатр: сеансы по фильмам; продажа билета (место −1, билет +).","Автосалон: автомобили по моделям; продажа (автомобиль «продан», продажа +).","Почта: посылки по городам; перевод посылки в филиал (с проверкой вместимости).","Спортклуб: члены по типу абонемента; оплата (срок +30 дней, платёж +).","Детективное агентство: открытые дела по районам; перемещение улики (с учётом вместимости мест).","Кафе: блюда по категориям; заказ (ингредиент −, заказ +)."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1605,7 +1605,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

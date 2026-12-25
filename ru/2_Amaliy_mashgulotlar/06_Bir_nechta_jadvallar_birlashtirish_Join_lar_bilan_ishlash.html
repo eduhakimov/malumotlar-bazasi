@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"JOIN (ulash)","d":"Объединение двух или более столбцов таблицы в один ряд результатов на основе связующего условия. В алгебре"},
-   {"t":"ON sharti","d":"Qaysi qatorlar juftlanishini belgilaydi: <code>ON p.mijoz_id = m.id</code>."},
-   {"t":"INNER JOIN","d":"Возвращает только те строки, у которых есть пара в обеих таблицах. <code>JOIN</code> \"Отлично."},
-   {"t":"LEFT JOIN","d":"Chap jadvalning <b>barcha</b> qatorlarini qaytaradi; jufti yo‘q bo‘lsa, o‘ng tomon ustunlari NULL bo‘ladi."},
-   {"t":"Taxallus (alias)","d":"Короткое название таблицы: <code>FROM posilkalar AS p</code> либо <code>FROM posilkalar p</code>."},
-   {"t":"Noaniq ustun","d":"Ikki jadvalda bir xil nomli ustun (<code>id</code>) bo‘lsa, uni <code>p.id</code> yoki <code>m.id</code> deb aniq ko‘rsatish shart."},
-   {"t":"Запись сирота (orphan)","d":"Ряд без пары: курьер не получил посылку, или курьер не получил ни одной посылки."},
-   {"t":"Bog‘lovchi kalit","d":"Ulanish odatda tashqi kalit (FK) va birlamchi kalit (PK) orqali bo‘ladi: <code>posilkalar.kuryer_id → kuryerlar.id</code>."}
+   {"t":"JOIN (соединение)","d":"Объединение строк двух и более таблиц в одну строку результата по условию связи. В алгебре — ⋈."},
+   {"t":"Условие ON","d":"Определяет, какие строки образуют пары: <code>ON p.mijoz_id = m.id</code>."},
+   {"t":"INNER JOIN","d":"Возвращает только строки, нашедшие пару в обеих таблицах. Можно коротко писать <code>JOIN</code>."},
+   {"t":"LEFT JOIN","d":"Возвращает <b>все</b> строки левой таблицы; если пары нет, столбцы правой стороны равны NULL."},
+   {"t":"Taxallus (alias)","d":"Короткое имя таблицы: <code>FROM posilkalar AS p</code> или <code>FROM posilkalar p</code>."},
+   {"t":"Неоднозначный столбец","d":"Если в двух таблицах есть одноимённый столбец (<code>id</code>), его обязательно указывают явно: <code>p.id</code> или <code>m.id</code>."},
+   {"t":"Запись-сирота (orphan)","d":"Строка без пары: посылка без курьера или курьер, не получивший ни одной посылки."},
+   {"t":"Ключ связи","d":"Соединение обычно идёт по внешнему (FK) и первичному (PK) ключам: <code>posilkalar.kuryer_id → kuryerlar.id</code>."}
   ]
   </script></div>
 </section>
@@ -747,7 +747,7 @@ code{color:var(--accent)}
     var w=document.getElementById('a06-jv'); if(!w) return;
     var L=[[1,'Aziz'],[2,'Malika'],[6,'Laylo']],R=[[501,1,120000],[502,2,450000],[505,1,60000],[510,9,75000]];
     var t='inner';
-    var IZ={inner:'Внутри: строки с только парами 3 Лайло и arvoh попали в 510-ю посылку.',left:'ЛЕВО: Всего в левой таблице (клиентов) 4. Колонки посылок для Layla NULL. Это ключ к поиску клиентов, у которых нет посилок!',right:'RIGHT: o‘ng jadvalning (posilkalar) hammasi — 4 ta. 510-posilka uchun mijoz ustunlari NULL. SQLite 3.39 (2022) dan beri qo‘llab-quvvatlaydi; odatda jadvallar o‘rnini almashtirib LEFT JOIN yoziladi.',full:'FULL: обе стороны в сумме 5 . В MySQL отсутствует FULL OUTER JOIN: он записывается как LEFT JOIN RIGHT JOIN (урок 7).'};
+    var IZ={inner:'INNER: только строки с парами — 3. Выпали и Laylo, и посылка-«призрак» 510.',left:'LEFT: вся левая таблица (клиенты) — 4 стр. У Laylo столбцы посылки равны NULL. Это ключ к поиску «клиентов без посылок»!',right:'RIGHT: вся правая таблица (посылки) — 4 стр. У посылки 510 столбцы клиента равны NULL. SQLite поддерживает это с 3.39 (2022); обычно таблицы меняют местами и пишут LEFT JOIN.',full:'FULL: всё с обеих сторон — 5 стр. В MySQL нет FULL OUTER JOIN: его записывают как LEFT JOIN ∪ RIGHT JOIN (на 7-м практическом занятии).'};
     function draw(){
       var s='<text class="hd" x="40" y="18">mijozlar (m)</text><text class="hd" x="400" y="18">posilkalar (p)</text>';
       var lm={},rm={};R.forEach(function(r,j){L.forEach(function(l,i){if(r[1]===l[0]){lm[i]=1;rm[j]=1;s+='<line x1="200" y1="'+(45+i*50)+'" x2="380" y2="'+(42+j*40)+'"/>';}});});
@@ -763,7 +763,7 @@ code{color:var(--accent)}
       w.querySelector('.a06-res').innerHTML=h+'</tbody></table></div>';
       var kw={inner:'JOIN',left:'LEFT JOIN',right:'RIGHT JOIN',full:'FULL OUTER JOIN'}[t];
       w.querySelector('.a06-sql').textContent='SELECT m.id, m.ism, p.id, p.summa\nFROM mijozlar m\n'+kw+' posilkalar p ON p.mijoz_id = m.id;';
-      w.querySelector('.a06-iz').textContent=IZ[t]+' Natija: '+rows.length+' ta qator.';
+      w.querySelector('.a06-iz').textContent=IZ[t]+' Natija: '+rows.length+' стр.';
     }
     [].forEach.call(w.querySelectorAll('.a06-tb button'),function(b){b.addEventListener('click',function(){[].forEach.call(w.querySelectorAll('.a06-tb button'),function(x){x.classList.remove('on');});b.classList.add('on');t=b.getAttribute('data-t');draw();});});
     draw();
@@ -802,10 +802,10 @@ WHERE p.holat = 'yo‘qolgan';
 
   <h3>Эксперименты</h3>
   <div class="w-trials" data-title="Ловушки JOIN: сначала предскажите"><script type="application/json">
-  [{"t":"Noaniq ustun","task":"<pre class=\"code\">SELECT id, ism, summa\nFROM posilkalar p\nJOIN mijozlar m ON m.id = p.mijoz_id;</pre>","predict":{"q":"Nima bo‘ladi?","o":["9 ta qator","Ошибка: ambiguous column name: id","id будет NULL","Выбирать только клиентские id"],"a":1},"result":"<b>Ошибка</b>: неоднозначный column name: id","why":"<code>id</code> ВОЗ не знает, какую из них выбрать.","more":"Har doim taxallus bilan yozing: <code>p.id</code>, <code>m.ism</code>."},
-   {"t":"Ключи INNER JOIN и NULL","task":"<pre class=\"code\">SELECT p.id, k.ism\nFROM posilkalar p\nJOIN kuryerlar k ON k.id = p.kuryer_id;</pre>","predict":{"q":"Сколько будет из 9 коробки?","o":["9","7","4","2"],"a":1},"result":"7 ta","why":"в статьях 504 и 509 <code>kuryer_id</code> NULL NULL не равняется ничему, INNER JOIN отбрасывает их.","more":"LEFT JOIN, чтобы увидеть их."},
-   {"t":"ON siz JOIN","task":"<pre class=\"code\">SELECT COUNT(*)\nFROM posilkalar\nJOIN kuryerlar;</pre>","predict":{"q":"SQLite’da natija?","o":["Ошибка","9","36","4"],"a":2},"result":"36","why":"SQLite ON sharti yo‘q JOIN ni dekart ko‘paytma (×) sifatida bajaradi: 9 × 4 = 36. Bu deyarli har doim xato natija.","more":"MySQL ham shunday qiladi; PostgreSQL esa ON siz JOIN ga sintaksis xatosi beradi."},
-   {"t":"LEFT JOIN + WHERE справа по таблице","task":"<pre class=\"code\">SELECT p.id, k.ism\nFROM posilkalar p\nLEFT JOIN kuryerlar k ON k.id = p.kuryer_id\nWHERE k.transport = 'mashina';</pre>","predict":{"q":"504 и 509 (без курьера) работают?","o":["Да, с NULL","Yo‘q","Faqat 504","Ошибка"],"a":1},"result":"Нет только 3 посылки Дилшода","why":"WHERE LEFT JOIN dan keyin ishlaydi: NULL transport <code>= 'mashina'</code> shartidan o‘tmaydi. LEFT JOIN amalda INNER JOIN ga aylanib qoldi.","more":"Agar maqsad «barcha posilkalar, kuryer faqat mashinali bo‘lsa ko‘rsatilsin» bo‘lsa, shartni ON ga ko‘chiring: <code>ON k.id = p.kuryer_id AND k.transport = 'mashina'</code>."}]
+  [{"t":"Неоднозначный столбец","task":"<pre class=\"code\">SELECT id, ism, summa\nFROM posilkalar p\nJOIN mijozlar m ON m.id = p.mijoz_id;</pre>","predict":{"q":"Что произойдёт?","o":["9 строк","Ошибка: ambiguous column name: id","id будет NULL","Выведется только id клиентов"],"a":1},"result":"<b>Ошибка</b>: ambiguous column name: id","why":"<code>id</code> есть в обеих таблицах — СУБД не знает, какой взять.","more":"Всегда пишите с псевдонимом: <code>p.id</code>, <code>m.ism</code>."},
+   {"t":"INNER JOIN и ключ NULL","task":"<pre class=\"code\">SELECT p.id, k.ism\nFROM posilkalar p\nJOIN kuryerlar k ON k.id = p.kuryer_id;</pre>","predict":{"q":"Сколько из 9 посылок будет выведено?","o":["9","7","4","2"],"a":1},"result":"7 ta","why":"У 504 и 509 <code>kuryer_id</code> равен NULL — NULL ничему не равен, и INNER JOIN их отбрасывает.","more":"Чтобы увидеть и их — LEFT JOIN."},
+   {"t":"ON siz JOIN","task":"<pre class=\"code\">SELECT COUNT(*)\nFROM posilkalar\nJOIN kuryerlar;</pre>","predict":{"q":"Результат в SQLite?","o":["Ошибка","9","36","4"],"a":2},"result":"36","why":"SQLite выполняет JOIN без условия ON как декартово произведение (×): 9 × 4 = 36. Это почти всегда ошибочный результат.","more":"MySQL делает так же; а PostgreSQL на JOIN без ON выдаёт синтаксическую ошибку."},
+   {"t":"LEFT JOIN + WHERE по правой таблице","task":"<pre class=\"code\">SELECT p.id, k.ism\nFROM posilkalar p\nLEFT JOIN kuryerlar k ON k.id = p.kuryer_id\nWHERE k.transport = 'mashina';</pre>","predict":{"q":"Есть ли в результате 504 и 509 (без курьера)?","o":["Да, с NULL","Нет","Только 504","Ошибка"],"a":1},"result":"Нет — только 3 посылки Дильшода","why":"WHERE срабатывает после LEFT JOIN: transport со значением NULL не проходит условие <code>= 'mashina'</code>. LEFT JOIN фактически превратился в INNER JOIN.","more":"Если цель — «все посылки, а курьера показывать, только если он на машине», перенесите условие в ON: <code>ON k.id = p.kuryer_id AND k.transport = 'mashina'</code>."}]
   </script></div>
 
   <h3>Самостоятельные задания: INNER JOIN</h3>
@@ -1137,11 +1137,11 @@ ORDER BY t.id;
     <li>При LEFT JOIN условие на правую таблицу — в ON; считайте через <code>COUNT(o‘ng.id)</code>.</li>
   </ol></div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Посылки с курьером NULL <code>posilkalar JOIN kuryerlar</code> в результате?","o":["Yo‘q","Да, с NULL","Только если ORDER BY","Xato beradi"],"a":0,"e":"INNER JOIN не может соединять строки с ключом NULL."},
-   {"q":"Какой стандарт подходит для клиентов, которые никогда не заказывали?","o":["mijozlar LEFT JOIN buyurtmalar … WHERE b.id IS NULL","mijozlar JOIN buyurtmalar … WHERE b.id IS NULL","mijozlar JOIN buyurtmalar … WHERE b.id = NULL","заказы JOIN клиенты"],"a":0,"e":"Сохраняет только левые строки без пары LEFT JOIN."},
-   {"q":"Сколько соединений нужно, чтобы соединить 4 таблицы?","o":["3","4","2","1"],"a":0,"e":"N − 1."},
-   {"q":"LEFT JOIN + GROUP BY da posilkasi yo‘q kuryer uchun <code>COUNT(*)</code> nechani beradi?","o":["1","0","NULL","Ошибка"],"a":0,"e":"Juftisiz qator ham bitta qator; to‘g‘risi — COUNT(p.id) → 0."},
-   {"q":"<code>FROM a, b WHERE a.id = b.a_id</code> nimaga ekvivalent?","o":["a JOIN b ON a.id = b.a_id","a LEFT JOIN b ON a.id = b.a_id","a CROSS JOIN b","a UNION b"],"a":0,"e":"Старый стиль записи идентичен INNER JOIN."}]
+  [{"q":"Попадут ли посылки с курьером NULL в результат <code>posilkalar JOIN kuryerlar</code>?","o":["Нет","Да, с NULL","Только при ORDER BY","Выдаст ошибку"],"a":0,"e":"INNER JOIN не может найти пару строкам с ключом NULL."},
+   {"q":"Какой шаблон верен для «клиентов, ни разу не делавших заказ»?","o":["mijozlar LEFT JOIN buyurtmalar … WHERE b.id IS NULL","mijozlar JOIN buyurtmalar … WHERE b.id IS NULL","mijozlar JOIN buyurtmalar … WHERE b.id = NULL","buyurtmalar JOIN mijozlar"],"a":0,"e":"Только LEFT JOIN сохраняет левые строки без пары."},
+   {"q":"Сколько условий соединения нужно минимум, чтобы связать 4 таблицы?","o":["3","4","2","1"],"a":0,"e":"N − 1."},
+   {"q":"Что даст <code>COUNT(*)</code> при LEFT JOIN + GROUP BY для курьера без посылок?","o":["1","0","NULL","Ошибка"],"a":0,"e":"Строка без пары — тоже одна строка; правильно COUNT(p.id) → 0."},
+   {"q":"<code>FROM a, b WHERE a.id = b.a_id</code> nimaga ekvivalent?","o":["a JOIN b ON a.id = b.a_id","a LEFT JOIN b ON a.id = b.a_id","a CROSS JOIN b","a UNION b"],"a":0,"e":"Запись в старом стиле — то же самое, что INNER JOIN."}]
   </script></div>
 </section>
 
@@ -1169,7 +1169,7 @@ ORDER BY t.id;
     <li>Напишите один вопрос и через JOIN, и через подзапрос (4-е практическое занятие) и сравните результаты.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Universitet: fakultet → guruh → talaba, talaba ↔ fan (baholar). Har fakultetning o‘rtacha bahosi; baholanmagan talabalar.","Kutubxona: muallif ↔ kitob, kitob → nusxa → ijara. Hech qachon ijaraga berilmagan kitoblar; eng faol kitobxon.","Poliklinika: bo‘lim → shifokor → qabul ← bemor. Har bo‘limdagi qabullar soni; qabuli yo‘q shifokorlar.","Onlayn do‘kon: toifa → mahsulot ↔ buyurtma (buyurtma_qatori) ← mijoz. Toifalar bo‘yicha savdo; sotilmagan mahsulotlar.","Taksi: shahar → haydovchi → safar ← yo‘lovchi. Shaharlar bo‘yicha safarlar; safarsiz haydovchilar.","Futbol: liga → jamoa → o‘yinchi, o‘yin ↔ jamoa. Har jamoaning gollari; o‘ynamagan o‘yinchilar.","Mehmonxona: qavat → xona → bron ← mehmon. Qavatlar bo‘yicha daromad; bron qilinmagan xonalar.","Kinoteatr: zal → seans ← film, seans → chipta. Filmlar bo‘yicha tushum; chipta sotilmagan seanslar.","Avtoservis: usta → buyurtma ← avtomobil ← mijoz. Ustalar bo‘yicha ishlar; xizmat ko‘rsatilmagan avtomobillar.","IT-kurslar: yo‘nalish → kurs → guruh ← talaba. Kurslar bo‘yicha talabalar; bo‘sh guruhlar.","Logistika: ombor → yuk → reys ← haydovchi. Omborlar bo‘yicha yuk og‘irligi; reyssiz yuklar.","Restoran: toifa → taom ↔ buyurtma ← stol. Toifalar bo‘yicha tushum; buyurtma qilinmagan taomlar."]
+  ["Университет: факультет → группа → студент, студент ↔ предмет (оценки). Средняя оценка по факультетам; студенты без оценок.","Библиотека: автор ↔ книга, книга → экземпляр → выдача. Книги, ни разу не выдававшиеся; самый активный читатель.","Поликлиника: отделение → врач → приём ← пациент. Число приёмов по отделениям; врачи без приёмов.","Интернет-магазин: категория → товар ↔ заказ (buyurtma_qatori) ← клиент. Продажи по категориям; непроданные товары.","Такси: город → водитель → поездка ← пассажир. Поездки по городам; водители без поездок.","Футбол: лига → команда → игрок, матч ↔ команда. Голы каждой команды; не игравшие футболисты.","Гостиница: этаж → номер → бронь ← гость. Доход по этажам; незабронированные номера.","Кинотеатр: зал → сеанс ← фильм, сеанс → билет. Выручка по фильмам; сеансы без проданных билетов.","Автосервис: мастер → заказ ← автомобиль ← клиент. Работы по мастерам; необслуженные автомобили.","IT-курсы: направление → курс → группа ← студент. Студенты по курсам; пустые группы.","Логистика: склад → груз → рейс ← водитель. Вес грузов по складам; грузы без рейса.","Ресторан: категория → блюдо ↔ заказ ← стол. Выручка по категориям; незаказанные блюда."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценки</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1403,7 +1403,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' или ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1514,7 +1514,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

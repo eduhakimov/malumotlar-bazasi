@@ -660,14 +660,14 @@ code{color:var(--accent)}
   <p class="lead-p">Прежде чем нажать на карточку, вспомните определение сами — память следователя тоже тренируется.</p>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"JOIN zanjiri","d":"Соединить три или более таблиц последовательно: <code>A JOIN B ON … JOIN C ON …</code>Каждая новая таблица соединяется с предыдущей."},
-   {"t":"Self-join (соединиться с собой)","d":"Jadvalni ikki xil taxallus (alias) bilan o‘zi bilan ulash: <code>kuryerlar k JOIN kuryerlar r ON r.id = k.rahbar_id</code>."},
-   {"t":"Anti-join","d":"Juftini topa olmagan yozuvlarni ajratish: <code>LEFT JOIN … WHERE o‘ng.id IS NULL</code>. Tergovda — «alibisizlar» ro‘yxati."},
-   {"t":"CROSS JOIN (двойная комбинация)","d":"Пара каждой строки с каждой строкой: m × n строк."},
-   {"t":"Non-equi join","d":"Tenglik emas, boshqa shart bilan ulash: <code>ON summa BETWEEN d.min AND d.max</code> — summaga mos darajani topish."},
-   {"t":"Taxallus (alias)","d":"Jadval yoki ustunga qisqa nom: <code>mijozlar m</code>, <code>SUM(…) AS jami</code>. Self-join’da taxallussiz ishlab bo‘lmaydi."},
-   {"t":"FULL OUTER JOIN","d":"Соединение, которое сохраняет непарные строки обеих таблиц. В старых версиях SQLite отсутствует LEFT JOIN + UNION ALL"},
-   {"t":"Запись сирота (orphan)","d":"Tashqi kaliti mavjud bo‘lmagan yozuvga ishora qiluvchi qator: <code>mijoz_id = 9</code>, lekin 9-mijoz yo‘q."}
+   {"t":"Цепочка JOIN","d":"Последовательное соединение трёх и более таблиц: <code>A JOIN B ON … JOIN C ON …</code>. Каждая новая таблица присоединяется к полученному до неё результату."},
+   {"t":"Self-join (соединение таблицы с собой)","d":"Соединение таблицы с самой собой под двумя псевдонимами: <code>kuryerlar k JOIN kuryerlar r ON r.id = k.rahbar_id</code>."},
+   {"t":"Anti-join","d":"Выделение записей без пары: <code>LEFT JOIN … WHERE o‘ng.id IS NULL</code>. В расследовании это список «тех, у кого нет алиби»."},
+   {"t":"CROSS JOIN (декартово произведение)","d":"Каждая строка соединяется с каждой: m × n строк. JOIN без условия — на деле то же самое."},
+   {"t":"Non-equi join","d":"Соединение не по равенству, а по другому условию: <code>ON summa BETWEEN d.min AND d.max</code> — поиск уровня, соответствующего сумме."},
+   {"t":"Taxallus (alias)","d":"Короткое имя таблицы или столбца: <code>mijozlar m</code>, <code>SUM(…) AS jami</code>. В self-join без псевдонимов не обойтись."},
+   {"t":"FULL OUTER JOIN","d":"Соединение, сохраняющее строки без пары из обеих таблиц. В старых версиях SQLite его нет — его строят из LEFT JOIN + UNION ALL."},
+   {"t":"Запись-сирота (orphan)","d":"Строка, внешний ключ которой указывает на несуществующую запись: <code>mijoz_id = 9</code>, а клиента 9 нет."}
   ]
   </script></div>
 </section>
@@ -717,10 +717,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout info"><span class="ct">Знаете ли вы?</span><p>Результат JOIN — тоже таблица (свойство «замкнутости» реляционной алгебры). Поэтому результат <code>A JOIN B</code> можно снова соединить с <code>C</code>: движок SQL читает цепочку так, будто она записана со скобками, — <code>((A ⋈ B) ⋈ C) ⋈ D</code>.</p></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"Для соединения 4 таблиц требуется как минимум 3 условия соединения (ON).","a":true,"e":"N таблиц N−1 строк. Если выпадает одна, то в этой области образуется декартовое множительное."},
-   {"s":"Для самостоятельного присоединения необходимо создать копию таблицы.","a":false,"e":"Копия не нужна одной таблице присваиваются два различных псевдонима: <code>kuryerlar k</code> и <code>kuryerlar r</code>."},
-   {"s":"8 qatorli jadval CROSS JOIN 8 qatorli jadval = 16 qator.","a":false,"e":"Ko‘paytma: 8 × 8 = 64 qator."},
-   {"s":"LEFT JOIN не может иметь меньшее количество строк , чем левая таблица (если нет WHERE).","a":true,"e":"Chap jadvalning har bir qatori kamida bir marta chiqadi; bir nechta jufti bo‘lsa — ko‘proq."}]
+  [{"s":"Чтобы связать 4 таблицы, нужно минимум 3 условия соединения (ON).","a":true,"e":"N таблиц — N−1 нитей. Пропустите одну — и в этом месте возникнет декартово произведение."},
+   {"s":"Для self-join нужно создать копию таблицы.","a":false,"e":"Копия не нужна — одной таблице дают два псевдонима: <code>kuryerlar k</code> и <code>kuryerlar r</code>."},
+   {"s":"8 qatorli jadval CROSS JOIN 8 qatorli jadval = 16 qator.","a":false,"e":"Произведение: 8 × 8 = 64 строки."},
+   {"s":"В результате LEFT JOIN строк не меньше, чем в левой таблице (если нет WHERE).","a":true,"e":"Каждая строка левой таблицы выводится хотя бы раз; если пар несколько — больше."}]
   </script></div>
 </section>
 
@@ -764,20 +764,20 @@ code{color:var(--accent)}
     var B=[{id:101,m:1},{id:102,m:2},{id:103,m:1},{id:107,m:2},{id:109,m:9}];
     var SQL={inner:'SELECT m.ism, b.id\nFROM mijozlar m\nJOIN buyurtmalar b ON b.mijoz_id = m.id;',
       left:'SELECT m.ism, b.id\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id;',
-      anti:'SELECT m.ism\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nWHERE b.id IS NULL;   -- alibisizlar',
-      cross:'SELECT m.ism, b.id\nFROM mijozlar m\nCROSS JOIN buyurtmalar b;   -- shartsiz: 4 × 5',
+      anti:'SELECT m.ism\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nWHERE b.id IS NULL;   -- без алиби',
+      cross:'SELECT m.ism, b.id\nFROM mijozlar m\nCROSS JOIN buyurtmalar b;   -- без условия: 4 × 5',
       full:'SELECT m.ism, b.id FROM mijozlar m\n  LEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nUNION ALL\nSELECT NULL, b.id FROM buyurtmalar b\n  LEFT JOIN mijozlar m ON m.id = b.mijoz_id\nWHERE m.id IS NULL;'};
     var mode='inner', timer=null, svg=w.querySelector('svg'), NS='http://www.w3.org/2000/svg';
     function ay(i){return 40+i*60;} function by(j){return 30+j*52;}
     function mk(t,a,txt){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e;}
     function draw(){
       svg.innerHTML='';
-      mk('text',{x:110,y:20,fill:'var(--accent)','text-anchor':'middle','font-family':'Код Fira, монопространство','font-size':13},'mijozlar m');
-      mk('text',{x:530,y:16,fill:'var(--accent)','text-anchor':'middle','font-family':'Код Fira, монопространство','font-size':13},'buyurtmalar b');
+      mk('text',{x:110,y:20,fill:'var(--accent)','text-anchor':'middle','font-family':'Fira Code, monospace','font-size':13},'mijozlar m');
+      mk('text',{x:530,y:16,fill:'var(--accent)','text-anchor':'middle','font-family':'Fira Code, monospace','font-size':13},'buyurtmalar b');
       A.forEach(function(r,i){ r.box=mk('rect',{x:20,y:ay(i)-18,width:180,height:36,rx:6,fill:'rgba(242,193,78,.10)',stroke:'#8F826C'});
-        mk('text',{x:32,y:ay(i)+5,fill:'var(--text)','font-family':'Код Fira, монопространство','font-size':13},'id='+r.id+'  '+r.ism); });
+        mk('text',{x:32,y:ay(i)+5,fill:'var(--text)','font-family':'Fira Code, monospace','font-size':13},'id='+r.id+'  '+r.ism); });
       B.forEach(function(r,j){ r.box=mk('rect',{x:440,y:by(j)-18,width:180,height:36,rx:6,fill:r.m===9?'rgba(226,85,79,.14)':'rgba(242,193,78,.10)',stroke:'#8F826C'});
-        mk('text',{x:452,y:by(j)+5,fill:'var(--text)','font-family':'Код Fira, монопространство','font-size':13},'#'+r.id+' mijoz_id='+r.m+(r.m===9?' 👻':'')); });
+        mk('text',{x:452,y:by(j)+5,fill:'var(--text)','font-family':'Fira Code, monospace','font-size':13},'#'+r.id+' mijoz_id='+r.m+(r.m===9?' 👻':'')); });
     }
     function line(i,j,cls){ return mk('line',{x1:200,y1:ay(i),x2:440,y2:by(j),stroke:cls==='ok'?'#E2554F':'rgba(201,187,160,.35)','stroke-width':cls==='ok'?3:1,'stroke-dasharray':cls==='ok'?'':'4 4'}); }
     function natija(){
@@ -796,8 +796,8 @@ code{color:var(--accent)}
       var h=mode==='anti'?['ism']:['ism','id'];
       w.querySelector('.a07-out').innerHTML='<div class="table-wrap"><table><thead><tr>'+h.map(function(x){return '<th>'+x+'</th>';}).join('')+'</tr></thead><tbody>'+
         rows.map(function(r){return '<tr>'+r.map(function(v){return v===null?'<td class="nl">NULL</td>':'<td>'+v+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>'+
-        (mode==='anti'?'<p class="a07-st">️ Заявки на Барака и Дильнозу. Это те карты, которые остались без нитей слева от доски.</p>':'')+
-        (mode==='full'?'<p class="a07-st">Последняя строка #109 заказ: клиент отсутствует в базе данных. Сирота может быть замечена только с FULL (или анти-join справа).</p>':'');
+        (mode==='anti'?'<p class="a07-st">🕵️ Jasur и Dilnoza — без заказов. Это как раз те карточки слева на доске, что остались без нити.</p>':'')+
+        (mode==='full'?'<p class="a07-st">👻 Последняя строка — заказ #109: его клиента нет в базе. Запись-сирота видна только с FULL (или anti-join с правой стороны).</p>':'');
       w.querySelector('.a07-n').textContent=rows.length;
     }
     function reset(){ if(timer){clearInterval(timer);timer=null;} draw(); w.querySelector('.a07-sql').textContent=SQL[mode]; w.querySelector('.a07-cmp').textContent='0'; w.querySelector('.a07-n').textContent='0'; w.querySelector('.a07-out').innerHTML=''; }
@@ -958,11 +958,11 @@ ORDER BY x.jami DESC;
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <p>Выполните каждый запрос в «Лаборатории следствия» ниже и подтвердите свой прогноз.</p>
   <div class="w-trials" data-title="Ловушки JOIN"><script type="application/json">
-  [{"t":"Условие ON или WHERE?","task":"<pre class=\"code\">SELECT m.ism, b.id\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nWHERE b.holat &lt;&gt; 'bekor';</pre>","predict":{"q":"Останутся ли беззаказные клиенты (Дилноза, Нилуфар) в итоге?","o":["Да, остается NULL","Нет, WHERE также удаляет их","Остается только Дильназа","Xato chiqadi"],"a":1},"result":"8 ряд Дилноза, Нилуфар и Севара пропали","why":"Juftsiz qatorlarda <code>b.holat</code> = NULL. <code>NULL &lt;&gt; 'bekor'</code> — rost emas (UNKNOWN), shuning uchun WHERE ularni o‘chiradi va LEFT JOIN amalda INNER JOIN’ga aylanadi.","more":"To‘g‘risi: shartni ON ga ko‘chiring — <code>LEFT JOIN buyurtmalar b ON b.mijoz_id = m.id AND b.holat &lt;&gt; 'bekor'</code>. Shunda 11 qator chiqadi: hamma mijoz saqlanadi."},
-   {"t":"COUNT(*) yolg‘on gapiradi","task":"<pre class=\"code\">SELECT m.ism, COUNT(*) AS soni\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nGROUP BY m.id;</pre>","predict":{"q":"Сколько будет показано в диаграмме (без заказа)?","o":["0","1","NULL","Dilnoza chiqmaydi"],"a":1},"result":"<code>Dilnoza Ergasheva | 1</code>","why":"LEFT JOIN Dilnoza uchun bitta qator (o‘ng tomoni NULL) yaratadi, <code>COUNT(*)</code> esa qatorlarni sanaydi.","more":"<code>COUNT(b.id)</code> yozing — u NULL qiymatlarni sanamaydi va 0 qaytaradi."},
-   {"t":"NOT IN и NULL","task":"<pre class=\"code\">SELECT ism FROM kuryerlar\nWHERE id NOT IN (SELECT kuryer_id FROM buyurtmalar);</pre>","predict":{"q":"Выйдет ли генеральный директор Сардор (ничего не доставил)?","o":["Да, Сардор выходит","Результат пустой никто не выходит","Xato chiqadi","Все выходы курьера"],"a":1},"result":"0 ta qator","why":"В частичном запросе NULL (104 и 108 не имеют курьера). <code>1 NOT IN (2, 3, NULL, …)</code> UNKNOWN, неверно. Один NULL уничтожает весь список","more":"Ishonchli yo‘l — anti-join: <code>LEFT JOIN buyurtmalar b ON b.kuryer_id = k.id WHERE b.id IS NULL</code> yoki <code>NOT EXISTS</code>."},
-   {"t":"Unutilgan ip","task":"<pre class=\"code\">SELECT COUNT(*)\nFROM mijozlar, mahsulotlar;</pre>","predict":{"q":"Сколько строк будет перечисляться? (8 клиентов, 8 продуктов)","o":["8","16","64","Ошибка"],"a":2},"result":"<code>64</code>","why":"В вертикали, без условий две таблицы это CROSS JOIN: 8 × 8.","more":"Katta jadvallarda bu xato serverni «qotiradi»: 100 000 × 100 000 = 10 mlrd qator. ON shartini tekshirish — har bir JOIN’dan keyingi odat."},
-   {"t":"Сумма удваивается при многоподключениях","task":"<pre class=\"code\">SELECT m.ism, COUNT(b.id)\nFROM mijozlar m\nJOIN buyurtmalar b ON b.mijoz_id = m.id\nJOIN tarkib t ON t.buyurtma_id = b.id\nWHERE m.id = 1\nGROUP BY m.id;</pre>","predict":{"q":"Aziz 2 ta buyurtma qilgan (101 — 2 xil mahsulot, 103 — 1 ta). COUNT(b.id) nechani ko‘rsatadi?","o":["2","3","1","5"],"a":1},"result":"<code>Aziz Karimov | 3</code>","why":"<code>tarkib</code> Когда вы подключаетесь, команда 101 умножается на два ряда . COUNT считает ряд.","more":"Buyurtmalar sonini olish uchun <code>COUNT(DISTINCT b.id)</code>."}]
+  [{"t":"Условие в ON или в WHERE?","task":"<pre class=\"code\">SELECT m.ism, b.id\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nWHERE b.holat &lt;&gt; 'bekor';</pre>","predict":{"q":"Останутся ли в результате клиенты без заказов (Dilnoza, Nilufar)?","o":["Да, останутся с NULL","Нет, WHERE уберёт и их","Останется только Dilnoza","Возникнет ошибка"],"a":1},"result":"8 строк — Dilnoza, Nilufar и Sevara исчезли","why":"В строках без пары <code>b.holat</code> = NULL. <code>NULL &lt;&gt; 'bekor'</code> — не истина (UNKNOWN), поэтому WHERE их убирает и LEFT JOIN фактически превращается в INNER JOIN.","more":"Правильно: перенесите условие в ON — <code>LEFT JOIN buyurtmalar b ON b.mijoz_id = m.id AND b.holat &lt;&gt; 'bekor'</code>. Тогда выйдет 11 строк: все клиенты сохраняются."},
+   {"t":"COUNT(*) говорит неправду","task":"<pre class=\"code\">SELECT m.ism, COUNT(*) AS soni\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nGROUP BY m.id;</pre>","predict":{"q":"Сколько покажет для Dilnoza (у неё нет заказов)?","o":["0","1","NULL","Dilnoza не выводится"],"a":1},"result":"<code>Dilnoza Ergasheva | 1</code>","why":"LEFT JOIN создаёт для Dilnoza одну строку (правая часть NULL), а <code>COUNT(*)</code> считает строки.","more":"Пишите <code>COUNT(b.id)</code> — он не считает значения NULL и вернёт 0."},
+   {"t":"NOT IN и NULL","task":"<pre class=\"code\">SELECT ism FROM kuryerlar\nWHERE id NOT IN (SELECT kuryer_id FROM buyurtmalar);</pre>","predict":{"q":"Выведется ли главный руководитель Sardor (он ничего не доставлял)?","o":["Да, Sardor выведется","Результат пуст — не выведется никто","Возникнет ошибка","Выведутся все курьеры"],"a":1},"result":"0 строк","why":"В подзапросе есть NULL (у 104 и 108 нет курьера). <code>1 NOT IN (2, 3, NULL, …)</code> — UNKNOWN, не истина. Один NULL «отравляет» весь список.","more":"Надёжный путь — anti-join: <code>LEFT JOIN buyurtmalar b ON b.kuryer_id = k.id WHERE b.id IS NULL</code> или <code>NOT EXISTS</code>."},
+   {"t":"Забытая нить","task":"<pre class=\"code\">SELECT COUNT(*)\nFROM mijozlar, mahsulotlar;</pre>","predict":{"q":"Сколько строк будет посчитано? (8 клиентов, 8 товаров)","o":["8","16","64","Ошибка"],"a":2},"result":"<code>64</code>","why":"Две таблицы через запятую без условия — это CROSS JOIN: 8 × 8.","more":"На больших таблицах эта ошибка «вешает» сервер: 100 000 × 100 000 = 10 млрд строк. Проверять условие ON — привычка после каждого JOIN."},
+   {"t":"При соединении «один ко многим» сумма удваивается","task":"<pre class=\"code\">SELECT m.ism, COUNT(b.id)\nFROM mijozlar m\nJOIN buyurtmalar b ON b.mijoz_id = m.id\nJOIN tarkib t ON t.buyurtma_id = b.id\nWHERE m.id = 1\nGROUP BY m.id;</pre>","predict":{"q":"Aziz сделал 2 заказа (101 — 2 разных товара, 103 — 1). Что покажет COUNT(b.id)?","o":["2","3","1","5"],"a":1},"result":"<code>Aziz Karimov | 3</code>","why":"При соединении с <code>tarkib</code> заказ 101 «размножается» на две строки. А COUNT считает строки.","more":"Чтобы получить число заказов — <code>COUNT(DISTINCT b.id)</code>."}]
   </script></div>
   <div class="w-sql" data-title="Следственная лаборатория" data-desc="Выполняйте здесь запросы из проб. Кнопка «📋 Таблицы» показывает список всех улик." data-rows="6">
   <script type="text/plain" class="baza">
@@ -1364,11 +1364,11 @@ ORDER BY x.jami DESC, x.ism;
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"В таблице персонала <code>rahbar_id</code> Какие соединения нужны, чтобы узнать имя каждого сотрудника и его начальника?","o":["<code>FROM xodim x LEFT JOIN xodim r ON r.id = x.rahbar_id</code>","<code>FROM xodim x JOIN xodim r ON x.id = r.id</code>","<code>FROM xodim JOIN xodim ON rahbar_id = id</code>","<code>FROM xodim x CROSS JOIN xodim r</code>"],"a":0,"e":"Self-join: два псевдонима, нить от id_руководителя сотрудника к id руководителя. LEFT чтобы не потерять главного руководителя."},
-   {"q":"Какова наиболее надежная модель для выявления тех, кто никогда не пропускал занятия?","o":["<code>talaba t LEFT JOIN qoldirish q ON q.talaba_id = t.id WHERE q.talaba_id IS NULL</code>","<code>talaba t JOIN qoldirish q ON q.talaba_id = t.id WHERE q.talaba_id IS NULL</code>","<code>talaba t CROSS JOIN qoldirish q</code>","<code>WHERE t.id NOT IN (SELECT talaba_id FROM qoldirish)</code> — har doim"],"a":0,"e":"Anti-join. INNER JOIN’dan keyin IS NULL hech qachon rost bo‘lmaydi; NOT IN esa qism so‘rovda NULL bo‘lsa bo‘sh natija beradi."},
-   {"q":"Сколько минимальных условий для соединения 5 таблиц в одном запросе?","o":["4","5","2","10"],"a":0,"e":"N таблиц N−1 нитей."},
-   {"q":"<code>ballar(talaba, ball)</code> va <code>baho_shkalasi(baho, dan, gacha)</code> ni ulashning to‘g‘ri sharti?","o":["<code>ON b.ball BETWEEN s.dan AND s.gacha</code>","<code>ON b.ball = s.baho</code>","<code>USING (ball)</code>","<code>NATURAL JOIN</code>"],"a":0,"e":"Non-equi join: нет общего ключа, проверяется, попал ли бал в промежуток."},
-   {"q":"Выражение, которое правильно подсчитывает количество заказов от каждого клиента после заказа LEFT JOIN?","o":["<code>COUNT(b.id)</code>","<code>COUNT(*)</code>","<code>SUM(b.id)</code>","<code>COUNT(m.id)</code>"],"a":0,"e":"COUNT(ustun) NULL larni sanamaydi, shuning uchun buyurtmasizlarda 0 chiqadi."}]
+  [{"q":"В таблице сотрудников есть столбец <code>rahbar_id</code>. Какое соединение верно выдаст каждого сотрудника и имя его руководителя?","o":["<code>FROM xodim x LEFT JOIN xodim r ON r.id = x.rahbar_id</code>","<code>FROM xodim x JOIN xodim r ON x.id = r.id</code>","<code>FROM xodim JOIN xodim ON rahbar_id = id</code>","<code>FROM xodim x CROSS JOIN xodim r</code>"],"a":0,"e":"Self-join: два псевдонима, нить от rahbar_id сотрудника к id руководителя. LEFT — чтобы не потерять главного руководителя."},
+   {"q":"Какой шаблон самый надёжный для поиска «студентов, ни разу не пропускавших занятия»?","o":["<code>talaba t LEFT JOIN qoldirish q ON q.talaba_id = t.id WHERE q.talaba_id IS NULL</code>","<code>talaba t JOIN qoldirish q ON q.talaba_id = t.id WHERE q.talaba_id IS NULL</code>","<code>talaba t CROSS JOIN qoldirish q</code>","<code>WHERE t.id NOT IN (SELECT talaba_id FROM qoldirish)</code> — всегда"],"a":0,"e":"Anti-join. После INNER JOIN условие IS NULL никогда не истинно; а NOT IN даёт пустой результат, если в подзапросе есть NULL."},
+   {"q":"Сколько условий соединения нужно минимум, чтобы связать 5 таблиц в одном запросе?","o":["4","5","2","10"],"a":0,"e":"N таблиц — N−1 нитей."},
+   {"q":"Верное условие соединения <code>ballar(talaba, ball)</code> и <code>baho_shkalasi(baho, dan, gacha)</code>?","o":["<code>ON b.ball BETWEEN s.dan AND s.gacha</code>","<code>ON b.ball = s.baho</code>","<code>USING (ball)</code>","<code>NATURAL JOIN</code>"],"a":0,"e":"Non-equi join: общего ключа нет, проверяется попадание балла в интервал."},
+   {"q":"Какое выражение верно считает заказы каждого клиента после mijozlar LEFT JOIN buyurtmalar?","o":["<code>COUNT(b.id)</code>","<code>COUNT(*)</code>","<code>SUM(b.id)</code>","<code>COUNT(m.id)</code>"],"a":0,"e":"COUNT(столбец) не считает NULL, поэтому у клиентов без заказов будет 0."}]
   </script></div>
 </section>
 
@@ -1400,16 +1400,16 @@ ORDER BY x.jami DESC, x.ism;
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
   ["Universitet: talabalar (sardor_id), guruhlar, fanlar, baholar; baho shkalasi (ball oralig‘i → 5/4/3/2).",
    "Kutubxona: kitobxonlar (taklif_qilgan_id), kitoblar, mualliflar, ijaralar; kechikish jarimasi oraliqlari.",
-   "Ташкентское метро: остановки (далее_остановка_ид), линии, пассажирские въезды, тарифные зоны.",
+   "Ташкентское метро: станции (keyingi_bekat_id), линии, входы пассажиров, тарифные зоны.",
    "Klinika: shifokorlar (bo‘lim_boshlig‘i_id), bemorlar, qabullar, xizmatlar; yosh guruhlari bo‘yicha chegirmalar.",
-   "Futbol ligasi: o‘yinchilar (sardor_id), jamoalar, o‘yinlar, gollar; reyting darajalari.",
-   "Onlayn kurs platformasi: foydalanuvchilar (mentor_id), kurslar, yozilishlar, to‘lovlar; sertifikat darajalari.",
-   "Taksi xizmati: haydovchilar (dispetcher_id), mijozlar, safarlar, avtomobillar; masofa bo‘yicha tariflar.",
+   "Футбольная лига: игроки (sardor_id), команды, матчи, голы; уровни рейтинга.",
+   "Платформа онлайн-курсов: пользователи (mentor_id), курсы, записи на курсы, платежи; уровни сертификатов.",
+   "Служба такси: водители (dispetcher_id), клиенты, поездки, автомобили; тарифы по расстоянию.",
    "Mehmonxona: xodimlar (rahbar_id), xonalar, mehmonlar, bronlar; mavsumiy narx oraliqlari.",
-   "Fitnes zal: trenerlar (katta_trener_id), a’zolar, mashg‘ulotlar, abonementlar; tashriflar soni bo‘yicha darajalar.",
+   "Фитнес-зал: тренеры (katta_trener_id), члены, занятия, абонементы; уровни по числу посещений.",
    "Kinoteatr: zallar, seanslar, filmlar, chiptalar, tomoshabinlar (taklif_qilgan_id); yosh toifalari.",
-   "Fermer xo‘jaligi: dalalar, ekinlar, ishchilar (brigadir_id), hosil yozuvlari; hosildorlik darajalari.",
-   "Payme-ga o‘xshash hamyon: foydalanuvchilar (taklif_qilgan_id), kartalar, o‘tkazmalar, xizmatlar; komissiya oraliqlari."]
+   "Фермерское хозяйство: поля, культуры, работники (brigadir_id), записи об урожае; уровни урожайности.",
+   "Кошелёк вроде Payme: пользователи (taklif_qilgan_id), карты, переводы, услуги; диапазоны комиссий."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1643,7 +1643,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' или ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1754,7 +1754,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

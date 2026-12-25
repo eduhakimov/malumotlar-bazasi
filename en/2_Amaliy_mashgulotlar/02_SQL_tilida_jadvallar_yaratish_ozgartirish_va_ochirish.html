@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"DDL (Data Definition Language)","d":"Commands specifying the structure of a base: <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>."},
-   {"t":"CREATE TABLE","d":"Create a new table: with name, columns, categories and constraints."},
-   {"t":"Cheklov (constraint)","d":"A rule inserted into the table data. INSERT/UPDATE that violates it will be rejected"},
-   {"t":"DEFAULT","d":"The value to be written automatically when no value is given: <code>holat TEXT DEFAULT 'ochiq'</code>."},
-   {"t":"CHECK","d":"Optional logical condition: <code>CHECK (xavf BETWEEN 1 AND 5)</code>."},
-   {"t":"ALTER TABLE","d":"Change the structure of an existing table: name, add/remove column/rename."},
-   {"t":"DROP TABLE","d":"Permanently delete the table with its structure and all data. Can't be uninstalled!"},
-   {"t":"If not exists / if exists","d":"Additional to go through without giving an error if the table already exists (or not)."}
+   {"t":"DDL (Data Definition Language)","d":"Commands that define the database structure: <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>."},
+   {"t":"CREATE TABLE","d":"Creating a new table: with its name, columns, types and constraints."},
+   {"t":"Constraint","d":"A rule placed on data written to a table. An INSERT/UPDATE that breaks it is rejected."},
+   {"t":"DEFAULT","d":"The value written automatically when none is given: <code>holat TEXT DEFAULT 'ochiq'</code>."},
+   {"t":"CHECK","d":"An arbitrary logical condition: <code>CHECK (xavf BETWEEN 1 AND 5)</code>."},
+   {"t":"ALTER TABLE","d":"Changing the structure of an existing table: its name, adding/dropping/renaming a column."},
+   {"t":"DROP TABLE","d":"Completely deleting a table with its structure and all its data. It cannot be undone!"},
+   {"t":"IF NOT EXISTS / IF EXISTS","d":"An addition that lets the command pass without an error if the table already exists (or does not)."}
   ]
   </script></div>
 </section>
@@ -775,7 +775,7 @@ SELECT * FROM ishlar;
   (function(){
     var w=document.getElementById('a02-qr'); if(!w) return;
     var rows, nid;
-    function reset(){ rows=[[1,'D-001','Kutubxona daftari',2,1],[2,'D-002','Qalam',1,1],[3,'D-003','Video yozuv',4,2]]; nid=4; draw(-1); w.querySelector('.a02q-m').textContent=''; w.querySelectorAll('.a02q-g span').forEach(function(s){s.className='';}); }
+    function reset(){ rows=[[1,'D-001','Library logbook',2,1],[2,'D-002','Pencil',1,1],[3,'D-003','Video recording',4,2]]; nid=4; draw(-1); w.querySelector('.a02q-m').textContent=''; w.querySelectorAll('.a02q-g span').forEach(function(s){s.className='';}); }
     function esc(v){ return v===null?'<i style="color:var(--muted)">NULL</i>':String(v).replace(/</g,'&lt;'); }
     function draw(n){ w.querySelector('.a02q-b').innerHTML=rows.map(function(r,i){ return '<tr'+(i===n?' class="new"':'')+'>'+r.map(function(v){return '<td>'+esc(v)+'</td>';}).join('')+'</tr>'; }).join(''); }
     function val(c){ var v=w.querySelector(c).value.trim(); return v===''?null:v; }
@@ -787,13 +787,13 @@ SELECT * FROM ishlar;
       G.ck = x===null || (Number.isInteger(xn) && xn>=1 && xn<=5);
       G.fk = i===null || ['1','2','3'].indexOf(i)>=0;
       w.querySelectorAll('.a02q-g span').forEach(function(s){ s.className=G[s.dataset.g]?'ok':'no'; });
-      if(!G.nn) msg='NOT NULL constraint failed: '+(r===null?'dalillar.raqam':'dalillar.ish_id')+' is a mandatory field.';
-      else if(!G.uq) msg='⛔ UNIQUE constraint failed: dalillar.raqam — «'+r+'We already have the digital proof.';
-      else if(!G.ck) msg='CHECK constraint failed: risk BETWEEN 1 AND 5'+x+'» ruxsat etilmagan.';
-      else if(!G.fk) msg='FOREIGN KEY constraint failed '+i+'-there is no such thing.';
+      if(!G.nn) msg='⛔ NOT NULL constraint failed: '+(r===null?'dalillar.raqam':'dalillar.ish_id')+' — a required field is empty.';
+      else if(!G.uq) msg='⛔ UNIQUE constraint failed: dalillar.raqam — evidence number “'+r+'” already exists.';
+      else if(!G.ck) msg='⛔ CHECK constraint failed: xavf BETWEEN 1 AND 5 — «'+x+'» ruxsat etilmagan.';
+      else if(!G.fk) msg='⛔ FOREIGN KEY constraint failed — case number '+i+'does not exist.';
       if(msg){ w.querySelector('.a02q-m').innerHTML='<span style="color:var(--bad)">'+msg.replace(/</g,'&lt;')+'</span>'; return; }
       rows.push([nid++,r,t,xn,Number(i)]); draw(rows.length-1);
-      w.querySelector('.a02q-m').innerHTML='<span style="color:var(--ok)">✅ Added 1 row All guards allowed.</span>';
+      w.querySelector('.a02q-m').innerHTML='<span style="color:var(--ok)">✅ 1 row added — all the guards let it through.</span>';
     });
     w.querySelector('.a02q-rs').addEventListener('click',reset);
     reset();
@@ -810,10 +810,10 @@ SELECT * FROM ishlar;
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="DDL pitfalls"><script type="application/json">
-  [{"t":"UNIQUE and NULL","task":"<pre class=\"code\">CREATE TABLE t (raqam TEXT UNIQUE);\nINSERT INTO t VALUES (NULL);\nINSERT INTO t VALUES (NULL);</pre>","predict":{"q":"What happens to the second INSERT?","o":["UNIQUE xatosi","Successful stored two NULLs","The second NULL is automatically set to 0","Jadval o‘chadi"],"a":1},"result":"Joins both rows","why":"NULL unknown two unknown values are not equal, so UNIQUE cannot duplicate them.","more":"If the number should be mandatory <code>NOT NULL UNIQUE</code> together."},
-   {"t":"When does DEFAULT run?","task":"<pre class=\"code\">CREATE TABLE ishlar (id INTEGER PRIMARY KEY, holat TEXT DEFAULT 'ochiq');\nINSERT INTO ishlar (id, holat) VALUES (1, NULL);\nSELECT holat FROM ishlar;</pre>","predict":{"q":"Natija?","o":["ochiq","NULL","Error","bo‘sh satr"],"a":1},"result":"<code>NULL</code>","why":"DEFAULT only when the column is INSERT <b>when not displayed at all</b> If it is explicitly written NULL, the NULL will be saved.","more":"To prevent this from happening: <code>holat TEXT NOT NULL DEFAULT 'ochiq'</code>."},
-   {"t":"Avtoraqam","task":"<pre class=\"code\">CREATE TABLE t (id INTEGER PRIMARY KEY, x TEXT);\nINSERT INTO t (x) VALUES ('a'), ('b');\nSELECT id FROM t;</pre>","predict":{"q":"What happens in the id column?","o":["NULL, NULL","1, 2","0, 1","Error: No id is given"],"a":1},"result":"<code>1</code>, <code>2</code>","why":"In SQLite <code>INTEGER PRIMARY KEY</code> column gets the next number if rowid is omitted.","more":"In MySQL , this is <code>AUTO_INCREMENT</code> It says,"},
-   {"t":"FK without parent table","task":"<pre class=\"code\">PRAGMA foreign_keys = ON;\nCREATE TABLE dalillar (id INTEGER PRIMARY KEY, ish_id INTEGER REFERENCES ishlar(id));</pre><p>(<code>ishlar</code> jadvali hali yaratilmagan)</p>","predict":{"q":"Does the CREATE TABLE run?","o":["Yes, a table will be created","No, the error is immediate"],"a":0},"result":"Jadval yaratiladi","why":"SQLite checks FK when data is written to the table, not created. <code>dalillar</code> INSERT to no such table: works error.","more":"MySQL does not allow you to create a table that links to an existing table (unless foreign_key_checks is enabled)."}]
+  [{"t":"UNIQUE and NULL","task":"<pre class=\"code\">CREATE TABLE t (raqam TEXT UNIQUE);\nINSERT INTO t VALUES (NULL);\nINSERT INTO t VALUES (NULL);</pre>","predict":{"q":"What happens to the second INSERT?","o":["UNIQUE error","Success — two NULLs are stored","The second NULL automatically becomes 0","The table is deleted"],"a":1},"result":"Both rows are added","why":"NULL means “unknown” — two unknown values are not considered equal, so UNIQUE does not count them as duplicates.","more":"If the number must be mandatory, <code>NOT NULL UNIQUE</code> are written together."},
+   {"t":"When does DEFAULT work?","task":"<pre class=\"code\">CREATE TABLE ishlar (id INTEGER PRIMARY KEY, holat TEXT DEFAULT 'ochiq');\nINSERT INTO ishlar (id, holat) VALUES (1, NULL);\nSELECT holat FROM ishlar;</pre>","predict":{"q":"Natija?","o":["ochiq","NULL","Error","an empty string"],"a":1},"result":"<code>NULL</code>","why":"DEFAULT works only when the column is <b>not mentioned at all</b> in the INSERT. If NULL is written explicitly, NULL is stored.","more":"To prevent this: <code>holat TEXT NOT NULL DEFAULT 'ochiq'</code>."},
+   {"t":"Avtoraqam","task":"<pre class=\"code\">CREATE TABLE t (id INTEGER PRIMARY KEY, x TEXT);\nINSERT INTO t (x) VALUES ('a'), ('b');\nSELECT id FROM t;</pre>","predict":{"q":"What happens in the id column?","o":["NULL, NULL","1, 2","0, 1","Error: id was not given"],"a":1},"result":"<code>1</code>, <code>2</code>","why":"In SQLite an <code>INTEGER PRIMARY KEY</code> column is an alias for the internal row number (rowid) — if no value is given, it takes the next number itself.","more":"In MySQL <code>AUTO_INCREMENT</code> is written for this."},
+   {"t":"FK without a parent table","task":"<pre class=\"code\">PRAGMA foreign_keys = ON;\nCREATE TABLE dalillar (id INTEGER PRIMARY KEY, ish_id INTEGER REFERENCES ishlar(id));</pre><p>(the <code>ishlar</code> table has not been created yet)</p>","predict":{"q":"Will CREATE TABLE be executed?","o":["Yes, the table is created","No, an immediate error"],"a":0},"result":"The table is created","why":"SQLite checks an FK when data is written, not when the table is created. But an INSERT into <code>dalillar</code> gives the error “no such table: ishlar”.","more":"MySQL, however, does not allow creating a table that references a non-existent table (if foreign_key_checks is on)."}]
   </script></div>
 </section>
 
@@ -1091,11 +1091,11 @@ CREATE TABLE dalil_tarixi (
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"Which command deletes all the rows (in SQLite) while maintaining table structure ?","o":["<code>DELETE FROM t;</code>","<code>DROP TABLE t;</code>","<code>TRUNCATE TABLE t;</code>","<code>ALTER TABLE t DROP ROWS;</code>"],"a":0,"e":"SQLite’da TRUNCATE yo‘q; DROP esa jadvalning o‘zini o‘chiradi."},
-   {"q":"<code>ALTER TABLE t ADD COLUMN x TEXT NOT NULL;</code> nima uchun xato beradi (t da qatorlar bor)?","o":["No x value for existing rows DEFAULT required","The TEXT category cannot be added","ADD COLUMN is not available in SQLite","Column name is too short"],"a":0,"e":"Yangi NOT NULL ustun mavjud qatorlarda NULL bo‘lib qolardi; DEFAULT bilan to‘ldiriladi."},
-   {"q":"<code>holat TEXT DEFAULT 'ochiq'</code> to column <code>INSERT … (holat) VALUES (NULL)</code> What will remain when it's done?","o":["NULL","'ochiq'","Error","''"],"a":0,"e":"DEFAULT only works if no column is specified."},
-   {"q":"Is this the correct way to change column category in SQLite?","o":["New table → copy → delete old one → rename","<code>ALTER TABLE t MODIFY …</code>","<code>ALTER TABLE t ALTER COLUMN …</code>","Cannot change the category at all"],"a":0,"e":"MODIFY — MySQL sintaksisi; SQLite’da jadval qayta quriladi."},
-   {"q":"What is the correct way to write a proof number so that it doesn't repeat and isn't empty?","o":["<code>raqam TEXT NOT NULL UNIQUE</code>","<code>raqam TEXT UNIQUE</code>","<code>raqam TEXT DEFAULT 'D'</code>","<code>raqam TEXT CHECK (raqam)</code>"],"a":0,"e":"UNIQUE yolg‘iz NULL larga yo‘l qo‘yadi; NOT NULL bilan birga ishlatiladi."}]
+  [{"q":"Which command deletes all rows while keeping the table structure (in SQLite)?","o":["<code>DELETE FROM t;</code>","<code>DROP TABLE t;</code>","<code>TRUNCATE TABLE t;</code>","<code>ALTER TABLE t DROP ROWS;</code>"],"a":0,"e":"SQLite has no TRUNCATE; DROP deletes the table itself."},
+   {"q":"Why does <code>ALTER TABLE t ADD COLUMN x TEXT NOT NULL;</code> raise an error (t has rows)?","o":["There is no x value for the existing rows — a DEFAULT is needed","The TEXT type cannot be added","SQLite has no ADD COLUMN","The column name is too short"],"a":0,"e":"The new NOT NULL column would be NULL in the existing rows; DEFAULT fills it."},
+   {"q":"If <code>INSERT … (holat) VALUES (NULL)</code> is done on the column <code>holat TEXT DEFAULT 'ochiq'</code>, what is stored?","o":["NULL","'ochiq'","Error","''"],"a":0,"e":"DEFAULT works only when the column is not mentioned at all."},
+   {"q":"What is the correct way to change a column type in SQLite?","o":["New table → copy → drop the old one → rename","<code>ALTER TABLE t MODIFY …</code>","<code>ALTER TABLE t ALTER COLUMN …</code>","The type cannot be changed at all"],"a":0,"e":"MODIFY is MySQL syntax; in SQLite the table is rebuilt."},
+   {"q":"Which notation is correct so that an evidence number is not repeated and not empty?","o":["<code>raqam TEXT NOT NULL UNIQUE</code>","<code>raqam TEXT UNIQUE</code>","<code>raqam TEXT DEFAULT 'D'</code>","<code>raqam TEXT CHECK (raqam)</code>"],"a":0,"e":"UNIQUE alone allows NULLs; it is used together with NOT NULL."}]
   </script></div>
 </section>
 
@@ -1123,7 +1123,7 @@ CREATE TABLE dalil_tarixi (
     <li>Study one of the modern features and describe it with an example: SQLite <code>STRICT</code> tables, generated columns (<code>GENERATED ALWAYS AS</code>) or migration tools (Flyway, Liquibase, Alembic).</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["The library: books, authors, readers and rentals","The polyclinic: patients, doctors, appointments and diagnoses","Auto school: students, instructors, cars and activities","Internet shop: customers, goods, orders and order_ structure","The hotel: guests, rooms, bars and lounges","Cinema: films, theatres, shows and tickets","Fitness club: memberships, subscriptions, coaches, visits","Taxi: drivers, cars, customers and trips","Restaurant: meals, tables, waiters and orders","Pharmacy: pharmaceuticals, manufacturers, sales and branches","University: students, groups, subjects and grades","Football league: teams, players, games, goals"]
+  ["Library: books, authors, readers, loans","Polyclinic: patients, doctors, appointments, diagnoses","Driving school: learners, instructors, cars, lessons","Online shop: mijozlar, tovarlar, buyurtmalar, buyurtma_tarkibi","Hotel: mehmonlar, xonalar, bronlar, tolovlar","Cinema: films, halls, showings, tickets","Fitness club: azolar, abonementlar, murabbiylar, tashriflar","Taxi: haydovchilar, avtomobillar, mijozlar, safarlar","Restaurant: taomlar, stollar, ofitsiantlar, buyurtmalar","Pharmacy: dorilar, ishlab_chiqaruvchilar, sotuvlar, filiallar","University: students, groups, subjects, grades","Football league: jamoalar, oyinchilar, oyinlar, gollar"]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1466,7 +1466,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Agregat funksiya","d":"Calculates one value from multiple rows: <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>."},
-   {"t":"GROUP BY","d":"Qatorlarni ko‘rsatilgan ustun(lar) qiymati bo‘yicha guruhlarga ajratadi; agregat har bir guruh uchun alohida hisoblanadi."},
-   {"t":"HAVING","d":"Filters groups by condition. only conditions with an aggregate function are written here."},
-   {"t":"UNION","d":"Merges the results of two queries and removes duplicate rows."},
-   {"t":"UNION ALL","d":"It combines, but it doesn't eliminate duplicates it works faster."},
-   {"t":"INTERSECT","d":"Rows (intersections) that are present in both queries"},
-   {"t":"MINUS / EXCEPT","d":"The first result has rows, and the second doesn't. <code>MINUS</code>In SQLite, PostgreSQL and SQL Server <code>EXCEPT</code>."},
-   {"t":"Condition of matching columns","d":"In set operations, both queries should have the same number of columns and matching types."}
+   {"t":"Aggregate function","d":"Computes a single value from many rows: <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>."},
+   {"t":"GROUP BY","d":"Splits rows into groups by the values of the specified column(s); the aggregate is computed separately for each group."},
+   {"t":"HAVING","d":"Filters groups by a condition. Conditions with aggregate functions are written only here."},
+   {"t":"UNION","d":"Combines the results of two queries and removes duplicate rows."},
+   {"t":"UNION ALL","d":"Combines them but does not remove duplicates — it runs faster."},
+   {"t":"INTERSECT","d":"Rows present in the results of both queries (intersection)."},
+   {"t":"MINUS / EXCEPT","d":"Rows present in the first result but not in the second (difference). <code>MINUS</code> in Oracle, <code>EXCEPT</code> in SQLite, PostgreSQL and SQL Server."},
+   {"t":"The matching-columns condition","d":"In set operations both queries must have the same number of columns with compatible types."}
   ]
   </script></div>
 </section>
@@ -698,7 +698,7 @@ code{color:var(--accent)}
   <h3>In what order is SELECT executed?</h3>
   <p>We write SELECT first, but the DBMS executes it almost last. Knowing this order explains the reason for many errors (for example, why you cannot write an aggregate in WHERE). Arrange the steps in the correct <b>execution</b> order:</p>
   <div class="w-order" data-title="Logical execution order of a query"><script type="application/json">
-  ["<code>FROM</code> — jadval(lar) olinadi","<code>WHERE</code> rows filtered","<code>GROUP BY</code> Groups are created","<code>HAVING</code> Filtering groups","<code>SELECT</code> columns and aggregates","<code>ORDER BY</code> Selects","<code>LIMIT</code> Limit the number of rows"]
+  ["<code>FROM</code> — the table(s) are taken","<code>WHERE</code> — rows are filtered","<code>GROUP BY</code> — groups are formed","<code>HAVING</code> — groups are filtered","<code>SELECT</code> — columns and aggregates are computed","<code>ORDER BY</code> — the result is sorted","<code>LIMIT</code> — the number of rows is limited"]
   </script></div>
 </section>
 
@@ -753,7 +753,7 @@ code{color:var(--accent)}
       q('.a05-bx').innerHTML=html;
       var arg=f==='COUNT'?'*':'summa';
       q('.a05-sql').textContent='SELECT '+NM[g]+', '+f+'('+arg+') AS natija\nFROM tolovlar\n'+(wh?'WHERE xizmat = \'Taksi\'\n':'')+'GROUP BY '+NM[g]+'\n'+(h>0?'HAVING '+f+'('+arg+') > '+h+';':';');
-      q('.a05-info').textContent=(wh?'WHERE avval '+(T.length-rows.length)+' removes the row from grouping BEFORE. ':'')+'Guruhlar: '+ord.length+' And the Lord said to me, '+pass+' Each group ends up with BITTA rows.';
+      q('.a05-info').textContent=(wh?'WHERE first '+(T.length-rows.length)+' row(s) were removed BEFORE grouping. ':'')+'Groups: '+ord.length+' , passed HAVING: '+pass+' . Each group turns into ONE row in the result.';
     }
     [].forEach.call(w.querySelectorAll('select,input'),function(x){x.addEventListener('input',upd);x.addEventListener('change',upd);});
     upd();
@@ -784,9 +784,9 @@ ORDER BY jami DESC;
   </script></div>
 
   <div class="w-trials" data-title="Trial runs: GROUP BY pitfalls"><script type="application/json">
-  [{"t":"Aggregate within WHERE","task":"<pre class=\"code\">SELECT mijoz, COUNT(*) FROM tolovlar\nWHERE COUNT(*) &gt; 3\nGROUP BY mijoz;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Malika and Sardor leave","Error: aggregate is not used in WHERE","Bo‘sh natija","Barcha mijozlar"],"a":1},"result":"<b>Xato</b>: misuse of aggregate: COUNT()","why":"From WHERE grouping <b>before</b> there is no group or COUNT yet.","more":"To‘g‘ri: <code>GROUP BY mijoz HAVING COUNT(*) &gt; 3</code>."},
-   {"t":"Column not found in GROUP BY","task":"<pre class=\"code\">SELECT mijoz, xizmat, SUM(summa)\nFROM tolovlar\nGROUP BY mijoz;</pre>","predict":{"q":"SQLite’da natija?","o":["Error","One row for each customer, a random value in the service group","Rows for each service","Bo‘sh"],"a":1},"result":"SQLite works, but <code>xizmat</code> column shows the value of an arbitrary row in a group","why":"Aziz guruhida 3 xil xizmat bor — qaysi birini ko‘rsatish kerak? SQLite «yalang‘och ustun»ga ruxsat beradi, PostgreSQL va MySQL (ONLY_FULL_GROUP_BY rejimida, 5.7 dan sukut bo‘yicha) esa xato beradi.","more":"Rule: Whether each column in SELECT is either in GROUP BY, or inside an aggregate."},
-   {"t":"COUNT(*) va COUNT(ustun)","task":"<p>Jadvalda 10 ta qator bor, ulardan 3 tasida <code>telefon</code> NULL. <code>SELECT COUNT(*), COUNT(telefon) FROM …</code></p>","predict":{"q":"Natija?","o":["10, 10","10, 7","7, 7","7, 10"],"a":1},"result":"10 va 7","why":"COUNT(*) qatorlarni sanaydi, COUNT(ustun) faqat NULL bo‘lmagan qiymatlarni."}]
+  [{"t":"An aggregate inside WHERE","task":"<pre class=\"code\">SELECT mijoz, COUNT(*) FROM tolovlar\nWHERE COUNT(*) &gt; 3\nGROUP BY mijoz;</pre>","predict":{"q":"What happens?","o":["Malika and Sardor are output","Error: aggregates are not used in WHERE","Empty result","All the customers"],"a":1},"result":"<b>Error</b>: misuse of aggregate: COUNT()","why":"WHERE is executed <b>before</b> grouping — at that point there are no groups and no COUNT yet.","more":"Correct: <code>GROUP BY mijoz HAVING COUNT(*) &gt; 3</code>."},
+   {"t":"A column missing from GROUP BY","task":"<pre class=\"code\">SELECT mijoz, xizmat, SUM(summa)\nFROM tolovlar\nGROUP BY mijoz;</pre>","predict":{"q":"The result in SQLite?","o":["Error","One row per customer, xizmat is a random value from the group","A row for every service","Empty"],"a":1},"result":"SQLite runs it, but the <code>xizmat</code> column shows the value of an arbitrary row in the group","why":"Aziz’s group has 3 different services — which one should be shown? SQLite allows a “bare column”, while PostgreSQL and MySQL (in ONLY_FULL_GROUP_BY mode, the default since 5.7) raise an error.","more":"Rule: every column in SELECT must be either in GROUP BY or inside an aggregate."},
+   {"t":"COUNT(*) and COUNT(column)","task":"<p>The table has 10 rows, and in 3 of them <code>telefon</code> is NULL. <code>SELECT COUNT(*), COUNT(telefon) FROM …</code></p>","predict":{"q":"Natija?","o":["10, 10","10, 7","7, 7","7, 10"],"a":1},"result":"10 and 7","why":"COUNT(*) counts rows, COUNT(column) counts only non-NULL values."}]
   </script></div>
 
   <h3>Independent tasks (5.1)</h3>
@@ -920,10 +920,10 @@ HAVING AVG(summa) > 60000;
   <script>
   (function(){
     var w=document.getElementById('a05-vn'); if(!w) return;
-    var V={u:{z:['A','B','I'],s:'SELECT ism FROM bozor_kamerasi\nUNION\nSELECT ism FROM vokzal_kamerasi;',r:'6 names: Bekzod, Jasur, Laylo, Malika, Otabek, Sardor. (If UNION ALL is 9 rows: Jasur 3 times and Sardor 2 times.)'},
-      i:{z:['I'],s:'SELECT ism FROM bozor_kamerasi\nINTERSECT\nSELECT ism FROM vokzal_kamerasi;',r:'Two names: Braves, Sardars were in both places.'},
-      a:{z:['A'],s:'SELECT ism FROM bozor_kamerasi\nEXCEPT            -- Oracle: MINUS\nSELECT ism FROM vokzal_kamerasi;',r:'2 names: Layla, Otabek only in the market.'},
-      b:{z:['B'],s:'SELECT ism FROM vokzal_kamerasi\nEXCEPT            -- Oracle: MINUS\nSELECT ism FROM bozor_kamerasi;',r:'2 names: Bekzod, Malika only at the station.'}};
+    var V={u:{z:['A','B','I'],s:'SELECT ism FROM bozor_kamerasi\nUNION\nSELECT ism FROM vokzal_kamerasi;',r:'6 names: Bekzod, Jasur, Laylo, Malika, Otabek, Sardor. (With UNION ALL there would be 9 rows: Jasur 3 times, Sardor 2 times.)'},
+      i:{z:['I'],s:'SELECT ism FROM bozor_kamerasi\nINTERSECT\nSELECT ism FROM vokzal_kamerasi;',r:'2 names: Jasur, Sardor — they were in both places. The prime suspects!'},
+      a:{z:['A'],s:'SELECT ism FROM bozor_kamerasi\nEXCEPT            -- Oracle: MINUS\nSELECT ism FROM vokzal_kamerasi;',r:'2 names: Laylo, Otabek — only at the market.'},
+      b:{z:['B'],s:'SELECT ism FROM vokzal_kamerasi\nEXCEPT            -- Oracle: MINUS\nSELECT ism FROM bozor_kamerasi;',r:'2 names: Bekzod, Malika — only at the railway station. Difference is not commutative!'}};
     function set(k){var v=V[k];
       w.querySelector('.a05-zA').classList.toggle('on',v.z.indexOf('A')>=0);w.querySelector('.a05-zB').classList.toggle('on',v.z.indexOf('B')>=0);w.querySelector('.a05-zI').classList.toggle('on',v.z.indexOf('I')>=0);
       if(k==='a'||k==='b'){w.querySelector('.a05-zI').classList.add('a05-x');}
@@ -1053,9 +1053,9 @@ SELECT mijoz FROM tolovlar WHERE xizmat = 'Internet';
   </script></div>
 
   <div class="w-trials" data-title="Trial runs: set operations"><script type="application/json">
-  [{"t":"UNION or UNION ALL","task":"<pre class=\"code\">SELECT ism FROM bozor_kamerasi\nUNION ALL\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Nechta qator?","o":["6","9","2","5"],"a":1},"result":"9 ta (5 + 4)","why":"UNION ALL does not delete duplicates, while UNION returns 6 unique names.","more":"If it's clear that there are no duplicates, UNION ALL doesn't need to be sorted faster."},
-   {"t":"Column counts are different","task":"<pre class=\"code\">SELECT ism, vaqt FROM bozor_kamerasi\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Natija?","o":["7 ta qator","Error: unequal number of columns","time column is filled with NULL","Market data only"],"a":1},"result":"<b>The error</b>: SELECTs to the left and right of UNION do not have the same number of result columns","why":"The set operations are only for outputs of the same type.","more":"Replace missing column if needed <code>NULL AS vaqt</code> Write it down."},
-   {"t":"ORDER BY in the middle","task":"<pre class=\"code\">SELECT ism FROM bozor_kamerasi ORDER BY ism\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Ishlaydi","Syntax error","Select only the first part","Natija bo‘sh"],"a":1},"result":"<b>The error</b>: ORDER BY clause should come after UNION not before","why":"ORDER BY refers to the result of all combinations, and only has one at the end."}]
+  [{"t":"UNION or UNION ALL","task":"<pre class=\"code\">SELECT ism FROM bozor_kamerasi\nUNION ALL\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"How many rows?","o":["6","9","2","5"],"a":1},"result":"9 ta (5 + 4)","why":"UNION ALL does not remove duplicates. UNION would return 6 unique names.","more":"If you know there are no duplicates, UNION ALL is faster — no sorting or comparing is needed."},
+   {"t":"The number of columns differs","task":"<pre class=\"code\">SELECT ism, vaqt FROM bozor_kamerasi\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Natija?","o":["7 rows","Error: the column counts are not equal","The vaqt column is filled with NULL","Only the market data"],"a":1},"result":"<b>Error</b>: SELECTs to the left and right of UNION do not have the same number of result columns","why":"Set operations work only for results of the same “shape”.","more":"If needed, write <code>NULL AS vaqt</code> in place of the missing column."},
+   {"t":"ORDER BY in the middle","task":"<pre class=\"code\">SELECT ism FROM bozor_kamerasi ORDER BY ism\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"What happens?","o":["Works","Syntax error","Only the first part is sorted","The result is empty"],"a":1},"result":"<b>Error</b>: ORDER BY clause should come after UNION not before","why":"ORDER BY applies to the whole combined result and appears only once, at the end."}]
   </script></div>
 </section>
 
@@ -1130,11 +1130,11 @@ SELECT mijoz FROM tolovlar WHERE xizmat = 'Taksi' GROUP BY mijoz HAVING SUM(summ
     <li>In set operations the number of columns is equal and ORDER BY comes only at the end.</li>
   </ol></div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"Qaysi bo‘limda <code>SUM(summa) &gt; 100000</code> sharti yoziladi?","o":["HAVING","WHERE","FROM","ORDER BY"],"a":0,"e":"Aggregate condition for groups."},
-   {"q":"<code>COUNT(telefon)</code> NULL qiymatlarni qanday hisoblaydi?","o":["Sanamaydi","Looks like null","Xato beradi","Counts twice"],"a":0,"e":"COUNT(ustun) faqat NULL bo‘lmagan qiymatlarni sanaydi."},
-   {"q":"In Oracle <code>MINUS</code> What's the conversion in SQLite?","o":["EXCEPT","DIFFERENCE","NOT UNION","SUBTRACT"],"a":0,"e":"The standard SQL name is EXCEPT."},
-   {"q":"<code>UNION</code> and <code>UNION ALL</code> The difference?","o":["UNION removes duplicates, not including UNION ALL","UNION ALL removes all duplicates","Farqi yo‘q","UNION for two tables only"],"a":0,"e":"UNION ALL is faster because it doesn't double check."},
-   {"q":"For 5-line and 4-line results <code>INTERSECT</code> what is the product of how many rows?","o":["4","5","9","20"],"a":0,"e":"The intersection cannot be larger than the subset."}]
+  [{"q":"In which clause is the condition <code>SUM(summa) &gt; 100000</code> written?","o":["HAVING","WHERE","FROM","ORDER BY"],"a":0,"e":"A condition with an aggregate is for groups."},
+   {"q":"<code>COUNT(telefon)</code> NULL qiymatlarni qanday hisoblaydi?","o":["Sanamaydi","Counts them as zero","It raises an error","Counts them twice"],"a":0,"e":"COUNT(column) counts only non-NULL values."},
+   {"q":"The SQLite alternative to Oracle’s <code>MINUS</code>?","o":["EXCEPT","DIFFERENCE","NOT UNION","SUBTRACT"],"a":0,"e":"The standard SQL name is EXCEPT."},
+   {"q":"What is the difference between <code>UNION</code> and <code>UNION ALL</code>?","o":["UNION removes duplicates, UNION ALL does not","UNION ALL removes duplicates","It makes no difference","UNION is only for two tables"],"a":0,"e":"UNION ALL is faster because it does not check for duplicates."},
+   {"q":"For results with 5 rows and 4 rows, how many rows can <code>INTERSECT</code> return at most?","o":["4","5","9","20"],"a":0,"e":"An intersection cannot be larger than the smaller set."}]
   </script></div>
 </section>
 
@@ -1162,7 +1162,7 @@ SELECT mijoz FROM tolovlar WHERE xizmat = 'Taksi' GROUP BY mijoz HAVING SUM(summ
     <li>Write at least one query in Oracle syntax (MINUS) and in SQLite syntax (EXCEPT) and explain the difference.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Universitet: fakultetlar bo‘yicha o‘rtacha GPA (3.5 dan yuqorilar); ham sport, ham IT to‘garagidagi talabalar (INTERSECT).","Kutubxona: janrlar bo‘yicha kitoblar soni (10 dan ko‘p); 2024-yilda olgan, lekin 2025-yilda olmagan kitobxonlar (EXCEPT).","Poliklinika: shifokorlar bo‘yicha qabullar soni; ham terapevt, ham stomatologga borgan bemorlar.","Onlayn do‘kon: toifalar bo‘yicha savdo summasi; Uzum yoki Wildberries’da xarid qilgan barcha mijozlar (UNION).","Taksi: haydovchilar bo‘yicha o‘rtacha reyting (4.8 dan past); kunduzi va kechasi ishlagan haydovchilar.","Futbol: jamoalar bo‘yicha gollar soni; ikkala mavsumda ham o‘ynagan futbolchilar.","Bank: filiallar bo‘yicha kreditlar summasi; depoziti bor, lekin krediti yo‘q mijozlar.","Kinoteatr: filmlar bo‘yicha sotilgan chiptalar (100 dan ko‘p); shanba va yakshanba ham kelgan tomoshabinlar.","Mehmonxona: oylar bo‘yicha band xonalar soni; 2024 va 2025-yillarda ham kelgan mehmonlar.","Telegram bot: kunlar bo‘yicha xabarlar soni; botni ishga tushirgan, lekin to‘lov qilmagan foydalanuvchilar.","Sport zali: trenerlar bo‘yicha mijozlar soni; yoga va fitnesga ham yozilganlar.","Logistika: yo‘nalishlar bo‘yicha yuk og‘irligi; Toshkent yoki Samarqandga yuk jo‘natgan barcha mijozlar."]
+  ["University: average GPA by faculty (those above 3.5); students in both the sports club and the IT club (INTERSECT).","Library: the number of books by genre (more than 10); readers who borrowed in 2024 but not in 2025 (EXCEPT).","Clinic: the number of appointments per doctor; patients who visited both a general practitioner and a dentist.","Online shop: sales totals by category; all customers who bought on Uzum or Wildberries (UNION).","Taxi: average rating by driver (below 4.8); drivers who worked both day and night.","Football: the number of goals by team; players who played in both seasons.","Bank: loan totals by branch; customers who have a deposit but no loan.","Cinema: tickets sold by film (more than 100); viewers who came on both Saturday and Sunday.","Hotel: the number of occupied rooms by month; guests who came in both 2024 and 2025.","Telegram bot: the number of messages by day; users who started the bot but did not pay.","Gym: the number of clients per trainer; those signed up for both yoga and fitness.","Logistics: cargo weight by route; all customers who sent cargo to Tashkent or Samarkand."]
   </script></div>
   <div class="table-wrap"><div class="cap">Evaluation criteria</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1506,7 +1506,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

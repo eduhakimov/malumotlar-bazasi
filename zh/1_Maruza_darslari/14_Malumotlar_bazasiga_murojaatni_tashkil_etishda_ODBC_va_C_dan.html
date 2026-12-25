@@ -621,7 +621,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/14_Malumotlar_bazasiga_murojaatni_tashkil_etishda_ODBC_va_C_dan.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/1_Maruza_darslari/14_Malumotlar_bazasiga_murojaatni_tashkil_etishda_ODBC_va_C_dan.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/1_Maruza_darslari/14_Malumotlar_bazasiga_murojaatni_tashkil_etishda_ODBC_va_C_dan.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/1_Maruza_darslari/14_Malumotlar_bazasiga_murojaatni_tashkil_etishda_ODBC_va_C_dan.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/14_Malumotlar_bazasiga_murojaatni_tashkil_etishda_ODBC_va_C_dan.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "M14", "kind": "maruza", "num": 14, "prog": "mb", "title": "使用 ODBC 和 C++ 组织对数据库的访问。使用 SQL 查询", "lead": "<b>案件14：“万能钥匙”。</b>机构同时向三个部门调取数据：一个用Oracle，一个用SQL Server，第三个用MySQL。为每个单独写一个程序就是在浪费时间。解决办法是<b>ODBC</b>：一把能打开任何档案库大门的钥匙。本课我们一步步调查ODBC架构、它的主要函数，以及从C++程序发送SQL查询的完整调用链。", "duration": "2 个学时（80 分钟）", "goals": ["解释 ODBC 的用途及其四层架构（应用程序、驱动程序管理器、驱动程序、数据源）", "区分 DSN 类型，并编写使用 DSN 和不使用 DSN 的连接字符串", "掌握 ODBC 句柄（ENV、DBC、STMT）的层次结构及其分配与释放顺序", "按用途使用 ODBC 的主要函数（SQLDriverConnect、SQLExecDirect、SQLPrepare、SQLBindCol、SQLFetch、SQLGetDiagRec……）", "通过返回码和 SQLSTATE 定位错误", "用 C++ 编写通过 ODBC 执行 SELECT 和参数化 INSERT 的完整程序"], "plan": ["ODBC 概述", "ODBC 的主要使用函数", "在数据库中使用 C++"], "file": "14_Malumotlar_bazasiga_murojaatni_tashkil_etishda_ODBC_va_C_dan.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M14", "kind": "maruza", "num": 14, "prog": "mb", "title": "使用 ODBC 和 C++ 组织对数据库的访问。使用 SQL 查询", "lead": "<b>案件14：“万能钥匙”。</b>机构同时向三个部门调取数据：一个用Oracle，一个用SQL Server，第三个用MySQL。为每个单独写一个程序就是在浪费时间。解决办法是<b>ODBC</b>：一把能打开任何档案库大门的钥匙。本课我们一步步调查ODBC架构、它的主要函数，以及从C++程序发送SQL查询的完整调用链。", "duration": "2课时（80分钟）", "goals": ["解释 ODBC 的用途及其四层架构（应用程序、驱动程序管理器、驱动程序、数据源）", "区分 DSN 类型，并编写使用 DSN 和不使用 DSN 的连接字符串", "掌握 ODBC 句柄（ENV、DBC、STMT）的层次结构及其分配与释放顺序", "按用途使用 ODBC 的主要函数（SQLDriverConnect、SQLExecDirect、SQLPrepare、SQLBindCol、SQLFetch、SQLGetDiagRec……）", "通过返回码和 SQLSTATE 定位错误", "用 C++ 编写通过 ODBC 执行 SELECT 和参数化 INSERT 的完整程序"], "plan": ["ODBC 概述", "ODBC 的主要使用函数", "在数据库中使用 C++"], "file": "14_Malumotlar_bazasiga_murojaatni_tashkil_etishda_ODBC_va_C_dan.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
@@ -659,16 +659,16 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"开放数据库连接 （ODBC）","d":"标准的C函数接口 （API） 是用于访问数据库.应用程序使用一个API，而特定的MBBT则是驱动器."},
-   {"t":"驱动程序管理器","d":"Ilova va drayverlar orasidagi vositachi: kerakli drayverni yuklaydi, chaqiriqlarni unga uzatadi, ba’zi tekshiruvlarni o‘zi bajaradi. Windows’da — odbc32.dll, Linux’da — unixODBC yoki iODBC."},
-   {"t":"ODBC drayveri","d":"特定的 MBBT 的库 （例如，MySQL Connector/ODBC， SQL Server 的 ODBC 驱动程序）. 将 ODBC 调用转换为 MBBT 协议."},
-   {"t":"DSN（Data Source Name，数据源名称）","d":"Ulanish sozlamalari (drayver, server, port, baza) saqlangan nomli yozuv. Dastur faqat nomni beradi: DSN=AgentlikDSN."},
-   {"t":"Deskriptor (handle)","d":"指向 ODBC 对象的字符是： SQLHENV （环境），SQLHDBC （连接），SQLHSTMT （运算符），SQLHDESC （描述符）."},
-   {"t":"SQLRETURN","d":"每个 ODBC 函数返回的代码是 SQL_SUCCESS （0），SQL_SUCCESS_WITH_INFO （1），SQL_NO_DATA （100），SQL_ERROR （−1），SQL_INVALID_HANDLE （−2）..."},
-   {"t":"SQLSTATE","d":"五个标记的标准错误代码： 08001 无法访问， 28000 授权错误， 42S02 没有表，23000 完整性损坏."},
-   {"t":"SQL_NTS","d":"Null-Terminated String：将字符串长度替换为  自行计算到零的长度"},
-   {"t":"链接列 （SQLBindCol）","d":"将结果列连接到应用程序缓冲区：在每个 SQLFetch 中，值会自动被写入缓冲区."},
-   {"t":"指标 （StrLen_or_Ind）","d":"链接缓冲区旁的 SQLLEN 变量是：值长度或SQL_NULL_DATA （−1） ，这里为NULL."}
+   {"t":"ODBC（Open Database Connectivity）","d":"访问数据库的标准 C 函数接口（API）。程序只使用一套 API，与具体 DBMS 打交道的是驱动程序。"},
+   {"t":"驱动管理器（Driver Manager）","d":"应用程序与驱动程序之间的中介：加载所需驱动，把调用转给它，自身也做一些检查。Windows 中是 odbc32.dll，Linux 中是 unixODBC 或 iODBC。"},
+   {"t":"ODBC drayveri","d":"针对具体 DBMS 的库（如 MySQL Connector/ODBC、ODBC Driver for SQL Server）。它把 ODBC 调用转换为该 DBMS 的协议。"},
+   {"t":"DSN（Data Source Name，数据源名称）","d":"保存连接设置（驱动、服务器、端口、数据库）的命名条目。程序只需给出名称：DSN=AgentlikDSN。"},
+   {"t":"Deskriptor (handle)","d":"指向 ODBC 对象的“标签”：SQLHENV（环境）、SQLHDBC（连接）、SQLHSTMT（语句）、SQLHDESC（描述符）。"},
+   {"t":"SQLRETURN","d":"每个 ODBC 函数返回的代码：SQL_SUCCESS (0)、SQL_SUCCESS_WITH_INFO (1)、SQL_NO_DATA (100)、SQL_ERROR (−1)、SQL_INVALID_HANDLE (−2)……"},
+   {"t":"SQLSTATE","d":"5 个字符的标准错误码：08001——无法连接，28000——授权错误，42S02——表不存在，23000——违反完整性。"},
+   {"t":"SQL_NTS","d":"Null-Terminated String：代替字符串长度传入——“自己数到空字符为止的长度”。"},
+   {"t":"列绑定（SQLBindCol）","d":"把结果列与程序缓冲区关联：每次 SQLFetch 时值自动写入缓冲区。"},
+   {"t":"指示器（StrLen_or_Ind）","d":"绑定缓冲区旁的 SQLLEN 变量：值的长度，或 SQL_NULL_DATA (−1)——“这里是 NULL”。"}
   ]
   </script></div>
 </section>
@@ -750,17 +750,17 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('m14-dsn'); if(!w) return;
     function v(c){return w.querySelector(c).value.trim();}
-    function cs(){w.querySelector('.m14-cs').textContent='Mos DSN’siz satr: DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER='+v('.m14-srv')+';PORT='+v('.m14-port')+';DATABASE='+(v('.m14-db')||'?')+';UID='+v('.m14-usr')+';PWD='+(v('.m14-pwd')?'••••':'')+';';}
+    function cs(){w.querySelector('.m14-cs').textContent='对应的无 DSN 连接串：DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER='+v('.m14-srv')+';PORT='+v('.m14-port')+';DATABASE='+(v('.m14-db')||'?')+';UID='+v('.m14-usr')+';PWD='+(v('.m14-pwd')?'••••':'')+';';}
     function test(){
       var r=w.querySelector('.m14-res'),x=[];
       if(!v('.m14-srv'))x.push('[HY000] Unknown MySQL server host \'\' (server ko‘rsatilmagan)');
-      if(!/^\d+$/.test(v('.m14-port')))x.push('必须是端口号码 （通常为 MySQL 3306）');
+      if(!/^\d+$/.test(v('.m14-port')))x.push('端口必须是数字（MySQL 通常为 3306）');
       else if(v('.m14-port')!=='3306')x.push('[HY000] Can\'t connect to MySQL server on \''+v('.m14-srv')+':'+v('.m14-port')+'\' (10061) — bu portda server tinglamayapti');
-      if(!v('.m14-usr'))x.push('没有用户名');
+      if(!v('.m14-usr'))x.push('用户名为空');
       if(v('.m14-usr')&&!v('.m14-pwd'))x.push('[28000] Access denied for user \''+v('.m14-usr')+'\'@\'localhost\' (using password: NO)');
-      if(!x.length&&!v('.m14-db'))x.push('有连接，但没有选择数据库  DSN 存储在无数据库名称');
+      if(!x.length&&!v('.m14-db'))x.push('已能连接，但未选择 Database——保存的 DSN 不含数据库名');
       r.className='m14-res '+(x.length?'no':'ok');
-      r.textContent=x.length?('Connection Failed\n'+x.join('\n')):'Connection Successful ✔\nDSN «'+v('.m14-dsnn')+'» endi dasturda shunday ishlatiladi: SQLConnect(dbc, L"'+v('.m14-dsnn')+'", SQL_NTS, …)';
+      r.textContent=x.length?('Connection Failed\n'+x.join('\n')):'Connection Successful ✔\nDSN «'+v('.m14-dsnn')+'» 现在在程序中这样使用：SQLConnect(dbc, L"'+v('.m14-dsnn')+'", SQL_NTS, …)';
       cs();
     }
     w.querySelector('.m14-test').addEventListener('click',test);
@@ -794,10 +794,10 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
   </div>
 
   <div class="w-tf" data-title="快速检测：主题 14.1"><script type="application/json">
-  [{"s":"应用程序不会直接与司机交谈，而是与司机经理交谈.","a":true,"e":"Ilova odbc32.dll (yoki unixODBC) funksiyalarini chaqiradi, menejer esa kerakli drayverni yuklab, chaqiriqni unga uzatadi."},
-   {"s":"只有创建它的人才能看到系统 DSN.","a":false,"e":"这是User DSN的特征. 系统DSN可见于计算机的所有用户和服务."},
-   {"s":"在没有 DSN 的连接中，您可以在连接上查看所有设置.","a":true,"e":"Masalan: DRIVER={…};SERVER=…;DATABASE=…;UID=…;PWD=…;"},
-   {"s":"一个 32 位应用程序可以在 64 位管理员中查看创建的 DSN.","a":false,"e":"分数必须一致，否则会出现IM002错误."}]
+  [{"s":"应用程序不直接与驱动程序通信，而是与驱动管理器通信。","a":true,"e":"应用程序调用 odbc32.dll（或 unixODBC）的函数，管理器加载所需驱动并把调用转给它。"},
+   {"s":"System DSN 只对创建它的用户可见。","a":false,"e":"这是 User DSN 的特性。System DSN 对计算机上所有用户和服务可见。"},
+   {"s":"无 DSN 连接时，所有设置都写在连接字符串中。","a":true,"e":"Masalan: DRIVER={…};SERVER=…;DATABASE=…;UID=…;PWD=…;"},
+   {"s":"32 位程序能看到在 64 位管理器中创建的 DSN。","a":false,"e":"位数必须一致，否则会出现 IM002 错误。"}]
   </script></div>
 </section>
 
@@ -928,32 +928,32 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
     var seq,i,h,buf;
     function S(k,iz,yol,rc,op,b){return {k:k,iz:iz,yol:yol,rc:rc,op:op||'',b:b};}
     function tozala(st,con){var a=[];
-      if(st)a.push(S('SQLFreeHandle(SQL_HANDLE_STMT, stmt);','释放了操作符描述符 （包括结果和链接）.',['app','dm','drv'],'SQL_SUCCESS','-STMT'));
-      if(con)a.push(S('SQLDisconnect(dbc);','与服务器连接已关闭. 您现在可以卸载 DBC .',['app','dm','drv','db'],'SQL_SUCCESS','-CON'));
-      a.push(S('SQLFreeHandle(SQL_HANDLE_DBC, dbc);','连接描述符已被释放.',['app','dm'],'SQL_SUCCESS','-DBC'));
-      a.push(S('SQLFreeHandle(SQL_HANDLE_ENV, env);','环境被释放调查关闭.释放的顺序是反向分离：STMT → DBC → ENV.',['app','dm'],'SQL_SUCCESS','-ENV'));
+      if(st)a.push(S('SQLFreeHandle(SQL_HANDLE_STMT, stmt);','语句句柄已释放（结果和绑定也一并释放）。',['app','dm','drv'],'SQL_SUCCESS','-STMT'));
+      if(con)a.push(S('SQLDisconnect(dbc);','与服务器的连接已关闭。现在可以释放 DBC。',['app','dm','drv','db'],'SQL_SUCCESS','-CON'));
+      a.push(S('SQLFreeHandle(SQL_HANDLE_DBC, dbc);','连接句柄已释放。',['app','dm'],'SQL_SUCCESS','-DBC'));
+      a.push(S('SQLFreeHandle(SQL_HANDLE_ENV, env);','环境已释放——调查结束。释放顺序与分配相反：STMT → DBC → ENV。',['app','dm'],'SQL_SUCCESS','-ENV'));
       return a;}
     function qur(f){
-      var a=[S('SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &env);','环境描述符已分离. 没有任何驱动程序被加载，只有管理器在运行.',['app','dm'],'SQL_SUCCESS','+ENV'),
-        S('SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, 0);','Menejerga «men ODBC 3.x qoidalari bo‘yicha ishlayman» deyildi. Bu qadamsiz DBC ajratib bo‘lmaydi (HY010).',['app','dm'],'SQL_SUCCESS'),
-        S('SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc);','连接描述符已在 ENV 中预留. 尚未与服务器进行联系.',['app','dm'],'SQL_SUCCESS','+DBC')];
+      var a=[S('SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &env);','已分配环境句柄。尚未加载任何驱动——只有管理器在工作。',['app','dm'],'SQL_SUCCESS','+ENV'),
+        S('SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, 0);','已告诉管理器“我按 ODBC 3.x 规则工作”。没有这一步就无法分配 DBC（HY010）。',['app','dm'],'SQL_SUCCESS'),
+        S('SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc);','连接句柄已在 ENV 内分配。尚未与服务器建立连接。',['app','dm'],'SQL_SUCCESS','+DBC')];
       var dsn=f==='dsn'?'AgentDSN':'AgentlikDSN';
-      if(f==='dsn'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','Menejer «'+dsn+'搜索了一个名为的 DNS，但没有找到它.请求甚至无法到达司机！',['app','dm'],'SQL_ERROR'));
-        a.push(S('SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, state, &native, msg, …);','Guvoh so‘roq qilindi:\nSQLSTATE = IM002\n[Microsoft][ODBC Driver Manager] Data source name not found and no default driver specified',['app','dm'],'SQL_SUCCESS'));
+      if(f==='dsn'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','Menejer «'+dsn+'» ——查找了该名称的 DSN，但没有找到。请求甚至没有到达驱动程序！',['app','dm'],'SQL_ERROR'));
+        a.push(S('SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, state, &native, msg, …);','已讯问证人：\nSQLSTATE = IM002\n[Microsoft][ODBC Driver Manager] Data source name not found and no default driver specified',['app','dm'],'SQL_SUCCESS'));
         return a.concat(tozala(false,false));}
-      if(f==='parol'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','经理上传了一个驱动程序，然后驱动程序访问了服务器服务器拒绝了密码.',['app','dm','drv','db'],'SQL_ERROR'));
-        a.push(S('SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, state, &native, msg, …);','Guvoh so‘roq qilindi:\nSQLSTATE = 28000, native = 1045\n[MySQL][ODBC 8.0(w) Driver]Access denied for user \'detektiv\'@\'localhost\' (using password: YES)',['app','dm','drv'],'SQL_SUCCESS'));
+      if(f==='parol'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','管理器加载了驱动，驱动连到了服务器——服务器拒绝了密码。',['app','dm','drv','db'],'SQL_ERROR'));
+        a.push(S('SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, state, &native, msg, …);','已讯问证人：\nSQLSTATE = 28000, native = 1045\n[MySQL][ODBC 8.0(w) Driver]Access denied for user \'detektiv\'@\'localhost\' (using password: YES)',['app','dm','drv'],'SQL_SUCCESS'));
         return a.concat(tozala(false,false));}
-      a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','管理员从DSN上读取了驱动程序名称并下载了MySQL驱动程序. 该驱动程序连接到端口3306上的服务器.',['app','dm','drv','db'],'SQL_SUCCESS','+CON'));
-      a.push(S('SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt);','已分开操作符描述符，准备发送SQL.',['app','dm','drv'],'SQL_SUCCESS','+STMT'));
+      a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','管理器从 DSN 中读取驱动名称并加载了 MySQL 驱动。驱动连接到了 3306 端口上的服务器。',['app','dm','drv','db'],'SQL_SUCCESS','+CON'));
+      a.push(S('SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt);','语句句柄已分配——可以发送 SQL 了。',['app','dm','drv'],'SQL_SUCCESS','+STMT'));
       var jad=f==='jadval'?'gumonlanuvchi':'gumonlanuvchilar';
-      if(f==='jadval'){a.push(S('SQLExecDirect(stmt, L"SELECT id, ism FROM '+jad+'", SQL_NTS);','请求已经到达服务器，但没有这样的日程表.',['app','dm','drv','db'],'SQL_ERROR'));
-        a.push(S('SQLGetDiagRec(SQL_HANDLE_STMT, stmt, 1, state, &native, msg, …);','Guvoh so‘roq qilindi:\nSQLSTATE = 42S02, native = 1146\n[MySQL][ODBC 8.0(w) Driver][mysqld-8.0]Table \'agentlik.gumonlanuvchi\' doesn\'t exist',['app','dm','drv'],'SQL_SUCCESS'));
+      if(f==='jadval'){a.push(S('SQLExecDirect(stmt, L"SELECT id, ism FROM '+jad+'", SQL_NTS);','查询已到达服务器，但没有这样的表。',['app','dm','drv','db'],'SQL_ERROR'));
+        a.push(S('SQLGetDiagRec(SQL_HANDLE_STMT, stmt, 1, state, &native, msg, …);','已讯问证人：\nSQLSTATE = 42S02, native = 1146\n[MySQL][ODBC 8.0(w) Driver][mysqld-8.0]Table \'agentlik.gumonlanuvchi\' doesn\'t exist',['app','dm','drv'],'SQL_SUCCESS'));
         return a.concat(tozala(true,true));}
-      a.push(S('SQLExecDirect(stmt, L"SELECT id, ism FROM '+jad+'", SQL_NTS);','查询已在服务器上执行，结果 （第3行） 在标签中等待. 还没有任何行到达程序！',['app','dm','drv','db'],'SQL_SUCCESS'));
-      a.push(S('SQLBindCol(stmt, 1, SQL_C_SLONG, &id, 0, &idInd);\nSQLBindCol(stmt, 2, SQL_C_WCHAR, ism, sizeof(ism), &ismInd);','列被连接到程序缓冲区. 不需要访问服务器，只需告诉驱动程序要在哪里写.',['app','dm','drv'],'SQL_SUCCESS','',{bog:1}));
-      QATOR.forEach(function(r,n){a.push(S('SQLFetch(stmt);   // '+(n+1)+'-aylanish','Keyingi qator buferlarga yozildi. while (SQL_SUCCEEDED(SQLFetch(stmt))) sikli davom etadi.',['app','dm','drv'],'SQL_SUCCESS','',{id:r[0],ism:r[1]}));});
-      a.push(S('SQLFetch(stmt);   // 4-aylanish','已结束行：SQL_NO_DATA （100）. 这不是错误，而是循环停止信号.',['app','dm','drv'],'SQL_NO_DATA','',{tugadi:1}));
+      a.push(S('SQLExecDirect(stmt, L"SELECT id, ism FROM '+jad+'", SQL_NTS);','查询已在服务器上执行，结果（3 行）在游标中等待。还没有任何一行到达程序！',['app','dm','drv','db'],'SQL_SUCCESS'));
+      a.push(S('SQLBindCol(stmt, 1, SQL_C_SLONG, &id, 0, &idInd);\nSQLBindCol(stmt, 2, SQL_C_WCHAR, ism, sizeof(ism), &ismInd);','列已绑定到程序缓冲区。没有访问服务器——这只是告诉驱动“写到哪里”。',['app','dm','drv'],'SQL_SUCCESS','',{bog:1}));
+      QATOR.forEach(function(r,n){a.push(S('SQLFetch(stmt);   // '+(n+1)+'次循环','下一行已写入缓冲区。循环 while (SQL_SUCCEEDED(SQLFetch(stmt))) 继续。',['app','dm','drv'],'SQL_SUCCESS','',{id:r[0],ism:r[1]}));});
+      a.push(S('SQLFetch(stmt);   // 第 4 次循环','行已取完：SQL_NO_DATA (100)。这不是错误，而是停止循环的信号。',['app','dm','drv'],'SQL_NO_DATA','',{tugadi:1}));
       return a.concat(tozala(true,true));
     }
     function rcCls(r){return r==='SQL_SUCCESS'?'ok':r==='SQL_NO_DATA'?'nd':'no';}
@@ -964,16 +964,16 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
       w.querySelectorAll('.m14-lay div').forEach(function(d){d.className=s&&s.yol.indexOf(d.getAttribute('data-l'))>=0?'on':'';});
       w.querySelectorAll('.m14-h span').forEach(function(d){var k=d.getAttribute('data-h');d.className=h[k]===1?'t':h[k]===2?'f':'';});
       Q('.m14-rc').textContent=s?s.rc+(s.rc==='SQL_SUCCESS'?' (0)':s.rc==='SQL_ERROR'?' (−1)':' (100)'):'—';Q('.m14-rc').className='m14-rc '+(s?rcCls(s.rc):'');
-      Q('.m14-iz').textContent=s?s.iz:'点击下一步：调查从ENV描述符的分离开始.';
+      Q('.m14-iz').textContent=s?s.iz:'请点击“下一步”：调查从分配 ENV 句柄开始。';
       Q('.m14-cnt').textContent=(i+1>seq.length?seq.length:Math.max(i+1,0))+' / '+seq.length;
       Q('.m14-buf').textContent=buf;
     }
-    function qadam(){if(i>=seq.length-1){Q('.m14-iz').textContent='链接结束了. 点击回来或选择另一个场景.';return;}
+    function qadam(){if(i>=seq.length-1){Q('.m14-iz').textContent='链条已走完。请点击“重新开始”或选择其他场景。';return;}
       i++;var s=seq[i];
       if(s.op){var k=s.op.slice(1);h[k]=s.op[0]==='+'?1:2;}
-      if(s.b){if(s.b.bog)buf='id    = (bo‘sh)   idInd  = —\nism   = (bo‘sh)   ismInd = —';
-        else if(s.b.tugadi)buf+='\n— buferlar oxirgi qiymatda qoldi, yangi qator yo‘q —';
-        else buf='id    = '+s.b.id+'\nism   = "'+s.b.ism+'"\nidInd = 4 (bayt)   ismInd = '+(s.b.ism.length*2)+' (bayt, UTF-16)';}
+      if(s.b){if(s.b.bog)buf='id    = （空）   idInd  = —\nism   = （空）   ismInd = —';
+        else if(s.b.tugadi)buf+='\n——缓冲区保留最后的值，没有新行——';
+        else buf='id    = '+s.b.id+'\nism   = "'+s.b.ism+'"\nidInd = 4 (bayt)   ismInd = '+(s.b.ism.length*2)+' （字节，UTF-16）';}
       chiz();}
     function boshla(){seq=qur(Q('.m14-f').value);i=-1;h={};buf='已绑定缓冲区：暂无';chiz();}
     Q('.m14-nx').addEventListener('click',qadam);
@@ -985,11 +985,11 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
   </script>
 
   <div class="w-order" data-title="还原链条：执行 SELECT 的顺序" data-desc="把 C++ 程序中的 ODBC 调用排成正确顺序。"><script type="application/json">
-  ["SQLAllocHandle(SQL_HANDLE_ENV, …)","SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, …)","SQLAllocHandle(SQL_HANDLE_DBC, …)","SQLDriverConnect(dbc, …)","SQLAllocHandle(SQL_HANDLE_STMT, …)","SQLExecDirect(stmt, \"SELECT …\")","SQLBindCol(…) — har ustun uchun","while (SQLFetch(stmt) …)","SQLFreeHandle(SQL_HANDLE_STMT, …)","SQLDisconnect(dbc)","SQLFreeHandle(SQL_HANDLE_DBC, …) va ENV"]
+  ["SQLAllocHandle(SQL_HANDLE_ENV, …)","SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, …)","SQLAllocHandle(SQL_HANDLE_DBC, …)","SQLDriverConnect(dbc, …)","SQLAllocHandle(SQL_HANDLE_STMT, …)","SQLExecDirect(stmt, \"SELECT …\")","SQLBindCol(…)——对每一列","while (SQLFetch(stmt) …)","SQLFreeHandle(SQL_HANDLE_STMT, …)","SQLDisconnect(dbc)","SQLFreeHandle(SQL_HANDLE_DBC, …) 和 ENV"]
   </script></div>
 
   <div class="w-match" data-title="函数及其用途"><script type="application/json">
-  [["SQLPrepare","一次 SQL 准备"],["SQLBindParameter","链接变量而不是"],["SQLFetch","缓冲下一行"],["SQLRowCount","受影响行数"],["SQLGetDiagRec","获取 SQLSTATE 和错误文本"],["SQLEndTran","在 COMMIT 或 ROLLBACK"]]
+  [["SQLPrepare","一次性预编译 SQL 文本"],["SQLBindParameter","把变量绑定到 ? 的位置"],["SQLFetch","把下一行取到缓冲区"],["SQLRowCount","受影响的行数"],["SQLGetDiagRec","获取 SQLSTATE 和错误文本"],["SQLEndTran","COMMIT 或 ROLLBACK"]]
   </script></div>
 </section>
 
@@ -1142,10 +1142,10 @@ print(f"Qo‘shildi: {n} ta qator")
 
   <h3>测试</h3>
   <div class="w-trials" data-title="ODBC 调查员的陷阱"><script type="application/json">
-  [{"t":"Versiyasiz muhit","task":"<pre class=\"code\">SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &amp;env);\n// SQLSetEnvAttr unutildi!\nrc = SQLAllocHandle(SQL_HANDLE_DBC, env, &amp;dbc);</pre>","predict":{"q":"rc是什么？","o":["SQL_SUCCESS","SQL_ERROR （HY010 函数序列错误）","SQL_NO_DATA","应用程序崩"],"a":1},"result":"<code>SQL_ERROR</code>在 SQLSTATE <b>HY010</b>","why":"ODBC 3.x da DBC ajratishdan oldin muhitga SQL_ATTR_ODBC_VERSION o‘rnatilishi shart.","more":"Har dastur boshida: <code>SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, 0);</code>"},
-   {"t":"只有在 fetch循环条件下使用 SQL_SUCCESS","task":"<pre class=\"code\">while (SQLFetch(st) == SQL_SUCCESS) { … }\n// 3-qatordagi ism buferdan uzun</pre>","predict":{"q":"Nima bo‘ladi?","o":["输出所有行","循环在第3行停留，其余的不出现","应用程序崩","Cheksiz sikl"],"a":1},"result":"在第3行 <code>SQL_SUCCESS_WITH_INFO</code> 返回 （01004） 并停止循环","why":"切断的行是警告，而不是错误. 如果条件仅为SQL_SUCCESS，则被认为是错误.","more":"To‘g‘risi: <code>while (SQL_SUCCEEDED(rc = SQLFetch(st)))</code> va bufer o‘lchamini yetarli qiling."},
-   {"t":"NULL 列和指示符","task":"<pre class=\"code\">SQLBindCol(st, 3, SQL_C_WCHAR, tuman, sizeof(tuman), NULL);\n// tuman ustunida NULL bor</pre>","predict":{"q":"当它达到NULL行时会发生什么？","o":["区是一个空行","在 SQL_ERROR 中","\"NULL\" so‘zi yoziladi","跳过该行"],"a":1},"result":"<code>SQL_ERROR</code>, <b>22002</b> Indicator variable需要但没有提供","why":"要声明NULL，驱动程序需要写SQL_NULL_DATA到指示变量中，但它没有空间.","more":"每个可能为 NULL 的列 <code>SQLLEN</code> 给我一个指标."},
-   {"t":"Bo‘shatish tartibi","task":"<pre class=\"code\">SQLFreeHandle(SQL_HANDLE_ENV, env);   // birinchi!\nSQLFreeHandle(SQL_HANDLE_DBC, dbc);</pre>","predict":{"q":"第一个结果是什么？","o":["SQL_SUCCESS 全部清除","SQL_ERROR （HY010）： 环境中仍然存在连接","SQL_NO_DATA","Kompilyatsiya xatosi"],"a":1},"result":"<code>SQL_ERROR</code>, <b>HY010</b>","why":"在子描述符活着的时候，不能释放父描述符.","more":"排序：STMT → SQLDisconnect → DBC → ENV. 这样，你就会得到一个更好的结果."}]
+  [{"t":"未设版本的环境","task":"<pre class=\"code\">SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &amp;env);\n// SQLSetEnvAttr unutildi!\nrc = SQLAllocHandle(SQL_HANDLE_DBC, env, &amp;dbc);</pre>","predict":{"q":"rc 会是什么？","o":["SQL_SUCCESS","SQL_ERROR（HY010——函数调用顺序错误）","SQL_NO_DATA","程序崩溃"],"a":1},"result":"<code>SQL_ERROR</code>，SQLSTATE <b>HY010</b>","why":"在 ODBC 3.x 中，分配 DBC 之前必须为环境设置 SQL_ATTR_ODBC_VERSION。","more":"每个程序开头：<code>SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, 0);</code>"},
+   {"t":"Fetch 循环条件中只判断 SQL_SUCCESS","task":"<pre class=\"code\">while (SQLFetch(st) == SQL_SUCCESS) { … }\n// 3-qatordagi ism buferdan uzun</pre>","predict":{"q":"会发生什么？","o":["输出全部行","循环在第 3 行停止，其余行不输出","程序崩溃","死循环"],"a":1},"result":"第 3 行返回 <code>SQL_SUCCESS_WITH_INFO</code> (01004)，循环停止","why":"字符串被截断是警告而非错误。若条件只判断 SQL_SUCCESS，它会被当作“错误”。","more":"正确做法：<code>while (SQL_SUCCEEDED(rc = SQLFetch(st)))</code>，并把缓冲区设得足够大。"},
+   {"t":"NULL 列与指示器","task":"<pre class=\"code\">SQLBindCol(st, 3, SQL_C_WCHAR, tuman, sizeof(tuman), NULL);\n// tuman ustunida NULL bor</pre>","predict":{"q":"读到含 NULL 的行时会怎样？","o":["tuman 为空字符串","SQL_ERROR，SQLSTATE 22002","写入单词 \"NULL\"","该行被跳过"],"a":1},"result":"<code>SQL_ERROR</code>，<b>22002</b>——Indicator variable required but not supplied","why":"驱动要表示 NULL，需把 SQL_NULL_DATA 写入指示器变量，但没有为它提供位置。","more":"为每个可能为 NULL 的列提供 <code>SQLLEN</code> 指示器。"},
+   {"t":"释放顺序","task":"<pre class=\"code\">SQLFreeHandle(SQL_HANDLE_ENV, env);   // birinchi!\nSQLFreeHandle(SQL_HANDLE_DBC, dbc);</pre>","predict":{"q":"第一次调用的结果是什么？","o":["SQL_SUCCESS——全部释放","SQL_ERROR（HY010）：环境中仍有连接","SQL_NO_DATA","编译错误"],"a":1},"result":"<code>SQL_ERROR</code>, <b>HY010</b>","why":"子句柄仍存在时，不能释放父句柄。","more":"顺序：STMT → SQLDisconnect → DBC → ENV。"}]
   </script></div>
 </section>
 
@@ -1178,27 +1178,27 @@ print(f"Qo‘shildi: {n} ta qator")
     <div><span class="e">🔁</span><b>迁移</b>把数据库从 Access 迁移到 MySQL 时，ODBC 应用通常只需改连接字符串。</div>
   </div>
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
-  [{"s":"在 SQL_NO_DATA 查找循环中，这是一个错误标志，需要读取诊断.","a":false,"e":"这种情况通常会发生在行结束时，循环停止."},
-   {"s":"在执行 SQLExecDirect 后，结果列会立即进入应用程序缓冲区.","a":false,"e":"只有在调用 SQLFetch （或 SQLGetData） 时，行才能被写入缓冲区."},
-   {"s":"在一个 ENV 中，可能有多个 DBC （连接到不同的数据库）.","a":true,"e":"例如，在一个应用程序中连接MySQL和Oracle."},
-   {"s":"SQLBindParameter将参数连接到SQL文本中，创建一个新行.","a":false,"e":"参数值将与SQL文本分开传输，因此没有注入风险."},
-   {"s":"SQLSTATE 28000 表示登录或密码错误.","a":true,"e":"没有授权规范."}]
+  [{"s":"fetch 循环中的 SQL_NO_DATA 表示出错，必须读取诊断信息。","a":false,"e":"这是正常情况——行已取完，循环停止。"},
+   {"s":"SQLExecDirect 执行后，结果行立即进入程序缓冲区。","a":false,"e":"只有调用 SQLFetch（或 SQLGetData）时，行才写入缓冲区。"},
+   {"s":"一个 ENV 中可以有多个 DBC（连接到不同数据库）。","a":true,"e":"例如，一个程序中同时连接 MySQL 和 Oracle。"},
+   {"s":"SQLBindParameter 把值拼接到 SQL 文本中，生成新字符串。","a":false,"e":"参数值与 SQL 文本分开传递——因此没有注入风险。"},
+   {"s":"SQLSTATE 28000 表示登录名或密码错误。","a":true,"e":"Invalid authorization specification."}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 14 结业测试"><script type="application/json">
-  [{"q":"什么是ODBC的规范？","o":["SQL 访问组 CLI （后来的 ISO SQL/CLI）","HTTP/1.1","COM/ OLE 数据库","POSIX"],"a":0,"e":"调用级别接口 （Call Level Interface） 是一个函数调用级别的接口."},
-   {"q":"调用应用程序到正确的驱动器的组件？","o":["Drayverlar menejeri","Ma’lumotlar manbai","SQL parser","Indeks"],"a":0,"e":"Windows’da odbc32.dll."},
-   {"q":"计算机的所有用户和服务都能看到的DSN类型？","o":["System DSN","User DSN","File DSN","Temp DSN"],"a":0,"e":"存储在注册表的计算机部分."},
-   {"q":"描述符的排序是正确的吗？","o":["欧元 → 日元 → 美元","东北 → 南北 → 西南","DBC → ENV → STMT 时间","Tartib ahamiyatsiz"],"a":0,"e":"每个孩子都在描述者的父亲里面."},
-   {"q":"在Fetch循环中，是什么符号表示行结束？","o":["SQL_NO_DATA （100） 没有","SQL_ERROR (−1)","SQL_SUCCESS (0)","SQL_INVALID_HANDLE （-2） 没有"],"a":0,"e":"这不是一个错误，而是一个结束信号."},
-   {"q":"用不同的值多次执行同一INSERT的最佳方法？","o":["SQLPrepare + SQLBindParameter + SQLExecute 在线编程","每次创建一个新的 SQLExecDirect 行","SQLFetch","SQLGetDiagRec"],"a":0,"e":"一次准备，可以快速安全地更改设置."},
-   {"q":"如何确定链接列中的NULL值？","o":["指标变量等于 SQL_NULL_DATA","Bufer \"NULL\" satrini oladi","SQLFetch SQL_ERROR qaytaradi","Bufer 0 bo‘ladi"],"a":0,"e":"Indikator = −1 (SQL_NULL_DATA)."},
-   {"q":"SQLSTATE 42S02 是什么意思？","o":["没有找到表或视图","Parol xato","Satr kesildi","Ulanish uzildi"],"a":0,"e":"没有找到基板或视图"},
-   {"q":"如何检查 SQL_SUCCESS 和 SQL_SUCCESS_WITH_INFO 是成功的？","o":["SQL_SUCCEEDED(rc)","SQL_OK(rc)","FAILED(rc)","SQL_CHECK(rc)"],"a":0,"e":"sqltypes/sql.h dagi makros."},
-   {"q":"在 MinGW g++ 中编译 ODBC 应用程序时，添加哪个密钥？","o":["-lodbc32","-lsqlite3","-lmysqlclient","-lado"],"a":0,"e":"在 Windows 上使用 odbc32 库 （在 Linux 上是 -lodbc）."}]
+  [{"q":"ODBC 基于哪个规范创建？","o":["SQL Access Group CLI（后来的 ISO SQL/CLI）","HTTP/1.1","COM/OLE DB","POSIX"],"a":0,"e":"Call Level Interface——函数调用级接口。"},
+   {"q":"哪个组件把应用程序的调用转给所需的驱动？","o":["驱动管理器","数据源","SQL parser","索引"],"a":0,"e":"在 Windows 中是 odbc32.dll。"},
+   {"q":"哪种 DSN 对计算机上所有用户和服务可见？","o":["System DSN","User DSN","File DSN","Temp DSN"],"a":0,"e":"保存在注册表的计算机部分。"},
+   {"q":"分配句柄的正确顺序是什么？","o":["ENV → DBC → STMT","STMT → DBC → ENV","DBC → ENV → STMT","顺序无关紧要"],"a":0,"e":"每个子句柄都在父句柄内分配。"},
+   {"q":"Fetch 循环中哪个代码表示行已取完？","o":["SQL_NO_DATA (100)","SQL_ERROR (−1)","SQL_SUCCESS (0)","SQL_INVALID_HANDLE (−2)"],"a":0,"e":"这不是错误，只是正常的结束信号。"},
+   {"q":"用不同的值多次执行同一条 INSERT，最合适的方法是什么？","o":["SQLPrepare + SQLBindParameter + SQLExecute","每次都拼一个新的 SQLExecDirect 字符串","SQLFetch","SQLGetDiagRec"],"a":0,"e":"只预编译一次，更换参数即可——快速又安全。"},
+   {"q":"如何判断绑定列中的 NULL 值？","o":["指示器变量等于 SQL_NULL_DATA","缓冲区得到字符串 \"NULL\"","SQLFetch SQL_ERROR qaytaradi","缓冲区变为 0"],"a":0,"e":"Indikator = −1 (SQL_NULL_DATA)."},
+   {"q":"SQLSTATE 42S02 表示什么？","o":["找不到表或视图","密码错误","字符串被截断","连接中断"],"a":0,"e":"Base table or view not found."},
+   {"q":"哪个宏把 SQL_SUCCESS 和 SQL_SUCCESS_WITH_INFO 一起判为“成功”？","o":["SQL_SUCCEEDED(rc)","SQL_OK(rc)","FAILED(rc)","SQL_CHECK(rc)"],"a":0,"e":"sqltypes/sql.h 中的宏。"},
+   {"q":"用 MinGW g++ 编译 ODBC 程序时要加哪个选项？","o":["-lodbc32","-lsqlite3","-lmysqlclient","-lado"],"a":0,"e":"在 Windows 中链接 odbc32 库（Linux 中用 -lodbc）。"}]
   </script></div>
 </section>
 
@@ -1228,7 +1228,7 @@ print(f"Qo‘shildi: {n} ta qator")
     <li>所有调用都通过 <code>ok()</code>/<code>diag()</code> 检查；故意制造 2 个错误（错误的密码、错误的表名），把得到的 SQLSTATE 写进报告。</li>
   </ol>
   <div class="w-variant" data-title="个人任务（SELECT 与 INSERT 任务）"><script type="application/json">
-  ["Kutubxona: kitoblar va ijaralar. Hozir ijarada turgan kitoblar ro‘yxati; yangi ijara qo‘shish.","Poliklinika: shifokorlar va qabullar. Bugungi qabullar soni har shifokor bo‘yicha; yangi qabul yozish.","Avtosalon: avtomobillar va sotuvlar. Oy bo‘yicha sotuv summasi; yangi sotuv qo‘shish.","Universitet: talabalar va baholar. GPA bo‘yicha eng yaxshi 5 talaba; yangi baho kiritish.","Mehmonxona: xonalar va bronlar. Bo‘sh xonalar; yangi bron qo‘shish.","Kinoteatr: seanslar va chiptalar. Har seansda sotilgan chiptalar; chipta sotish.","Pochta: posilkalar va filiallar. Yetkazilmagan posilkalar; yangi posilka ro‘yxatga olish.","Fitnes klub: a’zolar va tashriflar. Oy davomida tashrif buyurmaganlar; tashrif qayd etish.","Internet do‘kon: mahsulotlar va buyurtmalar. Qoldig‘i 5 dan kam mahsulotlar; buyurtma qo‘shish.","Taksi xizmati: haydovchilar va safarlar. Haydovchi reytingi va safarlar soni; yangi safar.","Detektiv agentligi: ishlar va dalillar. Dalili yo‘q ochiq ishlar; yangi dalil qo‘shish.","Kutubxona-kafe: mijozlar va buyurtmalar. Eng faol 3 mijoz; yangi buyurtma."]
+  ["图书馆：图书与借阅。当前在借图书列表；添加新借阅。","综合门诊：医生与就诊。按医生统计今日就诊数；登记新就诊。","汽车经销店：汽车与销售。按月统计销售额；添加新销售。","大学：学生与成绩。GPA 最高的 5 名学生；录入新成绩。","酒店：客房与预订。空房；添加新预订。","电影院：场次与电影票。每场已售票数；售票。","邮局：包裹与网点。未送达包裹；登记新包裹。","健身俱乐部：会员与到访。一个月内未到访者；登记到访。","网上商店：商品与订单。库存少于 5 的商品；添加订单。","出租车服务：司机与行程。司机评分和行程数；新行程。","侦探社：案件与证据。没有证据的未结案件；添加新证据。","图书咖啡馆：顾客与订单。最活跃的 3 位顾客；新订单。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1427,7 +1427,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1441,7 +1441,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1573,7 +1573,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

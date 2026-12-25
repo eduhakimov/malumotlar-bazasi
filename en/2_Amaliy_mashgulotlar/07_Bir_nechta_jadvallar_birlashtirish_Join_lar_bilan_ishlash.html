@@ -660,14 +660,14 @@ code{color:var(--accent)}
   <p class="lead-p">Before tapping the card, recall the definition yourself: a detective's memory needs training too.</p>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"JOIN zanjiri","d":"Connect three or more tables in a row: <code>A JOIN B ON … JOIN C ON …</code>. Each new table connects to the result before it."},
-   {"t":"Self-join with itself","d":"Jadvalni ikki xil taxallus (alias) bilan o‘zi bilan ulash: <code>kuryerlar k JOIN kuryerlar r ON r.id = k.rahbar_id</code>."},
-   {"t":"Anti-join","d":"Juftini topa olmagan yozuvlarni ajratish: <code>LEFT JOIN … WHERE o‘ng.id IS NULL</code>. Tergovda — «alibisizlar» ro‘yxati."},
-   {"t":"CROSS JOIN (multiple by one)","d":"Pairing each row with every other row: m times n rows."},
-   {"t":"Non-equi join","d":"Tenglik emas, boshqa shart bilan ulash: <code>ON summa BETWEEN d.min AND d.max</code> — summaga mos darajani topish."},
-   {"t":"Taxallus (alias)","d":"Jadval yoki ustunga qisqa nom: <code>mijozlar m</code>, <code>SUM(…) AS jami</code>. Self-join’da taxallussiz ishlab bo‘lmaydi."},
-   {"t":"FULL OUTER JOIN","d":"A connection that stores the unpaired rows of both tables. Not available in older versions of SQLite LEFT JOIN + UNION ALL"},
-   {"t":"Orphan writing","d":"Tashqi kaliti mavjud bo‘lmagan yozuvga ishora qiluvchi qator: <code>mijoz_id = 9</code>, lekin 9-mijoz yo‘q."}
+   {"t":"JOIN chain","d":"Joining three or more tables in sequence: <code>A JOIN B ON … JOIN C ON …</code>. Each new table is joined to the result obtained before it."},
+   {"t":"Self-join (joining a table to itself)","d":"Joining a table to itself under two different aliases: <code>kuryerlar k JOIN kuryerlar r ON r.id = k.rahbar_id</code>."},
+   {"t":"Anti-join","d":"Picking out the records that found no match: <code>LEFT JOIN … WHERE o‘ng.id IS NULL</code>. In an investigation this is the list of “those without an alibi”."},
+   {"t":"CROSS JOIN (Cartesian product)","d":"Pairing every row with every row: m × n rows. A JOIN without a condition is in fact the same."},
+   {"t":"Non-equi join","d":"Joining on a condition other than equality: <code>ON summa BETWEEN d.min AND d.max</code> — finding the level that matches an amount."},
+   {"t":"Taxallus (alias)","d":"A short name for a table or column: <code>mijozlar m</code>, <code>SUM(…) AS jami</code>. A self-join cannot be done without aliases."},
+   {"t":"FULL OUTER JOIN","d":"A join that keeps the unmatched rows of both tables. Old versions of SQLite lack it — it is built with LEFT JOIN + UNION ALL."},
+   {"t":"Orphan record","d":"A row whose foreign key points to a record that does not exist: <code>mijoz_id = 9</code>, but there is no customer 9."}
   ]
   </script></div>
 </section>
@@ -717,10 +717,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout info"><span class="ct">Did you know?</span><p>The result of a JOIN is also a table (the “closure” property of relational algebra). So the result of <code>A JOIN B</code> can be joined again with <code>C</code>: the SQL engine reads the chain as if it were written with parentheses, <code>((A ⋈ B) ⋈ C) ⋈ D</code>.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"To link 4 tables, you need at least 3 connection conditions (ONs).","a":true,"e":"N tables N−1 strings. If one is dropped, a Cartesian product is generated at that point."},
-   {"s":"To self-join, you need to create a copy of the table.","a":false,"e":"No copy required One table is given two different aliases: <code>kuryerlar k</code> and <code>kuryerlar r</code>."},
-   {"s":"8 qatorli jadval CROSS JOIN 8 qatorli jadval = 16 qator.","a":false,"e":"Ko‘paytma: 8 × 8 = 64 qator."},
-   {"s":"LEFT JOIN has the same number of rows as the left table (unless WHERE is present).","a":true,"e":"Chap jadvalning har bir qatori kamida bir marta chiqadi; bir nechta jufti bo‘lsa — ko‘proq."}]
+  [{"s":"To link 4 tables at least 3 join conditions (ON) are needed.","a":true,"e":"N tables — N−1 threads. If one is missing, a Cartesian product arises at that spot."},
+   {"s":"A self-join requires creating a copy of the table.","a":false,"e":"No copy is needed — one table is given two different aliases: <code>kuryerlar k</code> and <code>kuryerlar r</code>."},
+   {"s":"8 qatorli jadval CROSS JOIN 8 qatorli jadval = 16 qator.","a":false,"e":"Product: 8 × 8 = 64 rows."},
+   {"s":"The result of a LEFT JOIN never has fewer rows than the left table (if there is no WHERE).","a":true,"e":"Every row of the left table appears at least once; more often if it has several matches."}]
   </script></div>
 </section>
 
@@ -764,20 +764,20 @@ code{color:var(--accent)}
     var B=[{id:101,m:1},{id:102,m:2},{id:103,m:1},{id:107,m:2},{id:109,m:9}];
     var SQL={inner:'SELECT m.ism, b.id\nFROM mijozlar m\nJOIN buyurtmalar b ON b.mijoz_id = m.id;',
       left:'SELECT m.ism, b.id\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id;',
-      anti:'SELECT m.ism\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nWHERE b.id IS NULL;   -- alibisizlar',
-      cross:'SELECT m.ism, b.id\nFROM mijozlar m\nCROSS JOIN buyurtmalar b;   -- shartsiz: 4 × 5',
+      anti:'SELECT m.ism\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nWHERE b.id IS NULL;   -- those without an alibi',
+      cross:'SELECT m.ism, b.id\nFROM mijozlar m\nCROSS JOIN buyurtmalar b;   -- no condition: 4 × 5',
       full:'SELECT m.ism, b.id FROM mijozlar m\n  LEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nUNION ALL\nSELECT NULL, b.id FROM buyurtmalar b\n  LEFT JOIN mijozlar m ON m.id = b.mijoz_id\nWHERE m.id IS NULL;'};
     var mode='inner', timer=null, svg=w.querySelector('svg'), NS='http://www.w3.org/2000/svg';
     function ay(i){return 40+i*60;} function by(j){return 30+j*52;}
     function mk(t,a,txt){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e;}
     function draw(){
       svg.innerHTML='';
-      mk('text',{x:110,y:20,fill:'var(--accent)','text-anchor':'middle','font-family':'Code, monospace by Fira','font-size':13},'mijozlar m');
-      mk('text',{x:530,y:16,fill:'var(--accent)','text-anchor':'middle','font-family':'Code, monospace by Fira','font-size':13},'buyurtmalar b');
+      mk('text',{x:110,y:20,fill:'var(--accent)','text-anchor':'middle','font-family':'Fira Code, monospace','font-size':13},'mijozlar m');
+      mk('text',{x:530,y:16,fill:'var(--accent)','text-anchor':'middle','font-family':'Fira Code, monospace','font-size':13},'buyurtmalar b');
       A.forEach(function(r,i){ r.box=mk('rect',{x:20,y:ay(i)-18,width:180,height:36,rx:6,fill:'rgba(242,193,78,.10)',stroke:'#8F826C'});
-        mk('text',{x:32,y:ay(i)+5,fill:'var(--text)','font-family':'Code, monospace by Fira','font-size':13},'id='+r.id+'  '+r.ism); });
+        mk('text',{x:32,y:ay(i)+5,fill:'var(--text)','font-family':'Fira Code, monospace','font-size':13},'id='+r.id+'  '+r.ism); });
       B.forEach(function(r,j){ r.box=mk('rect',{x:440,y:by(j)-18,width:180,height:36,rx:6,fill:r.m===9?'rgba(226,85,79,.14)':'rgba(242,193,78,.10)',stroke:'#8F826C'});
-        mk('text',{x:452,y:by(j)+5,fill:'var(--text)','font-family':'Code, monospace by Fira','font-size':13},'#'+r.id+' mijoz_id='+r.m+(r.m===9?' 👻':'')); });
+        mk('text',{x:452,y:by(j)+5,fill:'var(--text)','font-family':'Fira Code, monospace','font-size':13},'#'+r.id+' mijoz_id='+r.m+(r.m===9?' 👻':'')); });
     }
     function line(i,j,cls){ return mk('line',{x1:200,y1:ay(i),x2:440,y2:by(j),stroke:cls==='ok'?'#E2554F':'rgba(201,187,160,.35)','stroke-width':cls==='ok'?3:1,'stroke-dasharray':cls==='ok'?'':'4 4'}); }
     function natija(){
@@ -796,8 +796,8 @@ code{color:var(--accent)}
       var h=mode==='anti'?['ism']:['ism','id'];
       w.querySelector('.a07-out').innerHTML='<div class="table-wrap"><table><thead><tr>'+h.map(function(x){return '<th>'+x+'</th>';}).join('')+'</tr></thead><tbody>'+
         rows.map(function(r){return '<tr>'+r.map(function(v){return v===null?'<td class="nl">NULL</td>':'<td>'+v+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>'+
-        (mode==='anti'?'<p class="a07-st">️ Braves and Dilnoza orders. These are the cards that have been untied on the left side of the board.</p>':'')+
-        (mode==='full'?'<p class="a07-st">Last row #109 order: client is not in the database. Orphan entry can only be seen with FULL (or right-side anti-join).</p>':'');
+        (mode==='anti'?'<p class="a07-st">🕵️ Jasur and Dilnoza — no orders. These are exactly the cards left without a thread on the left side of the board.</p>':'')+
+        (mode==='full'?'<p class="a07-st">👻 The last row is order #109: its customer is not in the database. An orphan record is visible only with FULL (or an anti-join from the right side).</p>':'');
       w.querySelector('.a07-n').textContent=rows.length;
     }
     function reset(){ if(timer){clearInterval(timer);timer=null;} draw(); w.querySelector('.a07-sql').textContent=SQL[mode]; w.querySelector('.a07-cmp').textContent='0'; w.querySelector('.a07-n').textContent='0'; w.querySelector('.a07-out').innerHTML=''; }
@@ -958,11 +958,11 @@ ORDER BY x.jami DESC;
   <h3>Test cases: predict first, then check</h3>
   <p>Run each query in the “Investigation lab” below and confirm your prediction.</p>
   <div class="w-trials" data-title="JOIN pitfalls"><script type="application/json">
-  [{"t":"Is the condition ON or WHERE?","task":"<pre class=\"code\">SELECT m.ism, b.id\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nWHERE b.holat &lt;&gt; 'bekor';</pre>","predict":{"q":"Will the customers (Dilnoza, Nilufar) who did not order remain as a result?","o":["Yes, left with NULL","No, WHERE removes them as well","Only Dilnoza is left","Xato chiqadi"],"a":1},"result":"8 rows Dilnoza, Nilufar and Sevara are missing","why":"Juftsiz qatorlarda <code>b.holat</code> = NULL. <code>NULL &lt;&gt; 'bekor'</code> — rost emas (UNKNOWN), shuning uchun WHERE ularni o‘chiradi va LEFT JOIN amalda INNER JOIN’ga aylanadi.","more":"To‘g‘risi: shartni ON ga ko‘chiring — <code>LEFT JOIN buyurtmalar b ON b.mijoz_id = m.id AND b.holat &lt;&gt; 'bekor'</code>. Shunda 11 qator chiqadi: hamma mijoz saqlanadi."},
-   {"t":"COUNT(*) yolg‘on gapiradi","task":"<pre class=\"code\">SELECT m.ism, COUNT(*) AS soni\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nGROUP BY m.id;</pre>","predict":{"q":"How many are displayed in the (unordered) diagonals?","o":["0","1","NULL","Dilnoza chiqmaydi"],"a":1},"result":"<code>Dilnoza Ergasheva | 1</code>","why":"LEFT JOIN Dilnoza uchun bitta qator (o‘ng tomoni NULL) yaratadi, <code>COUNT(*)</code> esa qatorlarni sanaydi.","more":"<code>COUNT(b.id)</code> yozing — u NULL qiymatlarni sanamaydi va 0 qaytaradi."},
-   {"t":"NOT IN and NULL","task":"<pre class=\"code\">SELECT ism FROM kuryerlar\nWHERE id NOT IN (SELECT kuryer_id FROM buyurtmalar);</pre>","predict":{"q":"Is the CEO going to be Sardor (who has delivered nothing)?","o":["Yes, Sardar is coming out","Output is empty No exit","Xato chiqadi","All courier outputs"],"a":1},"result":"0 ta qator","why":"The partition query has NULL (104 and 108 have no couriers). <code>1 NOT IN (2, 3, NULL, …)</code> UNKNOWN, not true. A single NULL will destroy the entire list","more":"Ishonchli yo‘l — anti-join: <code>LEFT JOIN buyurtmalar b ON b.kuryer_id = k.id WHERE b.id IS NULL</code> yoki <code>NOT EXISTS</code>."},
-   {"t":"Unutilgan ip","task":"<pre class=\"code\">SELECT COUNT(*)\nFROM mijozlar, mahsulotlar;</pre>","predict":{"q":"How many rows are listed? (8 customers, 8 products)","o":["8","16","64","Error"],"a":2},"result":"<code>64</code>","why":"Written with a comma, no two tables is CROSS JOIN: 8 × 8.","more":"Katta jadvallarda bu xato serverni «qotiradi»: 100 000 × 100 000 = 10 mlrd qator. ON shartini tekshirish — har bir JOIN’dan keyingi odat."},
-   {"t":"The sum is doubled for multiple connections","task":"<pre class=\"code\">SELECT m.ism, COUNT(b.id)\nFROM mijozlar m\nJOIN buyurtmalar b ON b.mijoz_id = m.id\nJOIN tarkib t ON t.buyurtma_id = b.id\nWHERE m.id = 1\nGROUP BY m.id;</pre>","predict":{"q":"Aziz 2 ta buyurtma qilgan (101 — 2 xil mahsulot, 103 — 1 ta). COUNT(b.id) nechani ko‘rsatadi?","o":["2","3","1","5"],"a":1},"result":"<code>Aziz Karimov | 3</code>","why":"<code>tarkib</code> When connected, command 101 is multiply by two rows. COUNT counts the rows.","more":"Buyurtmalar sonini olish uchun <code>COUNT(DISTINCT b.id)</code>."}]
+  [{"t":"Condition in ON or in WHERE?","task":"<pre class=\"code\">SELECT m.ism, b.id\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nWHERE b.holat &lt;&gt; 'bekor';</pre>","predict":{"q":"Do customers with no orders (Dilnoza, Nilufar) remain in the result?","o":["Yes, they stay with NULL","No, WHERE removes them too","Only Dilnoza remains","An error occurs"],"a":1},"result":"8 rows — Dilnoza, Nilufar and Sevara have vanished","why":"In unmatched rows <code>b.holat</code> = NULL. <code>NULL &lt;&gt; 'bekor'</code> is not true (it is UNKNOWN), so WHERE removes them and the LEFT JOIN in effect turns into an INNER JOIN.","more":"Correct way: move the condition to ON — <code>LEFT JOIN buyurtmalar b ON b.mijoz_id = m.id AND b.holat &lt;&gt; 'bekor'</code>. Then 11 rows come out: every customer is kept."},
+   {"t":"COUNT(*) is lying","task":"<pre class=\"code\">SELECT m.ism, COUNT(*) AS soni\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nGROUP BY m.id;</pre>","predict":{"q":"How many are shown for Dilnoza (who has no orders)?","o":["0","1","NULL","Dilnoza does not appear"],"a":1},"result":"<code>Dilnoza Ergasheva | 1</code>","why":"LEFT JOIN creates one row for Dilnoza (with a NULL right side), and <code>COUNT(*)</code> counts rows.","more":"Write <code>COUNT(b.id)</code> — it does not count NULL values and returns 0."},
+   {"t":"NOT IN and NULL","task":"<pre class=\"code\">SELECT ism FROM kuryerlar\nWHERE id NOT IN (SELECT kuryer_id FROM buyurtmalar);</pre>","predict":{"q":"Will the head supervisor Sardor (who delivered nothing) be output?","o":["Yes, Sardor is output","The result is empty — no one comes out","An error occurs","All couriers are output"],"a":1},"result":"0 rows","why":"There is a NULL in the subquery (104 and 108 have no courier). <code>1 NOT IN (2, 3, NULL, …)</code> is UNKNOWN, not true. A single NULL “poisons” the whole list.","more":"The reliable way is an anti-join: <code>LEFT JOIN buyurtmalar b ON b.kuryer_id = k.id WHERE b.id IS NULL</code> or <code>NOT EXISTS</code>."},
+   {"t":"The forgotten thread","task":"<pre class=\"code\">SELECT COUNT(*)\nFROM mijozlar, mahsulotlar;</pre>","predict":{"q":"How many rows are counted? (8 customers, 8 products)","o":["8","16","64","Error"],"a":2},"result":"<code>64</code>","why":"Two tables written with a comma and no condition are a CROSS JOIN: 8 × 8.","more":"On large tables this mistake “freezes” the server: 100 000 × 100 000 = 10 billion rows. Checking the ON condition is a habit for after every JOIN."},
+   {"t":"The sum doubles in a one-to-many join","task":"<pre class=\"code\">SELECT m.ism, COUNT(b.id)\nFROM mijozlar m\nJOIN buyurtmalar b ON b.mijoz_id = m.id\nJOIN tarkib t ON t.buyurtma_id = b.id\nWHERE m.id = 1\nGROUP BY m.id;</pre>","predict":{"q":"Aziz made 2 orders (101 — 2 different products, 103 — 1). What will COUNT(b.id) show?","o":["2","3","1","5"],"a":1},"result":"<code>Aziz Karimov | 3</code>","why":"When <code>tarkib</code> is joined, order 101 “multiplies” into two rows. And COUNT counts rows.","more":"To get the number of orders use <code>COUNT(DISTINCT b.id)</code>."}]
   </script></div>
   <div class="w-sql" data-title="Investigation lab" data-desc="Run the queries from the trial runs here. The “📋 Tables” button shows the list of all the evidence." data-rows="6">
   <script type="text/plain" class="baza">
@@ -1364,11 +1364,11 @@ ORDER BY x.jami DESC, x.ism;
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"In the staff table <code>rahbar_id</code> What is the correct connection to get the name of each employee and their supervisor?","o":["<code>FROM xodim x LEFT JOIN xodim r ON r.id = x.rahbar_id</code>","<code>FROM xodim x JOIN xodim r ON x.id = r.id</code>","<code>FROM xodim JOIN xodim ON rahbar_id = id</code>","<code>FROM xodim x CROSS JOIN xodim r</code>"],"a":0,"e":"Self-join: two aliases, string from the employee's manager_id to the leader's id. LEFT so that the lead is not lost."},
-   {"q":"What is the most reliable template for finding students who have never missed a class?","o":["<code>talaba t LEFT JOIN qoldirish q ON q.talaba_id = t.id WHERE q.talaba_id IS NULL</code>","<code>talaba t JOIN qoldirish q ON q.talaba_id = t.id WHERE q.talaba_id IS NULL</code>","<code>talaba t CROSS JOIN qoldirish q</code>","<code>WHERE t.id NOT IN (SELECT talaba_id FROM qoldirish)</code> — har doim"],"a":0,"e":"Anti-join. INNER JOIN’dan keyin IS NULL hech qachon rost bo‘lmaydi; NOT IN esa qism so‘rovda NULL bo‘lsa bo‘sh natija beradi."},
-   {"q":"How many minimum connections do you need to connect 5 tables in a single query?","o":["4","5","2","10"],"a":0,"e":"N tables N−1 threads."},
-   {"q":"<code>ballar(talaba, ball)</code> va <code>baho_shkalasi(baho, dan, gacha)</code> ni ulashning to‘g‘ri sharti?","o":["<code>ON b.ball BETWEEN s.dan AND s.gacha</code>","<code>ON b.ball = s.baho</code>","<code>USING (ball)</code>","<code>NATURAL JOIN</code>"],"a":0,"e":"Non-equi join: no common key, check if the score falls into a range."},
-   {"q":"An expression that correctly counts the number of orders from each customer after customers LEFT JOIN orders?","o":["<code>COUNT(b.id)</code>","<code>COUNT(*)</code>","<code>SUM(b.id)</code>","<code>COUNT(m.id)</code>"],"a":0,"e":"COUNT(ustun) NULL larni sanamaydi, shuning uchun buyurtmasizlarda 0 chiqadi."}]
+  [{"q":"The employees table has a <code>rahbar_id</code> column. Which join correctly gets each employee together with the manager’s name?","o":["<code>FROM xodim x LEFT JOIN xodim r ON r.id = x.rahbar_id</code>","<code>FROM xodim x JOIN xodim r ON x.id = r.id</code>","<code>FROM xodim JOIN xodim ON rahbar_id = id</code>","<code>FROM xodim x CROSS JOIN xodim r</code>"],"a":0,"e":"Self-join: two aliases, a thread from the employee’s rahbar_id to the manager’s id. LEFT — so that the head manager is not lost."},
+   {"q":"Which is the most reliable pattern for finding “students who have never missed a class”?","o":["<code>talaba t LEFT JOIN qoldirish q ON q.talaba_id = t.id WHERE q.talaba_id IS NULL</code>","<code>talaba t JOIN qoldirish q ON q.talaba_id = t.id WHERE q.talaba_id IS NULL</code>","<code>talaba t CROSS JOIN qoldirish q</code>","<code>WHERE t.id NOT IN (SELECT talaba_id FROM qoldirish)</code> — always"],"a":0,"e":"Anti-join. After an INNER JOIN, IS NULL is never true; and NOT IN gives an empty result if the subquery contains NULL."},
+   {"q":"How many join conditions are needed, at minimum, to connect 5 tables in one query?","o":["4","5","2","10"],"a":0,"e":"N tables — N−1 threads."},
+   {"q":"The correct condition for joining <code>ballar(talaba, ball)</code> and <code>baho_shkalasi(baho, dan, gacha)</code>?","o":["<code>ON b.ball BETWEEN s.dan AND s.gacha</code>","<code>ON b.ball = s.baho</code>","<code>USING (ball)</code>","<code>NATURAL JOIN</code>"],"a":0,"e":"Non-equi join: there is no common key; it is checked whether the score falls within the range."},
+   {"q":"Which expression correctly counts each customer’s orders after mijozlar LEFT JOIN buyurtmalar?","o":["<code>COUNT(b.id)</code>","<code>COUNT(*)</code>","<code>SUM(b.id)</code>","<code>COUNT(m.id)</code>"],"a":0,"e":"COUNT(column) does not count NULLs, so those with no orders get 0."}]
   </script></div>
 </section>
 
@@ -1400,16 +1400,16 @@ ORDER BY x.jami DESC, x.ism;
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Universitet: talabalar (sardor_id), guruhlar, fanlar, baholar; baho shkalasi (ball oralig‘i → 5/4/3/2).",
    "Kutubxona: kitobxonlar (taklif_qilgan_id), kitoblar, mualliflar, ijaralar; kechikish jarimasi oraliqlari.",
-   "Tashkent metro: stops (hereinafter - stations), lines, passenger entrances and tariff zones.",
+   "Tashkent metro: stations (keyingi_bekat_id), lines, passenger entries, fare zones.",
    "Klinika: shifokorlar (bo‘lim_boshlig‘i_id), bemorlar, qabullar, xizmatlar; yosh guruhlari bo‘yicha chegirmalar.",
-   "Futbol ligasi: o‘yinchilar (sardor_id), jamoalar, o‘yinlar, gollar; reyting darajalari.",
-   "Onlayn kurs platformasi: foydalanuvchilar (mentor_id), kurslar, yozilishlar, to‘lovlar; sertifikat darajalari.",
-   "Taksi xizmati: haydovchilar (dispetcher_id), mijozlar, safarlar, avtomobillar; masofa bo‘yicha tariflar.",
+   "Football league: players (sardor_id), teams, matches, goals; rating levels.",
+   "Online course platform: users (mentor_id), courses, enrolments, payments; certificate levels.",
+   "Taxi service: drivers (dispetcher_id), customers, trips, cars; fares by distance.",
    "Mehmonxona: xodimlar (rahbar_id), xonalar, mehmonlar, bronlar; mavsumiy narx oraliqlari.",
-   "Fitnes zal: trenerlar (katta_trener_id), a’zolar, mashg‘ulotlar, abonementlar; tashriflar soni bo‘yicha darajalar.",
+   "Fitness hall: trainers (katta_trener_id), members, sessions, memberships; levels by number of visits.",
    "Kinoteatr: zallar, seanslar, filmlar, chiptalar, tomoshabinlar (taklif_qilgan_id); yosh toifalari.",
-   "Fermer xo‘jaligi: dalalar, ekinlar, ishchilar (brigadir_id), hosil yozuvlari; hosildorlik darajalari.",
-   "Payme-ga o‘xshash hamyon: foydalanuvchilar (taklif_qilgan_id), kartalar, o‘tkazmalar, xizmatlar; komissiya oraliqlari."]
+   "Farm: fields, crops, workers (brigadir_id), harvest records; yield levels.",
+   "A Payme-like wallet: users (taklif_qilgan_id), cards, transfers, services; commission bands."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1643,7 +1643,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1754,7 +1754,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

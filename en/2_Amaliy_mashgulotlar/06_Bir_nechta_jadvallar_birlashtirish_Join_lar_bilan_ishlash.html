@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"JOIN (ulash)","d":"A combination of two or more rows in a table into one result row based on the linking condition. In algebra"},
-   {"t":"ON sharti","d":"Qaysi qatorlar juftlanishini belgilaydi: <code>ON p.mijoz_id = m.id</code>."},
-   {"t":"INNER JOIN","d":"Returns only rows that have a pair in both tables. <code>JOIN</code> And then you can write it as, \"I'm not going to do this\"."},
-   {"t":"LEFT JOIN","d":"Chap jadvalning <b>barcha</b> qatorlarini qaytaradi; jufti yo‘q bo‘lsa, o‘ng tomon ustunlari NULL bo‘ladi."},
-   {"t":"Taxallus (alias)","d":"Short name for table: <code>FROM posilkalar AS p</code> or <code>FROM posilkalar p</code>."},
-   {"t":"Noaniq ustun","d":"Ikki jadvalda bir xil nomli ustun (<code>id</code>) bo‘lsa, uni <code>p.id</code> yoki <code>m.id</code> deb aniq ko‘rsatish shart."},
-   {"t":"Orphan writing","d":"The row without a pair: the courier has no parcel, or the courier did not receive any parcels."},
-   {"t":"Bog‘lovchi kalit","d":"Ulanish odatda tashqi kalit (FK) va birlamchi kalit (PK) orqali bo‘ladi: <code>posilkalar.kuryer_id → kuryerlar.id</code>."}
+   {"t":"JOIN (joining)","d":"Combining the rows of two or more tables into one result row on the basis of a linking condition. In algebra — ⋈."},
+   {"t":"ON condition","d":"Determines which rows are paired: <code>ON p.mijoz_id = m.id</code>."},
+   {"t":"INNER JOIN","d":"Returns only the rows that found a match in both tables. It can be written briefly as <code>JOIN</code>."},
+   {"t":"LEFT JOIN","d":"Returns <b>all</b> rows of the left table; if there is no match, the right-side columns are NULL."},
+   {"t":"Taxallus (alias)","d":"A short name for a table: <code>FROM posilkalar AS p</code> or <code>FROM posilkalar p</code>."},
+   {"t":"Ambiguous column","d":"If two tables have a column with the same name (<code>id</code>), you must state it explicitly as <code>p.id</code> or <code>m.id</code>."},
+   {"t":"Orphan record","d":"A row left without a match: a parcel with no courier, or a courier who received no parcel."},
+   {"t":"Linking key","d":"The join usually goes through a foreign key (FK) and a primary key (PK): <code>posilkalar.kuryer_id → kuryerlar.id</code>."}
   ]
   </script></div>
 </section>
@@ -747,7 +747,7 @@ code{color:var(--accent)}
     var w=document.getElementById('a06-jv'); if(!w) return;
     var L=[[1,'Aziz'],[2,'Malika'],[6,'Laylo']],R=[[501,1,120000],[502,2,450000],[505,1,60000],[510,9,75000]];
     var t='inner';
-    var IZ={inner:'INNER: The only paired rows are 3\'s.',left:'LEFT: All 4 customers in the table on the left. The porcelain columns for Layla are NULL. This is the key to finding porcelain-free customers!',right:'RIGHT: o‘ng jadvalning (posilkalar) hammasi — 4 ta. 510-posilka uchun mijoz ustunlari NULL. SQLite 3.39 (2022) dan beri qo‘llab-quvvatlaydi; odatda jadvallar o‘rnini almashtirib LEFT JOIN yoziladi.',full:'FULL: 5 on both sides . MySQL does not have a FULL OUTER JOIN; it is written as LEFT JOIN RIGHT JOIN (in Exercise 7).'};
+    var IZ={inner:'INNER: only rows that have matches — 3. Both Laylo and the “ghost” parcel 510 dropped out.',left:'LEFT: everything from the left table (customers) — 4 rows. For Laylo the parcel columns are NULL. This is the key to finding “customers with no parcel”!',right:'RIGHT: everything from the right table (parcels) — 4 rows. For parcel 510 the customer columns are NULL. SQLite has supported it since 3.39 (2022); usually people swap the tables and write a LEFT JOIN.',full:'FULL: everything from both sides — 5 rows. MySQL has no FULL OUTER JOIN: it is written as LEFT JOIN ∪ RIGHT JOIN (in Practical class 7).'};
     function draw(){
       var s='<text class="hd" x="40" y="18">mijozlar (m)</text><text class="hd" x="400" y="18">posilkalar (p)</text>';
       var lm={},rm={};R.forEach(function(r,j){L.forEach(function(l,i){if(r[1]===l[0]){lm[i]=1;rm[j]=1;s+='<line x1="200" y1="'+(45+i*50)+'" x2="380" y2="'+(42+j*40)+'"/>';}});});
@@ -763,7 +763,7 @@ code{color:var(--accent)}
       w.querySelector('.a06-res').innerHTML=h+'</tbody></table></div>';
       var kw={inner:'JOIN',left:'LEFT JOIN',right:'RIGHT JOIN',full:'FULL OUTER JOIN'}[t];
       w.querySelector('.a06-sql').textContent='SELECT m.id, m.ism, p.id, p.summa\nFROM mijozlar m\n'+kw+' posilkalar p ON p.mijoz_id = m.id;';
-      w.querySelector('.a06-iz').textContent=IZ[t]+' Natija: '+rows.length+' ta qator.';
+      w.querySelector('.a06-iz').textContent=IZ[t]+' Natija: '+rows.length+' row(s).';
     }
     [].forEach.call(w.querySelectorAll('.a06-tb button'),function(b){b.addEventListener('click',function(){[].forEach.call(w.querySelectorAll('.a06-tb button'),function(x){x.classList.remove('on');});b.classList.add('on');t=b.getAttribute('data-t');draw();});});
     draw();
@@ -802,10 +802,10 @@ WHERE p.holat = 'yo‘qolgan';
 
   <h3>Test cases</h3>
   <div class="w-trials" data-title="JOIN pitfalls: predict first"><script type="application/json">
-  [{"t":"Noaniq ustun","task":"<pre class=\"code\">SELECT id, ism, summa\nFROM posilkalar p\nJOIN mijozlar m ON m.id = p.mijoz_id;</pre>","predict":{"q":"Nima bo‘ladi?","o":["9 ta qator","Error: ambiguous column name: id","id is NULL","Only clients need to check id"],"a":1},"result":"<b>The error</b>: ambiguous column name: id","why":"<code>id</code> There are two tables, and the UN doesn't know which one to take.","more":"Har doim taxallus bilan yozing: <code>p.id</code>, <code>m.ism</code>."},
-   {"t":"INNER JOIN and NULL keys","task":"<pre class=\"code\">SELECT p.id, k.ism\nFROM posilkalar p\nJOIN kuryerlar k ON k.id = p.kuryer_id;</pre>","predict":{"q":"How many of the 9 squares are there?","o":["9","7","4","2"],"a":1},"result":"7 ta","why":"504 and 509 <code>kuryer_id</code> NULL NULL is equal to nothing, INNER JOIN discards them.","more":"LEFT JOIN to see them too."},
-   {"t":"ON siz JOIN","task":"<pre class=\"code\">SELECT COUNT(*)\nFROM posilkalar\nJOIN kuryerlar;</pre>","predict":{"q":"SQLite’da natija?","o":["Error","9","36","4"],"a":2},"result":"36","why":"SQLite ON sharti yo‘q JOIN ni dekart ko‘paytma (×) sifatida bajaradi: 9 × 4 = 36. Bu deyarli har doim xato natija.","more":"MySQL ham shunday qiladi; PostgreSQL esa ON siz JOIN ga sintaksis xatosi beradi."},
-   {"t":"LEFT JOIN + WHERE right of the table","task":"<pre class=\"code\">SELECT p.id, k.ism\nFROM posilkalar p\nLEFT JOIN kuryerlar k ON k.id = p.kuryer_id\nWHERE k.transport = 'mashina';</pre>","predict":{"q":"Does 504 and 509 work?","o":["Yes, with NULL","Yo‘q","Faqat 504","Error"],"a":1},"result":"No only 3 songs by Dilshod","why":"WHERE LEFT JOIN dan keyin ishlaydi: NULL transport <code>= 'mashina'</code> shartidan o‘tmaydi. LEFT JOIN amalda INNER JOIN ga aylanib qoldi.","more":"Agar maqsad «barcha posilkalar, kuryer faqat mashinali bo‘lsa ko‘rsatilsin» bo‘lsa, shartni ON ga ko‘chiring: <code>ON k.id = p.kuryer_id AND k.transport = 'mashina'</code>."}]
+  [{"t":"Ambiguous column","task":"<pre class=\"code\">SELECT id, ism, summa\nFROM posilkalar p\nJOIN mijozlar m ON m.id = p.mijoz_id;</pre>","predict":{"q":"What happens?","o":["9 rows","Error: ambiguous column name: id","id will be NULL","Only the customers’ id is output"],"a":1},"result":"<b>Error</b>: ambiguous column name: id","why":"<code>id</code> exists in both tables — the DBMS does not know which one to take.","more":"Always write with an alias: <code>p.id</code>, <code>m.ism</code>."},
+   {"t":"INNER JOIN and a NULL key","task":"<pre class=\"code\">SELECT p.id, k.ism\nFROM posilkalar p\nJOIN kuryerlar k ON k.id = p.kuryer_id;</pre>","predict":{"q":"How many of the 9 parcels come out?","o":["9","7","4","2"],"a":1},"result":"7 ta","why":"In 504 and 509 <code>kuryer_id</code> is NULL — NULL equals nothing, so INNER JOIN drops them.","more":"To see them too — use LEFT JOIN."},
+   {"t":"ON siz JOIN","task":"<pre class=\"code\">SELECT COUNT(*)\nFROM posilkalar\nJOIN kuryerlar;</pre>","predict":{"q":"The result in SQLite?","o":["Error","9","36","4"],"a":2},"result":"36","why":"SQLite executes a JOIN without an ON condition as a Cartesian product (×): 9 × 4 = 36. This is almost always a wrong result.","more":"MySQL does the same; PostgreSQL, however, raises a syntax error for a JOIN without ON."},
+   {"t":"LEFT JOIN + WHERE on the right table","task":"<pre class=\"code\">SELECT p.id, k.ism\nFROM posilkalar p\nLEFT JOIN kuryerlar k ON k.id = p.kuryer_id\nWHERE k.transport = 'mashina';</pre>","predict":{"q":"Are 504 and 509 (no courier) in the result?","o":["Yes, with NULL","No","Only 504","Error"],"a":1},"result":"No — only Dilshod’s 3 parcels","why":"WHERE works after the LEFT JOIN: a NULL transport does not pass the condition <code>= 'mashina'</code>. In effect the LEFT JOIN turned into an INNER JOIN.","more":"If the goal is “all parcels, show the courier only if they have a car”, move the condition to ON: <code>ON k.id = p.kuryer_id AND k.transport = 'mashina'</code>."}]
   </script></div>
 
   <h3>Independent tasks: INNER JOIN</h3>
@@ -1137,11 +1137,11 @@ ORDER BY t.id;
     <li>In a LEFT JOIN, put the right-hand table's condition in ON; count with <code>COUNT(o‘ng.id)</code>.</li>
   </ol></div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"Packages with courier NULL <code>posilkalar JOIN kuryerlar</code> What will be the outcome?","o":["Yo‘q","Yes, with NULL","ORDER BY only","Xato beradi"],"a":0,"e":"INNER JOIN cannot pair rows with a NULL key."},
-   {"q":"Which standard is correct for customers who have never ordered?","o":["mijozlar LEFT JOIN buyurtmalar … WHERE b.id IS NULL","mijozlar JOIN buyurtmalar … WHERE b.id IS NULL","mijozlar JOIN buyurtmalar … WHERE b.id = NULL","orders from JOIN customers"],"a":0,"e":"Saves only left rows without a LEFT JOIN pair."},
-   {"q":"What is the minimum number of connections required to connect 4 tables?","o":["3","4","2","1"],"a":0,"e":"N − 1."},
-   {"q":"LEFT JOIN + GROUP BY da posilkasi yo‘q kuryer uchun <code>COUNT(*)</code> nechani beradi?","o":["1","0","NULL","Error"],"a":0,"e":"Juftisiz qator ham bitta qator; to‘g‘risi — COUNT(p.id) → 0."},
-   {"q":"<code>FROM a, b WHERE a.id = b.a_id</code> nimaga ekvivalent?","o":["a JOIN b ON a.id = b.a_id","a LEFT JOIN b ON a.id = b.a_id","a CROSS JOIN b","a UNION b"],"a":0,"e":"The old-style entry is the same as INNER JOIN."}]
+  [{"q":"Will parcels whose courier is NULL be in the result of <code>posilkalar JOIN kuryerlar</code>?","o":["No","Yes, with NULL","Only with ORDER BY","It raises an error"],"a":0,"e":"INNER JOIN cannot pair rows with a NULL key."},
+   {"q":"Which pattern is correct for “customers who have never ordered”?","o":["mijozlar LEFT JOIN buyurtmalar … WHERE b.id IS NULL","mijozlar JOIN buyurtmalar … WHERE b.id IS NULL","mijozlar JOIN buyurtmalar … WHERE b.id = NULL","buyurtmalar JOIN mijozlar"],"a":0,"e":"Only LEFT JOIN keeps the unmatched left rows."},
+   {"q":"How many join conditions are needed, at minimum, to connect 4 tables?","o":["3","4","2","1"],"a":0,"e":"N − 1."},
+   {"q":"In LEFT JOIN + GROUP BY, what does <code>COUNT(*)</code> give for a courier with no parcel?","o":["1","0","NULL","Error"],"a":0,"e":"An unmatched row is still one row; the correct form is COUNT(p.id) → 0."},
+   {"q":"<code>FROM a, b WHERE a.id = b.a_id</code> nimaga ekvivalent?","o":["a JOIN b ON a.id = b.a_id","a LEFT JOIN b ON a.id = b.a_id","a CROSS JOIN b","a UNION b"],"a":0,"e":"The old-style notation is the same as INNER JOIN."}]
   </script></div>
 </section>
 
@@ -1169,7 +1169,7 @@ ORDER BY t.id;
     <li>Write one question both with a JOIN and with a subquery (Practical class 4) and compare the results.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Universitet: fakultet → guruh → talaba, talaba ↔ fan (baholar). Har fakultetning o‘rtacha bahosi; baholanmagan talabalar.","Kutubxona: muallif ↔ kitob, kitob → nusxa → ijara. Hech qachon ijaraga berilmagan kitoblar; eng faol kitobxon.","Poliklinika: bo‘lim → shifokor → qabul ← bemor. Har bo‘limdagi qabullar soni; qabuli yo‘q shifokorlar.","Onlayn do‘kon: toifa → mahsulot ↔ buyurtma (buyurtma_qatori) ← mijoz. Toifalar bo‘yicha savdo; sotilmagan mahsulotlar.","Taksi: shahar → haydovchi → safar ← yo‘lovchi. Shaharlar bo‘yicha safarlar; safarsiz haydovchilar.","Futbol: liga → jamoa → o‘yinchi, o‘yin ↔ jamoa. Har jamoaning gollari; o‘ynamagan o‘yinchilar.","Mehmonxona: qavat → xona → bron ← mehmon. Qavatlar bo‘yicha daromad; bron qilinmagan xonalar.","Kinoteatr: zal → seans ← film, seans → chipta. Filmlar bo‘yicha tushum; chipta sotilmagan seanslar.","Avtoservis: usta → buyurtma ← avtomobil ← mijoz. Ustalar bo‘yicha ishlar; xizmat ko‘rsatilmagan avtomobillar.","IT-kurslar: yo‘nalish → kurs → guruh ← talaba. Kurslar bo‘yicha talabalar; bo‘sh guruhlar.","Logistika: ombor → yuk → reys ← haydovchi. Omborlar bo‘yicha yuk og‘irligi; reyssiz yuklar.","Restoran: toifa → taom ↔ buyurtma ← stol. Toifalar bo‘yicha tushum; buyurtma qilinmagan taomlar."]
+  ["University: faculty → group → student, student ↔ subject (grades). The average grade of each faculty; students without grades.","Library: author ↔ book, book → copy → loan. Books never lent out; the most active reader.","Clinic: department → doctor → appointment ← patient. Number of appointments per department; doctors with no appointments.","Online shop: category → product ↔ order (buyurtma_qatori) ← customer. Sales by category; unsold products.","Taxi: city → driver → trip ← passenger. Trips by city; drivers with no trips.","Football: league → team → player, match ↔ team. Goals of each team; players who did not play.","Hotel: floor → room → booking ← guest. Revenue by floor; rooms never booked.","Cinema: hall → screening ← film, screening → ticket. Takings by film; screenings with no tickets sold.","Car service: mechanic → order ← car ← customer. Jobs by mechanic; cars that were not serviced.","IT courses: track → course → group ← student. Students by course; empty groups.","Logistics: warehouse → cargo → trip ← driver. Cargo weight by warehouse; cargo with no trip.","Restaurant: category → dish ↔ order ← table. Takings by category; dishes never ordered."]
   </script></div>
   <div class="table-wrap"><div class="cap">Evaluation criteria</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1403,7 +1403,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1514,7 +1514,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

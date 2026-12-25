@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Представление (view, представление)","d":"Определено запросом SELECT на основе одной или нескольких таблиц <b>виртуальная таблица</b>. Не сохраняет данные самостоятельно сохраняется только текст запроса."},
-   {"t":"Базовая таблица","d":"Это реальная таблица, в которой хранятся физические данные."},
-   {"t":"CREATE VIEW","d":"Tasavvur yaratish operatori: <code>CREATE VIEW nom AS SELECT …;</code>"},
-   {"t":"DROP VIEW","d":"Выключение изображения не влияет на данные в основной таблице."},
-   {"t":"Внешний уровень (external level)","d":"В архитектуре ANSI/SPARC это то, что видит пользователь."},
-   {"t":"Колонка с псевдонимом","d":"Tasavvurdagi ustunga yangi nom: <code>SELECT ism AS mijoz</code> yoki <code>CREATE VIEW v(mijoz, shahar) AS …</code>."},
-   {"t":"sqlite_master","d":"Системный каталог SQLite: все таблицы, представления, индексы и названия триггеров и текст SQL здесь."},
-   {"t":"Mantiqiy mustaqillik","d":"Возможность корректировать визуализацию и не изменять запросы пользователя, даже если структура основной таблицы изменится."}
+   {"t":"Представление (view)","d":"<b>Виртуальная таблица</b>, заданная запросом SELECT по одной или нескольким таблицам. Сами данные она не хранит — хранится только текст запроса."},
+   {"t":"Базовая таблица (base table)","d":"Настоящая таблица, где данные физически хранятся. Представление «читает» из этих таблиц."},
+   {"t":"CREATE VIEW","d":"Оператор создания представления: <code>CREATE VIEW nom AS SELECT …;</code>"},
+   {"t":"DROP VIEW","d":"Удаление представления. Никак не влияет на данные базовой таблицы."},
+   {"t":"Внешний уровень (external level)","d":"В архитектуре ANSI/SPARC — часть, которую видит пользователь. Для каждой группы пользователей — своё представление."},
+   {"t":"Псевдоним столбца (alias)","d":"Новое имя столбца в представлении: <code>SELECT ism AS mijoz</code> или <code>CREATE VIEW v(mijoz, shahar) AS …</code>."},
+   {"t":"sqlite_master","d":"Системный каталог SQLite: здесь имена и SQL-тексты всех таблиц, представлений, индексов и триггеров."},
+   {"t":"Логическая независимость","d":"Возможность при изменении структуры базовой таблицы подстроить представление, не меняя запросы пользователей."}
   ]
   </script></div>
 </section>
@@ -687,10 +687,10 @@ code{color:var(--accent)}
 <span class="tk">DROP VIEW</span> [<span class="tk">IF EXISTS</span>] nom;     <span class="tc">-- faqat «oyna» o‘chadi, dalillar joyida qoladi</span></pre>
   <div class="callout info"><span class="ct">В других СУБД</span><p>В MySQL, PostgreSQL и Oracle есть ещё <code>CREATE OR REPLACE VIEW</code> — обновляет представление, не удаляя его. В SQLite этого нет: вместо него пишут <code>DROP VIEW IF EXISTS nom;</code> и затем заново <code>CREATE VIEW</code>. На этом занятии мы отрабатываем именно эту пару.</p></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"Как только воображение создается, строки в материнской таблице копируются на него.","a":false,"e":"Сохраняется только текст запроса SELECT. В каждом обращении строки берутся из основной таблицы."},
-   {"s":"В воображении <code>SELECT … WHERE … ORDER BY</code> Это можно читать как таблицу.","a":true,"e":"Для пользователя представление выглядит как простая таблица."},
-   {"s":"<code>DROP VIEW</code> удаляет данные из основной таблицы.","a":false,"e":"Только воображение не имеет определения. <code>DROP TABLE</code> не путать с!"},
-   {"s":"В SQLite <code>CREATE OR REPLACE VIEW</code> Это работает.","a":false,"e":"SQLite не поддерживает: используется DROP VIEW IF EXISTS + CREATE VIEW."}]
+  [{"s":"При создании представления строки базовой таблицы копируются в него.","a":false,"e":"Хранится только текст запроса SELECT. Строки при каждом обращении берутся из базовой таблицы."},
+   {"s":"Из представления можно читать через <code>SELECT … WHERE … ORDER BY</code> точно как из таблицы.","a":true,"e":"Для пользователя представление выглядит как обычная таблица."},
+   {"s":"<code>DROP VIEW</code> удаляет и данные базовой таблицы.","a":false,"e":"Удаляется только определение представления. Не путайте с <code>DROP TABLE</code>!"},
+   {"s":"В SQLite работает <code>CREATE OR REPLACE VIEW</code>.","a":false,"e":"SQLite это не поддерживает: используют DROP VIEW IF EXISTS + CREATE VIEW."}]
   </script></div>
 </section>
 
@@ -819,7 +819,7 @@ SELECT * FROM v_goyib;
   (function(){
     var w=document.getElementById('a08-oyna'); if(!w) return;
     var H=['yetkazildi','в пути','пропал'];
-    var D=[[101,'Aziz Karimov','8600 1234 5678 0001','Simsiz quloqchin',289000,'yetkazildi'],[102,'Malika Yusupova','8600 2222 3333 0002','Termos',95000,'yetkazildi'],[103,'Jasur Tursunov','9860 1111 4444 0003','Power bank',179000,'в пути'],[104,'Aziz Karimov','8600 1234 5678 0001','Sport poyabzal',420000,'пропал'],[105,'Dilnoza Ergasheva','8600 5555 6666 0004','Книга Прошедшие дни',45000,'yetkazildi'],[106,'Bobur Aliyev','9860 7777 8888 0005','Smart soat',650000,'пропал'],[107,'Sevara Qodirova','8600 9999 0000 0006','Ryukzak',210000,'в пути'],[108,'Jasur Tursunov','9860 1111 4444 0003','USB kabel',25000,'yetkazildi'],[109,'Malika Yusupova','8600 2222 3333 0002','Choynak',130000,'пропал'],[110,'Sevara Qodirova','8600 9999 0000 0006','Klaviatura',310000,'yetkazildi']];
+    var D=[[101,'Aziz Karimov','8600 1234 5678 0001','Беспроводные наушники',289000,'yetkazildi'],[102,'Malika Yusupova','8600 2222 3333 0002','Termos',95000,'yetkazildi'],[103,'Jasur Tursunov','9860 1111 4444 0003','Power bank',179000,'в пути'],[104,'Aziz Karimov','8600 1234 5678 0001','Sport poyabzal',420000,'пропал'],[105,'Dilnoza Ergasheva','8600 5555 6666 0004','Книга «O‘tkan kunlar»',45000,'yetkazildi'],[106,'Bobur Aliyev','9860 7777 8888 0005','Smart soat',650000,'пропал'],[107,'Sevara Qodirova','8600 9999 0000 0006','Ryukzak',210000,'в пути'],[108,'Jasur Tursunov','9860 1111 4444 0003','USB-кабель',25000,'yetkazildi'],[109,'Malika Yusupova','8600 2222 3333 0002','Choynak',130000,'пропал'],[110,'Sevara Qodirova','8600 9999 0000 0006','Клавиатура',310000,'yetkazildi']];
     var C=[['id','b.id',1],['mijoz','m.ism',1],['karta','m.karta',0],['mahsulot','b.mahsulot',1],['narx','b.narx',1],['holat','b.holat',1]];
     var cb=w.querySelector('.a08-cols'), last='';
     C.forEach(function(c,i){ var l=document.createElement('label'); if(c[0]==='karta') l.className='a08-sir'; l.innerHTML='<input type="checkbox" '+(c[2]?'checked':'')+' data-i="'+i+'"> '+c[0]+(c[0]==='karta'?' 🔒':''); cb.appendChild(l); });
@@ -830,12 +830,12 @@ SELECT * FROM v_goyib;
       var conds=[]; if(hol) conds.push("b.holat = '"+hol+"'"); if(mn>0) conds.push('b.narx >= '+mn);
       var sql='CREATE VIEW v_tergov AS\nSELECT '+(sel.length?sel.map(function(i){return C[i][1]+(C[i][1].split('.')[1]!==C[i][0]?' AS '+C[i][0]:'');}).join(', '):'…')+'\nFROM buyurtmalar b JOIN mijozlar m ON m.id = b.mijoz_id'+(conds.length?'\nWHERE '+conds.join(' AND '):'')+';';
       w.querySelector('.a08-sql').textContent=sql;
-      w.querySelector('.a08-warn').textContent=sel.indexOf(2)>=0?'Внимание: номер карты виден на экране! Следователю эта колонка не нужна.':(sel.length?'':'Выберите по крайней мере один столбец.');
+      w.querySelector('.a08-warn').textContent=sel.indexOf(2)>=0?'⚠ Внимание: сквозь окно виден номер карты! Следователю этот столбец не нужен — снимите отметку.':(sel.length?'':'Выберите хотя бы один столбец.');
       var keep=D.filter(function(r){return (!hol||r[5]===hol)&&r[4]>=mn;});
-      var bt=w.querySelector('.a08-base'); bt.innerHTML='<tr><th>id - это</th><th>клиент</th><th>карта</th><th>продукция</th><th>цена</th><th>состояние</th></tr>'+D.map(function(r,k){return '<tr class="'+(keep.indexOf(r)<0?'a08-off':'')+'">'+r.map(function(v,j){return j===5?'<td class="a08-h" data-k="'+k+'">'+esc(v)+'</td>':'<td>'+esc(v)+'</td>';}).join('')+'</tr>';}).join('');
+      var bt=w.querySelector('.a08-base'); bt.innerHTML='<tr><th>id</th><th>mijoz</th><th>karta</th><th>mahsulot</th><th>narx</th><th>holat</th></tr>'+D.map(function(r,k){return '<tr class="'+(keep.indexOf(r)<0?'a08-off':'')+'">'+r.map(function(v,j){return j===5?'<td class="a08-h" data-k="'+k+'">'+esc(v)+'</td>':'<td>'+esc(v)+'</td>';}).join('')+'</tr>';}).join('');
       var vt=w.querySelector('.a08-view'), html='<tr>'+sel.map(function(i){return '<th>'+C[i][0]+'</th>';}).join('')+'</tr>'+keep.map(function(r){return '<tr>'+sel.map(function(i){return '<td>'+esc(r[i===0?0:i===1?1:i===2?2:i===3?3:i===4?4:5])+'</td>';}).join('')+'</tr>';}).join('');
       if(html!==last){ vt.innerHTML=html; vt.classList.remove('a08-flash'); void vt.offsetWidth; vt.classList.add('a08-flash'); last=html; }
-      w.querySelector('.a08-n').textContent=keep.length+' строка прошла окно (в основной таблице '+D.length+' ta)';
+      w.querySelector('.a08-n').textContent=keep.length+' стр. прошли сквозь окно (в базовой таблице '+D.length+' ta)';
     }
     w.addEventListener('change',draw); w.querySelector('.a08-min').addEventListener('input',draw);
     w.querySelector('.a08-base').addEventListener('click',function(e){ var t=e.target.closest('.a08-h'); if(!t) return; var r=D[+t.dataset.k]; r[5]=H[(H.indexOf(r[5])+1)%3]; draw(); });
@@ -845,10 +845,10 @@ SELECT * FROM v_goyib;
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Что за окном?"><script type="application/json">
-  [{"t":"Копия или окно?","task":"<pre class=\"code\">CREATE VIEW v_goyib AS SELECT id, mahsulot FROM buyurtmalar WHERE holat = 'g‘oyib';\nUPDATE buyurtmalar SET holat = 'g‘oyib' WHERE id = 103;\nSELECT COUNT(*) FROM v_goyib;</pre>","predict":{"q":"Ключ 103 исчез после создания VIEW.COUNT сколько?","o":["3","4","0","Ошибка"],"a":1},"result":"<code>4</code>","why":"В каждом обращении SELECT выполняется заново, и 103 также учитываются.","more":"Проверьте в окне Лаборатория ниже."},
-   {"t":"Ustun nomi","task":"<pre class=\"code\">CREATE VIEW v_k AS SELECT ism AS mijoz, shahar FROM mijozlar;\nSELECT ism FROM v_k;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Выходит 6 имен","Ошибка: нет такой колонки","Bo‘sh natija","NULL’lar chiqadi"],"a":1},"result":"<b>Ошибка</b>: no such column: имя","why":"В воображении уже не столько <code>mijoz</code> Пользователь не знает настоящее имя, и ему это необязательно.","more":"To‘g‘risi: <code>SELECT mijoz FROM v_k;</code>"},
-   {"t":"Опасен ли DROP VIEW?","task":"<pre class=\"code\">CREATE VIEW v_hamma AS SELECT * FROM buyurtmalar;\nDROP VIEW v_hamma;\nSELECT COUNT(*) FROM buyurtmalar;</pre>","predict":{"q":"Natija?","o":["0","10","Ошибка: no such table","NULL"],"a":1},"result":"<code>10</code>","why":"DROP VIEW принимает только ои. Таблица доказательств остается целой."},
-   {"t":"Одно и то же имя","task":"<pre class=\"code\">CREATE VIEW buyurtmalar AS SELECT * FROM mijozlar;</pre>","predict":{"q":"Nima bo‘ladi?","o":["Tasavvur yaratiladi","Ошибка: таблица заказов уже существует","Jadval almashinadi","Появляется предупреждение, но работает"],"a":1},"result":"<b>Ошибка</b>: table заказы already exists","why":"Таблица и представление находятся в одном пространстве имен не могут иметь одно название. <code>v_</code> префикс удобен."}]
+  [{"t":"Копия или окно?","task":"<pre class=\"code\">CREATE VIEW v_goyib AS SELECT id, mahsulot FROM buyurtmalar WHERE holat = 'g‘oyib';\nUPDATE buyurtmalar SET holat = 'g‘oyib' WHERE id = 103;\nSELECT COUNT(*) FROM v_goyib;</pre>","predict":{"q":"Заказ 103 пропал ПОСЛЕ создания представления VIEW. Чему равен COUNT?","o":["3","4","0","Ошибка"],"a":1},"result":"<code>4</code>","why":"Представление не «фотографирует» состояние на момент создания. SELECT выполняется заново при каждом обращении, и 103 тоже учитывается.","more":"Проверьте в окне «Лаборатория» ниже."},
+   {"t":"Имя столбца","task":"<pre class=\"code\">CREATE VIEW v_k AS SELECT ism AS mijoz, shahar FROM mijozlar;\nSELECT ism FROM v_k;</pre>","predict":{"q":"Что произойдёт?","o":["Выведется 6 имён","Ошибка: no such column: ism","Пустой результат","Выведутся NULL"],"a":1},"result":"<b>Error</b>: no such column: ism","why":"В представлении столбец теперь называется <code>mijoz</code>. Пользователь не знает исходного имени и знать его не обязан.","more":"Правильно так: <code>SELECT mijoz FROM v_k;</code>"},
+   {"t":"Опасен ли DROP VIEW?","task":"<pre class=\"code\">CREATE VIEW v_hamma AS SELECT * FROM buyurtmalar;\nDROP VIEW v_hamma;\nSELECT COUNT(*) FROM buyurtmalar;</pre>","predict":{"q":"Natija?","o":["0","10","Ошибка: no such table","NULL"],"a":1},"result":"<code>10</code>","why":"DROP VIEW убирает только «окно». Таблица с доказательствами остаётся целой."},
+   {"t":"Одинаковое имя","task":"<pre class=\"code\">CREATE VIEW buyurtmalar AS SELECT * FROM mijozlar;</pre>","predict":{"q":"Что произойдёт?","o":["Представление создастся","Ошибка: table buyurtmalar already exists","Таблица заменится","Появляется предупреждение, но работает"],"a":1},"result":"<b>Error</b>: table buyurtmalar already exists","why":"Таблицы и представления находятся в одном пространстве имён — одинаковых имён быть не может. Поэтому удобен префикс <code>v_</code>."}]
   </script></div>
   <div class="w-sql" data-title="Лаборатория: выполняйте эксперименты здесь" data-desc="Скопируйте сюда запросы из проб выше и проверьте свой прогноз." data-rows="6">
   <script type="text/plain" class="baza">
@@ -981,9 +981,9 @@ SELECT * FROM v_shahar_hisobot ORDER BY jami_summa DESC;
 
   <h3>Эксперименты</h3>
   <div class="w-trials" data-title="Команды управления"><script type="application/json">
-  [{"t":"Дважды CREATE","task":"<pre class=\"code\">CREATE VIEW v1 AS SELECT * FROM kuryerlar;\nCREATE VIEW v1 AS SELECT * FROM kuryerlar;</pre>","predict":{"q":"Что делает вторая заповедь?","o":["Tasavvurni yangilaydi","Ошибка: view v1 уже существует","Hech narsa","Создать вторую копию"],"a":1},"result":"<b>Ошибка</b>: view v1 уже существует","why":"Не может быть второго воображения с таким же именем. <code>IF NOT EXISTS</code> не будет ошибок, существующее представление останется неизменным."},
-   {"t":"Jadvalni o‘chirsak","task":"<pre class=\"code\">CREATE VIEW v_k AS SELECT ism FROM kuryerlar;\nDROP TABLE kuryerlar;\nSELECT * FROM v_k;</pre>","predict":{"q":"Последний результат SELECT?","o":["4 ta ism","Bo‘sh jadval","Xato: no such table: main.kuryerlar","Eski nusxa"],"a":2},"result":"<b>Error</b>: no such table: main.kuryerlar","why":"Воображение живет, но за ним нет таблицы - окно обращено к стене.","more":"Поэтому , прежде чем удалить или переименовать таблицу , убедитесь в наличии связанных с ней образов (sklite_master)."},
-   {"t":"Tasavvurga INSERT","task":"<pre class=\"code\">CREATE VIEW v_k AS SELECT id, ism FROM kuryerlar;\nINSERT INTO v_k VALUES (5, 'Ilyos');</pre>","predict":{"q":"Что происходит в SQLite?","o":["Kuryer qo‘shiladi","Ошибка: cannot modify v_k because it is a view","Добавляется только в воображении","Завершится предупреждением"],"a":1},"result":"<b>Ошибка</b>: cannot modify v_k because it is a view (не может быть изменено , потому что это вид)","why":"В SQLite представления только для чтения. Для записи требуется триггер INSTEAD OF это тема из процедуры 9. MySQL и PostgreSQL позволяют записывать в простые (единотабельные) представления."}]
+  [{"t":"CREATE дважды","task":"<pre class=\"code\">CREATE VIEW v1 AS SELECT * FROM kuryerlar;\nCREATE VIEW v1 AS SELECT * FROM kuryerlar;</pre>","predict":{"q":"Что сделает вторая команда?","o":["Обновляет представление","Ошибка: view v1 already exists","Ничего","Создаст вторую копию"],"a":1},"result":"<b>Error</b>: view v1 already exists","why":"Второго представления с тем же именем не бывает. Если написать <code>IF NOT EXISTS</code>, ошибки не будет, а существующее представление не изменится."},
+   {"t":"Если удалить таблицу","task":"<pre class=\"code\">CREATE VIEW v_k AS SELECT ism FROM kuryerlar;\nDROP TABLE kuryerlar;\nSELECT * FROM v_k;</pre>","predict":{"q":"Результат последнего SELECT?","o":["4 имени","Пустая таблица","Ошибка: no such table: main.kuryerlar","Старая копия"],"a":2},"result":"<b>Error</b>: no such table: main.kuryerlar","why":"Представление живо, но таблицы за ним нет — окно смотрит в стену. Представления зависят от базовой таблицы.","more":"Поэтому перед удалением или переименованием таблицы проверьте зависящие от неё представления (sqlite_master)."},
+   {"t":"Tasavvurga INSERT","task":"<pre class=\"code\">CREATE VIEW v_k AS SELECT id, ism FROM kuryerlar;\nINSERT INTO v_k VALUES (5, 'Ilyos');</pre>","predict":{"q":"Что произойдёт в SQLite?","o":["Курьер добавится","Ошибка: cannot modify v_k because it is a view","Добавится только в представление","Выполнится с предупреждением"],"a":1},"result":"<b>Error</b>: cannot modify v_k because it is a view","why":"В SQLite представления — только для чтения. Для записи нужен триггер INSTEAD OF — это тема 9-го практического занятия. А MySQL и PostgreSQL разрешают запись в простые (однотабличные) представления."}]
   </script></div>
 </section>
 
@@ -1368,11 +1368,11 @@ WHERE b.narx > 100000 AND b.holat <> 'yetkazildi';
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Что хранится в базе данных Imagination?","o":["Только определение запроса SELECT","Копия строк основной таблицы","Индексы и ключи","Результат последнего запроса (кеш)"],"a":0,"e":"Представьте себе виртуальную таблицу: в каталоге системы содержится только текст ее запроса."},
-   {"q":"На каком уровне в архитектуре ANSI/SPARC находятся представления?","o":["Tashqi","Ichki","Konseptual","Fizik"],"a":0,"e":"Внешняя поверхность собственный вид каждой группы пользователей."},
-   {"q":"Как заменить существующее представление в SQLite новым определением?","o":["DROP VIEW IF EXISTS v; CREATE VIEW v AS …","CREATE OR REPLACE VIEW в AS ...","ALTER VIEW против AS ...","UPDATE VIEW в SET ... @ info: whatsthis"],"a":0,"e":"В SQLite отсутствуют CREATE OR REPLACE и ALTER VIEW."},
-   {"q":"<code>CREATE VIEW v(a, b) AS SELECT x, y, z FROM t;</code> natijasi?","o":["Ошибка: количество столбцов не соответствует (в SQLite при первом обращении к изображению)","a, b, z ustunli tasavvur","z e’tiborsiz qoldiriladi","Faqat a ustuni"],"a":0,"e":"Количество имен в скобке должно быть равно количеству столбцов SELECT. SQLite возвращает ошибку SELECT: expected 2 columns for 'v' but got 3."},
-   {"q":"После создания образа в мастер-класс добавлена новая строка.","o":["также показывает новую строку (если она соответствует условию)","остается прежним","xato beradi","обязательное воссоздание"],"a":0,"e":"В каждом обращении запрос выполняется заново воображение всегда актуально."}]
+  [{"q":"Что представление хранит в базе данных?","o":["Только определение запроса SELECT","Копию строк базовой таблицы","Индексы и ключи","Результат последнего запроса (кэш)"],"a":0,"e":"Представление — виртуальная таблица: в системном каталоге лежит только текст его запроса."},
+   {"q":"К какому уровню архитектуры ANSI/SPARC относятся представления?","o":["Внешний","Внутренний","Konseptual","Физическая"],"a":0,"e":"Внешний уровень — у каждой группы пользователей своё видение данных."},
+   {"q":"Как в SQLite заменить существующее представление новым определением?","o":["DROP VIEW IF EXISTS v; CREATE VIEW v AS …","CREATE OR REPLACE VIEW v AS …","ALTER VIEW v AS …","UPDATE VIEW v SET …"],"a":0,"e":"В SQLite нет CREATE OR REPLACE и ALTER VIEW."},
+   {"q":"<code>CREATE VIEW v(a, b) AS SELECT x, y, z FROM t;</code> natijasi?","o":["Ошибка: число столбцов не совпадает (в SQLite — при первом обращении к представлению)","Представление со столбцами a, b, z","z игнорируется","Только столбец a"],"a":0,"e":"Число имён в скобках должно равняться числу столбцов SELECT. SQLite выдаёт ошибку во время SELECT: expected 2 columns for 'v' but got 3."},
+   {"q":"После создания представления в базовую таблицу добавили новую строку. Представление…","o":["покажет и новую строку (если она подходит под условие)","останется в прежнем состоянии","выдаст ошибку","должно быть создано заново"],"a":0,"e":"Запрос выполняется заново при каждом обращении — представление всегда актуально."}]
   </script></div>
 </section>
 
@@ -1394,18 +1394,18 @@ WHERE b.narx > 100000 AND b.holat <> 'yetkazildi';
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Построение архитектуры системы баз данных»</b> (6 часов). Спроектируйте небольшую базу для предметной области из вашего варианта и постройте её <b>трёхуровневую архитектуру</b>: концептуальный уровень — 3–4 таблицы (CREATE TABLE и по 8–10 строк данных); внешний уровень — не менее 3 представлений для 3 разных ролей (одно скрывает конфиденциальный столбец, одно построено на JOIN, одно на GROUP BY); внутренний уровень — кратко опишите, какой файл или СУБД используется. Нарисуйте схему ANSI/SPARC (как на рис. 8.1).</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Университетская библиотека: книги, студенты, аренда (воображения для библиотекаря, студента, директора)",
-   "Поликлиника: пациенты, врачи, прием (регистрация, врач, главный врач)",
+  ["Университетская библиотека: книги, читатели, выдачи (представления для библиотекаря, студента, директора)",
+   "Поликлиника: пациенты, врачи, приёмы (регистратура, врач, главврач)",
    "Автовокзал: рейсы, автобусы, билеты (кассир, водитель, руководитель)",
-   "Кинотеатр онлайн: фильмы, подписчики, просмотры (подписчик, контент-менеджер, маркетолог)",
-   "Проживание студентов: номера, студенты, плата (комендант, студент, бухгалтер)",
+   "Онлайн-кинотеатр: фильмы, подписчики, просмотры (подписчик, контент-менеджер, маркетолог)",
+   "Студенческое общежитие: комнаты, студенты, платежи (комендант, студент, бухгалтер)",
    "Фитнес-клуб: члены, тренеры, занятия (администратор, тренер, владелец)",
    "Служба такси: водители, поездки, клиенты (диспетчер, водитель, финансовый отдел)",
-   "Школьный электронный дневник: учащиеся, предметы, оценки (учитель, родители, директор)",
-   "Аптечная отрасль: лекарства, филиалы, продажи (фармацевт, складский работник, руководитель отрасли)",
-   "Доставка в ресторан: блюда, заказы, курьеры (столовая, курьер, менеджер)",
-   "Автосервис: машины, мастера, ремонты (приемник, мастер, бухгалтер)",
-   "Спортивное соревнование: команды, игроки, матчи (судья, тренер, сайт зрителя)"]
+   "Электронный школьный дневник: ученики, предметы, оценки (учитель, родитель, директор)",
+   "Аптечная сеть: лекарства, филиалы, продажи (фармацевт, кладовщик, руководитель сети)",
+   "Доставка из ресторана: блюда, заказы, курьеры (кухня, курьер, менеджер)",
+   "Автосервис: машины, мастера, ремонты (приёмщик, мастер, бухгалтер)",
+   "Спортивные соревнования: команды, игроки, матчи (судья, тренер, сайт для зрителей)"]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1637,7 +1637,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' или ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1748,7 +1748,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

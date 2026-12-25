@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов — словарь следователя"><script type="application/json">
   [
-   {"t":"CRUD","d":"Create, Read, Update, Delete 4 основных действия над данными."},
-   {"t":"DML (язык манипулирования данными)","d":"SQL-команды, изменяющие данные: INSERT, UPDATE, DELETE (иногда SELECT относится к этой группе)."},
-   {"t":"Подготовленный запрос (prepared statement)","d":"После того, как компиляция завершена, <code>?</code> повторяющийся запрос с различными значениями . В SQLite <code>sqlite3_stmt*</code>."},
-   {"t":"Привязка параметров","d":"<code>?</code> belgisi o‘rniga qiymatni alohida uzatish: <code>sqlite3_bind_text(st, 1, …)</code>. Indeks 1 dan boshlanadi!"},
-   {"t":"sqlite3_step","d":"Осуществляет заданный запрос в одном шаге. Успех для INSERT/UPDATE/DELETE <code>SQLITE_DONE</code> (101) для строки SELECT <code>SQLITE_ROW</code> (100)."},
-   {"t":"Затронутые строки","d":"Oxirgi UPDATE/DELETE/INSERT nechta qatorni o‘zgartirgani: SQLite’da <code>sqlite3_changes(db)</code>, Connector/C++ da <code>executeUpdate()</code> qaytaradigan son, Python’da <code>cur.rowcount</code>."},
-   {"t":"Инъекция SQL (SQL injection)","d":"Атака, которая превращает пользовательский текст в SQL-код. Причина - создание запроса с строками соединения. Дело - параметрический запрос."},
-   {"t":"Tranzaksiya","d":"«Yo hammasi, yo hech biri» bloki: <code>BEGIN</code> … <code>COMMIT</code>; xato bo‘lsa <code>ROLLBACK</code> — baza avvalgi holatiga qaytadi."}
+   {"t":"CRUD","d":"Create, Read, Update, Delete — 4 основные операции над данными. В SQL: INSERT, SELECT, UPDATE, DELETE."},
+   {"t":"DML (Data Manipulation Language)","d":"Команды SQL, изменяющие данные: INSERT, UPDATE, DELETE (иногда к этой группе относят и SELECT)."},
+   {"t":"Подготовленный запрос (prepared statement)","d":"Запрос, который компилируется один раз и многократно выполняется с разными значениями на местах <code>?</code>. В SQLite — <code>sqlite3_stmt*</code>."},
+   {"t":"Привязка параметра (binding)","d":"Отдельная передача значения вместо знака <code>?</code>: <code>sqlite3_bind_text(st, 1, …)</code>. Индекс начинается с 1!"},
+   {"t":"sqlite3_step","d":"Выполняет подготовленный запрос на один шаг. Успех для INSERT/UPDATE/DELETE — <code>SQLITE_DONE</code> (101), для строки SELECT — <code>SQLITE_ROW</code> (100)."},
+   {"t":"Затронутые строки (affected rows)","d":"Сколько строк изменила последняя команда UPDATE/DELETE/INSERT: в SQLite — <code>sqlite3_changes(db)</code>, в Connector/C++ — число, возвращаемое <code>executeUpdate()</code>, в Python — <code>cur.rowcount</code>."},
+   {"t":"SQL-инъекция (SQL injection)","d":"Атака, при которой текст пользователя превращается в код SQL. Причина — сборка запроса склеиванием строк. Лекарство — параметризованный запрос."},
+   {"t":"Tranzaksiya","d":"Блок «всё или ничего»: <code>BEGIN</code> … <code>COMMIT</code>; при ошибке <code>ROLLBACK</code> — база возвращается в прежнее состояние."}
   ]
   </script></div>
 </section>
@@ -705,10 +705,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout info"><p><b>Почему Python?</b> Компилятор C++ в браузере не работает. Поэтому код C++ мы читаем в блоке <code>pre.code</code>, его <b>SQL-часть</b> пробуем в w-sql, а <b>логику программы</b> (привязку, rowcount, транзакцию) проверяем в модуле <code>sqlite3</code> языка Python — он внутри вызывает тот же самый SQLite C API. Дома вы запустите вариант на C++ на своём компьютере (инструкция ниже).</p></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"<code>sqlite3_bind_text(st, 0, …)</code> — birinchi <code>?</code> ga qiymat bog‘laydi.","a":false,"e":"Индексы параметров начинаются с 1 . Индекс 0 <code>SQLITE_RANGE</code> (25) повторяет ошибку."},
-   {"s":"Для успешного INSERT <code>sqlite3_step</code> <code>SQLITE_DONE</code> возвращает.","a":true,"e":"DONE (101) Запрос выполнен до конца. SQLITE_ROW (100) только в том случае , если он является строкой результатов (SELECT)."},
-   {"s":"Если UPDATE не соответствует ни одной строке, это считается ошибкой и step возвращает код ошибки.","a":false,"e":"Это не ошибка: step все равно возвращает DONE, только <code>sqlite3_changes</code> Поэтому мы должны проверить это отдельно."},
-   {"s":"Параметрический запрос <code>O'tkir</code> Астрофический текст, например, не вызывает никаких проблем.","a":true,"e":"Значение не добавляется в текст SQL, оно передается отдельно , оставаясь простым символом апострофа."}]
+  [{"s":"<code>sqlite3_bind_text(st, 0, …)</code> привязывает значение к первому <code>?</code>.","a":false,"e":"Индексы параметров начинаются с 1. Индекс 0 возвращает ошибку <code>SQLITE_RANGE</code> (25)."},
+   {"s":"При успешном INSERT <code>sqlite3_step</code> возвращает <code>SQLITE_DONE</code>.","a":true,"e":"DONE (101) — «запрос выполнен до конца». SQLITE_ROW (100) — только когда есть строка результата (SELECT)."},
+   {"s":"Если UPDATE не подошёл ни к одной строке, это считается ошибкой и step возвращает код ошибки.","a":false,"e":"Это не ошибка: step всё равно возвращает DONE, просто <code>sqlite3_changes</code> будет 0. Поэтому результат нужно проверять отдельно."},
+   {"s":"В параметризованном запросе текст с апострофом вроде <code>O'tkir</code> не вызывает никаких проблем.","a":true,"e":"Значение не вставляется в текст SQL, а передаётся отдельно — апостроф остаётся обычным символом."}]
   </script></div>
 </section>
 
@@ -956,12 +956,12 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
   (function(){
     var W=document.getElementById('a18-sim'); if(!W) return;
     function $(s){return W.querySelector(s);}
-    var BOSH=[[1,'Образец отпечатка пальца',7,'A-1 seyf'],[2,'Запись камеры (USB)',7,'A-2 seyf'],[3,'Sumka',8,'B-1 javon'],[4,'Chek nusxasi',8,'B-2 javon']];
+    var BOSH=[[1,'Образец отпечатка пальца',7,'A-1 seyf'],[2,'Запись камеры (USB)',7,'A-2 seyf'],[3,'Sumka',8,'B-1 javon'],[4,'Копия чека',8,'B-2 javon']];
     var rows, nextId, plan=[], k=0, mark={}, tb=$('#a18-tb');
     function reset(){ rows=BOSH.map(function(r){return r.slice();}); nextId=5; mark={}; draw(); build(); }
     function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
     function draw(){
-      tb.innerHTML = rows.length ? rows.map(function(r){ return '<tr class="'+(mark[r[0]]||'')+'"><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+r[2]+'</td><td>'+esc(r[3])+'</td></tr>'; }).join('') : '<tr><td colspan="4" style="color:var(--bad)">(jadval bo‘sh — barcha dalillar yo‘qoldi!)</td></tr>';
+      tb.innerHTML = rows.length ? rows.map(function(r){ return '<tr class="'+(mark[r[0]]||'')+'"><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+r[2]+'</td><td>'+esc(r[3])+'</td></tr>'; }).join('') : '<tr><td colspan="4" style="color:var(--bad)">(таблица пуста — все улики пропали!)</td></tr>';
     }
     function op(){ return $('#a18-op').value; }
     function mode(){ return W.querySelector('input[name=a18-m]:checked').value; }
@@ -977,14 +977,14 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
       if(m==='bind'){
         if(o==='ins'){
           if(!nom.trim()) return [19,'SQLITE_CONSTRAINT: NOT NULL constraint failed: dalillar.nom'];
-          if(fk && !ishBor(ish)) return [19,'SQLITE_CONSTRAINT: FOREIGN KEY constraint failed (ish_id='+esc(ish)+' не в графике работ)'];
+          if(fk && !ishBor(ish)) return [19,'SQLITE_CONSTRAINT: FOREIGN KEY constraint failed (ish_id='+esc(ish)+' нет в таблице ishlar)'];
           rows.push([nextId,nom,ish,joy]); mark[nextId]='new'; nextId++;
-          return [101,'SQLITE_DONE · last_insert_rowid = '+(nextId-1)+'. Apostrof ham, nuqta-vergul ham — shunchaki matn.'];
+          return [101,'SQLITE_DONE · last_insert_rowid = '+(nextId-1)+'. И апостроф, и точка с запятой — просто текст.'];
         }
         var n=0;
         if(o==='upd'){ rows.forEach(function(r){ if(String(r[0])===id){ r[3]=joy; mark[r[0]]='chg'; n++; } }); }
         else { var old=rows.length; rows=rows.filter(function(r){ return String(r[0])!==id; }); n=old-rows.length; }
-        return [101,'SQLITE_DONE · sqlite3_changes = '+n+(n===0?' — <b>topilmadi</b> («'+esc(id)+'полностью сравнивается как одно значение).':'')];
+        return [101,'SQLITE_DONE · sqlite3_changes = '+n+(n===0?' — <b>не найдено</b> («'+esc(id)+'» сравнивалось целиком, как одно значение).':'')];
       }
       // xavfli rejim: satr ulash
       var sql;
@@ -994,24 +994,24 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
       sqlbox('sqlite3_exec(db, "'+sql+'")');
       var tov=(o==='ins'?[nom,joy,ish]:o==='upd'?[joy,id]:[id]).join(' ');
       if(/;\s*(DELETE\s+FROM\s+dalillar|DROP\s+TABLE\s+dalillar)/i.test(tov) && /'/.test(tov) || /;\s*(DELETE\s+FROM\s+dalillar|DROP\s+TABLE\s+dalillar)/i.test(id)){
-        rows=[]; return [0,'SQLITE_OK <b>Инъекция сработала!</b> sqlite3_exec также выполнила команду ВТОРОЙ, разделенную запятой: таблица доказательств очищена. <code>--</code> А остальное - комментарии.'];
+        rows=[]; return [0,'☠ SQLITE_OK — <b>инъекция сработала!</b> sqlite3_exec выполнил и ВТОРУЮ команду, отделённую точкой с запятой: таблица dalillar очищена. А <code>--</code> превратил остаток в комментарий.'];
       }
       var q=(nom+joy).split("'").length-1;
-      if(o==='ins' && q%2===1) return [1,"SQLITE_ERROR: near \""+esc(nom.split("'").slice(1).join("'").split(' ')[0]||'…')+"\": syntax error — apostrof satrni muddatidan oldin yopdi."];
+      if(o==='ins' && q%2===1) return [1,"SQLITE_ERROR: near \""+esc(nom.split("'").slice(1).join("'").split(' ')[0]||'…')+"\": syntax error — апостроф закрыл строку раньше времени."];
       if(o==='ins'){
-        if(!/^\s*-?\d+\s*$/.test(ish)) return [1,'SQLITE_ERROR: недействительный экпресс вместо id: '+esc(ish)];
+        if(!/^\s*-?\d+\s*$/.test(ish)) return [1,'SQLITE_ERROR: вместо ish_id неверное выражение: '+esc(ish)];
         if(fk && !ishBor(ish.trim())) return [19,'SQLITE_CONSTRAINT: FOREIGN KEY constraint failed'];
         rows.push([nextId,nom.replace(/''/g,"'"),ish.trim(),joy.replace(/''/g,"'")]); mark[nextId]='new'; nextId++;
-        return [0,'SQLITE_OK. На этот раз без вреда но без защиты, только с удачей.'];
+        return [0,'SQLITE_OK. На этот раз вреда нет — но защиты нет, есть только везение.'];
       }
-      if(o==='upd' && (joy.split("'").length-1)%2===1) return [1,'SQLITE_ERROR: unrecognized token встроенная апостроф.'];
+      if(o==='upd' && (joy.split("'").length-1)%2===1) return [1,'SQLITE_ERROR: unrecognized token — апостроф внутри названия места.'];
       var hamma=/^\s*\d+\s+OR\s+('?)1\1\s*=\s*\1?1'?\s*$/i.test(id)||/OR\s+1\s*=\s*1/i.test(id);
       var bitta=/^\s*\d+\s*$/.test(id);
-      if(!hamma && !bitta) return [1,'SQLITE_ERROR: нет такой колонки / синтаксической ошибки рядом'+esc(id)+'»'];
+      if(!hamma && !bitta) return [1,'SQLITE_ERROR: no such column / syntax error near «'+esc(id)+'»'];
       var n2=0;
       if(o==='upd'){ rows.forEach(function(r){ if(hamma||String(r[0])===id.trim()){ r[3]=joy; mark[r[0]]='chg'; n2++; } }); }
       else { var old2=rows.length; rows=rows.filter(function(r){ return !(hamma||String(r[0])===id.trim()); }); n2=old2-rows.length; }
-      return [0,(hamma?'☠ <b>WHERE id = '+esc(id)+'</b> условие всегда истинно! ':'')+'SQLITE_OK · sqlite3_changes = '+n2+(hamma?' не один, а ВСЕ строки.':'')];
+      return [0,(hamma?'☠ <b>WHERE id = '+esc(id)+'</b> — условие всегда истинно! ':'')+'SQLITE_OK · sqlite3_changes = '+n2+(hamma?' — не одна, а ВСЕ строки.':'')];
     }
     function build(){
       fields(); k=0; var o=op(), m=mode();
@@ -1019,18 +1019,18 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
         var sql = o==='ins'?'INSERT INTO dalillar(nom, ish_id, joy) VALUES (?, ?, ?)':o==='upd'?'UPDATE dalillar SET joy = ? WHERE id = ?':'DELETE FROM dalillar WHERE id = ?';
         plan=[['sqlite3_open("politsiya.db", &db)',function(){return [0];}],
               ['sqlite3_prepare_v2(db, "'+sql+'")',function(){ sqlbox(sql); return [0];}]];
-        if(o==='ins'){ plan.push(['sqlite3_bind_text(st, 1, nom)',function(){return [0];}],['sqlite3_bind_int (st, 2, рабочий id)',function(){return [0];}],['sqlite3_bind_text(st, 3, joy)',function(){return [0];}]); }
-        else if(o==='upd'){ plan.push(['sqlite3_bind_text(st, 1, joy)',function(){return [0];}],['sqlite3_bind_int (ru, 2, id)',function(){return [0];}]); }
+        if(o==='ins'){ plan.push(['sqlite3_bind_text(st, 1, nom)',function(){return [0];}],['sqlite3_bind_int (st, 2, ish_id)',function(){return [0];}],['sqlite3_bind_text(st, 3, joy)',function(){return [0];}]); }
+        else if(o==='upd'){ plan.push(['sqlite3_bind_text(st, 1, joy)',function(){return [0];}],['sqlite3_bind_int (st, 2, id)',function(){return [0];}]); }
         else plan.push(['sqlite3_bind_int (st, 1, id)',function(){return [0];}]);
         plan.push(['sqlite3_step(st)',bajar],['sqlite3_finalize(st)',function(){return [0];}],['sqlite3_close(db)',function(){return [0];}]);
       } else {
         plan=[['sqlite3_open("politsiya.db", &db)',function(){return [0];}],
               ['std::string sql = "..." + qiymat + "..."',function(){ return [0];}],
               ['sqlite3_exec(db, sql.c_str(), ...)',bajar],['sqlite3_close(db)',function(){return [0];}]];
-        sqlbox('строка еще не сложена');
+        sqlbox('— строка ещё не собрана —');
       }
       $('#a18-steps').innerHTML=plan.map(function(p){ return '<li><span>'+esc(p[0])+'</span><span class="rc"></span></li>'; }).join('');
-      msg('Reja tayyor: '+plan.length+' Нажмите "Следующий шаг".');
+      msg('План готов: '+plan.length+' выз. всего. Нажмите «Следующий шаг».');
     }
     var NOMI={0:'SQLITE_OK',1:'SQLITE_ERROR',19:'SQLITE_CONSTRAINT',101:'SQLITE_DONE'};
     function step(){
@@ -1040,7 +1040,7 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
       var rc=lis[k].querySelector('.rc'); rc.textContent=r[0]+' '+(NOMI[r[0]]||''); rc.className='rc '+((r[0]===0||r[0]===101)?'ok':'no');
       if(r[1]){ msg(r[1], (r[0]===0||r[0]===101)&&!/☠/.test(r[1])?'ok':'bad'); draw(); }
       k++;
-      if((r[0]!==0&&r[0]!==101)){ msg((r[1]||'Ошибка')+'<br><small>Xato kodi qaytdi — dastur shu yerda to‘xtashi va <code>sqlite3_errmsg(db)</code> ni chiqarishi kerak.</small>','bad'); k=plan.length; }
+      if((r[0]!==0&&r[0]!==101)){ msg((r[1]||'Ошибка')+'<br><small>Вернулся код ошибки — программа должна здесь остановиться и вывести <code>sqlite3_errmsg(db)</code>.</small>','bad'); k=plan.length; }
       if(k>=plan.length){ $('#a18-next').textContent='↻ Заново'; } else { $('#a18-next').textContent='▶ Следующий шаг'; }
     }
     $('#a18-next').addEventListener('click',step);
@@ -1063,10 +1063,10 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Topilmagan UPDATE","task":"<pre class=\"code\">rc = sqlite3_step(st);  // UPDATE dalillar SET joy=? WHERE id=?  (id = 999, bunday dalil yo‘q)\nn  = sqlite3_changes(db);</pre>","predict":{"q":"Что будет rc и n?","o":["rc = 101 (DONE), n = 0","rc = 1 (ERROR), n = 0","rc = 100 (ROW), n = 1","rc = 19, n = 0"],"a":0},"result":"<code>rc = 101</code>, <code>n = 0</code>","why":"Отсутствие соответствующей строки не является ошибкой. Запрос выполнен правильно, просто ничего не изменилось.","more":"Поэтому вопрос о том, найдено ли? <code>sqlite3_changes</code> / <code>rowcount</code> - отвечает."},
-   {"t":"Indeks 0","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"DELETE FROM dalillar WHERE id = ?\", -1, &amp;st, nullptr);\nint rc = sqlite3_bind_int(st, 0, 5);</pre>","predict":{"q":"rc nima?","o":["SQLITE_OK (0)","SQLITE_RANGE (25)","SQLITE_DONE (101)","Dastur qulaydi"],"a":1},"result":"<code>SQLITE_RANGE</code> (25)","why":"Parametrlar 1 dan raqamlanadi; 0 — diapazondan tashqari. Bog‘lanmagan ? esa NULL bo‘lib qoladi va DELETE hech narsani o‘chirmaydi.","more":"JDBC uslubidagi Connector/C++ da ham <code>setInt(1, …)</code> — birinchi parametr."},
-   {"t":"UNIQUE buzilishi","task":"<pre class=\"code\">-- dalillar.id = 3 allaqachon bor\nINSERT INTO dalillar(id, nom) VALUES (3, 'Kalit');</pre>","predict":{"q":"step возвращает что?","o":["SQLITE_DONE","SQLITE_CONSTRAINT (19)","SQLITE_ROW","SQLITE_OK"],"a":1},"result":"<code>SQLITE_CONSTRAINT</code> — UNIQUE constraint failed: dalillar.id","why":"PRIMARY KEY должен быть неповторимым. Ошибка обнаруживается именно в стадии step, а не preparе.","more":"Python’da bu <code>sqlite3.IntegrityError</code> istisnosi bo‘lib chiqadi."},
-   {"t":"Python’da rowcount","task":"<pre class=\"code\">cur = con.execute(\"DELETE FROM dalillar WHERE ish_id = ?\", (8,))\nprint(cur.rowcount)   # 8-ish bo‘yicha 3 ta dalil bor edi</pre>","predict":{"q":"Nima chiqadi?","o":["1","3","0","-1"],"a":1},"result":"<code>3</code>","why":"rowcount — oxirgi DML ta’sir qilgan qatorlar soni; bitta DELETE uchta qatorni o‘chirdi.","more":"В модуле sqlite3 для SELECT будет rowcount −1 это имеет значение только для DML."}]
+  [{"t":"Topilmagan UPDATE","task":"<pre class=\"code\">rc = sqlite3_step(st);  // UPDATE dalillar SET joy=? WHERE id=?  (id = 999, такой улики нет)\nn  = sqlite3_changes(db);</pre>","predict":{"q":"Чему будут равны rc и n?","o":["rc = 101 (DONE), n = 0","rc = 1 (ERROR), n = 0","rc = 100 (ROW), n = 1","rc = 19, n = 0"],"a":0},"result":"<code>rc = 101</code>, <code>n = 0</code>","why":"Отсутствие подходящей строки — не ошибка. Запрос выполнен правильно, просто ничего не изменилось.","more":"Поэтому на вопрос «нашлось ли?» отвечает только <code>sqlite3_changes</code> / <code>rowcount</code>."},
+   {"t":"Индекс 0","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"DELETE FROM dalillar WHERE id = ?\", -1, &amp;st, nullptr);\nint rc = sqlite3_bind_int(st, 0, 5);</pre>","predict":{"q":"Чему равен rc?","o":["SQLITE_OK (0)","SQLITE_RANGE (25)","SQLITE_DONE (101)","Программа падает"],"a":1},"result":"<code>SQLITE_RANGE</code> (25)","why":"Параметры нумеруются с 1; 0 — вне диапазона. А непривязанный ? остаётся NULL, и DELETE ничего не удаляет.","more":"И в Connector/C++ в стиле JDBC <code>setInt(1, …)</code> — это первый параметр."},
+   {"t":"UNIQUE buzilishi","task":"<pre class=\"code\">-- dalillar.id = 3 уже есть\nINSERT INTO dalillar(id, nom) VALUES (3, 'Kalit');</pre>","predict":{"q":"Что вернёт step?","o":["SQLITE_DONE","SQLITE_CONSTRAINT (19)","SQLITE_ROW","SQLITE_OK"],"a":1},"result":"<code>SQLITE_CONSTRAINT</code> — UNIQUE constraint failed: dalillar.id","why":"PRIMARY KEY обязан быть уникальным. Ошибка обнаруживается именно на этапе step (выполнения), а не в prepare.","more":"В Python это проявляется как исключение <code>sqlite3.IntegrityError</code>."},
+   {"t":"rowcount в Python","task":"<pre class=\"code\">cur = con.execute(\"DELETE FROM dalillar WHERE ish_id = ?\", (8,))\nprint(cur.rowcount)   # по делу 8 было 3 улики</pre>","predict":{"q":"Что выведет?","o":["1","3","0","-1"],"a":1},"result":"<code>3</code>","why":"rowcount — число строк, затронутых последним DML; один DELETE удалил три строки.","more":"Для SELECT в модуле sqlite3 rowcount равен −1 — он имеет смысл только для DML."}]
   </script></div>
 </section>
 
@@ -1376,11 +1376,11 @@ con.commit()
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Какой надежный способ защиты от SQL-инъекций в C++?","o":["<code>?</code> подготовленный запрос и <code>sqlite3_bind_*</code> / <code>setString</code>","Удалить апострофы из введенного текста","Запрос: <code>sqlite3_exec</code> bilan bajarish","Предупредить пользователя , чтобы он не писал апострофа"],"a":0,"e":"Привязанное значение никогда не интерпретируется как SQL-код. Удаление апострофа искажает правильные имена, например Sharp, и не защищает от других трюков."},
-   {"q":"<code>sqlite3_step</code> Какой код будет возвращен при успешном выполнении INSERT?","o":["SQLITE_DONE (101)","SQLITE_OK (0)","SQLITE_ROW (100)","1"],"a":0,"e":"DONE выполняется до конца запроса. ROW только в том случае, если очередь результатов SELECT готова."},
-   {"q":"Что отвечает на вопрос: \" Был ли такой id после UPDATE?\"","o":["<code>sqlite3_changes(db)</code> (Python’da <code>rowcount</code>)","Код , возвращенный step","<code>sqlite3_last_insert_rowid</code>","<code>sqlite3_errmsg</code>"],"a":0,"e":"Mos qator bo‘lmasa ham step DONE qaytaradi; faqat o‘zgargan qatorlar soni farqni ko‘rsatadi."},
-   {"q":"Какова цель вложения двух DELETE (аргументов, а затем дел) в одну транзакцию?","o":["Если второе ошибочно, вернуть первое с ROLLBACK","Использовать запросы параллельно","Отключить проверку FOREIGN KEY","Bazani siqish"],"a":0,"e":"Атомность: либо оба, либо ни один из них не остаются в полусостоянии на базе."},
-   {"q":"<code>INSERT INTO dalillar(nom, ish_id) VALUES (?, ?)</code> da <code>ish_id</code> qaysi indeks bilan bog‘lanadi?","o":["2","1","0","Nom bo‘yicha: \"ish_id\""],"a":0,"e":"? нумеруются с левой на правую: nom 1, ish_id 2."}]
+  [{"q":"Какой способ надёжно защищает от SQL-инъекций в C++?","o":["Подготовленный запрос со знаками <code>?</code> и <code>sqlite3_bind_*</code> / <code>setString</code>","Удалять апострофы из введённого текста","Выполнять запрос через <code>sqlite3_exec</code>","Предупреждать пользователя «не пишите апостроф»"],"a":0,"e":"Привязанное значение никогда не воспринимается как код SQL. А удаление апострофов портит правильные имена вроде O'tkir и не защищает от других уловок."},
+   {"q":"Какой код возвращает <code>sqlite3_step</code> при успешном выполнении INSERT?","o":["SQLITE_DONE (101)","SQLITE_OK (0)","SQLITE_ROW (100)","1"],"a":0,"e":"DONE — запрос выполнен до конца. ROW — только когда готова очередная строка результата SELECT."},
+   {"q":"Что после UPDATE отвечает на вопрос «был ли такой id?»","o":["<code>sqlite3_changes(db)</code> (в Python — <code>rowcount</code>)","Код, который вернул step","<code>sqlite3_last_insert_rowid</code>","<code>sqlite3_errmsg</code>"],"a":0,"e":"step возвращает DONE, даже если подходящей строки нет; разницу показывает только число изменённых строк."},
+   {"q":"Зачем объединять два DELETE (dalillar, затем ishlar) в одну транзакцию?","o":["Чтобы при ошибке во втором первый тоже откатился через ROLLBACK","Чтобы запросы выполнялись параллельно","Отключить проверку FOREIGN KEY","Сжать базу"],"a":0,"e":"Атомарность: либо оба, либо ни одного — в базе не остаётся «половинчатого» состояния."},
+   {"q":"С каким индексом привязывается <code>ish_id</code> в <code>INSERT INTO dalillar(nom, ish_id) VALUES (?, ?)</code>?","o":["2","1","0","По имени: \"ish_id\""],"a":0,"e":"Знаки ? нумеруются слева направо с 1: nom — 1, ish_id — 2."}]
   </script></div>
 </section>
 
@@ -1403,18 +1403,18 @@ con.commit()
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Добавление, изменение и удаление данных средствами C++ и SQL»</b> (6 часов). По своему варианту создайте базу не менее чем с 2 связанными таблицами и напишите <b>консольную программу на C++</b> (SQLite C API или MySQL Connector/C++): добавление, список, изменение и удаление через меню. Все запросы параметризованные; удаление — в транзакции; после каждого действия выводится количество затронутых строк. В отчёт включите код, скриншоты и результат одной проверки «попытки инъекции».</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Библиотека: книги и аренды. Введите (INSERT), установите дату возврата (UPDATE), удалите (DELETE, только если они не в аренде).",
-   "Аптека: лекарства и партии. Добавить новую партию, повысить цену на проценты, удалить просроченные партии.",
-   "Парковка: места и машины. Ввозить машину, пересаживать, закрывать запись при выезде.",
-   "Студенческие общежития: помещения и жильцы. Размещение (проверяется вместимость комнаты), перевод в другую комнату, выписка.",
-   "Фитнес-зал: члены и абоненты. Продажа абонементов, продление срока действия, удаление просроченных.",
-   "Кинотеатр: сеансы и билеты. Продажа билетов (если место не занято), замена места, удаление возвращенного билета.",
-   "Автосервис: клиенты и заказы. Открытие заказа, изменение его состояния (принято → в ремонте → готово), отмена.",
-   "Олимпиада: участники и баллы. Добавление участника, изменение баллов после апелляции, дисквалификация.",
-   "Курьерская служба: курьеры и отправки. Создание отправки, замена курьера, передача доставленной в архив.",
-   "Гостиница: номера и бронирование. Бронирование (даты не сокращаются), изменение даты, отмена бронирования.",
-   "Хранилище: продукты и действия . Вводы (INSERT), обновление остатка (UPDATE), исключение остатков ниже нуля (транзакция + ROLLBACK).",
-   "Очереди в больнице: врачи и приемные, запись на приём, перенос свиданий, удаление пациентов."]
+  ["Библиотека: книги и выдачи. Выдача книги (INSERT), проставление даты возврата (UPDATE), списание (DELETE, только если не на руках).",
+   "Аптека: лекарства и партии. Добавление новой партии, повышение цены на процент, удаление просроченных партий.",
+   "Автостоянка: места и машины. Регистрация въезда машины, смена места, закрытие записи при выезде.",
+   "Студенческое общежитие: комнаты и жильцы. Заселение (проверяется вместимость комнаты), переселение в другую комнату, выселение.",
+   "Фитнес-зал: клиенты и абонементы. Продажа абонемента, продление срока, удаление истёкших.",
+   "Кинотеатр: сеансы и билеты. Продажа билета (если место не занято), замена места, удаление возвращённого билета.",
+   "Автосервис: клиенты и заказы. Открытие заказа, смена статуса (принят → в ремонте → готов), отмена.",
+   "Олимпиада: участники и баллы. Добавление участника, изменение балла после апелляции, дисквалификация.",
+   "Курьерская служба: курьеры и отправления. Создание отправления, замена курьера, перенос доставленных в архив.",
+   "Гостиница: номера и брони. Бронирование (даты не должны пересекаться), изменение даты, отмена брони.",
+   "Склад: товары и движения. Приход (INSERT), обновление остатка (UPDATE), недопущение остатка меньше нуля (транзакция + ROLLBACK).",
+   "Очередь в больнице: врачи и приёмы. Запись на приём, перенос времени, удаление не явившихся пациентов."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1757,7 +1757,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

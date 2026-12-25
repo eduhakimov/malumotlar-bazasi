@@ -660,16 +660,16 @@ code{color:var(--accent)}
   <p class="lead-p">Before opening the evidence folder, recall the terms. Click a card — the definition is on the back.</p>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
-   {"t":"Trigger (trigger, trigger) is the","d":"When a table-defined event (INSERT, UPDATE or DELETE) occurs, the UNIX <b>automatically</b> SQL code that is executed, stored in a database."},
-   {"t":"Hodisa (event)","d":"Action that triggers the trigger: <code>INSERT</code>, <code>UPDATE</code> (or <code>UPDATE OF ustun</code>), <code>DELETE</code>."},
-   {"t":"BEFORE trigger","d":"Action from being written to the table <b>before</b> It's very convenient for validation and rejection of value."},
-   {"t":"AFTER trigger","d":"From the time of recording <b>then</b> The audit log is used to update other tables."},
-   {"t":"INSTEAD OF trigger","d":"The action <b>instead of</b> SQLite, PostgreSQL, Oracle and SQL Server are the most common. <b>View (VIEW)</b> It's not about that."},
-   {"t":"NEW and OLD","d":"Trigger ichidagi maxsus nomlar: <code>NEW.ustun</code> — yozilayotgan yangi qiymat, <code>OLD.ustun</code> — o‘zgarishdan oldingi eski qiymat."},
-   {"t":"For each row","d":"Trigger at row level: action triggered <b>each row</b> This is the only type that SQLite has."},
-   {"t":"WHEN sharti","d":"Trigger tanasi faqat shart rost bo‘lganda bajariladi: <code>WHEN NEW.ball &lt;&gt; OLD.ball</code>."},
-   {"t":"RAISE()","d":"SQLite trigger ichida xato chiqarish yoki qatorni o‘tkazib yuborish: <code>RAISE(ABORT, 'xabar')</code>, <code>RAISE(IGNORE)</code>. MySQL’da o‘xshashi — <code>SIGNAL</code>."},
-   {"t":"Audit log","d":"A table that records who changed what value to what, and when."}
+   {"t":"Trigger","d":"SQL code stored in the database that the DBMS executes <b>automatically</b> when a specified event (INSERT, UPDATE or DELETE) occurs on a table."},
+   {"t":"Event","d":"The operation that “wakes” a trigger: <code>INSERT</code>, <code>UPDATE</code> (or <code>UPDATE OF ustun</code>), <code>DELETE</code>."},
+   {"t":"BEFORE trigger","d":"Runs <b>before</b> the operation is written to the table. Convenient for validation and for rejecting a value."},
+   {"t":"AFTER trigger","d":"Runs <b>after</b> the operation is written to the table. Used for audit logs and for updating other tables."},
+   {"t":"INSTEAD OF trigger","d":"Runs <b>instead of</b> the operation. In SQLite, PostgreSQL, Oracle and SQL Server it is used mainly on a <b>view (VIEW)</b>."},
+   {"t":"NEW and OLD","d":"Special names inside a trigger: <code>NEW.ustun</code> is the new value being written, <code>OLD.ustun</code> is the old value before the change."},
+   {"t":"FOR EACH ROW","d":"A row-level trigger: it runs separately for <b>each row</b> the operation touches. SQLite has only this type."},
+   {"t":"WHEN condition","d":"The trigger body runs only when the condition is true: <code>WHEN NEW.ball &lt;&gt; OLD.ball</code>."},
+   {"t":"RAISE()","d":"Raising an error or skipping a row inside an SQLite trigger: <code>RAISE(ABORT, 'xabar')</code>, <code>RAISE(IGNORE)</code>. The MySQL equivalent is <code>SIGNAL</code>."},
+   {"t":"Audit log","d":"A table that records who changed which value into what, and when. The most popular use of triggers."}
   ]
   </script></div>
 </section>
@@ -811,12 +811,12 @@ SELECT * FROM audit;
     function $(s){return w.querySelector(s);}
     function on(t){return w.querySelector('input[data-t="'+t+'"]').checked;}
     function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
-    function reset(){rows=BASE.map(function(r){return r.slice();});audit=[];arxiv=[];sel=0;soat=0;draw();$('.m10-log').innerHTML='<div class="v">Select a row and perform the action...</div>';$('.m10-new').textContent='—';$('.m10-old').textContent='—';}
+    function reset(){rows=BASE.map(function(r){return r.slice();});audit=[];arxiv=[];sel=0;soat=0;draw();$('.m10-log').innerHTML='<div class="v">Select a row and perform an action…</div>';$('.m10-new').textContent='—';$('.m10-old').textContent='—';}
     function vaqt(){soat++;var m=(soat*7)%60;return '02:'+(m<10?'0':'')+m;}
     function draw(flashId){
-      $('.m10-tb').innerHTML=rows.map(function(r,i){return '<tr data-i="'+i+'" class="'+(i===sel?'sel ':'')+(r[0]===flashId?'flash':'')+'"><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+r[2]+'</td></tr>';}).join('')||'<tr><td colspan="3">(bo‘sh)</td></tr>';
-      $('.m10-au').innerHTML=audit.map(function(a,i){return '<tr><td>'+a[0]+'</td><td>'+a[1]+'</td><td>'+a[2]+'</td><td>'+a[3]+'</td></tr>';}).join('')||'<tr><td colspan="4" style="color:var(--muted)">(bo‘sh)</td></tr>';
-      $('.m10-ar').innerHTML=arxiv.map(function(a){return '<tr><td>'+a[0]+'</td><td>'+esc(a[1])+'</td><td>'+a[2]+'</td></tr>';}).join('')||'<tr><td colspan="3" style="color:var(--muted)">(bo‘sh)</td></tr>';
+      $('.m10-tb').innerHTML=rows.map(function(r,i){return '<tr data-i="'+i+'" class="'+(i===sel?'sel ':'')+(r[0]===flashId?'flash':'')+'"><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+r[2]+'</td></tr>';}).join('')||'<tr><td colspan="3">(empty)</td></tr>';
+      $('.m10-au').innerHTML=audit.map(function(a,i){return '<tr><td>'+a[0]+'</td><td>'+a[1]+'</td><td>'+a[2]+'</td><td>'+a[3]+'</td></tr>';}).join('')||'<tr><td colspan="4" style="color:var(--muted)">(empty)</td></tr>';
+      $('.m10-ar').innerHTML=arxiv.map(function(a){return '<tr><td>'+a[0]+'</td><td>'+esc(a[1])+'</td><td>'+a[2]+'</td></tr>';}).join('')||'<tr><td colspan="3" style="color:var(--muted)">(empty)</td></tr>';
     }
     function play(steps,done){
       busy=true; var L=$('.m10-log'); L.innerHTML='';
@@ -828,25 +828,25 @@ SELECT * FROM audit;
       $('.m10-new').textContent='ball='+v; $('.m10-old').textContent='ball='+r[2];
       st.push(['','  NEW.ball = '+v+',  OLD.ball = '+r[2]]);
       if(on('chk')){
-        if(v<0||v>100){st.push(['b','① BEFORE tg_ball_tekshir: NEW.ball='+v+' — 0..100 oralig‘ida emas!']);st.push(['b','  RAISE(ABORT, \'Ball 0..100 bo‘lishi kerak\') ✖ amal bekor qilindi, jadval o‘zgarmadi']);play(st,cb);return;}
-        st.push(['a','1 BEFORE tg_ball_check: This is the '+v+' — to‘g‘ri qiymat ✓']);
-      } else st.push(['','1 BEFORE trigger not found (disabled)']);
+        if(v<0||v>100){st.push(['b','① BEFORE tg_ball_tekshir: NEW.ball='+v+' — not within 0..100!']);st.push(['b','  RAISE(ABORT, \'Ball 0..100 bo‘lishi kerak\') ✖ operation cancelled, the table did not change']);play(st,cb);return;}
+        st.push(['a','① BEFORE tg_ball_tekshir: '+v+' — valid value ✓']);
+      } else st.push(['','① No BEFORE trigger (turned off)']);
       var id=r[0], old=r[2];
       st.push(['j','② Jadvalga yozildi: id='+id+' ball '+old+' → '+v,function(){r[2]=v;draw(id);}]);
       if(on('aud')){
-        if(old===v) st.push(['','③ AFTER tg_audit: WHEN OLD.ball &lt;&gt; NEW.ball — yolg‘on, jurnalga yozilmadi']);
-        else st.push(['a','3 AFTER tg_audit: INSERT INTO audit VALUES ('+id+', '+old+', '+v+', …) ✓',function(){audit.push([id,old,v,vaqt()]);draw();}]);
-      } else st.push(['b','3 AFTER audit deleted There is no trace!']);
-      st.push(['s','✔ COMMIT Transaction is completed']);
+        if(old===v) st.push(['','③ AFTER tg_audit: WHEN OLD.ball &lt;&gt; NEW.ball — false, nothing written to the log']);
+        else st.push(['a','③ AFTER tg_audit: INSERT INTO audit VALUES ('+id+', '+old+', '+v+', …) ✓',function(){audit.push([id,old,v,vaqt()]);draw();}]);
+      } else st.push(['b','③ AFTER audit turned off — no trace left!']);
+      st.push(['s','✔ COMMIT — the transaction is complete']);
       play(st,cb);
     }
     function del(i){
       var r=rows[i]; if(!r) return;
       var st=[['s','▶ <b>DELETE</b> FROM baholar WHERE id = '+r[0]+';']];
-      $('.m10-old').textContent='id='+r[0]+', ball='+r[2]; $('.m10-new').textContent='(DELETE’da NEW yo‘q)';
-      st.push(['j','Row 1 deleted from table',function(){rows.splice(rows.indexOf(r),1);sel=0;draw();}]);
+      $('.m10-old').textContent='id='+r[0]+', ball='+r[2]; $('.m10-new').textContent='(there is no NEW in DELETE)';
+      st.push(['j','① The row was deleted from the table',function(){rows.splice(rows.indexOf(r),1);sel=0;draw();}]);
       if(on('arx')) st.push(['a','② AFTER tg_arxiv: INSERT INTO arxiv VALUES (OLD.id='+r[0]+', OLD.talaba, OLD.ball) ✓',function(){arxiv.push(r.slice());draw();}]);
-      else st.push(['b','2 The archive trigger has been removed Data is completely gone!']);
+      else st.push(['b','② The archive trigger is turned off — the data is lost for good!']);
       st.push(['s','✔ COMMIT']);
       play(st);
     }
@@ -859,8 +859,8 @@ SELECT * FROM audit;
     $('.m10-rs').addEventListener('click',function(){if(!busy)reset();});
     $('.m10-hack').addEventListener('click',function(){
       if(busy)return; var q=[]; rows.forEach(function(r,i){if(r[2]<60)q.push(i);});
-      if(!q.length){play([['','The offender failed to find the target: no score below 60.']]);return;}
-      (function next(k){ if(k>=q.length){ var L=$('.m10-log'),d=document.createElement('div');d.className='v '+(on('aud')?'a':'b');d.innerHTML=on('aud')?'🕵️ Xulosa: '+q.length+' The audit log has the old scores, time, record number.':'️ Summary: Audit deleted changes went untracked.';L.appendChild(d);L.scrollTop=L.scrollHeight;return;} update(q[k],90,function(){next(k+1);}); })(0);
+      if(!q.length){play([['','The culprit found no target: there is no grade below 60.']]);return;}
+      (function next(k){ if(k>=q.length){ var L=$('.m10-log'),d=document.createElement('div');d.className='v '+(on('aud')?'a':'b');d.innerHTML=on('aud')?'🕵️ Summary: '+q.length+' change(s) in the audit log — with the old grades, time and record number. A case is opened!':'🕵️ Summary: the audit was off — the changes passed without a trace. The case was not closed.';L.appendChild(d);L.scrollTop=L.scrollHeight;return;} update(q[k],90,function(){next(k+1);}); })(0);
     });
     reset();
   })();
@@ -945,11 +945,11 @@ SELECT * FROM arxiv;
   </div>
 
   <div class="w-tf" data-title="Quick check: Topic 10.1"><script type="application/json">
-  [{"s":"Triggerni dastur <code>CALL tg_audit();</code> kabi buyruq bilan chaqiradi.","a":false,"e":"A trigger is never directly called it is triggered by a table event (INSERT/UPDATE/DELETE). CALL for the procedure (Lecture 12)."},
-   {"s":"INSERT triggeri ichida <code>OLD.ball</code> ga murojaat qilib bo‘lmaydi.","a":true,"e":"When you add a new row, there's no eski row, only NEW."},
-   {"s":"In SQLite <code>FOR EACH STATEMENT</code> There are triggers.","a":false,"e":"SQLite (and MySQL) only supports row-level triggers. query level is available in PostgreSQL, Oracle, and SQL Server."},
-   {"s":"If the AFTER trigger fails, the main UPDATE is also aborted.","a":true,"e":"Trigger works with the request in a single transaction: if any part fails, it rolls everything back."},
-   {"s":"Replacing NEW and OLD in SQL Server <code>inserted</code> and <code>deleted</code> tables are used.","a":true,"e":"SQL Server triggers work at the query level, so all rows that are changed will be in these virtual tables."}]
+  [{"s":"A program calls a trigger with a command such as <code>CALL tg_audit();</code>.","a":false,"e":"A trigger is never called directly — an event on a table (INSERT/UPDATE/DELETE) fires it. CALL is for procedures (Lecture 12)."},
+   {"s":"You cannot refer to <code>OLD.ball</code> inside an INSERT trigger.","a":true,"e":"When a new row is added there is no “old” row, only NEW."},
+   {"s":"SQLite also has <code>FOR EACH STATEMENT</code> triggers.","a":false,"e":"SQLite (and MySQL) support only row-level triggers. Statement level exists in PostgreSQL, Oracle and SQL Server."},
+   {"s":"If an error occurs in an AFTER trigger, the main UPDATE is cancelled too.","a":true,"e":"A trigger runs in the same transaction as the statement: if any part fails, everything is rolled back."},
+   {"s":"In SQL Server the <code>inserted</code> and <code>deleted</code> tables are used instead of NEW and OLD.","a":true,"e":"SQL Server triggers work at statement level, so all the changed rows are in these virtual tables."}]
   </script></div>
 </section>
 
@@ -1088,10 +1088,10 @@ SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger';
   <div class="callout warn"><span class="ct">Warning: trigger chains</span><p>A trigger on table A changes table B, and the trigger on B changes A… Such a chain can loop forever. In SQLite the default is <code>PRAGMA recursive_triggers = OFF</code> — a trigger does not fire itself again. MySQL forbids a trigger from modifying its own table altogether. Draw your chains and plan them.</p></div>
 
   <div class="w-trials" data-title="Predict, then check"><script type="application/json">
-  [{"t":"WHEN filtri","task":"<p><code>tg_audit_ball</code> (Dalil №1) bor. Bajariladi: <code>UPDATE baholar SET ball = ball;</code> (5 ta qator).</p>","predict":{"q":"How many entries does the audit table get?","o":["5","0","1","Xato chiqadi"],"a":1},"result":"<b>0 ta</b>","why":"UPDATE 5 ta qatorga tegdi va trigger 5 marta «uyg‘ondi», lekin har safar <code>WHEN OLD.ball &lt;&gt; NEW.ball</code> yolg‘on bo‘ldi — tana bajarilmadi.","more":"Try the argument in window 1: add this UPDATE to the end."},
-   {"t":"Multiple rows of INSERT","task":"<p><code>tg_sotuv</code> bor. Bajariladi: <code>INSERT INTO sotuv (mahsulot_id, soni) VALUES (1,10),(1,10),(1,10);</code></p>","predict":{"q":"How much was left over?","o":["110","90","120","Error"],"a":1},"result":"<b>90</b>","why":"Bitta INSERT uchta qator qo‘shdi; qator darajasidagi trigger <b>har bir qator uchun</b> alohida ishlaydi: 120 − 10 − 10 − 10 = 90."},
-   {"t":"Abortion and Transaction","task":"<p><code>tg_summa_tekshir</code> bor. Bajariladi: <code>INSERT INTO otkazma (kimdan,kimga,summa) VALUES ('A','B',100), ('C','D',-5), ('E','F',300);</code></p>","predict":{"q":"How many new rows does the table have left?","o":["2","1","0","3"],"a":2},"result":"<b>0 units</b> error: Sum must be positive","why":"<code>RAISE(ABORT)</code> butun INSERT buyrug‘ini bekor qiladi — undan oldin qo‘shilgan ('A','B',100) qatori ham orqaga qaytariladi.","more":"<code>RAISE(FAIL)</code> bo‘lganida birinchi qator qolardi, <code>RAISE(IGNORE)</code> bo‘lganida esa 1- va 3-qatorlar qo‘shilardi."},
-   {"t":"DELETE’da NEW","task":"<pre class=\"code\">CREATE TRIGGER t1 AFTER DELETE ON baholar\nBEGIN\n  INSERT INTO arxiv VALUES (NEW.id, NEW.talaba, NEW.fan, NEW.ball);\nEND;</pre>","predict":{"q":"What happens when the first DELETE is executed?","o":["An error has occurred and DELETE will be canceled","NULLs are written to the archive","Hammasi ishlaydi","Only id is written"],"a":0},"result":"<b>Error</b>: no such column: NEW.id","why":"There is no new row in DELETE only OLD. SQLite creates a trigger, but it doesn't find NEW the first time it runs and returns all of DELETE backwards.","more":"The error occurs during execution, not creation so check each trigger immediately with a test query."}]
+  [{"t":"WHEN filtri","task":"There is <p><code>tg_audit_ball</code> (Evidence №1). This runs: <code>UPDATE baholar SET ball = ball;</code> (5 rows).</p>","predict":{"q":"How many records go into the audit table?","o":["5","0","1","An error occurs"],"a":1},"result":"<b>0 ta</b>","why":"The UPDATE touched 5 rows and the trigger “woke” 5 times, but each time <code>WHEN OLD.ball &lt;&gt; NEW.ball</code> was false — the body did not run.","more":"Try it in the Evidence №1 window: add this UPDATE at the end."},
+   {"t":"Multi-row INSERT","task":"There is <p><code>tg_sotuv</code>. This runs: <code>INSERT INTO sotuv (mahsulot_id, soni) VALUES (1,10),(1,10),(1,10);</code></p>","predict":{"q":"The bread stock was 120. What is it now?","o":["110","90","120","Error"],"a":1},"result":"<b>90</b>","why":"One INSERT added three rows; the row-level trigger runs separately <b>for each row</b>: 120 − 10 − 10 − 10 = 90."},
+   {"t":"Abort and the transaction","task":"There is <p><code>tg_summa_tekshir</code>. This runs: <code>INSERT INTO otkazma (kimdan,kimga,summa) VALUES ('A','B',100), ('C','D',-5), ('E','F',300);</code></p>","predict":{"q":"How many new rows remain in the table?","o":["2","1","0","3"],"a":2},"result":"<b>0</b> — error: the amount must be positive","why":"<code>RAISE(ABORT)</code> cancels the whole INSERT statement — the row ('A','B',100) added before it is rolled back too.","more":"With <code>RAISE(FAIL)</code> the first row would have stayed, and with <code>RAISE(IGNORE)</code> rows 1 and 3 would have been added."},
+   {"t":"NEW in DELETE","task":"<pre class=\"code\">CREATE TRIGGER t1 AFTER DELETE ON baholar\nBEGIN\n  INSERT INTO arxiv VALUES (NEW.id, NEW.talaba, NEW.fan, NEW.ball);\nEND;</pre>","predict":{"q":"What happens when the first DELETE is executed?","o":["An error occurs and the DELETE is cancelled","NULLs are written to the archive","Everything works","Only the id is written"],"a":0},"result":"<b>Error</b>: no such column: NEW.id","why":"DELETE has no new row — only OLD. SQLite will create the trigger, but when it first fires NEW is not found and the whole DELETE is rolled back.","more":"The error appears at run time, not at creation — so check every trigger right away with a test query."}]
   </script></div>
 
   <div class="boss">
@@ -1182,23 +1182,23 @@ SELECT * FROM mahsulot;
     <div><span class="e">❤️</span><b>Instagram likes</b>When a like is added or removed, the post's like counter updates automatically.</div>
   </div>
   <div class="w-match" data-title="Task ↔ trigger type"><script type="application/json">
-  [["Reject entry if score is outside of 0..100","BEFORE INSERT/UPDATE + RAISE(ABORT)"],["Write the old price to the history table when the price changes","The price of AFTER UPDATE is"],["Move deleted client to archive","After Delete (with OLD)"],["Divide a VIEW input row into two tables","INSTEAD OF INSERT ON view is not supported"],["Reduce storage after sales","After insert (with NEW)"]]
+  [["Reject the record if the grade is outside 0..100","BEFORE INSERT/UPDATE + RAISE(ABORT)"],["Write the old price to a history table when the price changes","AFTER UPDATE OF narx"],["Move a deleted customer to the archive","AFTER DELETE (with OLD)"],["Split a row inserted through a VIEW into two tables","INSTEAD OF INSERT ON view"],["Reduce warehouse stock after a sale","AFTER INSERT (with NEW)"]]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 10"><script type="application/json">
-  [{"q":"How does the trigger go off?","o":["Automatically when a table-defined event (INSERT/UPDATE/DELETE) occurs","With the CALL command","Every day at the appointed time","Only with administrator permission"],"a":0,"e":"An event triggers the trigger. other mechanisms that run on time are tasks event scheduler, cron etc."},
-   {"q":"How does the UPDATE trigger get the value before the change?","o":["OLD.ustun","NEW.ustun","PREV.ustun","ustun_old"],"a":0,"e":"OLD is the old row, NEW is the new row."},
-   {"q":"What type of trigger is best for checking a value before writing it to the table?","o":["BEFORE","AFTER","INSTEAD OF","For each statement"],"a":0,"e":"BEFORE — yozuvdan oldin; xato bo‘lsa amalni to‘xtatadi."},
-   {"q":"Where can I create an INSTEAD OF trigger in SQLite?","o":["On view only","On the table only","Har ikkisida","Hech qayerda"],"a":0,"e":"SQLite’da INSTEAD OF faqat VIEW uchun; jadvallar uchun BEFORE/AFTER."},
-   {"q":"<code>RAISE(IGNORE)</code> nima qiladi?","o":["Skip the current row without errors","Cancel the whole transaction","Continues by deleting message","Disables the trigger"],"a":0,"e":"It doesn't write to the table, and it doesn't make mistakes."},
-   {"q":"One INSERT added 4 rows. How many times does the AFTER INSERT trigger in SQLite run?","o":["4","1","0","Not dependent on row number, 2"],"a":0,"e":"The row-level trigger is once for each row."},
-   {"q":"What does MySQL use to trigger an error from within a trigger?","o":["SIGNAL SQLSTATE '45000'","RAISE(ABORT)","THROW","EXIT TRIGGER"],"a":0,"e":"SIGNAL — MySQL’ning xato chiqarish operatori; RAISE() — SQLite’niki."},
-   {"q":"What replaces NEW and OLD in SQL Server triggers?","o":["inserted and deleted virtual tables",":NEW va :OLD","@ new and @ old","NEW_TABLE and OLD_TABLE columns"],"a":0,"e":"SQL Server so‘rov darajasida ishlaydi; o‘zgargan qatorlar inserted/deleted jadvallarida."},
-   {"q":"When is it better to use the CHECK constraint instead of a trigger?","o":["the price &gt; A simple rule that depends only on this row , such as 0","check for a residual in another table","record the history of changes","Write to VIEW"],"a":0,"e":"CHECK is faster and more visible for rules that depend on a row itself."},
-   {"q":"What do you do to change an existing trigger in SQLite?","o":["DROP TRIGGER, and then re-create the trigger","ALTER TRIGGER","UPDATE sqlite_master","REPLACE TRIGGER"],"a":0,"e":"SQLite does not have an ALTER TRIGGER."}]
+  [{"q":"How is a trigger fired?","o":["Automatically, when a specified event (INSERT/UPDATE/DELETE) occurs on a table","With a CALL command","Every day at a set time","Only when the administrator permits"],"a":0,"e":"An event wakes a trigger. Time-based tasks use other mechanisms such as the “event scheduler” or cron."},
+   {"q":"How do you get the value before the change in an UPDATE trigger?","o":["OLD.ustun","NEW.ustun","PREV.ustun","ustun_old"],"a":0,"e":"OLD is the old row, NEW is the new one."},
+   {"q":"Which trigger type is best for checking a value before it is written to the table?","o":["BEFORE","AFTER","INSTEAD OF","FOR EACH STATEMENT"],"a":0,"e":"BEFORE — before the write; it stops the operation on an error."},
+   {"q":"Where can an INSTEAD OF trigger be created in SQLite?","o":["Only on a view (VIEW)","Only on a table","On both","Hech qayerda"],"a":0,"e":"In SQLite INSTEAD OF is only for VIEWs; tables use BEFORE/AFTER."},
+   {"q":"What does <code>RAISE(IGNORE)</code> do?","o":["Skips the current row without an error","Cancels the whole transaction","Shows a message and continues","Disables the trigger"],"a":0,"e":"The row is not written to the table and no error is raised."},
+   {"q":"One INSERT added 4 rows. How many times does an AFTER INSERT trigger run in SQLite?","o":["4","1","0","2, regardless of the number of rows"],"a":0,"e":"A row-level trigger runs once for each row."},
+   {"q":"What is used to raise an error from a trigger in MySQL?","o":["SIGNAL SQLSTATE '45000'","RAISE(ABORT)","THROW","EXIT TRIGGER"],"a":0,"e":"SIGNAL is MySQL's statement for raising errors; RAISE() belongs to SQLite."},
+   {"q":"What replaces NEW and OLD in SQL Server triggers?","o":["The inserted and deleted virtual tables",":NEW and :OLD","@new and @old","NEW_TABLE and OLD_TABLE columns"],"a":0,"e":"SQL Server works at statement level; the changed rows are in the inserted/deleted tables."},
+   {"q":"When is it better to use a CHECK constraint instead of a trigger?","o":["A simple rule that depends only on this row, such as narx &gt; 0","checking against stock in another table","recording change history","writing through a VIEW"],"a":0,"e":"For rules that depend on the row itself, CHECK is faster and more visible."},
+   {"q":"What do you do to change an existing trigger in SQLite?","o":["DROP TRIGGER, then CREATE TRIGGER again","ALTER TRIGGER","UPDATE sqlite_master","REPLACE TRIGGER"],"a":0,"e":"SQLite has no ALTER TRIGGER."}]
   </script></div>
 </section>
 
@@ -1228,7 +1228,7 @@ SELECT * FROM mahsulot;
     <li>A short conclusion: which rule could have been written with CHECK or FOREIGN KEY instead of a trigger?</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Kutubxona: kitob(nusxalar_soni), ijara, kitobxon — ijara berilganda nusxalar kamaysin, qaytarilganda ortsin; nusxa 0 bo‘lsa ijara rad etilsin.","Onlayn do‘kon: mahsulot, buyurtma, buyurtma_qatori — buyurtma summasi avtomatik hisoblansin; narx o‘zgarishlari tarixga yozilsin.","Bank: hisob, tranzaksiya — balans avtomatik yangilansin; balansdan ortiq yechish taqiqlansin; har amal audit jurnaliga tushsin.","Dekanat: talaba, fan, baho — ball 0..100 bo‘lsin; har o‘zgarish auditga yozilsin; talabaning o‘rtacha bali alohida jadvalda yangilanib tursin.","Poliklinika: shifokor, bemor, qabul — shifokorning bir vaqtdagi ikki qabuli taqiqlansin; bekor qilingan qabul arxivga ko‘chsin.","Avtoturargoh: joy, avtomobil, tashrif — band joyga ikkinchi avtomobil qo‘yilmasin; chiqishda to‘lov avtomatik hisoblansin.","Mehmonxona: xona, mijoz, bron — sanalari kesishgan bron rad etilsin; bron o‘chirilsa arxivga tushsin.","Telegram-kanal: post, layk, izoh — layk va izohlar soni postda avtomatik yangilansin; o‘chirilgan izohlar arxivlansin.","Ombor: mahsulot, kirim, chiqim — qoldiq avtomatik; qoldiqdan ko‘p chiqim taqiqlansin; qoldiq 5 dan kam bo‘lsa «buyurtma_kerak» jadvaliga yozuv tushsin.","Sport klubi: a’zo, abonement, tashrif — muddati o‘tgan abonement bilan tashrif rad etilsin; tashriflar soni hisoblansin.","Taksi xizmati: haydovchi, safar, reyting — safar yakunlanganda haydovchining o‘rtacha reytingi yangilansin; manfiy masofa taqiqlansin.","Universitet yotoqxonasi: xona(sig‘im), talaba, joylashuv — xona to‘lganda yangi joylashuv rad etilsin; ko‘chishlar tarixi yozilsin."]
+  ["Kutubxona: kitob(nusxalar_soni), ijara, kitobxon — ijara berilganda nusxalar kamaysin, qaytarilganda ortsin; nusxa 0 bo‘lsa ijara rad etilsin.","Online shop: product, order, order_line — calculate the order total automatically; write price changes to history.","Bank: account, transaction — update the balance automatically; forbid withdrawing more than the balance; log every operation in the audit log.","Dean's office: student, subject, grade — the grade must be 0..100; every change goes to the audit; the student's average is kept updated in a separate table.","Polyclinic: doctor, patient, appointment — forbid two appointments for one doctor at the same time; move a cancelled appointment to the archive.","Car park: space, car, visit — do not put a second car in an occupied space; calculate the fee automatically on exit.","Hotel: room, customer, booking — reject a booking with overlapping dates; a deleted booking goes to the archive.","Telegram channel: post, like, comment — update like and comment counts on the post automatically; archive deleted comments.","Ombor: mahsulot, kirim, chiqim — qoldiq avtomatik; qoldiqdan ko‘p chiqim taqiqlansin; qoldiq 5 dan kam bo‘lsa «buyurtma_kerak» jadvaliga yozuv tushsin.","Sports club: member, membership, visit — reject a visit with an expired membership; count the visits.","Taxi service: driver, trip, rating — update the driver's average rating when a trip ends; forbid negative distance.","University dormitory: room (capacity), student, placement — reject a new placement when the room is full; record the history of moves."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1461,7 +1461,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1572,7 +1572,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

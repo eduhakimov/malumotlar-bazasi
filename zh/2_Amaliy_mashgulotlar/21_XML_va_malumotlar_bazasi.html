@@ -621,7 +621,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/21_XML_va_malumotlar_bazasi.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/2_Amaliy_mashgulotlar/21_XML_va_malumotlar_bazasi.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/2_Amaliy_mashgulotlar/21_XML_va_malumotlar_bazasi.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/2_Amaliy_mashgulotlar/21_XML_va_malumotlar_bazasi.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/21_XML_va_malumotlar_bazasi.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "A21", "kind": "amaliy", "num": 21, "prog": "mb", "title": "XML 与数据库", "lead": "案件№21——<b>最后一案</b>。国际刑警组织发来一个没有加密但很奇怪的文件：里面没有表，只有尖括号——<b>XML</b>。今天我们学习把数据库转换成XML（导出）、从XML转回表（导入），以及用XPath在XML中搜寻线索。最后检验整个课程积累的经验：模式、数据、查询和总结报告——我们将为<b>“安集延的影子”</b>一案结案。", "duration": "2 个学时（80 分钟）", "goals": ["运用 XML 文档的结构（序言、根、元素、属性、实体）和“格式良好”（well-formed）规则", "选择表与 XML 之间的映射方式（行 → 元素，列 → 子元素或属性）", "用 SQL（字符串函数、Oracle XMLELEMENT/XMLAGG、SQL Server FOR XML）从表生成 XML", "用 Python sqlite3 + ElementTree 将数据库导出为 XML，并从 XML 导入数据库", "使用 XPath 表达式在 XML 中查找所需节点", "完整完成一个小型数据库项目（模式、约束、数据、视图、查询、XML 报告）"], "plan": ["XML 与数据库"], "file": "21_XML_va_malumotlar_bazasi.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A21", "kind": "amaliy", "num": 21, "prog": "mb", "title": "XML 与数据库", "lead": "案件№21——<b>最后一案</b>。国际刑警组织发来一个没有加密但很奇怪的文件：里面没有表，只有尖括号——<b>XML</b>。今天我们学习把数据库转换成XML（导出）、从XML转回表（导入），以及用XPath在XML中搜寻线索。最后检验整个课程积累的经验：模式、数据、查询和总结报告——我们将为<b>“安集延的影子”</b>一案结案。", "duration": "2课时（80分钟）", "goals": ["运用 XML 文档的结构（序言、根、元素、属性、实体）和“格式良好”（well-formed）规则", "选择表与 XML 之间的映射方式（行 → 元素，列 → 子元素或属性）", "用 SQL（字符串函数、Oracle XMLELEMENT/XMLAGG、SQL Server FOR XML）从表生成 XML", "用 Python sqlite3 + ElementTree 将数据库导出为 XML，并从 XML 导入数据库", "使用 XPath 表达式在 XML 中查找所需节点", "完整完成一个小型数据库项目（模式、约束、数据、视图、查询、XML 报告）"], "plan": ["XML 与数据库"], "file": "21_XML_va_malumotlar_bazasi.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语——侦查员词汇表"><script type="application/json">
   [
-   {"t":"XML （扩展式标记语言）","d":"这是一个以标签描述数据的文本格式. 您可以自行找到标签： <code>&lt;dalil&gt;</code>, <code>&lt;ish&gt;</code>. 广泛用于系统间的信息交换."},
-   {"t":"元素和属性","d":"Element: <code>&lt;nom&gt;Pichoq&lt;/nom&gt;</code>. Atribut — boshlovchi teg ichidagi «nom=qiymat»: <code>&lt;dalil id=\"7\"&gt;</code>."},
-   {"t":"形成得很好","d":"符合语法规则：一个根，每个标签都被封闭了，正确的饮料和饮料，大小字符相匹配，属性在副词中，特征符号被删除."},
-   {"t":"Valid (yaroqli)","d":"Well-formed + 符合 schema （DTD或XSD）：指定了哪些元素应该以何种顺序存在. 表中的CHECK/NOT NULL 在 XML 中的等价值"},
-   {"t":"实体 （标记链接）","d":"Maxsus belgilarni yozish usuli: <code>&amp;amp;</code> (&amp;), <code>&amp;lt;</code> (&lt;), <code>&amp;gt;</code> (&gt;), <code>&amp;quot;</code> (\"), <code>&amp;apos;</code> (')."},
-   {"t":"XPath","d":"XML ichidan tugunlarni tanlash tili: <code>/ish/dalil</code>, <code>//dalil[@ish='7']</code>, <code>count(//dalil)</code>. XML uchun «SELECT … WHERE»."},
-   {"t":"Eksport (serializatsiya)","d":"将表列转换为 XML 文档. Oracle：XMLELEMENT/XMLAGG，SQL Server：FOR XML，Python：ElementTree 这两个字符串都在使用中."},
-   {"t":"Import (shredding)","d":"XML hujjatini «maydalab», tugunlarini jadval qatorlari va ustunlariga joylash. Oracle: XMLTABLE, SQL Server: nodes()/value(), Python: parse + INSERT."}
+   {"t":"XML（eXtensible Markup Language）","d":"用标签描述数据的文本格式。标签由你自己定义：<code>&lt;dalil&gt;</code>、<code>&lt;ish&gt;</code>。广泛用于系统之间的数据交换。"},
+   {"t":"元素与属性","d":"Element: <code>&lt;nom&gt;Pichoq&lt;/nom&gt;</code>. Atribut — boshlovchi teg ichidagi «nom=qiymat»: <code>&lt;dalil id=\"7\"&gt;</code>."},
+   {"t":"Well-formed（格式良好）","d":"符合语法规则：只有一个根，每个标签都闭合，嵌套正确，大小写一致，属性值加引号，特殊字符已转义。"},
+   {"t":"Valid (yaroqli)","d":"格式良好且符合模式（DTD 或 XSD）：规定了有哪些元素、按什么顺序、是什么类型。相当于表中 CHECK/NOT NULL 在 XML 里的对应物。"},
+   {"t":"实体（字符引用）","d":"特殊字符的写法：<code>&amp;amp;</code>（&amp;）、<code>&amp;lt;</code>（&lt;）、<code>&amp;gt;</code>（&gt;）、<code>&amp;quot;</code>（\"）、<code>&amp;apos;</code>（'）。"},
+   {"t":"XPath","d":"在 XML 中选取节点的语言：<code>/ish/dalil</code>、<code>//dalil[@ish='7']</code>、<code>count(//dalil)</code>。即 XML 的“SELECT … WHERE”。"},
+   {"t":"导出（序列化）","d":"把表中的行转换成 XML 文档。Oracle：XMLELEMENT/XMLAGG，SQL Server：FOR XML，Python：ElementTree。"},
+   {"t":"Import (shredding)","d":"把 XML 文档“拆碎”，将其节点放入表的行和列中。Oracle：XMLTABLE，SQL Server：nodes()/value()，Python：parse + INSERT。"}
   ]
   </script></div>
 </section>
@@ -718,10 +718,10 @@ code{color:var(--accent)}
     <tr><td>SQLite</td><td>（无）</td><td>字符串连接<code>||</code> + <code>group_concat</code></td><td>在应用层处理（Python、C++）</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"任何一个有效的 XML 文档都会很好地形成.","a":true,"e":"有效性 （valid） 是对良好形状的附加要求 （符合图表）."},
-   {"s":"<code>&lt;Ish&gt;&lt;/ish&gt;</code> 正确构建的 XML.","a":false,"e":"XML是大小写敏感的：工作和工作不同标签."},
-   {"s":"一个 XML 文档可以有两个根元素.","a":false,"e":"一个单一的根. 共有多个字母 （例如， &lt;dalillar&gt;） 需要考虑."},
-   {"s":"属性的顺序不会影响 XML 的含义，元素的顺序则保留.","a":true,"e":"Atributlar — tartibsiz to‘plam; bola elementlar ketma-ketligi esa hujjatning bir qismi."}]
+  [{"s":"任何 valid 的 XML 文档也一定是 well-formed。","a":true,"e":"有效性（valid）是在格式良好之上的附加要求（符合模式）。"},
+   {"s":"<code>&lt;Ish&gt;&lt;/ish&gt;</code> 是格式良好的 XML。","a":false,"e":"XML 区分大小写：Ish 和 ish 是不同的标签。"},
+   {"s":"一个 XML 文档中可以有两个根元素。","a":false,"e":"根只能有一个。多条记录要放进一个公共的“外壳”里（例如 &lt;dalillar&gt;）。"},
+   {"s":"属性顺序不影响 XML 的含义，而元素顺序会保留。","a":true,"e":"属性是无序集合；而子元素的顺序是文档的一部分。"}]
   </script></div>
 </section>
 
@@ -876,7 +876,7 @@ print(con.execute("SELECT * FROM arxiv ORDER BY vaqt").fetchall())
   (function(){
     var W=document.getElementById('a21-lab'); if(!W) return;
     function $(s){return W.querySelector(s);}
-    var D=[[1,'Barmoq izi',7,'21:40'],[2,'Kamera yozuvi',7,'22:15'],[3,'姆和杰里有限公司的支票',7,'21:05'],[4,'Sumka <qora>',8,'19:00'],[5,'Telefon signali',7,'22:05']];
+    var D=[[1,'指纹',7,'21:40'],[2,'监控录像',7,'22:15'],[3,'Tom & Jerry 有限责任公司的收据',7,'21:05'],[4,'Sumka <qora>',8,'19:00'],[5,'Telefon signali',7,'22:05']];
     var C=['id','nom','ish','vaqt'], doc=null;
     function h(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
     $('#a21-tb').innerHTML=D.map(function(r){return '<tr>'+r.map(function(v){return '<td>'+h(v)+'</td>';}).join('')+'</tr>';}).join('');
@@ -901,21 +901,21 @@ print(con.execute("SELECT * FROM arxiv ORDER BY vaqt").fetchall())
       var r=$('#a21-cr'), src=$('#a21-x').value; doc=null; $('#a21-tree').innerHTML='';
       var d=new DOMParser().parseFromString(src,'application/xml'), pe=d.getElementsByTagName('parsererror');
       if(pe.length){ var t=(pe[0].textContent||'').replace(/\s+/g,' ').trim();
-        var hint=/&|entity|EntityRef|reference/i.test(t)||/&(?![a-z#][a-z0-9]*;)/i.test(src)?'\n💡 Yalang‘och «&» yoki «<» bormi? Ularni &amp; va &lt; deb yozing (qochirishni yoqing).':/mismatch|match|closing|end tag|Opening and ending/i.test(t)?'\n💡 Ochilgan va yopilgan teg nomlari (katta-kichik harf ham!) mos emas.':'';
-        r.className='a21-res bad'; r.textContent='✖ Well-formed EMAS.\nBrauzer tahlilchisi: '+t.slice(0,300)+hint; return; }
+        var hint=/&|entity|EntityRef|reference/i.test(t)||/&(?![a-z#][a-z0-9]*;)/i.test(src)?'\n💡 有没有未转义的“&”或“<”？请写成 &amp; 和 &lt;（开启转义）。':/mismatch|match|closing|end tag|Opening and ending/i.test(t)?'\n💡 开始标签和结束标签的名称（还有大小写！）不一致。':'';
+        r.className='a21-res bad'; r.textContent='✖ 不是 well-formed。\n浏览器解析器： '+t.slice(0,300)+hint; return; }
       doc=d; var el=d.getElementsByTagName('*').length, at=0; [].forEach.call(d.getElementsByTagName('*'),function(x){at+=x.attributes.length;});
-      r.className='a21-res ok'; r.textContent='✔ Well-formed. Ildiz: <'+d.documentElement.nodeName+'>, elementlar: '+el+', atributlar: '+at+'.';
+      r.className='a21-res ok'; r.textContent='✔ Well-formed。根元素：<'+d.documentElement.nodeName+'>，元素数： '+el+'，属性数： '+at+'.';
       $('#a21-tree').innerHTML='<ul style="border:0;padding:0">'+tree(d.documentElement)+'</ul>';
     }
     function xp(){
-      var r=$('#a21-xr'); if(!doc) chk(); if(!doc){ r.className='a21-res bad'; r.textContent='首先，XML必须有良好的形式.'; return; }
+      var r=$('#a21-xr'); if(!doc) chk(); if(!doc){ r.className='a21-res bad'; r.textContent='XML 必须先是 well-formed。'; return; }
       try{ var res=doc.evaluate($('#a21-q').value,doc,null,XPathResult.ANY_TYPE,null), o=[];
         if(res.resultType===XPathResult.NUMBER_TYPE) o.push('son: '+res.numberValue);
-        else if(res.resultType===XPathResult.STRING_TYPE) o.push('satr: "'+res.stringValue+'"');
-        else if(res.resultType===XPathResult.BOOLEAN_TYPE) o.push('mantiqiy: '+res.booleanValue);
-        else { var n; while((n=res.iterateNext())){ o.push(n.nodeType===2?'@'+n.name+' = "'+n.value+'"':n.nodeType===1?'<'+n.nodeName+'> '+n.textContent.replace(/\s+/g,' ').trim():n.textContent); } if(!o.length) o.push('(hech narsa topilmadi)'); else o.unshift(o.length+' ta tugun:'); }
+        else if(res.resultType===XPathResult.STRING_TYPE) o.push('字符串："'+res.stringValue+'"');
+        else if(res.resultType===XPathResult.BOOLEAN_TYPE) o.push('布尔值： '+res.booleanValue);
+        else { var n; while((n=res.iterateNext())){ o.push(n.nodeType===2?'@'+n.name+' = "'+n.value+'"':n.nodeType===1?'<'+n.nodeName+'> '+n.textContent.replace(/\s+/g,' ').trim():n.textContent); } if(!o.length) o.push('（未找到任何内容）'); else o.unshift(o.length+' 个节点：'); }
         r.className='a21-res ok'; r.textContent=o.join('\n');
-      }catch(e){ r.className='a21-res bad'; r.textContent='XPath 表达式错误： '+e.message; }
+      }catch(e){ r.className='a21-res bad'; r.textContent='✖ XPath 表达式有错误： '+e.message; }
     }
     $('#a21-gen').addEventListener('click',gen);
     $('#a21-chk').addEventListener('click',chk);
@@ -925,7 +925,7 @@ print(con.execute("SELECT * FROM arxiv ORDER BY vaqt").fetchall())
     $('#a21-break').addEventListener('click',function(){
       var s=$('#a21-x').value, v=[
         function(s){return s.replace('</nom>','</Nom>');}, function(s){return s.replace(/<\/vaqt>/,'');}, function(s){return s.replace(/id="(\d+)"/,'id=$1');},
-        function(s){return s.replace('Barmoq izi','Barmoq & izi');}, function(s){return s+'\n<qoshimcha/>';}];
+        function(s){return s.replace('指纹','指 & 纹');}, function(s){return s+'\n<qoshimcha/>';}];
       var i=Math.floor(Math.random()*v.length); $('#a21-x').value=v[i](s); chk();
     });
     gen();
@@ -934,10 +934,10 @@ print(con.execute("SELECT * FROM arxiv ORDER BY vaqt").fetchall())
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="是 well-formed 吗？结果如何？"><script type="application/json">
-  [{"t":"Yalang‘och ampersand","task":"<pre class=\"code\">&lt;dalil&gt;Tom &amp; Jerry MChJ cheki&lt;/dalil&gt;</pre>","predict":{"q":"分析师说什么？","o":["Hammasi joyida","错误： 不正确的字符 / 实体","Faqat ogohlantirish","«&» o‘chirib yuboriladi"],"a":1},"result":"<b>错误发生</b> 没有形成良好","why":"«&» XML’da entity boshlanishini bildiradi; «&amp; Jerry» to‘g‘ri entity emas.","more":"To‘g‘risi: <code>Tom &amp;amp; Jerry</code>. ElementTree va boshqa kutubxonalar buni avtomatik qiladi."},
-   {"t":"Python’da qochirish","task":"<pre class=\"code\">e = ET.Element(\"nom\")\ne.text = \"5 &lt; 7 &amp; 8 &gt; 2\"\nprint(ET.tostring(e, encoding=\"unicode\"))</pre>","predict":{"q":"Nima chiqadi?","o":["&lt;nom&gt;5 &amp;lt; 7 &amp;amp; 8 &amp;gt; 2&lt;/nom&gt;","&lt;nom&gt;5 &lt; 7 &amp; 8 &gt; 2&lt;/nom&gt;","ParseError","&lt;nom/&gt;"],"a":0},"result":"<code>&amp;lt;nom&amp;gt;5 &amp;amp;lt; 7 &amp;amp;amp; 8 &amp;amp;gt; 2&amp;lt;/nom&amp;gt;</code>","why":"图书馆文本 &amp;, &lt;, &gt; 结果总是很好形成.","more":"因此，我们需要用库来构建XML，而不是连接行，就像SQL中的参数一样."},
-   {"t":"XPath 和属性","task":"<pre class=\"code\">&lt;ish&gt;&lt;dalil ish=\"7\"/&gt;&lt;dalil ish=\"8\"/&gt;&lt;dalil ish=\"7\"/&gt;&lt;/ish&gt;\nXPath: count(//dalil[@ish='7'])</pre>","predict":{"q":"Natija?","o":["2","3","1","0"],"a":0},"result":"<code>2</code>","why":"[@ish='7'] — filtr (SQL’dagi WHERE), count() — COUNT(*).","more":"在XPath中， @ 属性是任意深度的代数."},
-   {"t":"Bo‘sh element","task":"<pre class=\"code\">ET.tostring(ET.Element(\"ish\", raqam=\"21\"), encoding=\"unicode\")</pre>","predict":{"q":"Natija?","o":["&lt;ish raqam=\"21\" /&gt;","&lt;ish raqam=\"21\"&gt;&lt;/ish&gt;","&lt;ish&gt;21&lt;/ish&gt;","错误"],"a":0},"result":"<code>&amp;lt;ish raqam=\"21\" /&amp;gt;</code>","why":"写出没有内容的元素以简体形式 （ElementTree /&gt;在此前置一个空格）.","more":"<code>&lt;ish/&gt;</code> 和第 <code>&lt;ish&gt;&lt;/ish&gt;</code> 在XML上是相同的."}]
+  [{"t":"未转义的 & 符号","task":"<pre class=\"code\">&lt;dalil&gt;Tom &amp; Jerry MChJ cheki&lt;/dalil&gt;</pre>","predict":{"q":"解析器会怎么说？","o":["一切正常","报错：字符 / 实体无效","只给出警告","“&”会被删掉"],"a":1},"result":"<b>错误</b>——not well-formed","why":"在 XML 中“&”表示实体的开始；“&amp; Jerry”不是合法的实体。","more":"正确写法：<code>Tom &amp;amp; Jerry</code>。ElementTree 等库会自动处理。"},
+   {"t":"Python 中的转义","task":"<pre class=\"code\">e = ET.Element(\"nom\")\ne.text = \"5 &lt; 7 &amp; 8 &gt; 2\"\nprint(ET.tostring(e, encoding=\"unicode\"))</pre>","predict":{"q":"输出什么？","o":["&lt;nom&gt;5 &amp;lt; 7 &amp;amp; 8 &amp;gt; 2&lt;/nom&gt;","&lt;nom&gt;5 &lt; 7 &amp; 8 &gt; 2&lt;/nom&gt;","ParseError","&lt;nom/&gt;"],"a":0},"result":"<code>&amp;lt;nom&amp;gt;5 &amp;amp;lt; 7 &amp;amp;amp; 8 &amp;amp;gt; 2&amp;lt;/nom&amp;gt;</code>","why":"库会自动转义文本中的 &amp;、&lt;、&gt;——结果总是 well-formed。","more":"因此应当用库来生成 XML，而不是拼接字符串——就像 SQL 中使用参数一样。"},
+   {"t":"XPath 与属性","task":"<pre class=\"code\">&lt;ish&gt;&lt;dalil ish=\"7\"/&gt;&lt;dalil ish=\"8\"/&gt;&lt;dalil ish=\"7\"/&gt;&lt;/ish&gt;\nXPath: count(//dalil[@ish='7'])</pre>","predict":{"q":"Natija?","o":["2","3","1","0"],"a":0},"result":"<code>2</code>","why":"[@ish='7'] — filtr (SQL’dagi WHERE), count() — COUNT(*).","more":"在 XPath 中，@ 表示属性，// 表示任意深度的后代。"},
+   {"t":"空元素","task":"<pre class=\"code\">ET.tostring(ET.Element(\"ish\", raqam=\"21\"), encoding=\"unicode\")</pre>","predict":{"q":"Natija?","o":["&lt;ish raqam=\"21\" /&gt;","&lt;ish raqam=\"21\"&gt;&lt;/ish&gt;","&lt;ish&gt;21&lt;/ish&gt;","错误"],"a":0},"result":"<code>&amp;lt;ish raqam=\"21\" /&amp;gt;</code>","why":"没有内容的元素写成简写形式（ElementTree 在“/&gt;”前加一个空格）。","more":"从 XML 的角度看，<code>&lt;ish/&gt;</code> 和 <code>&lt;ish&gt;&lt;/ish&gt;</code> 是一样的。"}]
   </script></div>
 </section>
 
@@ -946,16 +946,16 @@ print(con.execute("SELECT * FROM arxiv ORDER BY vaqt").fetchall())
   <p class="lead-p">8 道题，由易到难：XML 规则、DBMS 函数、用 SQL 生成 XML（w-sql）以及用 Python 导出/导入/查询（w-py）。全部自动检查。</p>
 
   <div class="w-tf" data-title="1. 是否 well-formed？（6 个片段）"><script type="application/json">
-  [{"s":"<code>&lt;dalil id='7'&gt;Pichoq&lt;/dalil&gt;</code>","a":true,"e":"属性值可以在一个副词中."},
-   {"s":"<code>&lt;dalil&gt;&lt;标题：&gt;刀子&lt;/ 参数&gt;&lt;/ 名称&gt;</code>","a":false,"e":"饮料被破坏了：必须先把酒杯 （名字） 关闭."},
-   {"s":"<code>&lt;?xml version=\"1.0\"?&gt;&lt;ishlar/&gt;</code>","a":true,"e":"前言 + 一个空根元素  正确的文档."},
-   {"s":"<code>&lt;vaqt&gt;21:00 &lt; 23:00&lt;/vaqt&gt;</code>","a":false,"e":"Matndagi «&lt;» yangi teg boshlanishi deb o‘qiladi. To‘g‘risi: &amp;lt;"},
-   {"s":"<code>&lt;ish raqami=\"21\"&gt;&lt;/ish raqami&gt;</code>","a":false,"e":"标签名中没有空格：ish标签，number属性，关闭标签被破坏."},
-   {"s":"<code>&lt;guvoh&gt;O'tkir &amp;amp; Malika&lt;/guvoh&gt;</code>","a":true,"e":"Apostrof matnda ruxsat etilgan; &amp;amp; — to‘g‘ri qochirilgan ampersand."}]
+  [{"s":"<code>&lt;dalil id='7'&gt;Pichoq&lt;/dalil&gt;</code>","a":true,"e":"属性值也可以用单引号括起。"},
+   {"s":"<code>&lt;dalil&gt;&lt;nom&gt;Pichoq&lt;/dalil&gt;&lt;/nom&gt;</code>","a":false,"e":"嵌套错误：必须先关闭内层标签（nom）。"},
+   {"s":"<code>&lt;?xml version=\"1.0\"?&gt;&lt;ishlar/&gt;</code>","a":true,"e":"序言加一个空的根元素就是正确的文档。"},
+   {"s":"<code>&lt;vaqt&gt;21:00 &lt; 23:00&lt;/vaqt&gt;</code>","a":false,"e":"文本中的“&lt;”会被读作新标签的开始。正确写法：&amp;lt;"},
+   {"s":"<code>&lt;ish raqami=\"21\"&gt;&lt;/ish raqami&gt;</code>","a":false,"e":"标签名中不能有空格：“ish”被读作标签，“raqami”被读作属性，结束标签也就错了。"},
+   {"s":"<code>&lt;guvoh&gt;O'tkir &amp;amp; Malika&lt;/guvoh&gt;</code>","a":true,"e":"文本中允许使用撇号；&amp;amp; 是正确转义的 & 符号。"}]
   </script></div>
 
   <div class="w-match" data-title="2. DBMS → XML 工具"><script type="application/json">
-  [["Oracle","在 XMLType，XMLELEMENT，XMLAGG，XMLTABLE 中"],["SQL Server","FOR XML PATH, .nodes(), .value()"],["PostgreSQL","xmlelement, xmlagg, xpath()"],["MySQL","ExtractValue(), UpdateXML()"],["SQLite","没有XML类型的行函数或插件 （Python/C++）"],["Python","xml.etree.ElementTree: Element, SubElement, tostring, fromstring"]]
+  [["Oracle","XMLType、XMLELEMENT、XMLAGG、XMLTABLE"],["SQL Server","FOR XML PATH, .nodes(), .value()"],["PostgreSQL","xmlelement, xmlagg, xpath()"],["MySQL","ExtractValue(), UpdateXML()"],["SQLite","没有 XML 类型——用字符串函数或应用程序（Python/C++）"],["Python","xml.etree.ElementTree: Element, SubElement, tostring, fromstring"]]
   </script></div>
 
   <div class="w-sql" data-title="3. 由每一行生成 XML 元素" data-desc="为 7 号案件的每件证物各生成一行字符串：&lt;dalil id=&quot;ID&quot; vaqt=&quot;VAQT&quot;&gt;NOM&lt;/dalil&gt;。列名为 xml。按 id 排序。（本题没有特殊字符。）">
@@ -1323,11 +1323,11 @@ print(ET.tostring(ish, encoding="unicode"))
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"在XML中&amp;是如何写的？","o":["<code>&amp;amp;</code>","<code>\\&amp;</code>","<code>&amp;&amp;</code>","没有任何变化"],"a":0,"e":"&amp;amp; — ampersand entity’si. Xuddi shunday &amp;lt; — «&lt;»."},
-   {"q":"什么是Well-formed和有效的XML？","o":["除了是Valid 的 well-formed，它还与DTD/XSD相容","它们是相同的概念.","形成得好  是符合图表的，合适的语法","有效的 XML 没有属性"],"a":0,"e":"Well-formed — sintaksis to‘g‘ri; valid — qo‘shimcha ravishda belgilangan tuzilmaga mos."},
-   {"q":"ustun → attribut是什么时候最适合在表中创建XML？","o":["如果值是短，简单且不重复的 （id，日期，代码）","如果值是长文本或内置结构","Hech qachon","仅在 SQL Server 上使用"],"a":0,"e":"Atribut — oddiy skalyar qiymat uchun; murakkab yoki takrorlanuvchi ma’lumot — ichki element."},
-   {"q":"<code>//dalil[@ish='7']/nom</code> XPath ifodasining SQL’dagi o‘xshashi qaysi?","o":["<code>SELECT nom FROM dalil WHERE ish = '7'</code>","<code>SELECT ish FROM dalil WHERE nom = '7'</code>","<code>SELECT * FROM nom</code>","<code>SELECT COUNT(*) FROM dalil</code>"],"a":0,"e":"[@ish='7'] — filtr (WHERE), /nom — tanlanadigan ustun."},
-   {"q":"在Python中将XML导入数据库的最安全方法？","o":["<code>ET.fromstring</code> + parametrli <code>INSERT … VALUES (?, ?)</code>","用 regex 划分行并用 SQL 写成 f-string","直接将 XML 转移到 TEXT 列中，没有解析","<code>eval()</code> bilan o‘qish"],"a":0,"e":"Kutubxona tahlil qiladi va entity’larni qaytaradi; parametrlar SQL in’ektsiyadan himoya qiladi."}]
+  [{"q":"在 XML 文本中，字符“&amp;”怎么写？","o":["<code>&amp;amp;</code>","<code>\\&amp;</code>","<code>&amp;&amp;</code>","不做任何改动"],"a":0,"e":"&amp;amp; 是 & 符号的实体。同样，&amp;lt; 表示“&lt;”。"},
+   {"q":"well-formed 和 valid 的 XML 有什么区别？","o":["valid 是在 well-formed 之外还符合模式（DTD/XSD）","它们是同一个概念","well-formed 指符合模式，valid 指符合语法","valid 的 XML 中没有属性"],"a":0,"e":"well-formed 表示语法正确；valid 表示还符合规定的结构。"},
+   {"q":"由表生成 XML 时，什么情况下“列 → 属性”的做法比较方便？","o":["值简短、简单且不重复时（id、日期、代码）","值是长文本或带有内部结构时","从不","仅在 SQL Server 中"],"a":0,"e":"属性用于简单的标量值；复杂或重复的数据应放在子元素中。"},
+   {"q":"XPath 表达式 <code>//dalil[@ish='7']/nom</code> 在 SQL 中对应哪一个？","o":["<code>SELECT nom FROM dalil WHERE ish = '7'</code>","<code>SELECT ish FROM dalil WHERE nom = '7'</code>","<code>SELECT * FROM nom</code>","<code>SELECT COUNT(*) FROM dalil</code>"],"a":0,"e":"[@ish='7'] — filtr (WHERE), /nom — tanlanadigan ustun."},
+   {"q":"用 Python 把 XML 导入数据库，最安全的方法是什么？","o":["<code>ET.fromstring</code> + parametrli <code>INSERT … VALUES (?, ?)</code>","用正则切分字符串，再用 f-string 拼 SQL","不经解析直接把 XML 存入 TEXT 列","用 <code>eval()</code> 读取"],"a":0,"e":"由库解析并还原实体；参数可防止 SQL 注入。"}]
   </script></div>
 </section>
 
@@ -1350,7 +1350,7 @@ print(ET.tostring(ish, encoding="unicode"))
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“用 XML 描述数据库”</b>（6 学时）。按你的变体，用 XML 描述一个至少含 3 张关联表的数据库（可以利用以前的作业）：(1) 论证表 ↔ XML 的映射方案（什么作元素，什么作属性）；(2) 编写程序，把数据库导出为 XML 文件，并从该文件导入另一个数据库（Python 或 C++）；(3) 为该文档编写简化的 XSD 或 DTD；(4) 给出 5 条 XPath 查询及其等价的 SQL。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["图书馆：书籍，作者，租 → &lt;图书馆&gt; 这是一份文件.","大学：教师，团队和学生 → 内部XML树.","网络商店：订单和订单内容 → 每个订单都是一个独立的元素.","医院：部门，医生，接待 → XML按日期分组.","足球联赛：球队，球员，比赛 → XML 的锦标赛表","公交车站：航班，停靠点，机票 → 列车时间表在XML中","酒店：客房，旅馆 → 使用 XPath 查找空室.","电影院：电影，演出，剧场 → 公告的XML.","银行分支机构：客户，账户，汇款 → XML 的月份副本.","奥林匹克：参赛者，问题，结果 → 排名XML.","仓库：产品，收益 → 在XML中进行清单.","地区法院：案件，当事人，会议 → XML工作表 （如今的boss样式）."]
+  ["图书馆：图书、作者、借阅 → &lt;kutubxona&gt; 文档。","大学：院系、班级、学生 → 嵌套的 XML 树。","网店：订单与订单明细 → 每个订单为一个单独的元素。","医院：科室、医生、就诊 → 按日期分组的 XML。","足球联赛：球队、球员、比赛 → XML 格式的积分榜。","长途汽车站：班次、站点、车票 → XML 格式的班次时刻表。","酒店：房间、预订 → 用 XPath 查找空房。","电影院：影片、场次、影厅 → 排片表 XML。","银行支行：客户、账户、转账 → XML 格式的月度对账单。","竞赛：参赛者、题目、成绩 → XML 排行榜。","仓库：商品、出入库 → XML 格式的盘点报告。","区法院：案件、当事人、庭审 → XML 格式的案件卡片（按今天 boss 关卡的风格）。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1548,7 +1548,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1562,7 +1562,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1694,7 +1694,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

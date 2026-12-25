@@ -659,16 +659,16 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
-   {"t":"Сохраняемая процедура (stored procedure)","d":"Nomi bilan bazada saqlanadigan va <code>CALL nom(…)</code> bilan chaqiriladigan SQL va boshqaruv operatorlari to‘plami. Rus. <i>хранимая процедура</i>."},
-   {"t":"Saqlanadigan funksiya (stored function)","d":"Bitta qiymat qaytaradigan, ifodalar ichida (SELECT, WHERE) ishlatiladigan bazadagi dastur: <code>SELECT chegirma(narx) FROM …</code>."},
-   {"t":"Параметр IN / OUT","d":"IN — protseduraga kiruvchi qiymat; OUT — protsedura natijani shunga yozadi; INOUT — ikkala yo‘nalishda."},
-   {"t":"CALL","d":"Protsedurani chaqirish buyrug‘i: <code>CALL pul_otkazish(1, 2, 50000, @holat);</code>"},
-   {"t":"DELIMITER","d":"MySQL mijozida buyruq oxiri belgisini vaqtincha almashtirish (<code>$$</code>), protsedura tanasidagi <code>;</code> buyruqni uzib qo‘ymasligi uchun."},
-   {"t":"DECLARE","d":"Объявление локальной переменной, условия, курсора или обработчика ошибок внутри процедуры."},
-   {"t":"SIGNAL","d":"MySQL’da xato chiqarish: <code>SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '…';</code>"},
-   {"t":"PL/SQL, PL/pgSQL, T-SQL","d":"Процедурные расширения: Oracle PL/SQL, PostgreSQL PL/pgSQL, SQL Server T-SQL. Стандартный - SQL/PSM."},
-   {"t":"DETERMINISTIC","d":"Это признак того, что функция всегда дает один и тот же результат в одних и тех же аргументах. В MySQL это обязательный свойство для объявления функции при включенном двоичном журнале."},
-   {"t":"Бизнес-логика (business logic)","d":"Tashkilot qoidalari: «balansdan ko‘p yechib bo‘lmaydi», «talabaga stipendiya GPA 4.0 dan yuqori bo‘lsa». Protseduralar uni bazada saqlaydi."}
+   {"t":"Хранимая процедура (stored procedure)","d":"Набор операторов SQL и управления, хранящийся в базе под именем и вызываемый через <code>CALL nom(…)</code>. По-русски — <i>хранимая процедура</i>."},
+   {"t":"Хранимая функция (stored function)","d":"Программа в базе, возвращающая одно значение и используемая внутри выражений (SELECT, WHERE): <code>SELECT chegirma(narx) FROM …</code>."},
+   {"t":"Параметр IN / OUT / INOUT","d":"IN — входное значение процедуры; OUT — процедура записывает в него результат; INOUT — в обе стороны."},
+   {"t":"CALL","d":"Команда вызова процедуры: <code>CALL pul_otkazish(1, 2, 50000, @holat);</code>"},
+   {"t":"DELIMITER","d":"Временная замена признака конца команды в клиенте MySQL (<code>$$</code>), чтобы <code>;</code> в теле процедуры не обрывал команду."},
+   {"t":"DECLARE","d":"Объявление внутри процедуры локальной переменной, условия (condition), курсора или обработчика ошибок (handler)."},
+   {"t":"SIGNAL","d":"Вызов ошибки в MySQL: <code>SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '…';</code>"},
+   {"t":"PL/SQL, PL/pgSQL, T-SQL","d":"Процедурные расширения: Oracle — PL/SQL, PostgreSQL — PL/pgSQL, SQL Server — T-SQL. Стандарт — SQL/PSM."},
+   {"t":"DETERMINISTIC","d":"Признак того, что функция при одинаковых аргументах всегда даёт одинаковый результат. В MySQL при включённом бинарном логе — одна из обязательных характеристик в объявлении функции."},
+   {"t":"Бизнес-логика (business logic)","d":"Правила организации: «нельзя снять больше, чем на балансе», «стипендия студенту при GPA выше 4.0». Процедуры хранят их в базе."}
   ]
   </script></div>
 </section>
@@ -735,11 +735,11 @@ code{color:var(--accent)}
   <p>Процедурная часть стандарта SQL — это <b>SQL/PSM</b> (Persistent Stored Modules, 1996). Но на практике каждая СУБД использует свой язык: Oracle — <b>PL/SQL</b>, PostgreSQL — <b>PL/pgSQL</b> (а также PL/Python и другие), SQL Server — <b>T-SQL</b>, MySQL — собственный синтаксис, близкий к SQL/PSM. Идеи одни и те же: переменная, условие, цикл, обработчик ошибок.</p>
   <div class="callout info"><span class="ct">В SQLite нет процедур — почему?</span><p>SQLite — не сервер, а библиотека, которая «встраивается» в программу. Главной пользы процедуры (меньше сетевых обращений, единый центр для клиентов) здесь нет: база и программа работают в одном процессе. Поэтому в SQLite роль процедуры выполняет <b>сама программа</b> (функция на Python или C++), а внутри базы ближайшие эквиваленты — <b>VIEW</b> (сохранённый запрос), <b>триггер INSTEAD OF</b> (действие с параметрами) и <b>функция, зарегистрированная из программы</b> (<code>create_function</code>). Мы испытаем их в теме 12.2.</p></div>
   <div class="w-tf" data-title="Быстрая проверка: тема 12.1"><script type="application/json">
-  [{"s":"Функцию можно вызвать в SELECT, а процедуру нет.","a":true,"e":"Funksiya qiymat qaytaradi va ifodaning bir qismi bo‘la oladi; protsedura alohida CALL bilan chaqiriladi."},
-   {"s":"Процедура может вернуть только одно значение.","a":false,"e":"Процедура может возвращать несколько параметров OUT и даже несколько таблиц результатов. Однозначное значение является свойством функции."},
-   {"s":"Пользователь может получить разрешение только на выполнение процедуры, не предоставляя права на таблицу.","a":true,"e":"GRANT EXECUTE ON PROCEDURE ... мощный способ обеспечения безопасности."},
-   {"s":"Процедура MySQL работает без изменений в PostgreSQL.","a":false,"e":"Protsedurali tillar MBBT’ga xos; ko‘chirishda qayta yozish kerak bo‘ladi."},
-   {"s":"В SQLite есть команда CREATE PROCEDURE .","a":false,"e":"Нет. Заменяет код приложения VIEW, INSTEAD OF trigger и create_function"}]
+  [{"s":"Функцию можно вызвать внутри SELECT, а процедуру — нет.","a":true,"e":"Функция возвращает значение и может быть частью выражения; процедура вызывается отдельно через CALL."},
+   {"s":"Процедура может вернуть только одно значение.","a":false,"e":"Процедура может вернуть несколько OUT-параметров и даже несколько результирующих таблиц. Одно значение — свойство функции."},
+   {"s":"Пользователю можно дать только право выполнять процедуру, не давая прав на таблицу.","a":true,"e":"GRANT EXECUTE ON PROCEDURE … — сильный приём защиты."},
+   {"s":"Процедура MySQL работает в PostgreSQL без изменений.","a":false,"e":"Процедурные языки зависят от СУБД; при переносе код придётся переписывать."},
+   {"s":"В SQLite есть команда CREATE PROCEDURE.","a":false,"e":"Нет. Вместо неё — код приложения, VIEW, триггер INSTEAD OF и create_function."}]
   </script></div>
 </section>
 
@@ -865,7 +865,7 @@ code{color:var(--accent)}
     function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
     function draw(){
       q('.m12-tb').innerHTML=H.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td class="'+(chg[r[0]]?'ch':'')+'">'+fmt(r[2])+'</td></tr>';}).join('');
-      q('.m12-j').innerHTML=J.length?J.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+fmt(r[2])+'</td></tr>';}).join(''):'<tr><td colspan="3" style="color:var(--muted)">(bo‘sh)</td></tr>';
+      q('.m12-j').innerHTML=J.length?J.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+fmt(r[2])+'</td></tr>';}).join(''):'<tr><td colspan="3" style="color:var(--muted)">(пусто)</td></tr>';
     }
     function vars(v){q('.m12-v').innerHTML='p_kimdan = '+v.a+'<br>p_kimga = '+v.b+'<br>p_summa = '+fmt(v.s)+'<br>v_balans = '+(v.bal===undefined?'NULL':fmt(v.bal))+'<br>p_holat = '+(v.h?"'"+v.h+"'":'NULL')+'<br>tranzaksiya: '+(v.tx||'—');}
     function hl(i,c){var sp=w.querySelectorAll('.m12-code span');sp.forEach(function(s){s.className='';});if(i>=0&&sp[i])sp[i].className=c||'on';}
@@ -874,17 +874,17 @@ code{color:var(--accent)}
     function plan(){
       var v={a:+q('.m12-a').value,b:+q('.m12-b').value,s:parseInt(q('.m12-s').value,10)||0}, snap=H.map(function(r){return r.slice();}), st=[];
       st.push([0,function(){vars(v);}]); st.push([1,function(){vars(v);}]); st.push([2]);
-      if(v.s<=0||v.a===v.b){st.push([3,function(){},'err',"ОЧИНКА 1644 (45000): Неправильный запрос Процедура остановлена, ничего не изменилось."]);return st;}
+      if(v.s<=0||v.a===v.b){st.push([3,function(){},'err',"✖ ERROR 1644 (45000): Noto‘g‘ri so‘rov — процедура остановилась, ничего не изменилось."]);return st;}
       st.push([4]); st.push([5,function(){v.tx='ochiq';vars(v);}]);
       st.push([6,function(){v.bal=find(v.a)[2];vars(v);}]); st.push([7]);
-      if(find(v.a)[2]<v.s){st.push([8,function(){v.tx='ROLLBACK';vars(v);},'err',"ERROR 1644 (45000): Недостаточно средств EXIT HANDLER: ROLLBACK."]);return st;}
+      if(find(v.a)[2]<v.s){st.push([8,function(){v.tx='ROLLBACK';vars(v);},'err',"✖ ERROR 1644 (45000): Mablag‘ yetarli emas — EXIT HANDLER: ROLLBACK."]);return st;}
       st.push([9]);
       st.push([10,function(){find(v.a)[2]-=v.s;chg={};chg[v.a]=1;draw();}]);
       st.push([11,function(){find(v.b)[2]+=v.s;chg[v.b]=1;draw();}]);
       st.push([12,function(){J.push([v.a,v.b,v.s]);draw();}]);
       st.push([13,function(){v.tx='COMMIT ✓';vars(v);}]);
       st.push([14,function(){v.h='OK';vars(v);}]);
-      st.push([15,function(){},'ok',"✔ Query OK. SELECT @ h → ' OK '. По сети: 1 CALL (без процедуры 5 отдельных запросов)."]);
+      st.push([15,function(){},'ok',"✔ Query OK. SELECT @h → 'OK'. По сети: 1 CALL (без процедуры было бы 5 отдельных запросов)."]);
       return st;
     }
     function step(){
@@ -1116,23 +1116,23 @@ SELECT * FROM hisob;
     <div><span class="e">🚆</span><b>Продажа билетов</b>Процедура «бронирования места»: свободно ли место → забронировать → ждать оплату — в одной транзакции.</div>
   </div>
   <div class="w-match" data-title="Задача ↔ самое подходящее средство"><script type="application/json">
-  [["Расчет стоимости доставки каждого заказа в SELECT","Saqlanadigan funksiya"],["Оформление заказа: проверка остатка, уменьшение, выписка платежа","Saqlanadigan protsedura"],["Автоматически записывать каждое изменение цены в таблицу","Trigger"],["Использование функций Python в SQLite","con.create_function()"],["Действие , похожее на CALL с параметрами в SQLite","INSTEAD OF триггер + пустой VIEW"]]
+  [["Вычислять стоимость доставки каждого заказа внутри SELECT","Хранимая функция"],["Оформить заказ: проверить остаток, уменьшить, записать платёж","Saqlanadigan protsedura"],["Автоматически записывать каждое изменение цены в таблицу истории","Trigger"],["Использовать функцию Python внутри SQL в SQLite","con.create_function()"],["Действие, похожее на параметризованный «CALL», в SQLite","Триггер INSTEAD OF + пустой VIEW"]]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 12"><script type="application/json">
-  [{"q":"Как вызвать сохраненную процедуру (MySQL)?","o":["CALL nom(…);","SELECT nom(…);","EXECUTE TRIGGER nom;","RUN nom;"],"a":0,"e":"CALL — protsedura; SELECT ichida — funksiya."},
-   {"q":"Какой тип параметров возвращает результат от процедуры вызывающему?","o":["OUT","IN","RETURN","DEFAULT"],"a":0,"e":"Параметр OUT (или INOUT) записывается в вызовной переменной."},
-   {"q":"Основное отличие функции от процедуры?","o":["Возвращает только одно значение , используемое в SQL- выражениях","Параметр не принят","Доступен только в Oracle","Запускается автоматически при событии"],"a":0,"e":"Знак функции RETURNS/RETURN"},
-   {"q":"MySQL’da <code>DELIMITER $$</code> nima uchun yoziladi?","o":["Protsedura tanasidagi ; buyruqni uzib qo‘ymasligi uchun","Для ускорения процедуры","Для выделения параметров","Для комментариев"],"a":0,"e":"Mijoz buyruq oxirini $$ deb biladi."},
-   {"q":"Какой оператор используется для вывода ошибки в процедуре MySQL?","o":["SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '…'","RAISE(ABORT, '…')","THROW 50001","PRINT ERROR"],"a":0,"e":"RAISE() — SQLite trigger, THROW — SQL Server."},
-   {"q":"<code>WHERE id = id</code> (parametr nomi ham id) nima qiladi?","o":["Совпадает со всеми строками","Совпадает только с id в параметре","Возврат синтаксической ошибки","Не совпадает ни с одной строкой"],"a":0,"e":"Условие всегда верно. Используйте префикс."},
-   {"q":"Преимущества процедуры в безопасности?","o":["Пользователь может получить только права EXECUTE, а не на таблицу","Процедура хранится в зашифрованном виде","Процедуру никто не сможет удалить","Процедура будет работать без пароля"],"a":0,"e":"Пользователь не может обойти правило и изменить таблицу напрямую."},
-   {"q":"Как называется язык процедур в Oracle?","o":["PL/SQL","T-SQL","PL/pgSQL","SQL/PSM"],"a":0,"e":"PostgreSQL PL/pgSQL, SQL Server T-SQL, стандартный SQL/PSM."},
-   {"q":"Что делать, чтобы использовать Python-функцию в SQLite?","o":["con.create_function(\"nom\", n, funksiya)","CREATE FUNCTION ... LANGUAGE python (на английском языке)","CALL python(\"nom\")","PRAGMA function = nom"],"a":0,"e":"Функция будет зарегистрирована в приложении."},
-   {"q":"В каких случаях вместо процедуры выбирается функция?","o":["Если для каждой строки требуется вычисленное значение в SELECT (например, комиссия)","Если необходимо изменить несколько таблиц в одной транзакции","Если требуется вернуть несколько таблиц результатов","Если необходимо COMMIT внутри"],"a":0,"e":"Функция для вычисления внутри выражения."}]
+  [{"q":"Как вызывается хранимая процедура (MySQL)?","o":["CALL nom(…);","SELECT nom(…);","EXECUTE TRIGGER nom;","RUN nom;"],"a":0,"e":"CALL — protsedura; SELECT ichida — funksiya."},
+   {"q":"Какой тип параметра возвращает результат из процедуры вызывающему?","o":["OUT","IN","RETURN","DEFAULT"],"a":0,"e":"Параметр OUT (или INOUT) записывается в переменную вызывающего."},
+   {"q":"В чём главное отличие функции от процедуры?","o":["Возвращает ровно одно значение и используется внутри SQL-выражений","Не принимает параметров","Есть только в Oracle","Запускается автоматически по событию"],"a":0,"e":"RETURNS/RETURN — признак функции."},
+   {"q":"Зачем в MySQL пишут <code>DELIMITER $$</code>?","o":["Чтобы ; в теле процедуры не обрывал команду","Чтобы ускорить процедуру","Чтобы разделять параметры","Чтобы написать комментарий"],"a":0,"e":"Клиент считает концом команды $$."},
+   {"q":"Каким оператором в процедуре MySQL вызывают особую ошибку?","o":["SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '…'","RAISE(ABORT, '…')","THROW 50001","PRINT ERROR"],"a":0,"e":"RAISE() — SQLite trigger, THROW — SQL Server."},
+   {"q":"Что делает <code>WHERE id = id</code> (параметр тоже называется id)?","o":["Подходят все строки","Подходит только id из параметра","Выдаёт синтаксическую ошибку","Не подходит ни одна строка"],"a":0,"e":"Оба id понимаются как столбец — условие всегда истинно. Используйте префикс."},
+   {"q":"В чём преимущество процедуры для безопасности?","o":["Пользователю можно дать только право EXECUTE, а не права на таблицу","Процедура хранится в зашифрованном виде","Процедуру никто не может удалить","Процедура работает без пароля"],"a":0,"e":"Пользователь не может обойти правила и изменить таблицу напрямую."},
+   {"q":"Как называется процедурный язык в Oracle?","o":["PL/SQL","T-SQL","PL/pgSQL","SQL/PSM"],"a":0,"e":"PostgreSQL — PL/pgSQL, SQL Server — T-SQL, стандарт — SQL/PSM."},
+   {"q":"Что нужно сделать, чтобы использовать функцию Python в SQL в SQLite?","o":["con.create_function(\"nom\", n, funksiya)","CREATE FUNCTION … LANGUAGE python","CALL python(\"nom\")","PRAGMA function = nom"],"a":0,"e":"Функция регистрируется в соединении программы."},
+   {"q":"В каком случае вместо процедуры выбирают функцию?","o":["Когда для каждой строки в SELECT нужно вычисляемое значение (например, комиссия)","Когда нужно изменить несколько таблиц в одной транзакции","Когда нужно вернуть несколько результирующих таблиц","Когда внутри нужно выполнить COMMIT"],"a":0,"e":"Функция — для вычислений внутри выражения."}]
   </script></div>
 </section>
 
@@ -1162,7 +1162,7 @@ SELECT * FROM hisob;
     <li>Напишите команды <code>GRANT EXECUTE</code> для ролей и ответьте на вопрос «почему не выданы права на таблицу напрямую?».</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Bank: pul_otkazish(kimdan, kimga, summa, OUT holat) va komissiya(summa) funksiyasi.","Onlayn do‘kon: buyurtma_rasmiylashtirish(mijoz, mahsulot, soni, OUT buyurtma_id) va yetkazish_narxi(masofa_km) funksiyasi.","Dekanat: baho_qoyish(talaba, fan, ball) (0..100 tekshiruvi) va harf_baho(ball) funksiyasi (A/B/C…).","Kutubxona: kitob_berish(kitobxon, kitob, OUT qaytarish_sanasi) va jarima(kechikkan_kun) funksiyasi.","Mehmonxona: xona_bron(mijoz, xona, kirish, chiqish, OUT bron_id) va tun_soni(kirish, chiqish) funksiyasi.","Fitnes klub: abonement_sotish(azo, tur, OUT tugash_sanasi) va chegirma_foizi(oy_soni) funksiyasi.","Taksi: safar_yakunlash(safar, masofa, OUT narx) va tarif(soat, masofa) funksiyasi.","Ombor: tovar_chiqim(tovar, soni, OUT qoldiq) (qoldiq tekshiruvi) va qayta_buyurtma_kerakmi(qoldiq, min) funksiyasi.","Avtoturargoh: chiqish_qayd(avto, OUT tolov) va turish_haqi(daqiqa) funksiyasi.","Kommunal xizmat: hisob_yaratish(abonent, oy) va tarif_hisobi(kvt_soat) pog‘onali funksiyasi.","Kinoteatr: chipta_sotish(seans, orin, OUT chipta_id) (o‘rin bandligi tekshiruvi) va chipta_narxi(seans_vaqti, yosh) funksiyasi.","Olimpiada tizimi: natija_kiritish(ishtirokchi, masala, ball) va reyting_balli(ball, vaqt_daqiqa) funksiyasi."]
+  ["Банк: pul_otkazish(kimdan, kimga, summa, OUT holat) и функция komissiya(summa).","Интернет-магазин: buyurtma_rasmiylashtirish(mijoz, mahsulot, soni, OUT buyurtma_id) и функция yetkazish_narxi(masofa_km).","Деканат: baho_qoyish(talaba, fan, ball) (проверка 0..100) и функция harf_baho(ball) (A/B/C…).","Библиотека: kitob_berish(kitobxon, kitob, OUT qaytarish_sanasi) и функция jarima(kechikkan_kun).","Гостиница: xona_bron(mijoz, xona, kirish, chiqish, OUT bron_id) и функция tun_soni(kirish, chiqish).","Фитнес-клуб: abonement_sotish(azo, tur, OUT tugash_sanasi) и функция chegirma_foizi(oy_soni).","Такси: safar_yakunlash(safar, masofa, OUT narx) и функция tarif(soat, masofa).","Склад: tovar_chiqim(tovar, soni, OUT qoldiq) (проверка остатка) и функция qayta_buyurtma_kerakmi(qoldiq, min).","Автостоянка: chiqish_qayd(avto, OUT tolov) и функция turish_haqi(daqiqa).","Коммунальная служба: hisob_yaratish(abonent, oy) и ступенчатая функция tarif_hisobi(kvt_soat).","Кинотеатр: chipta_sotish(seans, orin, OUT chipta_id) (проверка занятости места) и функция chipta_narxi(seans_vaqti, yosh).","Система олимпиады: natija_kiritish(ishtirokchi, masala, ball) и функция reyting_balli(ball, vaqt_daqiqa)."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1395,7 +1395,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' или ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1506,7 +1506,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

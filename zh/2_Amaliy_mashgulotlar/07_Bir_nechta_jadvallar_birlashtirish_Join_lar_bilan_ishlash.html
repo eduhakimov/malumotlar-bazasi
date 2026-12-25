@@ -621,7 +621,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/07_Bir_nechta_jadvallar_birlashtirish_Join_lar_bilan_ishlash.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/2_Amaliy_mashgulotlar/07_Bir_nechta_jadvallar_birlashtirish_Join_lar_bilan_ishlash.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/2_Amaliy_mashgulotlar/07_Bir_nechta_jadvallar_birlashtirish_Join_lar_bilan_ishlash.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/2_Amaliy_mashgulotlar/07_Bir_nechta_jadvallar_birlashtirish_Join_lar_bilan_ishlash.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/07_Bir_nechta_jadvallar_birlashtirish_Join_lar_bilan_ishlash.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "A07", "kind": "amaliy", "num": 7, "prog": "mb", "title": "多表连接。使用“Join”", "lead": "在实践课6中你学会了用INNER JOIN和LEFT JOIN连接两张表。今天调查更进一步：<b>三四张表的链式连接</b>、表<b>与自身</b>连接（self-join）、找出“没有不在场证明者”的<b>anti-join</b>、按区间连接（non-equi join）、JOIN + GROUP BY报表，以及用UNION“造出”SQLite中没有的FULL OUTER JOIN。所有调查查询都在本页执行并自动检查。", "duration": "2 个学时（80 分钟）", "goals": ["在一条查询中用 JOIN 链连接 3～4 张表，并正确编写每个连接条件（ON）", "将表与自身连接（自连接），读出员工-主管、推荐人-被推荐人等层级关系", "用 LEFT JOIN … IS NULL（反连接）找出无匹配记录——孤儿订单和没有订单的客户", "运用 CROSS JOIN 和基于范围（BETWEEN）的连接", "用 GROUP BY / HAVING 对 JOIN 结果分组并生成报表", "解释ON和WHERE中的条件对LEFT JOIN结果的影响，以及COUNT(*)与COUNT(列)的区别", "用 LEFT JOIN + UNION ALL 替代 FULL OUTER JOIN"], "plan": ["多表连接。使用“Join”"], "file": "07_Bir_nechta_jadvallar_birlashtirish_Join_lar_bilan_ishlash.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A07", "kind": "amaliy", "num": 7, "prog": "mb", "title": "多表连接。使用“Join”", "lead": "在实践课6中你学会了用INNER JOIN和LEFT JOIN连接两张表。今天调查更进一步：<b>三四张表的链式连接</b>、表<b>与自身</b>连接（self-join）、找出“没有不在场证明者”的<b>anti-join</b>、按区间连接（non-equi join）、JOIN + GROUP BY报表，以及用UNION“造出”SQLite中没有的FULL OUTER JOIN。所有调查查询都在本页执行并自动检查。", "duration": "2课时（80分钟）", "goals": ["在一条查询中用 JOIN 链连接 3～4 张表，并正确编写每个连接条件（ON）", "将表与自身连接（自连接），读出员工-主管、推荐人-被推荐人等层级关系", "用 LEFT JOIN … IS NULL（反连接）找出无匹配记录——孤儿订单和没有订单的客户", "运用 CROSS JOIN 和基于范围（BETWEEN）的连接", "用 GROUP BY / HAVING 对 JOIN 结果分组并生成报表", "解释ON和WHERE中的条件对LEFT JOIN结果的影响，以及COUNT(*)与COUNT(列)的区别", "用 LEFT JOIN + UNION ALL 替代 FULL OUTER JOIN"], "plan": ["多表连接。使用“Join”"], "file": "07_Bir_nechta_jadvallar_birlashtirish_Join_lar_bilan_ishlash.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
@@ -660,14 +660,14 @@ code{color:var(--accent)}
   <p class="lead-p">点击卡片之前，先自己回忆一下定义——侦探的记忆力也需要锻炼。</p>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"JOIN zanjiri","d":"连接三个或更多表： <code>A JOIN B ON … JOIN C ON …</code>每个新表将连接到前一个结果."},
-   {"t":"自动连接","d":"Jadvalni ikki xil taxallus (alias) bilan o‘zi bilan ulash: <code>kuryerlar k JOIN kuryerlar r ON r.id = k.rahbar_id</code>."},
-   {"t":"Anti-join","d":"Juftini topa olmagan yozuvlarni ajratish: <code>LEFT JOIN … WHERE o‘ng.id IS NULL</code>. Tergovda — «alibisizlar» ro‘yxati."},
-   {"t":"交叉连接","d":"每个行与每一个行相对应：m × n 行. 这实际上就是无条件 JOIN."},
-   {"t":"Non-equi join","d":"Tenglik emas, boshqa shart bilan ulash: <code>ON summa BETWEEN d.min AND d.max</code> — summaga mos darajani topish."},
-   {"t":"Taxallus (alias)","d":"Jadval yoki ustunga qisqa nom: <code>mijozlar m</code>, <code>SUM(…) AS jami</code>. Self-join’da taxallussiz ishlab bo‘lmaydi."},
-   {"t":"FULL OUTER JOIN","d":"连接，保存两个表中的单行. SQLite的旧版本没有这个连接.  LEFT JOIN + UNION ALL"},
-   {"t":"孤儿记录 （orphan）","d":"Tashqi kaliti mavjud bo‘lmagan yozuvga ishora qiluvchi qator: <code>mijoz_id = 9</code>, lekin 9-mijoz yo‘q."}
+   {"t":"JOIN 链","d":"依次连接三个及以上的表：<code>A JOIN B ON … JOIN C ON …</code>。每个新表都与此前得到的结果相连接。"},
+   {"t":"自连接（Self-join）","d":"用两个不同别名把表与自身连接：<code>kuryerlar k JOIN kuryerlar r ON r.id = k.rahbar_id</code>。"},
+   {"t":"Anti-join","d":"找出没有匹配的记录：<code>LEFT JOIN … WHERE o‘ng.id IS NULL</code>。在侦查中这就是“没有不在场证明者”名单。"},
+   {"t":"CROSS JOIN（笛卡尔积）","d":"每一行与每一行配对：共 m × n 行。没有条件的 JOIN 实际上也是如此。"},
+   {"t":"Non-equi join","d":"用等值以外的条件连接：<code>ON summa BETWEEN d.min AND d.max</code>——查找与金额对应的等级。"},
+   {"t":"Taxallus (alias)","d":"给表或列起短名：<code>mijozlar m</code>、<code>SUM(…) AS jami</code>。自连接离不开别名。"},
+   {"t":"FULL OUTER JOIN","d":"保留两个表中未匹配行的连接。旧版 SQLite 不支持——用 LEFT JOIN + UNION ALL 来实现。"},
+   {"t":"孤儿记录（orphan）","d":"外键指向不存在记录的行：<code>mijoz_id = 9</code>，但并没有 9 号客户。"}
   ]
   </script></div>
 </section>
@@ -717,10 +717,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout info"><span class="ct">你知道吗？</span><p>JOIN 的结果也是一张表（关系代数的“封闭性”）。因此 <code>A JOIN B</code> 的结果可以再与 <code>C</code> 连接：SQL 引擎读这条链时，就像写了括号一样——<code>((A ⋈ B) ⋈ C) ⋈ D</code>。</p></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"连接 4 个表格需要至少 3 个连接条件 （ON）.","a":true,"e":"N个表N-1个字符串.如果掉下一个，那就会产生Descartes乘法."},
-   {"s":"您需要创建一个表的副本来自动加入.","a":false,"e":"不需要复制 给一个表格两种别名： <code>kuryerlar k</code> 和第 <code>kuryerlar r</code>."},
-   {"s":"8 qatorli jadval CROSS JOIN 8 qatorli jadval = 16 qator.","a":false,"e":"Ko‘paytma: 8 × 8 = 64 qator."},
-   {"s":"LEFT JOIN 结果的行数不会少于左边表中的行数 （除非有WHERE）.","a":true,"e":"Chap jadvalning har bir qatori kamida bir marta chiqadi; bir nechta jufti bo‘lsa — ko‘proq."}]
+  [{"s":"连接 4 个表至少需要 3 个连接条件（ON）。","a":true,"e":"N 个表需要 N−1 根连线。漏掉一根，该处就会产生笛卡尔积。"},
+   {"s":"做自连接需要先复制一份表。","a":false,"e":"不需要副本——给同一个表起两个别名：<code>kuryerlar k</code> 和 <code>kuryerlar r</code>。"},
+   {"s":"8 qatorli jadval CROSS JOIN 8 qatorli jadval = 16 qator.","a":false,"e":"乘积：8 × 8 = 64 行。"},
+   {"s":"LEFT JOIN 结果的行数不会少于左表的行数（没有 WHERE 时）。","a":true,"e":"左表的每一行至少出现一次；有多个匹配时出现更多次。"}]
   </script></div>
 </section>
 
@@ -764,20 +764,20 @@ code{color:var(--accent)}
     var B=[{id:101,m:1},{id:102,m:2},{id:103,m:1},{id:107,m:2},{id:109,m:9}];
     var SQL={inner:'SELECT m.ism, b.id\nFROM mijozlar m\nJOIN buyurtmalar b ON b.mijoz_id = m.id;',
       left:'SELECT m.ism, b.id\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id;',
-      anti:'SELECT m.ism\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nWHERE b.id IS NULL;   -- alibisizlar',
-      cross:'SELECT m.ism, b.id\nFROM mijozlar m\nCROSS JOIN buyurtmalar b;   -- shartsiz: 4 × 5',
+      anti:'SELECT m.ism\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nWHERE b.id IS NULL;   -- 没有不在场证明者',
+      cross:'SELECT m.ism, b.id\nFROM mijozlar m\nCROSS JOIN buyurtmalar b;   -- 无条件：4 × 5',
       full:'SELECT m.ism, b.id FROM mijozlar m\n  LEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nUNION ALL\nSELECT NULL, b.id FROM buyurtmalar b\n  LEFT JOIN mijozlar m ON m.id = b.mijoz_id\nWHERE m.id IS NULL;'};
     var mode='inner', timer=null, svg=w.querySelector('svg'), NS='http://www.w3.org/2000/svg';
     function ay(i){return 40+i*60;} function by(j){return 30+j*52;}
     function mk(t,a,txt){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e;}
     function draw(){
       svg.innerHTML='';
-      mk('text',{x:110,y:20,fill:'var(--accent)','text-anchor':'middle','font-family':'费拉的代码','font-size':13},'mijozlar m');
-      mk('text',{x:530,y:16,fill:'var(--accent)','text-anchor':'middle','font-family':'费拉的代码','font-size':13},'buyurtmalar b');
+      mk('text',{x:110,y:20,fill:'var(--accent)','text-anchor':'middle','font-family':'Fira Code, monospace','font-size':13},'mijozlar m');
+      mk('text',{x:530,y:16,fill:'var(--accent)','text-anchor':'middle','font-family':'Fira Code, monospace','font-size':13},'buyurtmalar b');
       A.forEach(function(r,i){ r.box=mk('rect',{x:20,y:ay(i)-18,width:180,height:36,rx:6,fill:'rgba(242,193,78,.10)',stroke:'#8F826C'});
-        mk('text',{x:32,y:ay(i)+5,fill:'var(--text)','font-family':'费拉的代码','font-size':13},'id='+r.id+'  '+r.ism); });
+        mk('text',{x:32,y:ay(i)+5,fill:'var(--text)','font-family':'Fira Code, monospace','font-size':13},'id='+r.id+'  '+r.ism); });
       B.forEach(function(r,j){ r.box=mk('rect',{x:440,y:by(j)-18,width:180,height:36,rx:6,fill:r.m===9?'rgba(226,85,79,.14)':'rgba(242,193,78,.10)',stroke:'#8F826C'});
-        mk('text',{x:452,y:by(j)+5,fill:'var(--text)','font-family':'费拉的代码','font-size':13},'#'+r.id+' mijoz_id='+r.m+(r.m===9?' 👻':'')); });
+        mk('text',{x:452,y:by(j)+5,fill:'var(--text)','font-family':'Fira Code, monospace','font-size':13},'#'+r.id+' mijoz_id='+r.m+(r.m===9?' 👻':'')); });
     }
     function line(i,j,cls){ return mk('line',{x1:200,y1:ay(i),x2:440,y2:by(j),stroke:cls==='ok'?'#E2554F':'rgba(201,187,160,.35)','stroke-width':cls==='ok'?3:1,'stroke-dasharray':cls==='ok'?'':'4 4'}); }
     function natija(){
@@ -796,8 +796,8 @@ code{color:var(--accent)}
       var h=mode==='anti'?['ism']:['ism','id'];
       w.querySelector('.a07-out').innerHTML='<div class="table-wrap"><table><thead><tr>'+h.map(function(x){return '<th>'+x+'</th>';}).join('')+'</tr></thead><tbody>'+
         rows.map(function(r){return '<tr>'+r.map(function(v){return v===null?'<td class="nl">NULL</td>':'<td>'+v+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>'+
-        (mode==='anti'?'<p class="a07-st">️大胆和Dilnoza的订单.这是板子左边没有线的卡片.</p>':'')+
-        (mode==='full'?'<p class="a07-st">最后一行  #109订单：客户端不在数据库中.孤儿条目只能与FULL （或右侧反连接） 相符.</p>':'');
+        (mode==='anti'?'<p class="a07-st">🕵️ Jasur 和 Dilnoza——没有订单。白板左侧没连线的卡片正是他们。</p>':'')+
+        (mode==='full'?'<p class="a07-st">👻 最后一行是订单 #109：它的客户不在数据库中。孤儿记录只有用 FULL（或从右侧做反连接）才能看到。</p>':'');
       w.querySelector('.a07-n').textContent=rows.length;
     }
     function reset(){ if(timer){clearInterval(timer);timer=null;} draw(); w.querySelector('.a07-sql').textContent=SQL[mode]; w.querySelector('.a07-cmp').textContent='0'; w.querySelector('.a07-n').textContent='0'; w.querySelector('.a07-out').innerHTML=''; }
@@ -958,11 +958,11 @@ ORDER BY x.jami DESC;
   <h3>测试：先预测，再验证</h3>
   <p>在下面的“侦查实验室”中执行每条查询，验证你的预测。</p>
   <div class="w-trials" data-title="JOIN 陷阱"><script type="application/json">
-  [{"t":"条件是 ON 还是 WHERE？","task":"<pre class=\"code\">SELECT m.ism, b.id\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nWHERE b.holat &lt;&gt; 'bekor';</pre>","predict":{"q":"没有订单的客户 （迪尔诺萨，尼卢法） 会不会得到结果？","o":["是的，剩下的是NULL","不，WHERE也会删除它们","只有迪尔诺萨","Xato chiqadi"],"a":1},"result":"8行 迪尔诺扎，尼卢法和塞瓦拉失踪","why":"Juftsiz qatorlarda <code>b.holat</code> = NULL. <code>NULL &lt;&gt; 'bekor'</code> — rost emas (UNKNOWN), shuning uchun WHERE ularni o‘chiradi va LEFT JOIN amalda INNER JOIN’ga aylanadi.","more":"To‘g‘risi: shartni ON ga ko‘chiring — <code>LEFT JOIN buyurtmalar b ON b.mijoz_id = m.id AND b.holat &lt;&gt; 'bekor'</code>. Shunda 11 qator chiqadi: hamma mijoz saqlanadi."},
-   {"t":"COUNT(*) yolg‘on gapiradi","task":"<pre class=\"code\">SELECT m.ism, COUNT(*) AS soni\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nGROUP BY m.id;</pre>","predict":{"q":"在字母表 （没有序列） 中，有多少个？","o":["0","1","NULL","Dilnoza chiqmaydi"],"a":1},"result":"<code>Dilnoza Ergasheva | 1</code>","why":"LEFT JOIN Dilnoza uchun bitta qator (o‘ng tomoni NULL) yaratadi, <code>COUNT(*)</code> esa qatorlarni sanaydi.","more":"<code>COUNT(b.id)</code> yozing — u NULL qiymatlarni sanamaydi va 0 qaytaradi."},
-   {"t":"在 NOT 和 NULL","task":"<pre class=\"code\">SELECT ism FROM kuryerlar\nWHERE id NOT IN (SELECT kuryer_id FROM buyurtmalar);</pre>","predict":{"q":"首席执行官Sardor （没有提供任何东西） 出了吗？","o":["是的，萨多尔会出现.","结果为空的 ，没有人退出","Xato chiqadi","所有的快递"],"a":1},"result":"0 ta qator","why":"部分查询有NULL （104和108没有代码）. <code>1 NOT IN (2, 3, NULL, …)</code> UNKNOWN，错误. 一个NULL将会把整个列表毁","more":"Ishonchli yo‘l — anti-join: <code>LEFT JOIN buyurtmalar b ON b.kuryer_id = k.id WHERE b.id IS NULL</code> yoki <code>NOT EXISTS</code>."},
-   {"t":"Unutilgan ip","task":"<pre class=\"code\">SELECT COUNT(*)\nFROM mijozlar, mahsulotlar;</pre>","predict":{"q":"列出了多少行？ （8个客户，8个产品）","o":["8","16","64","错误"],"a":2},"result":"<code>64</code>","why":"没有条件的两张图表，用垂直线写成：这是一个交叉连接：8×8.","more":"Katta jadvallarda bu xato serverni «qotiradi»: 100 000 × 100 000 = 10 mlrd qator. ON shartini tekshirish — har bir JOIN’dan keyingi odat."},
-   {"t":"在多连接中，总和会翻倍","task":"<pre class=\"code\">SELECT m.ism, COUNT(b.id)\nFROM mijozlar m\nJOIN buyurtmalar b ON b.mijoz_id = m.id\nJOIN tarkib t ON t.buyurtma_id = b.id\nWHERE m.id = 1\nGROUP BY m.id;</pre>","predict":{"q":"Aziz 2 ta buyurtma qilgan (101 — 2 xil mahsulot, 103 — 1 ta). COUNT(b.id) nechani ko‘rsatadi?","o":["2","3","1","5"],"a":1},"result":"<code>Aziz Karimov | 3</code>","why":"<code>tarkib</code> 在连接时，101将被乘以两行.而 COUNT 会计数列.","more":"Buyurtmalar sonini olish uchun <code>COUNT(DISTINCT b.id)</code>."}]
+  [{"t":"条件放在 ON 还是 WHERE？","task":"<pre class=\"code\">SELECT m.ism, b.id\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nWHERE b.holat &lt;&gt; 'bekor';</pre>","predict":{"q":"没有订单的客户（Dilnoza、Nilufar）会留在结果中吗？","o":["会，带着 NULL 保留下来","不会，WHERE 也会把他们去掉","只保留 Dilnoza","会报错"],"a":1},"result":"8 行——Dilnoza、Nilufar 和 Sevara 消失了","why":"在没有匹配的行中，<code>b.holat</code> = NULL。<code>NULL &lt;&gt; 'bekor'</code> 不为真（是 UNKNOWN），所以 WHERE 会删掉它们，LEFT JOIN 实际上变成了 INNER JOIN。","more":"正确做法：把条件移到 ON 中——<code>LEFT JOIN buyurtmalar b ON b.mijoz_id = m.id AND b.holat &lt;&gt; 'bekor'</code>。这样会输出 11 行：所有客户都保留。"},
+   {"t":"COUNT(*) 在说谎","task":"<pre class=\"code\">SELECT m.ism, COUNT(*) AS soni\nFROM mijozlar m\nLEFT JOIN buyurtmalar b ON b.mijoz_id = m.id\nGROUP BY m.id;</pre>","predict":{"q":"对没有订单的 Dilnoza，显示几个？","o":["0","1","NULL","Dilnoza 不会出现"],"a":1},"result":"<code>Dilnoza Ergasheva | 1</code>","why":"LEFT JOIN 为 Dilnoza 生成一行（右侧为 NULL），而 <code>COUNT(*)</code> 统计的是行数。","more":"请写 <code>COUNT(b.id)</code>——它不统计 NULL 值，会返回 0。"},
+   {"t":"NOT IN 与 NULL","task":"<pre class=\"code\">SELECT ism FROM kuryerlar\nWHERE id NOT IN (SELECT kuryer_id FROM buyurtmalar);</pre>","predict":{"q":"总主管 Sardor（什么都没送过）会被输出吗？","o":["会，Sardor 会输出","结果为空——谁都不会输出","会报错","输出所有快递员"],"a":1},"result":"0 行","why":"子查询中有 NULL（104 和 108 没有快递员）。<code>1 NOT IN (2, 3, NULL, …)</code> 是 UNKNOWN，不为真。一个 NULL 就“毒害”了整个列表。","more":"可靠的办法是反连接：<code>LEFT JOIN buyurtmalar b ON b.kuryer_id = k.id WHERE b.id IS NULL</code> 或 <code>NOT EXISTS</code>。"},
+   {"t":"遗漏的连线","task":"<pre class=\"code\">SELECT COUNT(*)\nFROM mijozlar, mahsulotlar;</pre>","predict":{"q":"统计出多少行？（8 个客户，8 个商品）","o":["8","16","64","错误"],"a":2},"result":"<code>64</code>","why":"用逗号并列且没有条件的两个表就是 CROSS JOIN：8 × 8。","more":"在大表上，这个错误会让服务器“卡死”：100 000 × 100 000 = 100 亿行。每写一个 JOIN 都要养成检查 ON 条件的习惯。"},
+   {"t":"一对多连接中总数翻倍","task":"<pre class=\"code\">SELECT m.ism, COUNT(b.id)\nFROM mijozlar m\nJOIN buyurtmalar b ON b.mijoz_id = m.id\nJOIN tarkib t ON t.buyurtma_id = b.id\nWHERE m.id = 1\nGROUP BY m.id;</pre>","predict":{"q":"Aziz 下了 2 个订单（101 含 2 种商品，103 含 1 种）。COUNT(b.id) 会显示几？","o":["2","3","1","5"],"a":1},"result":"<code>Aziz Karimov | 3</code>","why":"连接 <code>tarkib</code> 时，101 号订单“变成”了两行。而 COUNT 统计的是行数。","more":"要得到订单数，请用 <code>COUNT(DISTINCT b.id)</code>。"}]
   </script></div>
   <div class="w-sql" data-title="侦查实验室" data-desc="试一试中的查询请在这里执行。“📋 表”按钮会显示全部证据清单。" data-rows="6">
   <script type="text/plain" class="baza">
@@ -1364,11 +1364,11 @@ ORDER BY x.jami DESC, x.ism;
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"在员工表中 <code>rahbar_id</code> 哪个连接可以让我们知道每个员工和他们的领导人的名字？","o":["<code>FROM xodim x LEFT JOIN xodim r ON r.id = x.rahbar_id</code>","<code>FROM xodim x JOIN xodim r ON x.id = r.id</code>","<code>FROM xodim JOIN xodim ON rahbar_id = id</code>","<code>FROM xodim x CROSS JOIN xodim r</code>"],"a":0,"e":"Self-join：两个号，将员工的领导_id 链接到管理者的 id. LEFT 以避免丢失主管"},
-   {"q":"什么是最可靠的模式来发现从未错过课程的学生？","o":["<code>talaba t LEFT JOIN qoldirish q ON q.talaba_id = t.id WHERE q.talaba_id IS NULL</code>","<code>talaba t JOIN qoldirish q ON q.talaba_id = t.id WHERE q.talaba_id IS NULL</code>","<code>talaba t CROSS JOIN qoldirish q</code>","<code>WHERE t.id NOT IN (SELECT talaba_id FROM qoldirish)</code> — har doim"],"a":0,"e":"Anti-join. INNER JOIN’dan keyin IS NULL hech qachon rost bo‘lmaydi; NOT IN esa qism so‘rovda NULL bo‘lsa bo‘sh natija beradi."},
-   {"q":"连接一个查询中的 5 个表至少需要多少连接条件？","o":["4","5","2","10"],"a":0,"e":"N−1个字符串."},
-   {"q":"<code>ballar(talaba, ball)</code> va <code>baho_shkalasi(baho, dan, gacha)</code> ni ulashning to‘g‘ri sharti?","o":["<code>ON b.ball BETWEEN s.dan AND s.gacha</code>","<code>ON b.ball = s.baho</code>","<code>USING (ball)</code>","<code>NATURAL JOIN</code>"],"a":0,"e":"没有共同的关键，检查分数是否落入区间."},
-   {"q":"客户 LEFT JOIN 的订单，然后正确地计算每个客户的订单数？","o":["<code>COUNT(b.id)</code>","<code>COUNT(*)</code>","<code>SUM(b.id)</code>","<code>COUNT(m.id)</code>"],"a":0,"e":"COUNT(ustun) NULL larni sanamaydi, shuning uchun buyurtmasizlarda 0 chiqadi."}]
+  [{"q":"员工表中有 <code>rahbar_id</code> 列。要得到每位员工及其主管的姓名，哪种连接正确？","o":["<code>FROM xodim x LEFT JOIN xodim r ON r.id = x.rahbar_id</code>","<code>FROM xodim x JOIN xodim r ON x.id = r.id</code>","<code>FROM xodim JOIN xodim ON rahbar_id = id</code>","<code>FROM xodim x CROSS JOIN xodim r</code>"],"a":0,"e":"自连接：用两个别名，从员工的 rahbar_id 连到主管的 id。用 LEFT 是为了不丢掉最高主管。"},
+   {"q":"查找“从未缺课的学生”，哪种写法最可靠？","o":["<code>talaba t LEFT JOIN qoldirish q ON q.talaba_id = t.id WHERE q.talaba_id IS NULL</code>","<code>talaba t JOIN qoldirish q ON q.talaba_id = t.id WHERE q.talaba_id IS NULL</code>","<code>talaba t CROSS JOIN qoldirish q</code>","<code>WHERE t.id NOT IN (SELECT talaba_id FROM qoldirish)</code>——任何情况下"],"a":0,"e":"反连接。在 INNER JOIN 之后 IS NULL 永远不成立；而当子查询含有 NULL 时，NOT IN 返回空结果。"},
+   {"q":"在一条查询中连接 5 个表至少需要几个连接条件？","o":["4","5","2","10"],"a":0,"e":"N 个表——N−1 根连线。"},
+   {"q":"连接 <code>ballar(talaba, ball)</code> 与 <code>baho_shkalasi(baho, dan, gacha)</code> 的正确条件是？","o":["<code>ON b.ball BETWEEN s.dan AND s.gacha</code>","<code>ON b.ball = s.baho</code>","<code>USING (ball)</code>","<code>NATURAL JOIN</code>"],"a":0,"e":"非等值连接：没有公共键，而是检查分数是否落在区间内。"},
+   {"q":"mijozlar LEFT JOIN buyurtmalar 之后，哪个表达式能正确统计每个客户的订单数？","o":["<code>COUNT(b.id)</code>","<code>COUNT(*)</code>","<code>SUM(b.id)</code>","<code>COUNT(m.id)</code>"],"a":0,"e":"COUNT(列) 不统计 NULL，因此没有订单的客户得到 0。"}]
   </script></div>
 </section>
 
@@ -1400,16 +1400,16 @@ ORDER BY x.jami DESC, x.ism;
   <div class="w-variant" data-title="个人任务"><script type="application/json">
   ["Universitet: talabalar (sardor_id), guruhlar, fanlar, baholar; baho shkalasi (ball oralig‘i → 5/4/3/2).",
    "Kutubxona: kitobxonlar (taklif_qilgan_id), kitoblar, mualliflar, ijaralar; kechikish jarimasi oraliqlari.",
-   "塔什干地铁：站点 （以下简称站点），线路，乘客入口，收费区.",
+   "塔什干地铁：车站（keyingi_bekat_id）、线路、乘客进站记录、票价区域。",
    "Klinika: shifokorlar (bo‘lim_boshlig‘i_id), bemorlar, qabullar, xizmatlar; yosh guruhlari bo‘yicha chegirmalar.",
-   "Futbol ligasi: o‘yinchilar (sardor_id), jamoalar, o‘yinlar, gollar; reyting darajalari.",
-   "Onlayn kurs platformasi: foydalanuvchilar (mentor_id), kurslar, yozilishlar, to‘lovlar; sertifikat darajalari.",
-   "Taksi xizmati: haydovchilar (dispetcher_id), mijozlar, safarlar, avtomobillar; masofa bo‘yicha tariflar.",
+   "足球联赛：球员（sardor_id）、球队、比赛、进球；评级等级。",
+   "在线课程平台：用户（mentor_id）、课程、报名、付款；证书等级。",
+   "出租车服务：司机（dispetcher_id）、客户、行程、车辆；按距离计费的资费。",
    "Mehmonxona: xodimlar (rahbar_id), xonalar, mehmonlar, bronlar; mavsumiy narx oraliqlari.",
-   "Fitnes zal: trenerlar (katta_trener_id), a’zolar, mashg‘ulotlar, abonementlar; tashriflar soni bo‘yicha darajalar.",
+   "健身馆：教练（katta_trener_id）、会员、训练课、会员卡；按到访次数划分的等级。",
    "Kinoteatr: zallar, seanslar, filmlar, chiptalar, tomoshabinlar (taklif_qilgan_id); yosh toifalari.",
-   "Fermer xo‘jaligi: dalalar, ekinlar, ishchilar (brigadir_id), hosil yozuvlari; hosildorlik darajalari.",
-   "Payme-ga o‘xshash hamyon: foydalanuvchilar (taklif_qilgan_id), kartalar, o‘tkazmalar, xizmatlar; komissiya oraliqlari."]
+   "农场：田地、作物、工人（brigadir_id）、收成记录；产量等级。",
+   "类似 Payme 的钱包：用户（taklif_qilgan_id）、银行卡、转账、服务；手续费区间。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1608,7 +1608,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1622,7 +1622,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1643,7 +1643,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' 或 ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1754,7 +1754,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

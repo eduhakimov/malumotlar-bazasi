@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Oyna funksiyasi (window function)","d":"Qatorlarni guruhlab «siqmasdan», har bir qator uchun qo‘shni qatorlar «oynasi» bo‘yicha hisob: <code>RANK() OVER (ORDER BY ochko DESC)</code>."},
-   {"t":"OVER (PARTITION BY ... ORDER BY ...)","d":"Определяет окно: PARTITION BY в какой группе, ORDER BY в каком порядке считать."},
-   {"t":"ROW_NUMBER / RANK / DENSE_RANK","d":"Порядковый номер: разные числа на равных / одинаковое место на равных, следующий прыгает (1,1,3) / не прыгает (1,1,2)."},
-   {"t":"LAG / LEAD","d":"Oldingi / keyingi qatordagi qiymat: <code>LAG(ochko) OVER (ORDER BY tur)</code> — o‘tgan turdagi natija."},
-   {"t":"create_aggregate","d":"Python sqlite3: <code>con.create_aggregate(\"nom\", n, Klass)</code>; klassda <code>step()</code> (har qator) va <code>finalize()</code> (natija) metodlari."},
-   {"t":"Deterministik funksiya","d":"Только такие функции могут быть использованы в индексе и CHECK."},
-   {"t":"Kursor (cursor)","d":"Результат запроса внутри процедуры <b>строка-строка</b> DECLARE → OPEN → FETCH (в цикле) → CLOSE"},
-   {"t":"Наборный подход (set-based)","d":"Обработка целого набора строк с помощью одной команды SQL.Обычно это быстрее и проще, чем курсор."}
+   {"t":"Оконная функция (window function)","d":"Вычисление для каждой строки по «окну» соседних строк без «схлопывания» строк в группы: <code>RANK() OVER (ORDER BY ochko DESC)</code>."},
+   {"t":"OVER (PARTITION BY … ORDER BY …)","d":"Задаёт окно: PARTITION BY — внутри какой группы, ORDER BY — в каком порядке считать."},
+   {"t":"ROW_NUMBER / RANK / DENSE_RANK","d":"Порядковый номер: равным — разные номера / равным — одно место, следующее с пропуском (1,1,3) / без пропуска (1,1,2)."},
+   {"t":"LAG / LEAD","d":"Значение в предыдущей / следующей строке: <code>LAG(ochko) OVER (ORDER BY tur)</code> — результат прошлого тура."},
+   {"t":"create_aggregate","d":"Python sqlite3: <code>con.create_aggregate(\"nom\", n, Klass)</code>; в классе методы <code>step()</code> (каждая строка) и <code>finalize()</code> (результат)."},
+   {"t":"Детерминированная функция","d":"На один и тот же аргумент всегда один результат. Только такие функции можно использовать в индексах и CHECK."},
+   {"t":"Курсор (cursor)","d":"Средство чтения результата запроса <b>построчно</b> внутри процедуры: DECLARE → OPEN → FETCH (в цикле) → CLOSE."},
+   {"t":"Подход на основе множеств (set-based)","d":"Обработка всего набора строк одной командой SQL. Обычно во много раз быстрее и проще курсора."}
   ]
   </script></div>
 </section>
@@ -1027,10 +1027,10 @@ $$;
       var N=+q('.a13-n').value, c1=w.querySelectorAll('.a13-c1 span'), c2=w.querySelectorAll('.a13-c2 span');
       q('.a13-s1').textContent='команд: 0';q('.a13-s2').textContent='команд: 0';q('.a13-sum').textContent='…';
       tm.push(setTimeout(function(){c2.forEach(function(s){s.className='d';});q('.a13-s2').textContent='команды: 1 (один UPDATE, '+fmt(N)+' qator)';},400));
-      for(var i=0;i<M;i++)(function(i){tm.push(setTimeout(function(){c1[i].className='k';setTimeout(function(){c1[i].className='d';},120);var done=Math.round((i+1)/M*N);q('.a13-s1').textContent='buyruqlar: '+fmt(done*3+3)+' (OPEN + '+fmt(done)+' × FETCH/IF/UPDATE)';},200+i*90));})(i);
+      for(var i=0;i<M;i++)(function(i){tm.push(setTimeout(function(){c1[i].className='k';setTimeout(function(){c1[i].className='d';},120);var done=Math.round((i+1)/M*N);q('.a13-s1').textContent='команды: '+fmt(done*3+3)+' (OPEN + '+fmt(done)+' × FETCH/IF/UPDATE)';},200+i*90));})(i);
       tm.push(setTimeout(function(){
         var k=N*3+3, t1=N*0.05, t2=N*0.002;
-        q('.a13-sum').innerHTML='И получается то же самое. <b>'+fmt(k)+'</b> внутренние приказы, сводные: <b>1</b> в.<br>Ориентировочное время (в условных единицах): курсор ≈ '+fmt(t1)+' ms, to‘plamli ≈ '+fmt(Math.max(1,t2))+' п .<br>Редкие случаи, когда курсор требуется: вызов внешней процедуры для каждой строки, сложная логика в зависимости от порядка ряда.';
+        q('.a13-sum').innerHTML='Результат одинаков. Курсор: <b>'+fmt(k)+'</b> внутр. команд, set-based: <b>1</b>.<br>Примерное время (в условных единицах): курсор ≈ '+fmt(t1)+' ms, set-based ≈ '+fmt(Math.max(1,t2))+' ms.<br>Редкие случаи, когда нужен курсор: вызов внешней процедуры для каждой строки, сложная логика, зависящая от порядка строк.';
       },300+M*90));
     });
   })();
@@ -1141,9 +1141,9 @@ SELECT * FROM javob;
   <div class="callout info"><span class="ct">last_insert_rowid() внутри триггера</span><p>После <code>INSERT</code> внутри триггера <code>last_insert_rowid()</code> возвращает id именно этой добавленной строки (после завершения триггера восстанавливается внешнее значение). Аналог в MySQL — <code>LAST_INSERT_ID()</code>, в PostgreSQL — <code>INSERT … RETURNING id</code>.</p></div>
 
   <div class="w-trials" data-title="Эксперименты"><script type="application/json">
-  [{"t":"Функции окна и WHERE","task":"<p><code>SELECT nik FROM oyinchi WHERE RANK() OVER (ORDER BY ochko DESC) = 1;</code></p>","predict":{"q":"Nima bo‘ladi?","o":["Xato: misuse of window function","Самый сильный игрок","Barcha o‘yinchilar","Bo‘sh natija"],"a":0},"result":"<b>Error</b>: misuse of window function RANK()","why":"WHERE выполняется перед функциями окна. Решение CTE/частичный запрос (задание 2)."},
-   {"t":"with con: и ошибка","task":"<pre class=\"code\">with con:\n    con.execute(\"UPDATE hisob SET balans = balans - 100 WHERE id = 1\")\n    1 / 0\n</pre>","predict":{"q":"1-hisob balansi?","o":["O‘zgarmaydi (ROLLBACK)","100 ga kamayadi","Jadval o‘chadi","Hisob bloklanadi"],"a":0},"result":"<b>не изменяется</b> (Error + ROLLBACK) @ info: whatsthis","why":"<code>with con:</code> Если исключение выпадает из блока, соединение отменяет транзакцию."},
-   {"t":"Медиана и NULL","task":"<p><code>SELECT mediana(ochko)</code> — guruhdagi barcha ochkolar NULL.</p>","predict":{"q":"Результат? (Решение задачи 5)","o":["NULL","0","Ошибка","Bo‘sh satr"],"a":0},"result":"<code>NULL</code>","why":"step() NULL’larni tashlab yuboradi, finalize() bo‘sh ro‘yxatda None qaytaradi — SQL’da NULL. Standart AVG ham xuddi shunday."}]
+  [{"t":"Оконная функция и WHERE","task":"<p><code>SELECT nik FROM oyinchi WHERE RANK() OVER (ORDER BY ochko DESC) = 1;</code></p>","predict":{"q":"Что произойдёт?","o":["Ошибка: misuse of window function","Выведется сильнейший игрок","Все игроки","Пустой результат"],"a":0},"result":"<b>Error</b>: misuse of window function RANK()","why":"WHERE выполняется до оконных функций. Решение — CTE/подзапрос (задание 2)."},
+   {"t":"with con: и ошибка","task":"<pre class=\"code\">with con:\n    con.execute(\"UPDATE hisob SET balans = balans - 100 WHERE id = 1\")\n    1 / 0\n</pre>","predict":{"q":"1-hisob balansi?","o":["Не изменится (ROLLBACK)","Уменьшится на 100","Таблица удалится","Счёт заблокируется"],"a":0},"result":"<b>не изменится</b> (ZeroDivisionError + ROLLBACK)","why":"Если из блока <code>with con:</code> вылетает исключение, соединение откатывает транзакцию."},
+   {"t":"Медиана и NULL","task":"<p><code>SELECT mediana(ochko)</code> — все очки в группе равны NULL.</p>","predict":{"q":"Результат? (решение из задания 5)","o":["NULL","0","Ошибка","Пустая строка"],"a":0},"result":"<code>NULL</code>","why":"step() отбрасывает NULL, а finalize() для пустого списка возвращает None — в SQL это NULL. Стандартный AVG ведёт себя так же."}]
   </script></div>
 </section>
 
@@ -1236,11 +1236,11 @@ SELECT * FROM reyting ORDER BY tur, orin, nik;
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Ochkolar: 300, 300, 250. DENSE_RANK() natijasi?","o":["1, 1, 2","1, 1, 3","1, 2, 3","2, 2, 1"],"a":0,"e":"DENSE_RANK sakramaydi; RANK 1,1,3; ROW_NUMBER 1,2,3."},
-   {"q":"Что записывается в OVER для расчета в каждой команде?","o":["PARTITION BY jamoa","GROUP BY jamoa","ORDER BY jamoa","WHERE jamoa"],"a":0,"e":"PARTITION BY разделяет окно на группы, а строки сохраняются."},
-   {"q":"Какой метод возвращает результат в агрегатной функции Python?","o":["finalize()","step()","__init__()","value()"],"a":0,"e":"step в каждом ряду, finalize в конце результата."},
-   {"q":"Каковы основные преимущества сборного подхода вместо курсора?","o":["Все строки с одной командой быстро и просто","Можно проверить каждую строку отдельно","Работает только в SQLite","Не требуется транзакция"],"a":0,"e":"SQL предназначен для работы с наборами."},
-   {"q":"В Python <code>with con:</code> А что, если в блоке появится исключение?","o":["Транзакция ROLLBACK","Отменить только последнее UPDATE","COMMIT qilinadi","Закрытие соединения и потеря данных"],"a":0,"e":"Всё или ничего - атомность."}]
+  [{"q":"Очки: 300, 300, 250. Результат DENSE_RANK()?","o":["1, 1, 2","1, 1, 3","1, 2, 3","2, 2, 1"],"a":0,"e":"DENSE_RANK sakramaydi; RANK 1,1,3; ROW_NUMBER 1,2,3."},
+   {"q":"Что пишут внутри OVER, чтобы считать «внутри каждой команды»?","o":["PARTITION BY jamoa","GROUP BY jamoa","ORDER BY jamoa","WHERE jamoa"],"a":0,"e":"PARTITION BY делит окно на группы, а строки сохраняются."},
+   {"q":"Какой метод возвращает результат в агрегатной функции на Python?","o":["finalize()","step()","__init__()","value()"],"a":0,"e":"step — на каждой строке, finalize — результат в конце."},
+   {"q":"Главное преимущество подхода на множествах перед курсором?","o":["Все строки одной командой — быстро и просто","Можно проверить каждую строку отдельно","Работает только в SQLite","Транзакция не нужна"],"a":0,"e":"SQL создан для работы с множествами."},
+   {"q":"Что будет, если в Python внутри блока <code>with con:</code> возникнет исключение?","o":["Выполняется ROLLBACK транзакции","Отменяется только последний UPDATE","Выполняется COMMIT","Соединение закрывается, данные теряются"],"a":0,"e":"Всё или ничего — атомарность."}]
   </script></div>
 </section>
 
@@ -1268,7 +1268,7 @@ SELECT * FROM reyting ORDER BY tur, orin, nik;
     <li>Преобразуйте вариант с курсором в UPDATE над множеством и прокомментируйте разницу.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Bank: pul_otkazish(kimdan, kimga, summa, OUT holat); hisobot — har mijozning oylik aylanmasi va o‘rni.","Onlayn do‘kon: buyurtma_rasmiylashtir(mijoz, mahsulot, soni, OUT buyurtma_id); hisobot — kategoriyadagi eng ko‘p sotilgan top-3 (RANK).","Kutubxona: kitob_berish(kitobxon, kitob, OUT muddat); hisobot — kitobxonlarning oylik o‘qish dinamikasi (LAG).","Kiber-turnir: natija_kirit(nik, tur, ochko) + reyting_yangila(tur); hisobot — jamg‘arma ochkolar.","Dekanat: semestr_yakunla(guruh, OUT stipendiyachilar_soni); hisobot — guruhdagi GPA reytingi.","Mehmonxona: bron_qil(mijoz, xona, kirish, chiqish, OUT narx); hisobot — oylar bo‘yicha band xonalar va o‘sish (LAG).","Ombor: tovar_kochirish(ombor_a, ombor_b, tovar, soni); hisobot — har ombordagi qoldiq ulushi (SUM OVER PARTITION).","Taksi: safar_yakunla(safar, masofa, OUT narx); hisobot — haydovchilarning kunlik daromad reytingi.","Fitnes: abonement_uzaytir(azo, oy_soni, OUT yangi_muddat); hisobot — a’zolarning tashrif jamg‘armasi.","Kinoteatr: chipta_sot(seans, orin, OUT chipta_id); hisobot — filmlarning haftalik reytingi (DENSE_RANK).","Kommunal: tolov_qabul(abonent, summa, OUT qarz); hisobot — abonentlarning oydan-oyga sarf o‘zgarishi (LAG).","Yetkazib berish: buyurtma_tayinla(buyurtma, kuryer, OUT holat); hisobot — kuryerlarning yetkazishlar soni bo‘yicha o‘rni."]
+  ["Bank: pul_otkazish(kimdan, kimga, summa, OUT holat); hisobot — har mijozning oylik aylanmasi va o‘rni.","Интернет-магазин: buyurtma_rasmiylashtir(mijoz, mahsulot, soni, OUT buyurtma_id); отчёт — топ-3 продаж в категории (RANK).","Kutubxona: kitob_berish(kitobxon, kitob, OUT muddat); hisobot — kitobxonlarning oylik o‘qish dinamikasi (LAG).","Kiber-turnir: natija_kirit(nik, tur, ochko) + reyting_yangila(tur); hisobot — jamg‘arma ochkolar.","Dekanat: semestr_yakunla(guruh, OUT stipendiyachilar_soni); hisobot — guruhdagi GPA reytingi.","Mehmonxona: bron_qil(mijoz, xona, kirish, chiqish, OUT narx); hisobot — oylar bo‘yicha band xonalar va o‘sish (LAG).","Ombor: tovar_kochirish(ombor_a, ombor_b, tovar, soni); hisobot — har ombordagi qoldiq ulushi (SUM OVER PARTITION).","Taksi: safar_yakunla(safar, masofa, OUT narx); hisobot — haydovchilarning kunlik daromad reytingi.","Fitnes: abonement_uzaytir(azo, oy_soni, OUT yangi_muddat); hisobot — a’zolarning tashrif jamg‘armasi.","Kinoteatr: chipta_sot(seans, orin, OUT chipta_id); hisobot — filmlarning haftalik reytingi (DENSE_RANK).","Kommunal: tolov_qabul(abonent, summa, OUT qarz); hisobot — abonentlarning oydan-oyga sarf o‘zgarishi (LAG).","Доставка: buyurtma_tayinla(buyurtma, kuryer, OUT holat); отчёт — место курьеров по числу доставок."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1612,7 +1612,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

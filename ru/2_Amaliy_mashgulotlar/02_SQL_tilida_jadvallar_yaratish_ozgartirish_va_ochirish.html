@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"DDL (Data Definition Language)","d":"Команды , определяющие структуру базы: <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>."},
-   {"t":"CREATE TABLE","d":"Создать новую таблицу с названием, столбцами, категориями и ограничениями."},
-   {"t":"Cheklov (constraint)","d":"Правило, введенное в табличные данные. INSERT/UPDATE будет отклонен при его нарушении"},
-   {"t":"DEFAULT","d":"Значение , которое записывается автоматически при отсутствии значения: <code>holat TEXT DEFAULT 'ochiq'</code>."},
-   {"t":"CHECK","d":"Логическое условие: <code>CHECK (xavf BETWEEN 1 AND 5)</code>."},
-   {"t":"ALTER TABLE","d":"Изменить структуру существующей таблицы: добавить/удалить/переименовать столбец или название."},
-   {"t":"DROP TABLE","d":"Удалить таблицу со всей структурой и данными."},
-   {"t":"IF NOT EXISTS / IF EXISTS (если не существует)","d":"Дополнительно, чтобы перейти по таблице без ошибок, если она уже существует (или отсутствует)."}
+   {"t":"DDL (Data Definition Language)","d":"Команды, определяющие структуру базы: <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>."},
+   {"t":"CREATE TABLE","d":"Создание новой таблицы: имя, столбцы, типы и ограничения."},
+   {"t":"Ограничение (constraint)","d":"Правило для данных, записываемых в таблицу. INSERT/UPDATE, нарушающий его, отклоняется."},
+   {"t":"DEFAULT","d":"Значение, записываемое автоматически, когда значение не задано: <code>holat TEXT DEFAULT 'ochiq'</code>."},
+   {"t":"CHECK","d":"Произвольное логическое условие: <code>CHECK (xavf BETWEEN 1 AND 5)</code>."},
+   {"t":"ALTER TABLE","d":"Изменение структуры существующей таблицы: имя, добавление/удаление/переименование столбца."},
+   {"t":"DROP TABLE","d":"Полное удаление таблицы вместе со структурой и всеми данными. Вернуть нельзя!"},
+   {"t":"IF NOT EXISTS / IF EXISTS","d":"Дополнение, позволяющее пройти без ошибки, если таблица уже есть (или её нет)."}
   ]
   </script></div>
 </section>
@@ -775,7 +775,7 @@ SELECT * FROM ishlar;
   (function(){
     var w=document.getElementById('a02-qr'); if(!w) return;
     var rows, nid;
-    function reset(){ rows=[[1,'D-001','Kutubxona daftari',2,1],[2,'D-002','Qalam',1,1],[3,'D-003','Video yozuv',4,2]]; nid=4; draw(-1); w.querySelector('.a02q-m').textContent=''; w.querySelectorAll('.a02q-g span').forEach(function(s){s.className='';}); }
+    function reset(){ rows=[[1,'D-001','Библиотечная тетрадь',2,1],[2,'D-002','Карандаш',1,1],[3,'D-003','Видеозапись',4,2]]; nid=4; draw(-1); w.querySelector('.a02q-m').textContent=''; w.querySelectorAll('.a02q-g span').forEach(function(s){s.className='';}); }
     function esc(v){ return v===null?'<i style="color:var(--muted)">NULL</i>':String(v).replace(/</g,'&lt;'); }
     function draw(n){ w.querySelector('.a02q-b').innerHTML=rows.map(function(r,i){ return '<tr'+(i===n?' class="new"':'')+'>'+r.map(function(v){return '<td>'+esc(v)+'</td>';}).join('')+'</tr>'; }).join(''); }
     function val(c){ var v=w.querySelector(c).value.trim(); return v===''?null:v; }
@@ -787,13 +787,13 @@ SELECT * FROM ishlar;
       G.ck = x===null || (Number.isInteger(xn) && xn>=1 && xn<=5);
       G.fk = i===null || ['1','2','3'].indexOf(i)>=0;
       w.querySelectorAll('.a02q-g span').forEach(function(s){ s.className=G[s.dataset.g]?'ok':'no'; });
-      if(!G.nn) msg='Ограничение NOT NULL не удалось: '+(r===null?'dalillar.raqam':'dalillar.ish_id')+' обязательно пустое поле.';
-      else if(!G.uq) msg='⛔ UNIQUE constraint failed: dalillar.raqam — «'+r+'У нас уже есть цифровое доказательство.';
-      else if(!G.ck) msg='CHECK constraint failed: ограничение между 1 и 5'+x+'» ruxsat etilmagan.';
-      else if(!G.fk) msg='FOREIGN KEY ограничение не сработало '+i+'- нулевой работы нет.';
+      if(!G.nn) msg='⛔ NOT NULL constraint failed: '+(r===null?'dalillar.raqam':'dalillar.ish_id')+' — обязательное поле пустое.';
+      else if(!G.uq) msg='⛔ UNIQUE constraint failed: dalillar.raqam — улика с номером «'+r+'» уже есть.';
+      else if(!G.ck) msg='⛔ CHECK constraint failed: xavf BETWEEN 1 AND 5 — «'+x+'» ruxsat etilmagan.';
+      else if(!G.fk) msg='⛔ FOREIGN KEY constraint failed — дело с номером '+i+'не существует.';
       if(msg){ w.querySelector('.a02q-m').innerHTML='<span style="color:var(--bad)">'+msg.replace(/</g,'&lt;')+'</span>'; return; }
       rows.push([nid++,r,t,xn,Number(i)]); draw(rows.length-1);
-      w.querySelector('.a02q-m').innerHTML='<span style="color:var(--ok)">✅ Добавлен 1 ряд Все охранники разрешили.</span>';
+      w.querySelector('.a02q-m').innerHTML='<span style="color:var(--ok)">✅ Добавлена 1 строка — все стражи пропустили.</span>';
     });
     w.querySelector('.a02q-rs').addEventListener('click',reset);
     reset();
@@ -810,10 +810,10 @@ SELECT * FROM ishlar;
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Ловушки DDL"><script type="application/json">
-  [{"t":"UNIQUE и NULL","task":"<pre class=\"code\">CREATE TABLE t (raqam TEXT UNIQUE);\nINSERT INTO t VALUES (NULL);\nINSERT INTO t VALUES (NULL);</pre>","predict":{"q":"Что произойдёт со вторым INSERT?","o":["UNIQUE xatosi","Успешный сохраняет два NULL","Второй NULL автоматически превращается в 0","Jadval o‘chadi"],"a":1},"result":"Соединить две строки","why":"NULL неизвестный два неизвестных значения не считаются равными, поэтому UNIQUE не может пересчитать их.","more":"Если число должно быть обязательным <code>NOT NULL UNIQUE</code> вместе."},
-   {"t":"Когда работает DEFAULT?","task":"<pre class=\"code\">CREATE TABLE ishlar (id INTEGER PRIMARY KEY, holat TEXT DEFAULT 'ochiq');\nINSERT INTO ishlar (id, holat) VALUES (1, NULL);\nSELECT holat FROM ishlar;</pre>","predict":{"q":"Natija?","o":["ochiq","NULL","Ошибка","bo‘sh satr"],"a":1},"result":"<code>NULL</code>","why":"DEFAULT только в столбце INSERT <b>не показывать вообще</b> Если явно NULL записывается, то NULL сохраняется.","more":"Чтобы предотвратить это: <code>holat TEXT NOT NULL DEFAULT 'ochiq'</code>."},
-   {"t":"Avtoraqam","task":"<pre class=\"code\">CREATE TABLE t (id INTEGER PRIMARY KEY, x TEXT);\nINSERT INTO t (x) VALUES ('a'), ('b');\nSELECT id FROM t;</pre>","predict":{"q":"Что будет в столбце id?","o":["NULL, NULL","1, 2","0, 1","Ошибка: не указан id"],"a":1},"result":"<code>1</code>, <code>2</code>","why":"В SQLite <code>INTEGER PRIMARY KEY</code> если не задать значение , то получит следующий номер.","more":"Для этого в MySQL <code>AUTO_INCREMENT</code> \"Объявление о регистрации\""},
-   {"t":"ФК без родительского графика","task":"<pre class=\"code\">PRAGMA foreign_keys = ON;\nCREATE TABLE dalillar (id INTEGER PRIMARY KEY, ish_id INTEGER REFERENCES ishlar(id));</pre><p>(<code>ishlar</code> jadvali hali yaratilmagan)</p>","predict":{"q":"Запустить CREATE TABLE?","o":["Да, создается таблица","Нет, непосредственная ошибка"],"a":0},"result":"Jadval yaratiladi","why":"SQLite проверяет ФК не при создании таблицы, а при вводе данных. <code>dalillar</code> Ошибка no such table: works при INSERT в таблицу","more":"MySQL не разрешает создавать таблицы , которые содержат ссылки на отсутствующие (если включена функция foreign_key_checks)."}]
+  [{"t":"UNIQUE и NULL","task":"<pre class=\"code\">CREATE TABLE t (raqam TEXT UNIQUE);\nINSERT INTO t VALUES (NULL);\nINSERT INTO t VALUES (NULL);</pre>","predict":{"q":"Что произойдёт со вторым INSERT?","o":["Ошибка UNIQUE","Успешно — сохранятся два NULL","Второй NULL автоматически превратится в 0","Таблица удалится"],"a":1},"result":"Обе строки добавятся","why":"NULL — «неизвестно»: два неизвестных значения не считаются равными, поэтому UNIQUE не считает их повтором.","more":"Если номер должен быть обязательным, пишут вместе <code>NOT NULL UNIQUE</code>."},
+   {"t":"Когда срабатывает DEFAULT?","task":"<pre class=\"code\">CREATE TABLE ishlar (id INTEGER PRIMARY KEY, holat TEXT DEFAULT 'ochiq');\nINSERT INTO ishlar (id, holat) VALUES (1, NULL);\nSELECT holat FROM ishlar;</pre>","predict":{"q":"Natija?","o":["ochiq","NULL","Ошибка","пустая строка"],"a":1},"result":"<code>NULL</code>","why":"DEFAULT срабатывает только тогда, когда столбец в INSERT <b>вообще не указан</b>. Если явно записан NULL, сохранится NULL.","more":"Чтобы этого не допустить: <code>holat TEXT NOT NULL DEFAULT 'ochiq'</code>."},
+   {"t":"Avtoraqam","task":"<pre class=\"code\">CREATE TABLE t (id INTEGER PRIMARY KEY, x TEXT);\nINSERT INTO t (x) VALUES ('a'), ('b');\nSELECT id FROM t;</pre>","predict":{"q":"Что будет в столбце id?","o":["NULL, NULL","1, 2","0, 1","Ошибка: id не задан"],"a":1},"result":"<code>1</code>, <code>2</code>","why":"В SQLite столбец <code>INTEGER PRIMARY KEY</code> — псевдоним внутреннего номера строки (rowid): если значение не задано, он сам получает следующий номер.","more":"В MySQL для этого пишут <code>AUTO_INCREMENT</code>."},
+   {"t":"FK без родительской таблицы","task":"<pre class=\"code\">PRAGMA foreign_keys = ON;\nCREATE TABLE dalillar (id INTEGER PRIMARY KEY, ish_id INTEGER REFERENCES ishlar(id));</pre><p>(таблица <code>ishlar</code> ещё не создана)</p>","predict":{"q":"Выполнится ли CREATE TABLE?","o":["Да, таблица создастся","Нет, сразу ошибка"],"a":0},"result":"Таблица создаётся","why":"SQLite проверяет FK не при создании таблицы, а при записи данных. Но при INSERT в <code>dalillar</code> появится ошибка «no such table: ishlar».","more":"MySQL же не позволит создать таблицу со ссылкой на несуществующую таблицу (если включён foreign_key_checks)."}]
   </script></div>
 </section>
 
@@ -1091,11 +1091,11 @@ CREATE TABLE dalil_tarixi (
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Какая команда удаляет все строки , сохраняя структуру таблицы (в SQLite)?","o":["<code>DELETE FROM t;</code>","<code>DROP TABLE t;</code>","<code>TRUNCATE TABLE t;</code>","<code>ALTER TABLE t DROP ROWS;</code>"],"a":0,"e":"SQLite’da TRUNCATE yo‘q; DROP esa jadvalning o‘zini o‘chiradi."},
-   {"q":"<code>ALTER TABLE t ADD COLUMN x TEXT NOT NULL;</code> nima uchun xato beradi (t da qatorlar bor)?","o":["Нет значения x для существующих строк Необходим DEFAULT","Не удалось добавить категорию TEXT","В SQLite отсутствует ADD COLUMN","Название столбца слишком короткое"],"a":0,"e":"Yangi NOT NULL ustun mavjud qatorlarda NULL bo‘lib qolardi; DEFAULT bilan to‘ldiriladi."},
-   {"q":"<code>holat TEXT DEFAULT 'ochiq'</code> в графе <code>INSERT … (holat) VALUES (NULL)</code> что останется после этого?","o":["NULL","'ochiq'","Ошибка","''"],"a":0,"e":"DEFAULT будет работать только в том случае, если столбец не указан."},
-   {"q":"Правильный способ изменить категорию столбца в SQLite?","o":["Создать новую таблицу → скопировать → удалить старую → переименовать","<code>ALTER TABLE t MODIFY …</code>","<code>ALTER TABLE t ALTER COLUMN …</code>","Категория не может быть изменена"],"a":0,"e":"MODIFY — MySQL sintaksisi; SQLite’da jadval qayta quriladi."},
-   {"q":"Какая запись верна, чтобы число доказательства не повторялось и не было пустым?","o":["<code>raqam TEXT NOT NULL UNIQUE</code>","<code>raqam TEXT UNIQUE</code>","<code>raqam TEXT DEFAULT 'D'</code>","<code>raqam TEXT CHECK (raqam)</code>"],"a":0,"e":"UNIQUE yolg‘iz NULL larga yo‘l qo‘yadi; NOT NULL bilan birga ishlatiladi."}]
+  [{"q":"Какая команда удаляет все строки, сохраняя структуру таблицы (в SQLite)?","o":["<code>DELETE FROM t;</code>","<code>DROP TABLE t;</code>","<code>TRUNCATE TABLE t;</code>","<code>ALTER TABLE t DROP ROWS;</code>"],"a":0,"e":"В SQLite нет TRUNCATE; а DROP удаляет саму таблицу."},
+   {"q":"Почему <code>ALTER TABLE t ADD COLUMN x TEXT NOT NULL;</code> выдаёт ошибку (в t есть строки)?","o":["Для существующих строк нет значения x — нужен DEFAULT","Тип TEXT добавить нельзя","В SQLite нет ADD COLUMN","Имя столбца слишком короткое"],"a":0,"e":"Новый столбец NOT NULL остался бы NULL в существующих строках; его заполняет DEFAULT."},
+   {"q":"Что сохранится, если в столбец <code>holat TEXT DEFAULT 'ochiq'</code> выполнить <code>INSERT … (holat) VALUES (NULL)</code>?","o":["NULL","'ochiq'","Ошибка","''"],"a":0,"e":"DEFAULT срабатывает, только когда столбец вообще не указан."},
+   {"q":"Как правильно изменить тип столбца в SQLite?","o":["Новая таблица → копирование → удаление старой → переименование","<code>ALTER TABLE t MODIFY …</code>","<code>ALTER TABLE t ALTER COLUMN …</code>","Тип вообще нельзя изменить"],"a":0,"e":"MODIFY — синтаксис MySQL; в SQLite таблицу перестраивают."},
+   {"q":"Какая запись верна, чтобы номер улики не повторялся и не был пустым?","o":["<code>raqam TEXT NOT NULL UNIQUE</code>","<code>raqam TEXT UNIQUE</code>","<code>raqam TEXT DEFAULT 'D'</code>","<code>raqam TEXT CHECK (raqam)</code>"],"a":0,"e":"Один UNIQUE допускает NULL; его используют вместе с NOT NULL."}]
   </script></div>
 </section>
 
@@ -1123,7 +1123,7 @@ CREATE TABLE dalil_tarixi (
     <li>Изучите одну из современных возможностей и опишите её с примером: таблицы <code>STRICT</code> в SQLite, генерируемые столбцы (<code>GENERATED ALWAYS AS</code>) или инструменты миграций (Flyway, Liquibase, Alembic).</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Библиотека: книги, авторы, читатели, аренды","Поликлиника: пациенты, врачи, приемы, диагностика","Автошкола: учащиеся, инструкторы, автомобили, занятия","Интернет-магазин: клиенты, товары, заказы","Гостиница: гости, комнаты, броны","Кинотеатр: фильмы, залы, сеансы, билеты","Фитнес-клуб: членство, абонементы, тренеры, посещения","Такси: водители, автомобили, клиенты, поездки","Ресторан: блюда, столы, официанты, заказы","Аптека: лекарства, производители, продажи, филиалы","Университет: студенты, группы, предметы, оценки","Футбольная лига: команды, игроки, матчи, голы"]
+  ["Библиотека: книги, авторы, читатели, выдачи","Поликлиника: пациенты, врачи, приёмы, диагнозы","Автошкола: ученики, инструкторы, автомобили, занятия","Интернет-магазин: mijozlar, tovarlar, buyurtmalar, buyurtma_tarkibi","Гостиница: mehmonlar, xonalar, bronlar, tolovlar","Кинотеатр: фильмы, залы, сеансы, билеты","Фитнес-клуб: azolar, abonementlar, murabbiylar, tashriflar","Такси: haydovchilar, avtomobillar, mijozlar, safarlar","Ресторан: taomlar, stollar, ofitsiantlar, buyurtmalar","Аптека: dorilar, ishlab_chiqaruvchilar, sotuvlar, filiallar","Университет: студенты, группы, предметы, оценки","Футбольная лига: jamoalar, oyinchilar, oyinlar, gollar"]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1466,7 +1466,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -659,16 +659,16 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
-   {"t":"MB administratori (DBA)","d":"Bazani o‘rnatish, sozlash, foydalanuvchi va huquqlarni boshqarish, zaxira nusxa olish, unumdorlik va xavfsizlik uchun javobgar mutaxassis (Database Administrator)."},
-   {"t":"Ma’lumot turi (data type)","d":"Ustunda qanday qiymat saqlanishini belgilaydi: <code>INTEGER</code>, <code>DECIMAL(10,2)</code>, <code>VARCHAR(50)</code>, <code>DATE</code>…"},
-   {"t":"Type affinity","d":"SQLite xususiyati: ustun turi — «tavsiya», qat’iy talab emas. INTEGER ustuniga matn ham yozilishi mumkin."},
-   {"t":"Cheklov (constraint)","d":"Jadvalga yoziladigan qiymatlarga qo‘yilgan qoida: NOT NULL, UNIQUE, PRIMARY KEY, FOREIGN KEY, CHECK, DEFAULT."},
-   {"t":"Yaxlitlik (integrity)","d":"Bazadagi ma’lumotlarning to‘g‘ri, izchil va o‘zaro mos bo‘lishi. Cheklovlar uning qo‘riqchisi."},
-   {"t":"GRANT / REVOKE","d":"Foydalanuvchiga huquq berish va qaytib olish buyruqlari (DCL — Data Control Language): <code>GRANT SELECT ON bemor TO kassir;</code>"},
-   {"t":"Eng kam imtiyoz prinsipi","d":"Har bir foydalanuvchiga faqat o‘z ishi uchun <b>zarur bo‘lgan minimal</b> huquq beriladi (principle of least privilege)."},
-   {"t":"Rol (role)","d":"Huquqlar to‘plami. Huquq rolga beriladi, rol esa foydalanuvchilarga: «shifokor», «registrator», «kassir»."},
-   {"t":"SQL injection","d":"Foydalanuvchi kiritgan matn SQL so‘rovga to‘g‘ridan-to‘g‘ri ulanib, so‘rov ma’nosini o‘zgartirib yuborishi. Himoyasi — parametrli so‘rovlar."},
-   {"t":"Zaxira nusxa (backup)","d":"Bazaning ma’lum vaqtdagi nusxasi. Xato yoki hujumdan keyin tiklash uchun. «Tekshirilmagan backup — backup emas»."}
+   {"t":"MB administratori (DBA)","d":"Специалист, отвечающий за установку и настройку базы, управление пользователями и правами, резервное копирование, производительность и безопасность (Database Administrator)."},
+   {"t":"Тип данных (data type)","d":"Ustunda qanday qiymat saqlanishini belgilaydi: <code>INTEGER</code>, <code>DECIMAL(10,2)</code>, <code>VARCHAR(50)</code>, <code>DATE</code>…"},
+   {"t":"Type affinity","d":"Особенность SQLite: тип столбца — «рекомендация», а не строгое требование. В столбец INTEGER можно записать и текст."},
+   {"t":"Ограничение (constraint)","d":"Правило для значений, записываемых в таблицу: NOT NULL, UNIQUE, PRIMARY KEY, FOREIGN KEY, CHECK, DEFAULT."},
+   {"t":"Целостность (integrity)","d":"Правильность, согласованность и непротиворечивость данных в базе. Ограничения — её стражи."},
+   {"t":"GRANT / REVOKE","d":"Команды выдачи и отзыва прав пользователя (DCL — Data Control Language): <code>GRANT SELECT ON bemor TO kassir;</code>"},
+   {"t":"Принцип наименьших привилегий","d":"Каждому пользователю даются только <b>минимально необходимые</b> для его работы права (principle of least privilege)."},
+   {"t":"Rol (role)","d":"Набор прав. Права даются роли, а роль — пользователям: «врач», «регистратор», «кассир»."},
+   {"t":"SQL injection","d":"Введённый пользователем текст напрямую склеивается с SQL-запросом и меняет его смысл. Защита — параметризованные запросы."},
+   {"t":"Резервная копия (backup)","d":"Копия базы на определённый момент. Для восстановления после ошибки или атаки. «Непроверенный backup — не backup»."}
   ]
   </script></div>
   <div class="grid c3">
@@ -704,7 +704,7 @@ SELECT 0.1 + 0.2 AS float_natija,
   <h3>Разве номер телефона — не число?</h3>
   <p>Классическая ловушка: «в номере телефона только цифры, значит INTEGER». Но есть «+» в <code>+998</code>, ведущие нули (<code>0712…</code>), длина (12–13 знаков) и самое главное — <b>с телефоном не выполняют арифметических действий</b>. Складывать два телефона бессмысленно. Правило: <b>то, что вычисляют, — число, идентификатор — строка</b>. Серия паспорта, ПИНФЛ, почтовый индекс, номер карты — всё это строки.</p>
   <div class="w-match" data-title="Поле ↔ самый подходящий тип"><script type="application/json">
-  [["Xizmat narxi (so‘m, tiyin bilan)","DECIMAL(12,2)"],["Telefon raqami +998 90 123 45 67","VARCHAR(13)"],["Bemorning tug‘ilgan sanasi","DATE"],["Qabulga kelgan aniq vaqt","TIMESTAMP"],["Sug‘urtasi bormi (ha/yo‘q)","BOOLEAN"],["Rentgen surati","BLOB"],["Tana harorati (36.6)","REAL / FLOAT"]]
+  [["Стоимость услуги (сумы с тийинами)","DECIMAL(12,2)"],["Номер телефона +998 90 123 45 67","VARCHAR(13)"],["Дата рождения пациента","DATE"],["Точное время прихода на приём","TIMESTAMP"],["Есть ли страховка (да/нет)","BOOLEAN"],["Rentgen surati","BLOB"],["Температура тела (36.6)","REAL / FLOAT"]]
   </script></div>
 
   <h3>Особенность SQLite: «тип — это лишь совет»</h3>
@@ -865,8 +865,8 @@ CREATE TABLE bemor_s1 AS SELECT * FROM bemor WHERE shifokor_id = 1;
       var a=G.amaliyotchi, ok1=T.every(function(t){var x=a[t]||[];return t==='tashxis'?(x.length===1&&x[0]==='SELECT'):x.length===0;});
       var ok2=!has('registrator','bemor','DELETE')&&has('registrator','bemor','SELECT')&&has('registrator','bemor','INSERT')&&has('registrator','bemor','UPDATE');
       var r=q('.m11-res');
-      if(ok1&&ok2){r.innerHTML='<b style="color:var(--ok)">🎉 To‘g‘ri! Eng kam imtiyoz prinsipi bajarildi. +20 XP</b>'; if(window.KG&&window.KG.toast) window.KG.toast('🕵️ Huquqlar to‘g‘ri sozlandi!');}
-      else r.innerHTML='<b style="color:var(--bad)">Hali emas: '+(!ok1?'amaliyotchida faqat tashxis → SELECT bo‘lishi kerak. ':'')+(!ok2?'registratorda bemor uchun SELECT, INSERT, UPDATE qolsin, DELETE olinsin.':'')+'</b>';
+      if(ok1&&ok2){r.innerHTML='<b style="color:var(--ok)">🎉 Верно! Принцип минимальных привилегий соблюдён. +20 XP</b>'; if(window.KG&&window.KG.toast) window.KG.toast('🕵️ Права настроены верно!');}
+      else r.innerHTML='<b style="color:var(--bad)">Ещё не всё: '+(!ok1?'у практиканта должно быть только tashxis → SELECT. ':'')+(!ok2?'у регистратора для bemor оставьте SELECT, INSERT, UPDATE, а DELETE уберите.':'')+'</b>';
     });
     init(); draw();
   })();
@@ -985,10 +985,10 @@ INSERT OR IGNORE INTO xizmat VALUES (7, 'UZI', 180000, 30);
 SELECT * FROM xizmat;
   </script></div>
   <div class="w-tf" data-title="Быстрая проверка: ограничения"><script type="application/json">
-  [{"s":"PRIMARY KEY ustunida NULL va takror qiymat bo‘lishi mumkin emas.","a":true,"e":"PRIMARY KEY = UNIQUE + NOT NULL (SQLite’da faqat INTEGER PRIMARY KEY uchun NULL avtomatik raqamga aylanadi)."},
-   {"s":"UNIQUE ustunda bir nechta NULL qiymat bo‘lishi mumkin.","a":true,"e":"SQL standartida NULL «noma’lum» — ikki NULL teng hisoblanmaydi. SQLite, PostgreSQL, MySQL shunday ishlaydi (SQL Server’da esa faqat bitta NULL)."},
-   {"s":"SQLite’da FOREIGN KEY har doim avtomatik tekshiriladi.","a":false,"e":"PRAGMA foreign_keys = ON yoqilishi kerak."},
-   {"s":"ON DELETE CASCADE bosh yozuv o‘chirilganda bog‘liq yozuvlarni ham o‘chiradi.","a":true,"e":"Masalan, buyurtma o‘chsa — uning barcha qatorlari ham."}]
+  [{"s":"В столбце PRIMARY KEY не может быть NULL и повторяющихся значений.","a":true,"e":"PRIMARY KEY = UNIQUE + NOT NULL (в SQLite только для INTEGER PRIMARY KEY значение NULL автоматически превращается в номер)."},
+   {"s":"В столбце UNIQUE может быть несколько значений NULL.","a":true,"e":"В стандарте SQL NULL — «неизвестно»: два NULL не считаются равными. Так работают SQLite, PostgreSQL, MySQL (а в SQL Server — только один NULL)."},
+   {"s":"В SQLite FOREIGN KEY всегда проверяется автоматически.","a":false,"e":"Нужно включить PRAGMA foreign_keys = ON."},
+   {"s":"ON DELETE CASCADE при удалении главной записи удаляет и связанные записи.","a":true,"e":"Например, при удалении заказа удаляются и все его строки."}]
   </script></div>
 </section>
 
@@ -1098,17 +1098,17 @@ ON CONFLICT (telefon) DO UPDATE SET fio = excluded.fio;
     function go(){
       var l=q('.m11i-l').value,p=q('.m11i-p').value,safe=q('.m11i-safe').checked,r=q('.m11i-res');
       if(safe){
-        q('.m11i-sql').innerHTML="SELECT * FROM foydalanuvchi\nWHERE login = <span class='pm'>?</span> AND parol_xesh = <span class='pm'>sha256(?)</span>;\n-- parametrlar alohida yuboriladi: ["+esc(JSON.stringify(l))+", "+esc(JSON.stringify(p))+"]";
-        if(USERS[l]&&USERS[l]===p){r.style.color='var(--ok)';r.textContent='✅ Xush kelibsiz, '+l+'! (to‘g‘ri parol)';}
-        else {r.style.color='var(--ok)';r.textContent='🛡 Kirish rad etildi: login yoki parol noto‘g‘ri. Kiritilgan matn faqat MATN sifatida solishtirildi — SQL kodi ishlamadi.';}
+        q('.m11i-sql').innerHTML="SELECT * FROM foydalanuvchi\nWHERE login = <span class='pm'>?</span> AND parol_xesh = <span class='pm'>sha256(?)</span>;\n-- параметры передаются отдельно: ["+esc(JSON.stringify(l))+", "+esc(JSON.stringify(p))+"]";
+        if(USERS[l]&&USERS[l]===p){r.style.color='var(--ok)';r.textContent='✅ Добро пожаловать, '+l+'! (верный пароль)';}
+        else {r.style.color='var(--ok)';r.textContent='🛡 Доступ запрещён: неверный логин или пароль. Введённый текст сравнивался только как ТЕКСТ — SQL-код не выполнялся.';}
         return;
       }
       var sql="SELECT * FROM foydalanuvchi\nWHERE login = '"+l+"' AND parol = '"+p+"';";
       var inj=/'\s*(or|OR|Or)\s+.*=|'\s*--|'\s*;/.test(l+"\u0000"+p);
       q('.m11i-sql').innerHTML=esc("SELECT * FROM foydalanuvchi\nWHERE login = '").concat('<span class="'+(inj?'hl':'')+'">'+esc(l)+'</span>',esc("' AND parol = '"),'<span class="'+(inj?'hl':'')+'">'+esc(p)+'</span>',esc("';"));
-      if(inj){r.style.color='var(--bad)';r.innerHTML='🚨 BUZILDI! Shart doim rost bo‘lib qoldi va birinchi foydalanuvchi — <b>admin</b> nomidan kirildi. Qizil qism matn emas, SQL kodi sifatida bajarildi.';}
-      else if(USERS[l]&&USERS[l]===p){r.style.color='var(--ok)';r.textContent='✅ Xush kelibsiz, '+l+'!';}
-      else {r.style.color='var(--warn)';r.textContent='Kirish rad etildi: login yoki parol noto‘g‘ri.';}
+      if(inj){r.style.color='var(--bad)';r.innerHTML='🚨 ВЗЛОМАНО! Условие стало всегда истинным, и вход выполнен от имени первого пользователя — <b>admin</b>. Красная часть выполнилась не как текст, а как SQL-код.';}
+      else if(USERS[l]&&USERS[l]===p){r.style.color='var(--ok)';r.textContent='✅ Добро пожаловать, '+l+'!';}
+      else {r.style.color='var(--warn)';r.textContent='Доступ запрещён: неверный логин или пароль.';}
     }
     q('.m11i-go').addEventListener('click',go);
     q('.m11i-ex').addEventListener('click',function(){q('.m11i-l').value='admin';q('.m11i-p').value="' OR '1'='1";go();});
@@ -1170,27 +1170,27 @@ SELECT * FROM bemor;
     <div><span class="e">🛒</span><b>Uzum Market</b>При удалении товара удаляются и его фото (CASCADE), а заказы остаются (RESTRICT).</div>
   </div>
   <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
-  [{"s":"SQLite’da INTEGER ustunga 'bepul' matnini yozib bo‘lmaydi.","a":false,"e":"Type affinity tufayli yoziladi — CHECK yoki STRICT kerak."},
-   {"s":"REVOKE buyrug‘i foydalanuvchini o‘chiradi.","a":false,"e":"REVOKE faqat huquqni qaytarib oladi; foydalanuvchini o‘chirish — DROP USER."},
-   {"s":"CREATE TABLE … AS SELECT jadval nusxasini oladi, lekin cheklovlarni (PK, UNIQUE, CHECK) ko‘chirmaydi.","a":true,"e":"Faqat ustunlar va ma’lumot ko‘chadi. To‘liq zaxira uchun mysqldump, VACUUM INTO va h.k."},
-   {"s":"Parametrli so‘rov SQL injection’ning oldini oladi.","a":true,"e":"Qiymat SQL matnidan alohida yuboriladi va hech qachon kod sifatida talqin qilinmaydi."},
-   {"s":"MySQL’dagi SQL_SAFE_UPDATES kalit ustunli WHERE (yoki LIMIT) bo‘lmagan UPDATE’ni taqiqlaydi.","a":true,"e":"Bu — WHERE’ni unutishdan himoyalovchi sozlama (MySQL Workbench’da sukut bo‘yicha yoqilgan)."}]
+  [{"s":"В SQLite в столбец INTEGER нельзя записать текст 'bepul'.","a":false,"e":"Из-за type affinity запишется — нужен CHECK или STRICT."},
+   {"s":"Команда REVOKE удаляет пользователя.","a":false,"e":"REVOKE только отзывает право; удалить пользователя — DROP USER."},
+   {"s":"CREATE TABLE … AS SELECT копирует таблицу, но не переносит ограничения (PK, UNIQUE, CHECK).","a":true,"e":"Переносятся только столбцы и данные. Для полной копии — mysqldump, VACUUM INTO и т. п."},
+   {"s":"Параметризованный запрос предотвращает SQL-инъекцию.","a":true,"e":"Значение передаётся отдельно от текста SQL и никогда не трактуется как код."},
+   {"s":"SQL_SAFE_UPDATES в MySQL запрещает UPDATE без WHERE по ключевому столбцу (или LIMIT).","a":true,"e":"Это настройка, защищающая от забытого WHERE (в MySQL Workbench включена по умолчанию)."}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 11"><script type="application/json">
-  [{"q":"Xizmat narxini (so‘m va tiyin) saqlash uchun eng to‘g‘ri tur qaysi?","o":["DECIMAL(12,2)","FLOAT","VARCHAR(20)","REAL"],"a":0,"e":"Aniq o‘nlik tur yaxlitlash xatosiz saqlaydi."},
-   {"q":"Telefon raqami uchun nega INTEGER emas, satr tanlanadi?","o":["U bilan arifmetik amal bajarilmaydi, «+» va boshidagi nollar saqlanishi kerak","INTEGER juda sekin","SQL’da INTEGER 9 xonadan oshmaydi","Telefon NULL bo‘lishi mumkin"],"a":0,"e":"Identifikatorlar — satr."},
-   {"q":"SQLite’da <code>SELECT typeof('85000')</code> natijasi?","o":["text","integer","real","numeric"],"a":0,"e":"Literal qo‘shtirnoqda — matn. Affinity faqat ustunga yozishda ishlaydi."},
-   {"q":"Mavjud jadvalga yangi ustun qo‘shadigan buyruq qaysi?","o":["ALTER TABLE bemor ADD COLUMN email TEXT;","UPDATE TABLE bemor ADD email;","INSERT COLUMN email INTO bemor;","CREATE COLUMN email ON bemor;"],"a":0,"e":"Tuzilishni ALTER TABLE o‘zgartiradi."},
-   {"q":"Foydalanuvchiga bemor jadvalini faqat o‘qish huquqini beradigan buyruq?","o":["GRANT SELECT ON bemor TO kassir;","ALLOW READ bemor FOR kassir;","REVOKE ALL ON bemor FROM kassir;","SET kassir = SELECT;"],"a":0,"e":"GRANT — huquq berish (DCL)."},
-   {"q":"Qaysi cheklov boshqa jadvaldagi mavjud qiymatga havolani kafolatlaydi?","o":["FOREIGN KEY","UNIQUE","CHECK","DEFAULT"],"a":0,"e":"Havola yaxlitligi — FOREIGN KEY."},
-   {"q":"Shifokor o‘chirilganda uning bemorlari ham o‘chishi uchun FK qanday yoziladi?","o":["REFERENCES shifokor(id) ON DELETE CASCADE","REFERENCES shifokor(id) ON DELETE RESTRICT","REFERENCES shifokor(id) ON DELETE SET NULL","REFERENCES shifokor(id) ON UPDATE CASCADE"],"a":0,"e":"CASCADE — bog‘liq qatorlarni ham o‘chiradi."},
-   {"q":"<code>UPDATE bemor SET shifokor_id = 7;</code> nima qiladi?","o":["Barcha bemorlarning shifokor_id ni 7 ga o‘zgartiradi","Faqat id = 7 bo‘lgan bemorni o‘zgartiradi","Xato beradi — WHERE majburiy","Hech narsa qilmaydi"],"a":0,"e":"WHERE bo‘lmasa — barcha qatorlar."},
-   {"q":"«Bor bo‘lsa yangilash, yo‘q bo‘lsa qo‘shish» amali qanday ataladi?","o":["UPSERT","MERGE JOIN","REPLACE VIEW","TRUNCATE"],"a":0,"e":"SQLite/PostgreSQL: INSERT … ON CONFLICT DO UPDATE; MySQL: ON DUPLICATE KEY UPDATE."},
-   {"q":"SQL injection’dan asosiy himoya?","o":["Parametrli (tayyorlangan) so‘rovlar","Jadval nomini murakkab qilish","Barcha ustunlarni TEXT qilish","SELECT * dan foydalanmaslik"],"a":0,"e":"Qiymatlar kod sifatida talqin qilinmaydi."}]
+  [{"q":"Какой тип лучше всего подходит для хранения стоимости услуги (сумы и тийины)?","o":["DECIMAL(12,2)","FLOAT","VARCHAR(20)","REAL"],"a":0,"e":"Точный десятичный тип хранит без ошибок округления."},
+   {"q":"Почему для номера телефона выбирают строку, а не INTEGER?","o":["С ним не выполняют арифметику, а «+» и ведущие нули должны сохраняться","INTEGER очень медленный","В SQL INTEGER не превышает 9 разрядов","Телефон может быть NULL"],"a":0,"e":"Идентификаторы — это строки."},
+   {"q":"Что вернёт <code>SELECT typeof('85000')</code> в SQLite?","o":["text","integer","real","numeric"],"a":0,"e":"Литерал в кавычках — текст. Affinity действует только при записи в столбец."},
+   {"q":"Какая команда добавляет новый столбец в существующую таблицу?","o":["ALTER TABLE bemor ADD COLUMN email TEXT;","UPDATE TABLE bemor ADD email;","INSERT COLUMN email INTO bemor;","CREATE COLUMN email ON bemor;"],"a":0,"e":"Структуру изменяет ALTER TABLE."},
+   {"q":"Какой командой дать пользователю только право чтения таблицы bemor?","o":["GRANT SELECT ON bemor TO kassir;","ALLOW READ bemor FOR kassir;","REVOKE ALL ON bemor FROM kassir;","SET kassir = SELECT;"],"a":0,"e":"GRANT — выдача прав (DCL)."},
+   {"q":"Какое ограничение гарантирует ссылку на существующее значение в другой таблице?","o":["FOREIGN KEY","UNIQUE","CHECK","DEFAULT"],"a":0,"e":"Ссылочная целостность — FOREIGN KEY."},
+   {"q":"Как записать FK, чтобы при удалении врача удалялись и его пациенты?","o":["REFERENCES shifokor(id) ON DELETE CASCADE","REFERENCES shifokor(id) ON DELETE RESTRICT","REFERENCES shifokor(id) ON DELETE SET NULL","REFERENCES shifokor(id) ON UPDATE CASCADE"],"a":0,"e":"CASCADE удаляет и связанные строки."},
+   {"q":"Что делает <code>UPDATE bemor SET shifokor_id = 7;</code>?","o":["Меняет shifokor_id всех пациентов на 7","Меняет только пациента с id = 7","Выдаст ошибку — WHERE обязателен","Ничего не делает"],"a":0,"e":"Без WHERE — все строки."},
+   {"q":"Как называется операция «если есть — обновить, если нет — добавить»?","o":["UPSERT","MERGE JOIN","REPLACE VIEW","TRUNCATE"],"a":0,"e":"SQLite/PostgreSQL: INSERT … ON CONFLICT DO UPDATE; MySQL: ON DUPLICATE KEY UPDATE."},
+   {"q":"Какова главная защита от SQL-инъекций?","o":["Параметризованные (подготовленные) запросы","Усложнять имена таблиц","Сделать все столбцы TEXT","Не использовать SELECT *"],"a":0,"e":"Значения не трактуются как код."}]
   </script></div>
 </section>
 
@@ -1220,7 +1220,7 @@ SELECT * FROM bemor;
     <li>Создайте не менее 1 VIEW, скрывающего конфиденциальные столбцы; напишите план резервного копирования (когда, куда, кто проверяет восстановление).</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Xususiy klinika: bemor, shifokor, qabul, to‘lov; rollar — registrator, shifokor, kassir, bosh shifokor.","Maktab elektron kundaligi: o‘quvchi, o‘qituvchi, fan, baho; rollar — o‘qituvchi, sinf rahbari, ota-ona, direktor.","Onlayn do‘kon: mijoz, mahsulot, buyurtma, to‘lov; rollar — operator, omborchi, buxgalter, marketolog.","Bank filiali: mijoz, hisob, karta, tranzaksiya; rollar — operator, kassir, auditor, filial boshlig‘i.","Universitet dekanati: talaba, guruh, fan, baho; rollar — dekan, tyutor, o‘qituvchi, talaba.","Kutubxona: kitob, kitobxon, ijara, jarima; rollar — kutubxonachi, direktor, kitobxon (o‘zini ko‘rish).","Avtosalon: avtomobil, mijoz, shartnoma, test-drayv; rollar — sotuvchi, menejer, buxgalter.","Mehmonxona: xona, mehmon, bron, xizmat; rollar — resepshn, xonadon xizmati, menejer.","Fitnes klub: a’zo, murabbiy, abonement, tashrif; rollar — administrator, murabbiy, kassir.","Yetkazib berish xizmati: buyurtma, kuryer, manzil, to‘lov; rollar — dispetcher, kuryer, buxgalter.","Dorixona tarmog‘i: dori, filial, qoldiq, sotuv; rollar — farmatsevt, omborchi, tarmoq menejeri.","Ijtimoiy tarmoq (mini): foydalanuvchi, post, izoh, shikoyat; rollar — oddiy foydalanuvchi, moderator, administrator."]
+  ["Частная клиника: пациент, врач, приём, платёж; роли — регистратор, врач, кассир, главный врач.","Школьный электронный дневник: ученик, учитель, предмет, оценка; роли — учитель, классный руководитель, родитель, директор.","Интернет-магазин: клиент, товар, заказ, платёж; роли — оператор, кладовщик, бухгалтер, маркетолог.","Филиал банка: клиент, счёт, карта, транзакция; роли — оператор, кассир, аудитор, управляющий филиалом.","Деканат университета: студент, группа, предмет, оценка; роли — декан, тьютор, преподаватель, студент.","Библиотека: книга, читатель, выдача, штраф; роли — библиотекарь, директор, читатель (просмотр своих данных).","Автосалон: автомобиль, клиент, договор, тест-драйв; роли — продавец, менеджер, бухгалтер.","Гостиница: номер, гость, бронь, услуга; роли — ресепшен, служба номеров, менеджер.","Фитнес-клуб: член клуба, тренер, абонемент, посещение; роли — администратор, тренер, кассир.","Служба доставки: заказ, курьер, адрес, платёж; роли — диспетчер, курьер, бухгалтер.","Аптечная сеть: лекарство, филиал, остаток, продажа; роли — фармацевт, кладовщик, менеджер сети.","Социальная сеть (мини): пользователь, пост, комментарий, жалоба; роли — обычный пользователь, модератор, администратор."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1564,7 +1564,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Predmet soha","d":"Sometimes it's a reflection of the real world: library, clinic, taxi service."},
-   {"t":"Konseptual model","d":"A non-UNWTO, human-readable model is typically an ER diagram."},
-   {"t":"Mantiqiy model","d":"The appearance of a conceptual model in the selected data model (e.g., relational): tables, keys."},
-   {"t":"Fizik model","d":"This is the exact implementation in UNIX: categories, indexes and CREATE TABLE scripts."},
-   {"t":"Cardinality (type of connection)","d":"Bir mohiyatning bitta nusxasi boshqasining nechta nusxasi bilan bog‘lanishi: 1:1, 1:N, M:N."},
-   {"t":"Majburiylik (ishtirok)","d":"Whether the connection is mandatory: each lease must belong to the library (mandatory), and the librarian may not have received a book yet (optional)."},
-   {"t":"Crow ' s foot","d":"ER notation: panja on the end of the line is plurality, curved line one, circular zero (optional)."},
-   {"t":"Intermediate (associative) table","d":"M:N aloqani amalga oshiruvchi jadval: kitob_muallif(kitob_id, muallif_id)."}
+   {"t":"Predmet soha","d":"The part of the real world reflected in the database: a library, a polyclinic, a taxi service."},
+   {"t":"Konseptual model","d":"A model independent of any DBMS and understandable to people — usually an ER diagram."},
+   {"t":"Logical model","d":"The representation of the conceptual model in the chosen data model (for example, relational): tables, keys."},
+   {"t":"Physical model","d":"Implementation in a specific DBMS: types, indexes, CREATE TABLE scripts."},
+   {"t":"Cardinality (relationship type)","d":"How many instances of one entity are linked to one instance of another: 1:1, 1:N, M:N."},
+   {"t":"Mandatoriness (participation)","d":"Whether participation in a relationship is required: every loan necessarily belongs to a reader (mandatory), while a reader may not have borrowed a book yet (optional)."},
+   {"t":"Crow's foot","d":"ER notation: the “claw” at the end of a line means many, a crossbar means one, a circle means zero (optional)."},
+   {"t":"Junction (associative) table","d":"M:N aloqani amalga oshiruvchi jadval: kitob_muallif(kitob_id, muallif_id)."}
   ]
   </script></div>
 </section>
@@ -690,10 +690,10 @@ code{color:var(--accent)}
     <tr><td>M:N relationship</td><td>A junction table: two FKs that together form the PK; relationship attributes go here too</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"In an ER diagram, the key columns (KCs) must be shown.","a":false,"e":"In a conceptual ER-diagram, no FK is represented by the connection rhombus or line."},
-   {"s":"1:N aloqada tashqi kalit «N» (ko‘p) tomondagi jadvalga qo‘yiladi.","a":true,"e":"Masalan, har bir ijara bitta kitobxonga tegishli → ijaralar.kitobxon_id."},
-   {"s":"M:N aloqani bitta tashqi kalit bilan ifodalash mumkin.","a":false,"e":"Oraliq jadval kerak — u M:N ni ikkita 1:N ga ajratadi."},
-   {"s":"During the physical design phase, specific DBMS and data categories are selected.","a":true,"e":"Masalan, SQLite’da TEXT, MySQL’da VARCHAR(100)."}]
+  [{"s":"Key columns (FK) are necessarily shown in an ER diagram.","a":false,"e":"A conceptual ER diagram has no FKs — a relationship is shown by a diamond or a line. FKs appear at the logical stage."},
+   {"s":"In a 1:N relationship the foreign key is placed in the table on the “N” (many) side.","a":true,"e":"For example, every loan belongs to one reader → ijaralar.kitobxon_id."},
+   {"s":"An M:N relationship can be represented with a single foreign key.","a":false,"e":"A junction table is needed — it splits M:N into two 1:N relationships."},
+   {"s":"At the physical design stage a specific DBMS and data types are chosen.","a":true,"e":"For example, TEXT in SQLite, VARCHAR(100) in MySQL."}]
   </script></div>
 </section>
 
@@ -741,7 +741,7 @@ code{color:var(--accent)}
       s.addEventListener('click',next); s.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); next(); } }); });
     w.querySelector('.a01m-c').addEventListener('click',function(){
       var ok=0; W.forEach(function(s){ var g=(s.dataset.v||'')===s.dataset.k; s.classList.toggle('good',g); s.classList.toggle('bad',!g); if(g) ok++; });
-      w.querySelector('.a01m-r').innerHTML=ok+' / '+W.length+' to‘g‘ri. '+(ok===W.length?'Features: Member, Subscription, Coach, Activity, Hall. Note that Zal is an attribute of its own (sigma) and not just a feature of the activity itself.':'Qizil ramkadagilarni qayta ko‘rib chiqing. Maslahat: o‘z xususiyatlari bor ot — mohiyat; fe’l — aloqa.');
+      w.querySelector('.a01m-r').innerHTML=ok+' / '+W.length+' correct. '+(ok===W.length?'🎉 Excellent! The entities are: Member, Membership, Trainer, Class, Hall. Note “Hall”: because it has its own attribute (capacity), it is an entity, not a simple attribute of a class.':'Review the ones in the red frame. Tip: a noun with its own properties is an entity; a verb is a relationship.');
     });
     w.querySelector('.a01m-x').addEventListener('click',function(){ W.forEach(function(s){ s.dataset.v=''; s.classList.remove('bad','good'); show(s); }); w.querySelector('.a01m-r').textContent=''; });
   })();
@@ -760,10 +760,10 @@ IJARALAR(<u>id</u>, kitob_id ↗KITOBLAR, kitobxon_id ↗KITOBXONLAR,
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="The designer's decisions"><script type="application/json">
-  [{"t":"What if we put the author in the table of books?","task":"<p>Loyihachi M:N o‘rniga <code>KITOBLAR(id, nomi, muallif)</code> qildi. «Algoritmlar» kitobining 3 ta muallifi bor.</p>","predict":{"q":"Nima bo‘ladi?","o":["Hammasi yaxshi","The book is repeated 3 times or authors are written with a comma in one cell","UNWTO gives an error","Authors automatically switch to a separate table"],"a":1},"result":"Excessive or atomic distortion","why":"Each column contains only one value, either because the book rows are repeated (the name and year may also be repeated risk of contradiction), or because non-atomic values such as A, B, C occur.","more":"Correct solution <code>kitob_muallif</code> the intermediate table."},
-   {"t":"Where's the return date?","task":"<p>date_returned <code>KITOBLAR</code> I was asked to put it on the table.</p>","predict":{"q":"Bu to‘g‘rimi?","o":["Yes, the book will be returned.","No: the same book can be rented multiple times each rental has a specific date","Yes, but only if it can be NULL","Farqi yo‘q"],"a":1},"result":"The attribute is related to the fact of renting","why":"If a book is rented 10 times, there will be 10 different return dates. Only the last date on the table of books remains history disappears. That's what caused the \"books not returned\" case."},
-   {"t":"1:1 aloqada FK qayerda?","task":"<p>Library Card: one card in each library, each card belonging to a single library.</p>","predict":{"q":"How is it done?","o":["kartalar.kitobxon_id — FK + UNIQUE","kartalar.kitobxon_id — oddiy FK","Junction table","FK for both tables"],"a":0},"result":"FK + UNIQUE","why":"UNIQUE bo‘lmasa, bitta kitobxonga bir nechta karta berib yuborish mumkin bo‘ladi — bu allaqachon 1:N.","more":"Ba’zan 1:1 aloqadagi ikki jadval bitta jadvalga birlashtiriladi."},
-   {"t":"Book or copy?","task":"<p>The library has 5 copies of \"Days Gone By\". It's important to know which copy is in the lease (inventory number).</p>","predict":{"q":"What do you add to the model?","o":["Hech narsa","NUSXALAR(inventar_raqam, kitob_id) mohiyati; ijara nusxaga bog‘lanadi","Column number to the table of books","Copies to author table"],"a":1},"result":"New content: copy","why":"«Kitob» — asar haqidagi ma’lumot (nom, muallif), «nusxa» — javondagi aniq jismoniy obyekt. Ular 1:N bog‘langan. Haqiqiy kutubxona tizimlari aynan shunday ishlaydi.","more":"This is an example of how important it is to clarify requirements."}]
+  [{"t":"What if we write the author into the book table?","task":"<p>Instead of M:N, the designer made <code>KITOBLAR(id, nomi, muallif)</code>. The book “Algorithms” has 3 authors.</p>","predict":{"q":"What happens?","o":["Everything is fine","The book is repeated 3 times, or the authors are written in one cell separated by commas","The DBMS raises an error","The authors move to a separate table automatically"],"a":1},"result":"Redundancy or a violation of atomicity","why":"One column holds only one value. Either the book rows repeat (title and year repeat too — a risk of conflict), or a non-atomic value such as “A, B, C” appears.","more":"The right solution is the <code>kitob_muallif</code> junction table."},
+   {"t":"Where is the return date?","task":"<p>It was suggested to put “qaytarilgan_sana” in the <code>KITOBLAR</code> table.</p>","predict":{"q":"Is this right?","o":["Yes, it is the book that gets returned","No: one book is borrowed many times — each loan has its own date","Yes, only if it can be NULL","It makes no difference"],"a":1},"result":"The attribute belongs to the fact of the loan","why":"If a book is borrowed 10 times, there are 10 different return dates. In the book table only the last one remains — the history is lost. This very mistake caused the case of the “unreturned books”."},
+   {"t":"Where is the FK in a 1:1 relationship?","task":"<p>Reader — Card: each reader has one card, each card belongs to one reader.</p>","predict":{"q":"How is it implemented?","o":["kartalar.kitobxon_id — FK + UNIQUE","kartalar.kitobxon_id — a plain FK","Junction table","An FK in both tables"],"a":0},"result":"FK + UNIQUE","why":"Without UNIQUE, several cards could be issued to one reader — that is already 1:N.","more":"Sometimes two tables in a 1:1 relationship are merged into one."},
+   {"t":"A book or a copy?","task":"<p>The library has 5 copies of “O‘tkan kunlar”. In a loan it matters which copy was issued (inventory number).</p>","predict":{"q":"What needs to be added to the model?","o":["Nothing","The NUSXALAR(inventar_raqam, kitob_id) entity; the loan links to a copy","A “soni” column in the books table","Copies in the authors table"],"a":1},"result":"A new entity: the copy","why":"A “book” is information about the work (title, author); a “copy” is a specific physical object on the shelf. They are linked 1:N. This is exactly how real library systems work.","more":"This is an example of how important it is to clarify requirements."}]
   </script></div>
 </section>
 
@@ -809,11 +809,11 @@ IJARALAR(<u>id</u>, kitob_id ↗KITOBLAR, kitobxon_id ↗KITOBXONLAR,
   <script>
   (function(){
     var w=document.getElementById('a01-er'); if(!w) return;
-    var P=[['Nashriyot','Kitob','1:N','"Every book is published by a single publisher", and the publisher produces many books.'],
-           ['Muallif','Kitob','M:N','A book can have multiple authors, an author can have multiple books.'],
-           ['Kitobxon','Karta','1:1','Each library is given one card.'],
-           ['Kitobxon','Ijara','1:N','Bir kitobxon ko‘p marta ijaraga oladi; har ijara bitta kitobxonniki.'],
-           ['Kitob','Ijara','1:N','Bir kitob ko‘p marta ijaraga beriladi; har ijara bitta kitob haqida.']];
+    var P=[['Publisher','Kitob','1:N','“Each book is published by one publisher”, while a publisher releases many books.'],
+           ['Author','Kitob','M:N','A book may have several authors, and an author several books.'],
+           ['Kitobxon','Karta','1:1','“Each reader is issued one card.”'],
+           ['Kitobxon','Ijara','1:N','One reader borrows many times; each loan belongs to one reader.'],
+           ['Kitob','Ijara','1:N','One book is lent many times; each loan is about one book.']];
     var L=w.querySelector('.a01e-list');
     function end(x,y,dir,many){ var s='<line x1="'+(x-dir*14)+'" y1="'+(y-10)+'" x2="'+(x-dir*14)+'" y2="'+(y+10)+'"/>';
       if(many) s+='<line x1="'+(x-dir*2)+'" y1="'+y+'" x2="'+(x+dir*0)+'" y2="'+y+'"/><line x1="'+(x-dir*12)+'" y1="'+y+'" x2="'+x+'" y2="'+(y-11)+'"/><line x1="'+(x-dir*12)+'" y1="'+y+'" x2="'+x+'" y2="'+(y+11)+'"/>';
@@ -823,18 +823,18 @@ IJARALAR(<u>id</u>, kitob_id ↗KITOBLAR, kitobxon_id ↗KITOBXONLAR,
       return '<svg viewBox="0 0 340 60"><g font-family="Fira Code, monospace" font-size="12" text-anchor="middle"><rect x="2" y="15" width="100" height="30" rx="6" fill="rgba(242,193,78,.15)" stroke="#F2C14E"/><text x="52" y="35" fill="#F2C14E">'+a+'</text><rect x="238" y="15" width="100" height="30" rx="6" fill="rgba(242,193,78,.15)" stroke="#F2C14E"/><text x="288" y="35" fill="#F2C14E">'+b+'</text></g><g stroke="#C9BBA0" stroke-width="2" fill="none"><line x1="102" y1="30" x2="238" y2="30"/>'+(t?end(104,30,-1,lm)+end(236,30,1,rm):'')+'</g></svg>';
     }
     function map(a,b,t){ var A=a.toLowerCase(), B=b.toLowerCase();
-      if(t==='1:N') return '→ '+B+' jadvaliga FK: '+A+'_id';
-      if(t==='1:1') return '→ '+B+' jadvaliga FK: '+A+'_id + UNIQUE';
-      if(t==='M:N') return '→ oraliq jadval: '+B+'_'+A+'('+B+'_id, '+A+'_id)';
+      if(t==='1:N') return '→ '+B+' table, FK: '+A+'_id';
+      if(t==='1:1') return '→ '+B+' table, FK: '+A+'_id + UNIQUE';
+      if(t==='M:N') return '→ junction table: '+B+'_'+A+'('+B+'_id, '+A+'_id)';
       return ''; }
     P.forEach(function(p,i){ var r=document.createElement('div'); r.className='a01e-r';
-      r.innerHTML='<div><b>'+p[0]+' — '+p[1]+'</b> <select aria-label="aloqa turi"><option value="">tanlang</option><option>1:1</option><option>1:N</option><option>M:N</option></select><div class="a01e-m"></div></div><div class="a01e-g">'+svg(p[0],p[1],'')+'</div>';
+      r.innerHTML='<div><b>'+p[0]+' — '+p[1]+'</b> <select aria-label="aloqa turi"><option value="">choose</option><option>1:1</option><option>1:N</option><option>M:N</option></select><div class="a01e-m"></div></div><div class="a01e-g">'+svg(p[0],p[1],'')+'</div>';
       L.appendChild(r);
       r.querySelector('select').addEventListener('change',function(){ var t=this.value; r.className='a01e-r'; r.querySelector('.a01e-g').innerHTML=svg(p[0],p[1],t); r.querySelector('.a01e-m').textContent=map(p[0],p[1],t); });
     });
     w.querySelector('.a01e-c').addEventListener('click',function(){ var ok=0;
-      L.querySelectorAll('.a01e-r').forEach(function(r,i){ var v=r.querySelector('select').value, g=v===P[i][2]; if(g) ok++; r.className='a01e-r '+(g?'ok':'no'); if(!g) r.querySelector('.a01e-m').textContent='✕ '+(v||'tanlanmagan')+'. Talab: '+P[i][3]; else r.querySelector('.a01e-m').textContent='✔ '+map(P[i][0],P[i][1],v); });
-      w.querySelector('.a01e-s').textContent=ok+' / '+P.length+(ok===P.length?' The diagram is ready! Now let\'s turn it into a table.':' See the red lines again.');
+      L.querySelectorAll('.a01e-r').forEach(function(r,i){ var v=r.querySelector('select').value, g=v===P[i][2]; if(g) ok++; r.className='a01e-r '+(g?'ok':'no'); if(!g) r.querySelector('.a01e-m').textContent='✕ '+(v||'tanlanmagan')+'. Requirement: '+P[i][3]; else r.querySelector('.a01e-m').textContent='✔ '+map(P[i][0],P[i][1],v); });
+      w.querySelector('.a01e-s').textContent=ok+' / '+P.length+(ok===P.length?' — the diagram is ready! Now let\'s turn it into tables.':' — review the red rows.');
     });
   })();
   </script>
@@ -1091,11 +1091,11 @@ CREATE TABLE safarlar (
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"The student is a member of several circles, and there are many students in the circle.","o":["Oraliq jadval: azolik(talaba_id, togarak_id)","talabalar.togarak_id","togaraklar.talaba_id","One shared table"],"a":0,"e":"M:N — oraliq jadval, ikki FK birgalikda PK."},
-   {"q":"What do the verbs in a client text usually mean?","o":["Aloqalarni","Mohiyatlarni","Atributlarni","Kalitlarni"],"a":0,"e":"It's the connection between what is being said, written about, communicated about."},
-   {"q":"What does panja at the end of the line mean in the notation for a crow's foot?","o":["Ko‘p (N)","Aynan bitta","Nol","Kalit"],"a":0,"e":"Panja — ko‘p tomon; ko‘ndalang chiziq — bitta; doiracha — ixtiyoriy (nol)."},
-   {"q":"One desk for each employee, one table for each employee.","o":["stollar.xodim_id + UNIQUE","stollar.xodim_id (UNIQUE siz)","Junction table","No FK needed"],"a":0,"e":"1:1 — FK + UNIQUE."},
-   {"q":"At what stage in the design process will a CREATE TABLE script be written?","o":["Fizik","Konseptual","Talablarni yig‘ish","Mantiqiy"],"a":0,"e":"In the physics phase, specific MBBT's, categories and scripts are selected."}]
+  [{"q":"“A student is a member of several clubs, a club has many students” — how is this relationship implemented?","o":["A junction table: azolik(talaba_id, togarak_id)","talabalar.togarak_id","togaraklar.talaba_id","One shared table"],"a":0,"e":"M:N — a junction table whose two FKs together form the PK."},
+   {"q":"What do the verbs in the customer's text usually mean?","o":["Aloqalarni","Mohiyatlarni","Atributlarni","Kalitlarni"],"a":0,"e":"“takes”, “writes”, “conducts” — a relationship between entities."},
+   {"q":"In “crow's foot” notation, what does the “claw” at the end of a line mean?","o":["Many (N)","Exactly one","Nol","Kalit"],"a":0,"e":"The claw is the many side; a crossbar is one; a circle is optional (zero)."},
+   {"q":"Each employee has one desk, each desk belongs to one employee. How is the FK written?","o":["stollar.xodim_id + UNIQUE","stollar.xodim_id (without UNIQUE)","Junction table","No FK needed"],"a":0,"e":"1:1 — FK + UNIQUE."},
+   {"q":"At which design stage is the CREATE TABLE script written?","o":["Physical","Konseptual","Requirements gathering","Logical"],"a":0,"e":"At the physical stage a specific DBMS, types and scripts are chosen."}]
   </script></div>
 </section>
 
@@ -1123,7 +1123,7 @@ CREATE TABLE safarlar (
     <li>Write the logical model and implement it in SQLite (in any SQL window of this lesson) with <code>CREATE TABLE</code>; add 3 rows to each table. Submit the script and screenshots.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Fitness club: members, subscriptions, coaches, classes and halls","Outpatient clinic: patients, doctors, specialties, appointments and prescriptions","Auto school: students, instructors, cars, classes and exams","Internet shop: customers, goods, categories, orders and the composition of orders","Hotel: guests, rooms, room types, bookings and services","Cinema: films, genres, theaters, shows and tickets","University: students, groups, subjects, teachers and grades","Football league: teams, players, stadiums, games, goals","Airfares: flights, airports, planes, passengers and tickets","Restaurant: dishes, categories, tables, waiters and orders","Pharmacy: drugs, manufacturers, branches, sales and prescriptions","IT company: staff, departments, projects, tasks, working time"]
+  ["Fitness club: members, memberships, trainers, classes, halls","Polyclinic: patients, doctors, specialities, appointments, prescriptions","Driving school: pupils, instructors, cars, lessons, exams","Online shop: customers, products, categories, orders, order lines","Hotel: guests, rooms, room types, bookings, services","Cinema: films, genres, halls, showings, tickets","University: students, groups, subjects, teachers, grades","Football league: teams, players, stadiums, matches, goals","Air tickets: flights, airports, aircraft, passengers, tickets","Restaurant: dishes, categories, tables, waiters, orders","Pharmacy: medicines, manufacturers, branches, sales, prescriptions","IT company: employees, departments, projects, tasks, timesheets"]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1355,7 +1355,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1466,7 +1466,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

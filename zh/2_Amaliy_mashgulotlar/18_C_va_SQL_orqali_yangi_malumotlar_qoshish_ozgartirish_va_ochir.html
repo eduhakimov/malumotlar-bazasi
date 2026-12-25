@@ -621,7 +621,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/18_C_va_SQL_orqali_yangi_malumotlar_qoshish_ozgartirish_va_ochir.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/2_Amaliy_mashgulotlar/18_C_va_SQL_orqali_yangi_malumotlar_qoshish_ozgartirish_va_ochir.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/2_Amaliy_mashgulotlar/18_C_va_SQL_orqali_yangi_malumotlar_qoshish_ozgartirish_va_ochir.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/2_Amaliy_mashgulotlar/18_C_va_SQL_orqali_yangi_malumotlar_qoshish_ozgartirish_va_ochir.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/18_C_va_SQL_orqali_yangi_malumotlar_qoshish_ozgartirish_va_ochir.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "A18", "kind": "amaliy", "num": 18, "prog": "mb", "title": "通过 C++ 和 SQL 添加、修改和删除数据", "lead": "案件№18：“证物库”。警察局的证物库由一个C++程序管理——每件新证物是一次<b>INSERT</b>，每次转移是一次<b>UPDATE</b>，每次销毁是一次<b>DELETE</b>。今天我们学习从C++程序安全地发送SQL命令：预编译、绑定参数、执行、检查——并看看一个撇号如何能“杀死”整个数据库。", "duration": "2 个学时（80 分钟）", "goals": ["在 C++ 程序中用 SQLite C API（sqlite3_open、sqlite3_prepare_v2、sqlite3_bind_*、sqlite3_step、sqlite3_finalize）执行 INSERT、UPDATE、DELETE", "用 MySQL Connector/C++ 的 PreparedStatement 编写同样的操作", "通过 sqlite3_changes 和 sqlite3_last_insert_rowid 检查操作结果", "用参数化查询防范 SQL 注入", "将多项修改合并到一个事务中（BEGIN … COMMIT / ROLLBACK）", "在浏览器中用 Python sqlite3 等价代码测试 C++ 逻辑，并在 w-sql 中检查 SQL 部分"], "plan": ["通过 C++ 和 SQL 添加、修改和删除数据"], "file": "18_C_va_SQL_orqali_yangi_malumotlar_qoshish_ozgartirish_va_ochir.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A18", "kind": "amaliy", "num": 18, "prog": "mb", "title": "通过 C++ 和 SQL 添加、修改和删除数据", "lead": "案件№18：“证物库”。警察局的证物库由一个C++程序管理——每件新证物是一次<b>INSERT</b>，每次转移是一次<b>UPDATE</b>，每次销毁是一次<b>DELETE</b>。今天我们学习从C++程序安全地发送SQL命令：预编译、绑定参数、执行、检查——并看看一个撇号如何能“杀死”整个数据库。", "duration": "2课时（80分钟）", "goals": ["在 C++ 程序中用 SQLite C API（sqlite3_open、sqlite3_prepare_v2、sqlite3_bind_*、sqlite3_step、sqlite3_finalize）执行 INSERT、UPDATE、DELETE", "用 MySQL Connector/C++ 的 PreparedStatement 编写同样的操作", "通过 sqlite3_changes 和 sqlite3_last_insert_rowid 检查操作结果", "用参数化查询防范 SQL 注入", "将多项修改合并到一个事务中（BEGIN … COMMIT / ROLLBACK）", "在浏览器中用 Python sqlite3 等价代码测试 C++ 逻辑，并在 w-sql 中检查 SQL 部分"], "plan": ["通过 C++ 和 SQL 添加、修改和删除数据"], "file": "18_C_va_SQL_orqali_yangi_malumotlar_qoshish_ozgartirish_va_ochir.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语——侦查员词汇表"><script type="application/json">
   [
-   {"t":"CRUD","d":"创建，阅读，更新和删除数据的四个基本操作. 在SQL中：INSERT，SELECT，UPDATE，DELETE"},
-   {"t":"数据处理语言 （DML）","d":"修改数据的 SQL 指令：INSERT，UPDATE，DELETE （有时也包括 SELECT）."},
-   {"t":"预处理语句（prepared statement）","d":"一旦编译完， <code>?</code> 这是一个重复执行的查询，在 SQLite 中 <code>sqlite3_stmt*</code>."},
-   {"t":"参数绑定","d":"<code>?</code> belgisi o‘rniga qiymatni alohida uzatish: <code>sqlite3_bind_text(st, 1, …)</code>. Indeks 1 dan boshlanadi!"},
-   {"t":"sqlite3_step","d":"一步即可执行已备份的查询. 成功地进行了INSERT/UPDATE/DELETE <code>SQLITE_DONE</code> （101） 对于 SELECT 行 <code>SQLITE_ROW</code> (100)."},
-   {"t":"受影响的行","d":"Oxirgi UPDATE/DELETE/INSERT nechta qatorni o‘zgartirgani: SQLite’da <code>sqlite3_changes(db)</code>, Connector/C++ da <code>executeUpdate()</code> qaytaradigan son, Python’da <code>cur.rowcount</code>."},
-   {"t":"SQL 注入 （SQL injection）","d":"攻击将用户文本转化为SQL代码. 这是因为它是连接的查询. 它是一个有参数的查询."},
-   {"t":"Tranzaksiya","d":"«Yo hammasi, yo hech biri» bloki: <code>BEGIN</code> … <code>COMMIT</code>; xato bo‘lsa <code>ROLLBACK</code> — baza avvalgi holatiga qaytadi."}
+   {"t":"CRUD","d":"Create、Read、Update、Delete——对数据的 4 种基本操作。在 SQL 中：INSERT、SELECT、UPDATE、DELETE。"},
+   {"t":"DML（Data Manipulation Language）","d":"修改数据的 SQL 语句：INSERT、UPDATE、DELETE（有时也把 SELECT 归入此类）。"},
+   {"t":"预编译语句（prepared statement）","d":"只编译一次、在 <code>?</code> 处绑定不同的值后反复执行的查询。SQLite 中即 <code>sqlite3_stmt*</code>。"},
+   {"t":"参数绑定（binding）","d":"单独传递值来替换 <code>?</code> 占位符：<code>sqlite3_bind_text(st, 1, …)</code>。索引从 1 开始！"},
+   {"t":"sqlite3_step","d":"让预处理语句执行一步。INSERT/UPDATE/DELETE 成功返回 <code>SQLITE_DONE</code> (101)，SELECT 取到一行返回 <code>SQLITE_ROW</code> (100)。"},
+   {"t":"受影响的行（affected rows）","d":"最后一次 UPDATE/DELETE/INSERT 修改了多少行：SQLite 中用 <code>sqlite3_changes(db)</code>，Connector/C++ 中是 <code>executeUpdate()</code> 返回的数，Python 中是 <code>cur.rowcount</code>。"},
+   {"t":"SQL 注入（SQL injection）","d":"用户输入的文本变成 SQL 代码的攻击。原因是用字符串拼接来构造查询。解决办法是参数化查询。"},
+   {"t":"Tranzaksiya","d":"“要么全做要么全不做”的代码块：<code>BEGIN</code> … <code>COMMIT</code>；出错时 <code>ROLLBACK</code>——数据库回到原来的状态。"}
   ]
   </script></div>
 </section>
@@ -705,10 +705,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout info"><p><b>为什么用 Python？</b>C++ 编译器无法在浏览器中运行。因此，C++ 代码在 <code>pre.code</code> 代码块中阅读，其中的 <b>SQL 部分</b>在 w-sql 中试验，而<b>程序逻辑</b>（绑定、rowcount、事务）则用 Python 的 <code>sqlite3</code> 模块来测试——它内部调用的正是同一个 SQLite C API。C++ 版本请回家后在自己的电脑上运行（说明见下文）。</p></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"<code>sqlite3_bind_text(st, 0, …)</code> — birinchi <code>?</code> ga qiymat bog‘laydi.","a":false,"e":"参数的索引是从1开始的. <code>SQLITE_RANGE</code> （25） 重复一个错误."},
-   {"s":"为了成功的 INSERT <code>sqlite3_step</code> <code>SQLITE_DONE</code> 它们会返回.","a":true,"e":"DONE （101）  查询完成了. SQLITE_ROW （100） 只能在结果行中使用 （SELECT）."},
-   {"s":"如果 UPDATE 与任何行不匹配，则将其视为错误，并返回 step 错误代码.","a":false,"e":"这不是错误：step返回DONE，只是 <code>sqlite3_changes</code> 所以我们需要单独检查结果."},
-   {"s":"在参数查询中 <code>O'tkir</code> 没有任何问题.","a":true,"e":"值不会被添加到SQL文本中，而是单独传递."}]
+  [{"s":"<code>sqlite3_bind_text(st, 0, …)</code> 把值绑定到第一个 <code>?</code>。","a":false,"e":"参数索引从 1 开始。索引 0 会返回 <code>SQLITE_RANGE</code> (25) 错误。"},
+   {"s":"INSERT 成功时 <code>sqlite3_step</code> 返回 <code>SQLITE_DONE</code>。","a":true,"e":"DONE (101) 表示“查询已执行完毕”。SQLITE_ROW (100) 只在有结果行时返回（SELECT）。"},
+   {"s":"如果 UPDATE 没有匹配任何行，这算作错误，step 返回错误代码。","a":false,"e":"这不是错误：step 仍返回 DONE，只是 <code>sqlite3_changes</code> 为 0。因此结果需要单独检查。"},
+   {"s":"在参数化查询中，像 <code>O'tkir</code> 这样带撇号的文本不会造成任何问题。","a":true,"e":"值不会拼进 SQL 文本，而是单独传递——撇号仍是普通字符。"}]
   </script></div>
 </section>
 
@@ -956,12 +956,12 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
   (function(){
     var W=document.getElementById('a18-sim'); if(!W) return;
     function $(s){return W.querySelector(s);}
-    var BOSH=[[1,'指纹样本',7,'A-1 seyf'],[2,'摄像头记录 （USB）',7,'A-2 seyf'],[3,'Sumka',8,'B-1 javon'],[4,'Chek nusxasi',8,'B-2 javon']];
+    var BOSH=[[1,'指纹样本',7,'A-1 seyf'],[2,'监控录像（USB）',7,'A-2 seyf'],[3,'Sumka',8,'B-1 javon'],[4,'小票副本',8,'B-2 javon']];
     var rows, nextId, plan=[], k=0, mark={}, tb=$('#a18-tb');
     function reset(){ rows=BOSH.map(function(r){return r.slice();}); nextId=5; mark={}; draw(); build(); }
     function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
     function draw(){
-      tb.innerHTML = rows.length ? rows.map(function(r){ return '<tr class="'+(mark[r[0]]||'')+'"><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+r[2]+'</td><td>'+esc(r[3])+'</td></tr>'; }).join('') : '<tr><td colspan="4" style="color:var(--bad)">(jadval bo‘sh — barcha dalillar yo‘qoldi!)</td></tr>';
+      tb.innerHTML = rows.length ? rows.map(function(r){ return '<tr class="'+(mark[r[0]]||'')+'"><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+r[2]+'</td><td>'+esc(r[3])+'</td></tr>'; }).join('') : '<tr><td colspan="4" style="color:var(--bad)">（表空了——所有证据都丢失了！）</td></tr>';
     }
     function op(){ return $('#a18-op').value; }
     function mode(){ return W.querySelector('input[name=a18-m]:checked').value; }
@@ -977,14 +977,14 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
       if(m==='bind'){
         if(o==='ins'){
           if(!nom.trim()) return [19,'SQLITE_CONSTRAINT: NOT NULL constraint failed: dalillar.nom'];
-          if(fk && !ishBor(ish)) return [19,'SQLITE_CONSTRAINT: FOREIGN KEY constraint failed (ish_id='+esc(ish)+' 没有工作表）'];
+          if(fk && !ishBor(ish)) return [19,'SQLITE_CONSTRAINT: FOREIGN KEY constraint failed (ish_id='+esc(ish)+' 不在 ishlar 表中）'];
           rows.push([nextId,nom,ish,joy]); mark[nextId]='new'; nextId++;
-          return [101,'SQLITE_DONE · last_insert_rowid = '+(nextId-1)+'. Apostrof ham, nuqta-vergul ham — shunchaki matn.'];
+          return [101,'SQLITE_DONE · last_insert_rowid = '+(nextId-1)+'。撇号和分号都只是文本。'];
         }
         var n=0;
         if(o==='upd'){ rows.forEach(function(r){ if(String(r[0])===id){ r[3]=joy; mark[r[0]]='chg'; n++; } }); }
         else { var old=rows.length; rows=rows.filter(function(r){ return String(r[0])!==id; }); n=old-rows.length; }
-        return [101,'SQLITE_DONE · sqlite3_changes = '+n+(n===0?' — <b>topilmadi</b> («'+esc(id)+'完全被比较为一个值）.':'')];
+        return [101,'SQLITE_DONE · sqlite3_changes = '+n+(n===0?' ——<b>未找到</b>（“'+esc(id)+'”是作为一个完整的值进行比较的）。':'')];
       }
       // xavfli rejim: satr ulash
       var sql;
@@ -994,24 +994,24 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
       sqlbox('sqlite3_exec(db, "'+sql+'")');
       var tov=(o==='ins'?[nom,joy,ish]:o==='upd'?[joy,id]:[id]).join(' ');
       if(/;\s*(DELETE\s+FROM\s+dalillar|DROP\s+TABLE\s+dalillar)/i.test(tov) && /'/.test(tov) || /;\s*(DELETE\s+FROM\s+dalillar|DROP\s+TABLE\s+dalillar)/i.test(id)){
-        rows=[]; return [0,'SQLITE_OK  在 <b>这次注射成功了！</b> sqlite3_exec 执行了以直角分隔的第二个命令：清除了参数表. <code>--</code> 他把剩下的部分变成了评论.'];
+        rows=[]; return [0,'☠ SQLITE_OK——<b>注入成功了！</b> sqlite3_exec 把用分号分隔的第二条命令也执行了：dalillar 表被清空。而 <code>--</code> 把其余部分变成了注释。'];
       }
       var q=(nom+joy).split("'").length-1;
-      if(o==='ins' && q%2===1) return [1,"SQLITE_ERROR: near \""+esc(nom.split("'").slice(1).join("'").split(' ')[0]||'…')+"\": syntax error — apostrof satrni muddatidan oldin yopdi."];
+      if(o==='ins' && q%2===1) return [1,"SQLITE_ERROR: near \""+esc(nom.split("'").slice(1).join("'").split(' ')[0]||'…')+"\": syntax error——撇号提前结束了字符串。"];
       if(o==='ins'){
-        if(!/^\s*-?\d+\s*$/.test(ish)) return [1,'SQLITE_ERROR： 错误的表达式，而不是工作_id： '+esc(ish)];
-        if(fk && !ishBor(ish.trim())) return [19,'SQLITE_CONSTRAINT： FOREIGN KEY 约束失败了'];
+        if(!/^\s*-?\d+\s*$/.test(ish)) return [1,'SQLITE_ERROR: ish_id 处是错误的表达式： '+esc(ish)];
+        if(fk && !ishBor(ish.trim())) return [19,'SQLITE_CONSTRAINT: FOREIGN KEY constraint failed'];
         rows.push([nextId,nom.replace(/''/g,"'"),ish.trim(),joy.replace(/''/g,"'")]); mark[nextId]='new'; nextId++;
-        return [0,'SQLITE_OK. 这次没有伤害，但也没有安全性，只有运气.'];
+        return [0,'SQLITE_OK。这次没有造成损害——但并没有防护，只是运气好。'];
       }
-      if(o==='upd' && (joy.split("'").length-1)%2===1) return [1,'SQLITE_ERROR：未识别的标记  在位的句号.'];
+      if(o==='upd' && (joy.split("'").length-1)%2===1) return [1,'SQLITE_ERROR: unrecognized token——地点内容中含有撇号。'];
       var hamma=/^\s*\d+\s+OR\s+('?)1\1\s*=\s*\1?1'?\s*$/i.test(id)||/OR\s+1\s*=\s*1/i.test(id);
       var bitta=/^\s*\d+\s*$/.test(id);
-      if(!hamma && !bitta) return [1,'SQLITE_ERROR： 附近没有这样的列 / 語法错误'+esc(id)+'»'];
+      if(!hamma && !bitta) return [1,'SQLITE_ERROR: no such column / syntax error near «'+esc(id)+'»'];
       var n2=0;
       if(o==='upd'){ rows.forEach(function(r){ if(hamma||String(r[0])===id.trim()){ r[3]=joy; mark[r[0]]='chg'; n2++; } }); }
       else { var old2=rows.length; rows=rows.filter(function(r){ return !(hamma||String(r[0])===id.trim()); }); n2=old2-rows.length; }
-      return [0,(hamma?'☠ <b>WHERE id = '+esc(id)+'</b> 条件总是真实的！ ':'')+'SQLITE_OK · sqlite3_changes = '+n2+(hamma?' 不是一个，而是所有行.':'')];
+      return [0,(hamma?'☠ <b>WHERE id = '+esc(id)+'</b>——条件永远为真！ ':'')+'SQLITE_OK · sqlite3_changes = '+n2+(hamma?' ——不是一行，而是所有行。':'')];
     }
     function build(){
       fields(); k=0; var o=op(), m=mode();
@@ -1019,18 +1019,18 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
         var sql = o==='ins'?'INSERT INTO dalillar(nom, ish_id, joy) VALUES (?, ?, ?)':o==='upd'?'UPDATE dalillar SET joy = ? WHERE id = ?':'DELETE FROM dalillar WHERE id = ?';
         plan=[['sqlite3_open("politsiya.db", &db)',function(){return [0];}],
               ['sqlite3_prepare_v2(db, "'+sql+'")',function(){ sqlbox(sql); return [0];}]];
-        if(o==='ins'){ plan.push(['sqlite3_bind_text(st, 1, nom)',function(){return [0];}],['sqlite3_bind_int （st， 2，工作标识）',function(){return [0];}],['sqlite3_bind_text(st, 3, joy)',function(){return [0];}]); }
-        else if(o==='upd'){ plan.push(['sqlite3_bind_text(st, 1, joy)',function(){return [0];}],['sqlite3_bind_int （st， 2， id） 没有一个',function(){return [0];}]); }
-        else plan.push(['sqlite3_bind_int （st， 1， id） 没有一个',function(){return [0];}]);
+        if(o==='ins'){ plan.push(['sqlite3_bind_text(st, 1, nom)',function(){return [0];}],['sqlite3_bind_int (st, 2, ish_id)',function(){return [0];}],['sqlite3_bind_text(st, 3, joy)',function(){return [0];}]); }
+        else if(o==='upd'){ plan.push(['sqlite3_bind_text(st, 1, joy)',function(){return [0];}],['sqlite3_bind_int (st, 2, id)',function(){return [0];}]); }
+        else plan.push(['sqlite3_bind_int (st, 1, id)',function(){return [0];}]);
         plan.push(['sqlite3_step(st)',bajar],['sqlite3_finalize(st)',function(){return [0];}],['sqlite3_close(db)',function(){return [0];}]);
       } else {
         plan=[['sqlite3_open("politsiya.db", &db)',function(){return [0];}],
               ['std::string sql = "..." + qiymat + "..."',function(){ return [0];}],
               ['sqlite3_exec(db, sql.c_str(), ...)',bajar],['sqlite3_close(db)',function(){return [0];}]];
-        sqlbox('未折叠的行');
+        sqlbox('——字符串尚未拼接——');
       }
       $('#a18-steps').innerHTML=plan.map(function(p){ return '<li><span>'+esc(p[0])+'</span><span class="rc"></span></li>'; }).join('');
-      msg('Reja tayyor: '+plan.length+' 接下来，我们将继续使用该服务.');
+      msg('方案已就绪： '+plan.length+' 次调用。请点击“下一步”。');
     }
     var NOMI={0:'SQLITE_OK',1:'SQLITE_ERROR',19:'SQLITE_CONSTRAINT',101:'SQLITE_DONE'};
     function step(){
@@ -1040,7 +1040,7 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
       var rc=lis[k].querySelector('.rc'); rc.textContent=r[0]+' '+(NOMI[r[0]]||''); rc.className='rc '+((r[0]===0||r[0]===101)?'ok':'no');
       if(r[1]){ msg(r[1], (r[0]===0||r[0]===101)&&!/☠/.test(r[1])?'ok':'bad'); draw(); }
       k++;
-      if((r[0]!==0&&r[0]!==101)){ msg((r[1]||'错误')+'<br><small>Xato kodi qaytdi — dastur shu yerda to‘xtashi va <code>sqlite3_errmsg(db)</code> ni chiqarishi kerak.</small>','bad'); k=plan.length; }
+      if((r[0]!==0&&r[0]!==101)){ msg((r[1]||'错误')+'<br><small>返回了错误代码——程序应在此停止并输出 <code>sqlite3_errmsg(db)</code>。</small>','bad'); k=plan.length; }
       if(k>=plan.length){ $('#a18-next').textContent='↻ 重新开始'; } else { $('#a18-next').textContent='▶ 下一步'; }
     }
     $('#a18-next').addEventListener('click',step);
@@ -1063,10 +1063,10 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"Topilmagan UPDATE","task":"<pre class=\"code\">rc = sqlite3_step(st);  // UPDATE dalillar SET joy=? WHERE id=?  (id = 999, bunday dalil yo‘q)\nn  = sqlite3_changes(db);</pre>","predict":{"q":"rc 和 n 是什么？","o":["rc = 101 (DONE), n = 0","rc = 1 (ERROR), n = 0","rc = 100 (ROW), n = 1","rc = 19, n = 0"],"a":0},"result":"<code>rc = 101</code>, <code>n = 0</code>","why":"没有匹配的行不是错误. 请求是正确执行的，只是没有任何变化.","more":"所以，我们只能问\"有没有？\" <code>sqlite3_changes</code> / <code>rowcount</code> 答案是\"没有\"."},
-   {"t":"Indeks 0","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"DELETE FROM dalillar WHERE id = ?\", -1, &amp;st, nullptr);\nint rc = sqlite3_bind_int(st, 0, 5);</pre>","predict":{"q":"rc nima?","o":["SQLITE_OK (0)","SQLITE_RANGE (25)","SQLITE_DONE (101)","Dastur qulaydi"],"a":1},"result":"<code>SQLITE_RANGE</code> (25)","why":"Parametrlar 1 dan raqamlanadi; 0 — diapazondan tashqari. Bog‘lanmagan ? esa NULL bo‘lib qoladi va DELETE hech narsani o‘chirmaydi.","more":"JDBC uslubidagi Connector/C++ da ham <code>setInt(1, …)</code> — birinchi parametr."},
-   {"t":"UNIQUE buzilishi","task":"<pre class=\"code\">-- dalillar.id = 3 allaqachon bor\nINSERT INTO dalillar(id, nom) VALUES (3, 'Kalit');</pre>","predict":{"q":"返回的值是什么？","o":["SQLITE_DONE","SQLITE_CONSTRAINT (19)","SQLITE_ROW","SQLITE_OK"],"a":1},"result":"<code>SQLITE_CONSTRAINT</code> — UNIQUE constraint failed: dalillar.id","why":"PRIMARY KEY 必须是不可重复的.错误是在步骤中发现的，而不是在准备中.","more":"Python’da bu <code>sqlite3.IntegrityError</code> istisnosi bo‘lib chiqadi."},
-   {"t":"Python’da rowcount","task":"<pre class=\"code\">cur = con.execute(\"DELETE FROM dalillar WHERE ish_id = ?\", (8,))\nprint(cur.rowcount)   # 8-ish bo‘yicha 3 ta dalil bor edi</pre>","predict":{"q":"Nima chiqadi?","o":["1","3","0","-1"],"a":1},"result":"<code>3</code>","why":"rowcount — oxirgi DML ta’sir qilgan qatorlar soni; bitta DELETE uchta qatorni o‘chirdi.","more":"在SELECT的sqlite3模块中，行数为-1 这只适用于DML."}]
+  [{"t":"Topilmagan UPDATE","task":"<pre class=\"code\">rc = sqlite3_step(st);  // UPDATE dalillar SET joy=? WHERE id=?  (id = 999，没有这条证据)\nn  = sqlite3_changes(db);</pre>","predict":{"q":"rc 和 n 会是什么？","o":["rc = 101 (DONE), n = 0","rc = 1 (ERROR), n = 0","rc = 100 (ROW), n = 1","rc = 19, n = 0"],"a":0},"result":"<code>rc = 101</code>, <code>n = 0</code>","why":"没有匹配的行不是错误。查询正确执行了，只是什么都没改变。","more":"因此，只有 <code>sqlite3_changes</code> / <code>rowcount</code> 能回答“找到了吗？”这个问题。"},
+   {"t":"索引 0","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"DELETE FROM dalillar WHERE id = ?\", -1, &amp;st, nullptr);\nint rc = sqlite3_bind_int(st, 0, 5);</pre>","predict":{"q":"rc 是什么？","o":["SQLITE_OK (0)","SQLITE_RANGE (25)","SQLITE_DONE (101)","程序崩溃"],"a":1},"result":"<code>SQLITE_RANGE</code> (25)","why":"参数从 1 开始编号；0 超出范围。未绑定的 ? 仍为 NULL，DELETE 什么也删不掉。","more":"在 JDBC 风格的 Connector/C++ 中，<code>setInt(1, …)</code> 同样表示第一个参数。"},
+   {"t":"UNIQUE buzilishi","task":"<pre class=\"code\">-- dalillar.id = 3 已经存在\nINSERT INTO dalillar(id, nom) VALUES (3, 'Kalit');</pre>","predict":{"q":"step 返回什么？","o":["SQLITE_DONE","SQLITE_CONSTRAINT (19)","SQLITE_ROW","SQLITE_OK"],"a":1},"result":"<code>SQLITE_CONSTRAINT</code>——UNIQUE constraint failed: dalillar.id","why":"PRIMARY KEY 必须唯一。错误正是在 step 阶段（执行时）发现的，而不是在 prepare 阶段。","more":"在 Python 中它表现为 <code>sqlite3.IntegrityError</code> 异常。"},
+   {"t":"Python 中的 rowcount","task":"<pre class=\"code\">cur = con.execute(\"DELETE FROM dalillar WHERE ish_id = ?\", (8,))\nprint(cur.rowcount)   # 8 号案件原有 3 件证据</pre>","predict":{"q":"输出什么？","o":["1","3","0","-1"],"a":1},"result":"<code>3</code>","why":"rowcount 是最后一条 DML 影响的行数；一条 DELETE 删除了三行。","more":"对于 SELECT，sqlite3 模块中的 rowcount 为 −1——它只对 DML 有意义。"}]
   </script></div>
 </section>
 
@@ -1376,11 +1376,11 @@ con.commit()
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"在C++中，有什么可靠的方法可以防止SQL注入？","o":["<code>?</code> 标签为 \" 预备的查询 <code>sqlite3_bind_*</code> / <code>setString</code>","从输入文本中删除插号","查询时间 <code>sqlite3_exec</code> 根据","提醒用户不要写一个Apostrof"],"a":0,"e":"链接的值永远不会被解释为SQL代码.删除号会破坏正确的名字，例如Stripe，并无法防止其他欺骗行为."},
-   {"q":"<code>sqlite3_step</code> 如果成功执行INSERT，返回的代码是什么？","o":["SQLITE_DONE (101)","SQLITE_OK (0)","SQLITE_ROW (100)","1"],"a":0,"e":"DONE 执行到底. ROW 仅在 SELECT结果的排队已准备好时才会使用."},
-   {"q":"在 UPDATE 之后，有没有这样的 id？","o":["<code>sqlite3_changes(db)</code> (Python’da <code>rowcount</code>)","step 返回的代码","<code>sqlite3_last_insert_rowid</code>","<code>sqlite3_errmsg</code>"],"a":0,"e":"Mos qator bo‘lmasa ham step DONE qaytaradi; faqat o‘zgargan qatorlar soni farqni ko‘rsatadi."},
-   {"q":"将两个DELETE （参数，然后操作） 包装在一个交易中有什么意义？","o":["如果第二个是错误的，则返回第一个ROLLBACK","执行并行查询","关闭对外钥匙的检查","Bazani siqish"],"a":0,"e":"原子性：在基中，不存在两者或任何一种半态."},
-   {"q":"<code>INSERT INTO dalillar(nom, ish_id) VALUES (?, ?)</code> da <code>ish_id</code> qaysi indeks bilan bog‘lanadi?","o":["2","1","0","Nom bo‘yicha: \"ish_id\""],"a":0,"e":"？ 符号从左到右由1编号：name  1， ish_id  2."}]
+  [{"q":"在 C++ 中防范 SQL 注入的可靠方法是哪个？","o":["带 <code>?</code> 占位符的预处理语句配合 <code>sqlite3_bind_*</code> / <code>setString</code>","从输入文本中删掉撇号","用 <code>sqlite3_exec</code> 执行查询","提醒用户“不要输入撇号”"],"a":0,"e":"绑定的值永远不会被当作 SQL 代码解释。而删除撇号会破坏像 O'tkir 这样的正确姓名，也防不住其他花招。"},
+   {"q":"INSERT 成功执行时 <code>sqlite3_step</code> 返回哪个代码？","o":["SQLITE_DONE (101)","SQLITE_OK (0)","SQLITE_ROW (100)","1"],"a":0,"e":"DONE 表示查询已执行完毕。ROW 只在 SELECT 结果的下一行就绪时返回。"},
+   {"q":"UPDATE 之后，用什么回答“有没有这个 id？”","o":["<code>sqlite3_changes(db)</code>（Python 中为 <code>rowcount</code>）","step 返回的代码","<code>sqlite3_last_insert_rowid</code>","<code>sqlite3_errmsg</code>"],"a":0,"e":"即使没有匹配的行，step 也返回 DONE；只有修改的行数能反映差别。"},
+   {"q":"把两条 DELETE（先 dalillar，后 ishlar）放进同一个事务的目的是什么？","o":["使第二条出错时，第一条也能通过 ROLLBACK 撤销","让查询并行执行","关闭 FOREIGN KEY 检查","压缩数据库"],"a":0,"e":"原子性：要么两条都做，要么都不做——数据库不会停留在“做了一半”的状态。"},
+   {"q":"在 <code>INSERT INTO dalillar(nom, ish_id) VALUES (?, ?)</code> 中，<code>ish_id</code> 用哪个索引绑定？","o":["2","1","0","按名称：\"ish_id\""],"a":0,"e":"? 占位符从左到右从 1 开始编号：nom 为 1，ish_id 为 2。"}]
   </script></div>
 </section>
 
@@ -1403,18 +1403,18 @@ con.commit()
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“使用 C++ 和 SQL 添加、修改和删除数据”</b>（6 学时）。按你的变体建立至少含 2 张关联表的数据库，并编写一个 <b>C++ 控制台程序</b>（SQLite C API 或 MySQL Connector/C++）：通过菜单实现添加、列表、修改、删除。所有查询都要参数化；删除在事务中进行；每次操作后输出受影响的行数。报告中附上代码、截图和一次“注入尝试”测试的结果。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["图书馆：书籍和租. 放入 （INSERT），更新 （UPDATE） 和删除 （DELETE）.",
-   "药房：新增一批药物，增加价格的百分比，删除已过期的一批.",
-   "停车场：座位和汽车. 进入汽车，换座，出口时关闭标志.",
-   "学生宿舍：房间和住户.安置 （检查房间容量），搬迁，撤出",
-   "健身房：会员和订阅. 销售订阅，续约，删除已过期的订阅.",
-   "电影院：演出和门票.售票 （如果没有空位），换座，删除退票.",
-   "汽车服务：客户和订单.打开订单，改变状态 （已接受 → 正在维修 → 准备好），取消.",
-   "奥运会：参赛者和分数. 加入参赛者，在上诉后改变分数，失格.",
-   "快递服务：快递员和货物.创建货物，替换快递员，将已交付的转移到档案中",
-   "酒店：房间和预订. 预订 （不切断日期），更改日期，取消预订.",
-   "存储：产品和操作 . 输入 （INSERT），更新余额 （UPDATE），避免零余额 （交易 + ROLLBACK）.",
-   "医院的排队：医生和接待. 办理预约，推迟安排时间，删除未来诊的病人."]
+  ["图书馆：图书与借阅。借书（INSERT）、填写归还日期（UPDATE）、注销（DELETE，仅当未借出时）。",
+   "药房：药品与批次。添加新批次、按百分比提价、删除过期批次。",
+   "停车场：车位与车辆。登记车辆入场、更换车位、离场时结束记录。",
+   "学生宿舍：房间与住宿者。入住（检查房间容量）、换房、退宿。",
+   "健身房：会员与会员卡。出售会员卡、延长期限、删除已过期的卡。",
+   "电影院：场次与电影票。售票（座位未被占用时）、换座、删除退票。",
+   "汽车维修站：客户与订单。开单、变更状态（已接收 → 维修中 → 已完成）、取消。",
+   "竞赛：参赛者与分数。添加参赛者、申诉后修改分数、取消资格。",
+   "快递服务：快递员与包裹。创建寄件、更换快递员、把已送达的转入档案。",
+   "酒店：房间与预订。预订（日期不得重叠）、修改日期、取消预订。",
+   "仓库：商品与出入库记录。入库（INSERT）、更新库存（UPDATE）、不允许库存小于零（事务 + ROLLBACK）。",
+   "医院排号：医生与就诊预约。预约挂号、调整时间、删除未到诊的患者。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1611,7 +1611,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1625,7 +1625,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1757,7 +1757,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

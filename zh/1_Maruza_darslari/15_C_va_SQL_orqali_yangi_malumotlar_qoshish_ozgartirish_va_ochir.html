@@ -621,7 +621,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/15_C_va_SQL_orqali_yangi_malumotlar_qoshish_ozgartirish_va_ochir.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/1_Maruza_darslari/15_C_va_SQL_orqali_yangi_malumotlar_qoshish_ozgartirish_va_ochir.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/1_Maruza_darslari/15_C_va_SQL_orqali_yangi_malumotlar_qoshish_ozgartirish_va_ochir.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/1_Maruza_darslari/15_C_va_SQL_orqali_yangi_malumotlar_qoshish_ozgartirish_va_ochir.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/1_Maruza_darslari/15_C_va_SQL_orqali_yangi_malumotlar_qoshish_ozgartirish_va_ochir.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "M15", "kind": "maruza", "num": 15, "prog": "mb", "title": "通过 C++ 和 SQL 添加、修改和删除数据", "lead": "<b>案件15：“伪造的记录”。</b>有人在某机构网站的搜索框里不输姓名，而是输入了<code>x' OR '1'='1</code>——屏幕上立刻出现了所有机密卡片。另一次，一位叫“G'ayrat”的证人根本录不进去：程序报错。两桩罪案的“凶手”是同一个——靠拼接字符串构造SQL查询。本课我们学习让C++程序连接DBMS（特别是MySQL），添加、修改和删除记录，并且做得<b>安全</b>。", "duration": "2 个学时（80 分钟）", "goals": ["比较 C++ 程序连接 DBMS 的主要方式（原生 C API、ODBC/ADO、C++ 库）", "正确提供 MySQL 服务器与客户端之间的连接参数（host、port、用户、数据库、编码）", "使用 MySQL C API 和 Connector/C++ 建立连接并读取 SELECT 结果", "用预处理语句（prepared statements）执行 INSERT、UPDATE、DELETE，并获取受影响的行数", "演示 SQL 注入的原理并加以防范", "用事务（commit/rollback）完成相互关联的修改"], "plan": ["将 C++ 语言连接到 DBMS", "连接 MySQL", "数据的添加、修改和删除"], "file": "15_C_va_SQL_orqali_yangi_malumotlar_qoshish_ozgartirish_va_ochir.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M15", "kind": "maruza", "num": 15, "prog": "mb", "title": "通过 C++ 和 SQL 添加、修改和删除数据", "lead": "<b>案件15：“伪造的记录”。</b>有人在某机构网站的搜索框里不输姓名，而是输入了<code>x' OR '1'='1</code>——屏幕上立刻出现了所有机密卡片。另一次，一位叫“G'ayrat”的证人根本录不进去：程序报错。两桩罪案的“凶手”是同一个——靠拼接字符串构造SQL查询。本课我们学习让C++程序连接DBMS（特别是MySQL），添加、修改和删除记录，并且做得<b>安全</b>。", "duration": "2课时（80分钟）", "goals": ["比较 C++ 程序连接 DBMS 的主要方式（原生 C API、ODBC/ADO、C++ 库）", "正确提供 MySQL 服务器与客户端之间的连接参数（host、port、用户、数据库、编码）", "使用 MySQL C API 和 Connector/C++ 建立连接并读取 SELECT 结果", "用预处理语句（prepared statements）执行 INSERT、UPDATE、DELETE，并获取受影响的行数", "演示 SQL 注入的原理并加以防范", "用事务（commit/rollback）完成相互关联的修改"], "plan": ["将 C++ 语言连接到 DBMS", "连接 MySQL", "数据的添加、修改和删除"], "file": "15_C_va_SQL_orqali_yangi_malumotlar_qoshish_ozgartirish_va_ochir.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
@@ -659,16 +659,16 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"客户端库","d":"通过网络协议与 MBBT 服务器交谈的库： libmysqlclient，libpq （PostgreSQL），OCI （Oracle）."},
-   {"t":"客户端服务器 MBBT","d":"该数据库运行在一个独立的服务器进程 （MySQL  mysqld，通常为3306端口），应用程序通过网络连接到它."},
-   {"t":"嵌入式 MBBT","d":"数据库作为应用程序中的图书馆，没有服务器：SQLite是一个文件."},
-   {"t":"MySQL Connector/C++","d":"这是MySQL的官方C++库. 经典API类似于JDBC：驱动程序，连接，准备声明，结果集."},
-   {"t":"CRUD","d":"创建，阅读，更新，删除 处理数据的四个基本操作：INSERT， SELECT， UPDATE， DELETE."},
-   {"t":"预处理语句（prepared statement）","d":"SQL 文本 <code>?</code> 字符和值预先被发送到服务器，而值则会被单独传输. 它是快速的，并且没有注射保护."},
-   {"t":"SQL 注入 （SQL injection）","d":"这种攻击会在输入数据中添加SQL代码，从而改变查询的含义. 这是OWASP列出的最受欢迎的漏洞之一."},
-   {"t":"executeUpdate()","d":"在Connector/C++中执行INSERT/UPDATE/DELETE并返回受影响的行数."},
-   {"t":"LAST_INSERT_ID()","d":"MySQL funksiyasi: shu ulanishda AUTO_INCREMENT orqali oxirgi yaratilgan id. C API’da — mysql_insert_id()."},
-   {"t":"RAII","d":"C++ tamoyili: resurs (ulanish, natija) obyekt yaratilganda olinadi va destruktorda avtomatik bo‘shatiladi. std::unique_ptr bunga misol."}
+   {"t":"客户端库（client library）","d":"通过网络协议与 DBMS 服务器通信的库：libmysqlclient、libpq（PostgreSQL）、OCI（Oracle）。"},
+   {"t":"客户端-服务器型 DBMS","d":"数据库在单独的服务器进程中运行（MySQL 为 mysqld，通常端口 3306），程序通过网络连接它。"},
+   {"t":"嵌入式（embedded）DBMS","d":"数据库作为库在程序内部运行，没有服务器：SQLite——单个文件。"},
+   {"t":"MySQL Connector/C++","d":"MySQL 官方 C++ 库。经典 API 类似 JDBC：Driver、Connection、PreparedStatement、ResultSet。"},
+   {"t":"CRUD","d":"Create、Read、Update、Delete——数据的四种基本操作：INSERT、SELECT、UPDATE、DELETE。"},
+   {"t":"预编译语句（prepared statement）","d":"带 <code>?</code> 占位符的 SQL 文本先发送到服务器，值单独传递。快速且能防注入。"},
+   {"t":"SQL 注入（SQL injection）","d":"在输入数据中加入 SQL 代码、从而改变查询含义的攻击。是 OWASP 清单中最著名的漏洞之一。"},
+   {"t":"executeUpdate()","d":"Connector/C++ 中执行 INSERT/UPDATE/DELETE 并返回受影响行数的方法。"},
+   {"t":"LAST_INSERT_ID()","d":"MySQL 函数：本连接中 AUTO_INCREMENT 最后生成的 id。C API 中是 mysql_insert_id()。"},
+   {"t":"RAII","d":"C++ 原则：资源（连接、结果）在创建对象时获取，在析构函数中自动释放。std::unique_ptr 就是例子。"}
   ]
   </script></div>
 </section>
@@ -709,7 +709,7 @@ code{color:var(--accent)}
   <h3>与任何数据库打交道的通用算法</h3>
   <p>无论使用哪个库，程序总是遵循同一套“侦查规程”。请把它排成正确顺序：</p>
   <div class="w-order" data-title="通用算法" data-desc="把 C++ 程序操作数据库的各个阶段排成正确顺序。"><script type="application/json">
-  ["连接库： #include 和库文件 （链接）","创建连接对象并连接到服务器 （主机，端口，登录，数据库）","设置编码 （utf8mb4）","准备 SQL 查询 （含参数）","关联参数值","So‘rovni bajarish","读取结果或检索受影响的行数","捕获错误 （异常 / 错误代码）","结果，查询和关闭连接"]
+  ["引入库：#include 和库文件（链接器）","创建连接对象并连接服务器（host、port、登录名、数据库）","设置编码（utf8mb4）","预编译 SQL 查询（带 ? 参数）","绑定参数值","执行查询","读取结果或获取受影响行数","捕获错误（异常 / 错误码）","关闭结果、语句和连接"]
   </script></div>
 
   <h3>三个阶段，三类错误</h3>
@@ -734,9 +734,9 @@ code{color:var(--accent)}
 <span class="tc">// Connector/C++ da tayyor: std::unique_ptr&lt;sql::Connection&gt; con(driver-&gt;connect(…));</span></pre>
 
   <div class="w-quiz" data-title="快速检测：主题 15.1"><script type="application/json">
-  [{"q":"undefined reference to mysql_init出现在哪个阶段？","o":["链接（linking）","Kompilyatsiya","启动","SQL bajarish"],"a":0,"e":"找到标题，但没有连接到库文件."},
-   {"q":"没有服务器进程，哪个 MBBT 是单一文件的？","o":["SQLite","MySQL","Oracle","SQL Server"],"a":0,"e":"SQLite 内嵌的 MBBT"},
-   {"q":"如何将一个应用程序从MySQL迁移到PostgreSQL，而最少的转换？","o":["标准接口 ，如 ODBC","libmysqlclient","使用 MySQL 的自定义 SQL 扩展","移动数据文件"],"a":0,"e":"标准API通常只会改变驱动程序和连接行."}]
+  [{"q":"“undefined reference to mysql_init”错误出现在哪个阶段？","o":["链接（linking）","Kompilyatsiya","启动","执行 SQL"],"a":0,"e":"头文件找到了，但没有链接库文件。"},
+   {"q":"哪种 DBMS 无需服务器进程、只用一个文件运行？","o":["SQLite","MySQL","Oracle","SQL Server"],"a":0,"e":"SQLite 是嵌入式（embedded）DBMS。"},
+   {"q":"把程序从 MySQL 迁移到 PostgreSQL，哪种方式改动最少？","o":["ODBC 之类的标准接口","libmysqlclient","MySQL 特有的 SQL 扩展","搬移数据文件"],"a":0,"e":"使用标准 API 时，通常只需更换驱动和连接字符串。"}]
   </script></div>
 </section>
 
@@ -838,7 +838,7 @@ g++ main.cpp -o agentlik.exe -I"C:\Program Files\MySQL\MySQL Server 8.0\include"
   </tbody></table></div>
 
   <div class="w-match" data-title="错误代码及其原因" data-desc="把 MySQL 的连接错误和查询错误与其原因配对。"><script type="application/json">
-  [["2003 不能连接到MySQL服务器","服务器无法运行或端口关闭"],["1045 拒绝访问用户","用户名或密码错误"],["1049 Unknown database","数据库名称错误或未创建"],["2059 无法加载身份验证插件","客户端库已过时，服务器验证插件不兼容"],["1062 Duplicate entry","主键或唯一值重复"],["1451 无法删除或更新父行","删除的记录与另一个 FOREIGN KEY 相连"]]
+  [["2003 Can't connect to MySQL server","服务器未运行或端口关闭"],["1045 Access denied for user","用户名或密码错误"],["1049 Unknown database","数据库名错误或尚未创建"],["2059 Authentication plugin cannot be loaded","客户端库太旧，与服务器的认证插件不兼容"],["1062 Duplicate entry","PRIMARY KEY 或 UNIQUE 值重复"],["1451 Cannot delete or update a parent row","另一张表通过 FOREIGN KEY 关联着要删除的记录"]]
   </script></div>
 </section>
 
@@ -930,9 +930,9 @@ std::cout &lt;&lt; del-&gt;executeUpdate() &lt;&lt; <span class="ts">" ta yozuv 
         if(a)return {lit:lit,hammasi:a[1]===a[2]};if(b)return {lit:lit,hammasi:b[1]===b[2]};}
       return {xato:'1064'};
     }
-    function jadval(rows){var h='<thead><tr><th>id 是一个</th><th>名字</th><th>东海区</th></tr></thead><tbody>';
+    function jadval(rows){var h='<thead><tr><th>id</th><th>ism</th><th>tuman</th></tr></thead><tbody>';
       rows.forEach(function(r){h+='<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td></tr>';});
-      if(!rows.length)h+='<tr><td colspan="3">(0 ta qator)</td></tr>';Q('.m15-tb').innerHTML=h+'</tbody>';}
+      if(!rows.length)h+='<tr><td colspan="3">（0 行）</td></tr>';Q('.m15-tb').innerHTML=h+'</tbody>';}
     function hukm(cls,t){var v=Q('.m15-v');v.className='m15-v '+cls;v.textContent=t;}
     function bajar(){
       var inp=Q('.m15-in').value,op=Q('.m15-op').value,md=Q('.m15-mode').value;
@@ -942,21 +942,21 @@ std::cout &lt;&lt; del-&gt;executeUpdate() &lt;&lt; <span class="ts">" ta yozuv 
         kod='// ✕ XAVFLI: satrlarni ulash\nstd::string sql = "'+bosh+'\'" + ism + "\'";\nstmt->'+(op==='s'?'executeQuery':'executeUpdate')+'(sql);\n\n// Serverga ketgan SQL matni:\n'+esc(bosh)+'<b>\''+esc(inp)+'\'</b>';
         res=tahlil(inp);
       } else {
-        kod='// ✓ XAVFSIZ: tayyorlangan so‘rov\nauto ps = con->prepareStatement("'+bosh+'?");\nps->setString(1, ism);\nps->'+(op==='s'?'executeQuery':'executeUpdate')+'();\n\n// Serverga ketgan SQL matni (o‘zgarmaydi):\n'+esc(bosh)+'?\n// Alohida uzatilgan parametr 1: «'+esc(inp)+'»';
+        kod='// ✓ XAVFSIZ: tayyorlangan so‘rov\nauto ps = con->prepareStatement("'+bosh+'?");\nps->setString(1, ism);\nps->'+(op==='s'?'executeQuery':'executeUpdate')+'();\n\n// 发送到服务器的 SQL 文本（保持不变）：\n'+esc(bosh)+'?\n// 单独传递的参数 1：«'+esc(inp)+'»';
         res={lit:inp};
       }
       Q('.m15-cpp').innerHTML=kod;
-      if(res.xato==='1064'){Q('.m15-cap').textContent='结果';jadval([]);hukm('warn','sql::SQLException 1064 (42000): You have an error in your SQL syntax… Apostrof so‘rovni buzdi. '+(inp.indexOf("'")>=0&&!/or|;/i.test(inp)?'这不是攻击，这只是一个普通的姓名！连接字符也会伤害到诚实的用户.':'这一次的攻击失败了，但这只是一个偶然.'));return;}
-      if(res.xato==='multi'){Q('.m15-cap').textContent='结果';jadval([]);hukm('warn','sql::SQLException 1064: bir so‘rovda ikki buyruq. MySQL sukut bo‘yicha multi-statement’ni o‘chirib qo‘ygani uchun DROP TABLE bajarilmadi. Lekin CLIENT_MULTI_STATEMENTS yoqilgan yoki boshqa MBBTda bu jadval yo‘q bo‘lardi!');return;}
+      if(res.xato==='1064'){Q('.m15-cap').textContent='结果';jadval([]);hukm('warn','sql::SQLException 1064 (42000): You have an error in your SQL syntax… 撇号破坏了查询。 '+(inp.indexOf("'")>=0&&!/or|;/i.test(inp)?'这不是攻击——只是一个普通的乌兹别克名字！拼接字符串连正常用户也会受害。':'这次攻击没有成功，但纯属偶然。'));return;}
+      if(res.xato==='multi'){Q('.m15-cap').textContent='结果';jadval([]);hukm('warn','sql::SQLException 1064：一次查询中有两条命令。MySQL 默认关闭 multi-statement，所以 DROP TABLE 没有执行。但如果开启了 CLIENT_MULTI_STATEMENTS，或换作其他 DBMS，这张表就没了！');return;}
       var mos=db.filter(function(r){return res.hammasi||r[1]===res.lit;});
-      if(op==='s'){Q('.m15-cap').textContent='SELECT natijasi';jadval(mos);}
-      else{db=db.filter(function(r){return mos.indexOf(r)<0;});Q('.m15-cap').textContent='在 DELETE 之后的表 （'+mos.length+' 已删除）';jadval(db);}
-      if(res.hammasi)hukm('bad','成功的试验！ 条件是...或变为真. '+(op==='s'?'barcha '+mos.length+' 现在，我们可以看到这段文字.':mos.length+' 所有的文字都被除了.'));
-      else if(md==='p'&&/or\s|--|;/i.test(inp))hukm('ok','攻击已被禁用：仅搜索全文名称值. 相符的记录是： '+mos.length+' ta.');
-      else if(md==='p'&&inp.indexOf("'")>=0)hukm('ok','✔ 尾符不是问题：值是从SQL文本分开传递的. '+mos.length+' ta yozuv '+(op==='s'?'topildi.':'o‘chirildi.'));
-      else hukm('ok','✔ 查询正常运行： '+mos.length+' ta yozuv '+(op==='s'?'topildi.':'o‘chirildi.'));
+      if(op==='s'){Q('.m15-cap').textContent='SELECT 结果';jadval(mos);}
+      else{db=db.filter(function(r){return mos.indexOf(r)<0;});Q('.m15-cap').textContent='DELETE 之后的表（'+mos.length+' 行已删除）';jadval(db);}
+      if(res.hammasi)hukm('bad','🚨 注入成功！条件变成了“… OR 真”，泄露了 '+(op==='s'?'barcha '+mos.length+' 条机密记录。':mos.length+' 条记录全部被删除。'));
+      else if(md==='p'&&/or\s|--|;/i.test(inp))hukm('ok','🛡 攻击已被化解：整段文本只作为姓名值进行查找。匹配记录数： '+mos.length+' ta.');
+      else if(md==='p'&&inp.indexOf("'")>=0)hukm('ok','✔ 撇号不是问题：值与 SQL 文本分开传递。 '+mos.length+' 条记录 '+(op==='s'?'topildi.':'已删除。'));
+      else hukm('ok','✔ 查询照常执行： '+mos.length+' 条记录 '+(op==='s'?'topildi.':'已删除。'));
     }
-    function tikla(){db=ASL.map(function(r){return r.slice();});jadval(db);Q('.m15-cap').textContent='Bazadagi jadval';Q('.m15-cpp').textContent='// «Bajarish» ni bosing';var v=Q('.m15-v');v.className='m15-v';v.textContent='';}
+    function tikla(){db=ASL.map(function(r){return r.slice();});jadval(db);Q('.m15-cap').textContent='Bazadagi jadval';Q('.m15-cpp').textContent='// 请点击“执行”';var v=Q('.m15-v');v.className='m15-v';v.textContent='';}
     Q('.m15-go').addEventListener('click',bajar);Q('.m15-rs').addEventListener('click',tikla);
     Q('.m15-in').addEventListener('keydown',function(e){if(e.key==='Enter')bajar();});
     w.querySelectorAll('[data-v]').forEach(function(b){b.addEventListener('click',function(){Q('.m15-in').value=b.getAttribute('data-v');bajar();});});
@@ -1095,10 +1095,10 @@ while True:
 
   <h3>测试</h3>
   <div class="w-trials" data-title="CRUD 调查员的陷阱"><script type="application/json">
-  [{"t":"UPDATE 没有触摸到任何东西","task":"<pre class=\"code\">upd-&gt;setInt(1, 40); upd-&gt;setInt(2, 999);   // id = 999 yo‘q\nint n = upd-&gt;executeUpdate();</pre>","predict":{"q":"Nima bo‘ladi?","o":["sql::SQLException tashlanadi","n = 0, xato yo‘q","n = −1","创建一个新记录"],"a":1},"result":"<code>n = 0</code>, istisno yo‘q","why":"如果 WHERE 条件不符合任何行，那么从SQL的角度来看这不是一个错误只是改变了0个行.","more":"Shuning uchun natijani tekshirish dasturchining vazifasi: <code>if (n == 0) …</code>"},
-   {"t":"Takroriy kalit","task":"<pre class=\"code\">// id = 3 allaqachon bor\nst-&gt;executeUpdate(\"INSERT INTO gumonlanuvchilar(id, ism) VALUES (3, 'Ali')\");</pre>","predict":{"q":"Natija?","o":["将旧的记录替换为新的","sql::SQLException 1062 Duplicate entry","Ikkita id = 3 paydo bo‘ladi","仅跳过"],"a":1},"result":"<b>在 SQLException 1062</b>： 复制输入 '3' 的密钥是 PRIMARY （SQLSTATE 23000）","why":"PRIMARY KEY 值必须是不重复的 UNIX 保证了整体性.","more":"如果需要更换 <code>UPDATE</code> 或 MySQL 中的 <code>INSERT … ON DUPLICATE KEY UPDATE</code>."},
-   {"t":"自动提交已打开，遗忘了提交","task":"<pre class=\"code\">con-&gt;setAutoCommit(false);\ndel-&gt;setInt(1, 4); del-&gt;executeUpdate();\n// dastur shu yerda tugadi, commit() yo‘q</pre>","predict":{"q":"记录4是否会被删除？","o":["Ha, o‘chadi","没有 关闭连接时会取消交易","Yarim o‘chadi","Xato chiqadi"],"a":1},"result":"没有，将保留记录","why":"未经验证的交易会在连接关闭时被反转 .","more":"autocommit o‘chirilgan bo‘lsa, har muvaffaqiyatli blokdan keyin <code>commit()</code> shart."},
-   {"t":"删除链接的记录","task":"<pre class=\"code\">// dalillar.ish_id → ishlar.id (FOREIGN KEY, ON DELETE RESTRICT)\nst-&gt;executeUpdate(\"DELETE FROM ishlar WHERE id = 1\");  // 1-ishning dalillari bor</pre>","predict":{"q":"Natija?","o":["删除工作和证据","仅关闭工作","SQLException 1451","0 qaytadi"],"a":2},"result":"<b>在 SQLException 1451 中</b>： Cannot delete or update a parent row： 一个外部密钥约束失败","why":"RESTRICT  在有相关条目时，请不要删除标题.","more":"首先删除参数或键 <code>ON DELETE CASCADE</code> 创造 （谨慎地！）."}]
+  [{"t":"UPDATE 没有影响任何行","task":"<pre class=\"code\">upd-&gt;setInt(1, 40); upd-&gt;setInt(2, 999);   // 没有 id = 999\nint n = upd-&gt;executeUpdate();</pre>","predict":{"q":"会发生什么？","o":["抛出 sql::SQLException","n = 0，没有错误","n = −1","创建一条新记录"],"a":1},"result":"<code>n = 0</code>，没有异常","why":"若 WHERE 条件不匹配任何行，对 SQL 来说并非错误——只是修改了 0 行。","more":"因此检查结果是程序员的责任：<code>if (n == 0) …</code>"},
+   {"t":"重复的键","task":"<pre class=\"code\">// id = 3 已存在\nst-&gt;executeUpdate(\"INSERT INTO gumonlanuvchilar(id, ism) VALUES (3, 'Ali')\");</pre>","predict":{"q":"Natija?","o":["旧记录被新记录替换","sql::SQLException 1062 Duplicate entry","出现两条 id = 3 的记录","被静默跳过"],"a":1},"result":"<b>SQLException 1062</b>: Duplicate entry '3' for key 'PRIMARY' (SQLSTATE 23000)","why":"PRIMARY KEY 值不能重复——DBMS 在保护完整性。","more":"若需要替换——用 <code>UPDATE</code> 或 MySQL 的 <code>INSERT … ON DUPLICATE KEY UPDATE</code>。"},
+   {"t":"autocommit 关闭，忘了 commit","task":"<pre class=\"code\">con-&gt;setAutoCommit(false);\ndel-&gt;setInt(1, 4); del-&gt;executeUpdate();\n// 程序到此结束，没有 commit()</pre>","predict":{"q":"4 号记录会从数据库中删除吗？","o":["会，被删除","不会——连接关闭时事务被撤销","删除一半","会报错"],"a":1},"result":"不会，记录原样保留","why":"未提交的事务在连接关闭时会回滚。","more":"若关闭了 autocommit，每个成功的代码块后必须调用 <code>commit()</code>。"},
+   {"t":"删除被关联的记录","task":"<pre class=\"code\">// dalillar.ish_id → ishlar.id (FOREIGN KEY, ON DELETE RESTRICT)\nst-&gt;executeUpdate(\"DELETE FROM ishlar WHERE id = 1\");  // 1 号案件有证据</pre>","predict":{"q":"Natija?","o":["案件和证据都被删除","只删除案件","SQLException 1451","返回 0"],"a":2},"result":"<b>SQLException 1451</b>: Cannot delete or update a parent row: a foreign key constraint fails","why":"RESTRICT 的意思是“只要存在关联记录，就不能删除父记录”。","more":"先删除证据，或用 <code>ON DELETE CASCADE</code> 创建外键（务必谨慎！）。"}]
   </script></div>
 </section>
 
@@ -1131,27 +1131,27 @@ while True:
     <div><span class="e">🔐</span><b>网络安全</b>SQL 注入攻击至今仍是真实数据泄露的原因之一。</div>
   </div>
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
-  [{"s":"用户输入的句号在预备查询中不会破坏SQL语法.","a":true,"e":"值是独立于SQL文本传输的，而不是作为代码解析."},
-   {"s":"<code>executeUpdate()</code> 0 qaytarsa, bu har doim xato bo‘lib, istisno tashlanadi.","a":false,"e":"0 — hech qator mos kelmadi; istisno yo‘q. Tekshirish dasturchiga bog‘liq."},
-   {"s":"在默认情况下，MySQL 会听到 3306 端口.","a":true,"e":"设置可能会给出其他端口，但标准是 3306."},
-   {"s":"对于应用程序 <code>root</code> 这样一来，用户可以使用最安全和最便捷的方式.","a":false,"e":"最少权限原则：每个用户只能获得必要的权利."},
-   {"s":"autocommit o‘chirilganda <code>commit()</code> chaqirilmasa, o‘zgarishlar ulanish yopilganda bekor bo‘ladi.","a":true,"e":"没有验证的交易将被倒退."}]
+  [{"s":"在预编译语句中，用户输入的撇号不会破坏 SQL 语法。","a":true,"e":"值与 SQL 文本分开传递，不会被当作代码解析。"},
+   {"s":"若 <code>executeUpdate()</code> 返回 0，一定是错误并会抛出异常。","a":false,"e":"0——没有行匹配；不抛异常。是否检查由程序员决定。"},
+   {"s":"MySQL 默认监听 3306 端口。","a":true,"e":"配置中可以指定其他端口，但标准端口是 3306。"},
+   {"s":"程序使用 <code>root</code> 用户是最方便、最安全的做法。","a":false,"e":"最小权限原则：单独的用户，只给必要的权限。"},
+   {"s":"关闭 autocommit 后若不调用 <code>commit()</code>，连接关闭时改动会被撤销。","a":true,"e":"未提交的事务会回滚。"}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 15 结业测试"><script type="application/json">
-  [{"q":"在MySQL C API中，连接到服务器的函数是什么？","o":["mysql_real_connect","mysql_open","SQLConnect","sqlite3_open"],"a":0,"e":"mysql_init dan keyin mysql_real_connect(host, user, pass, db, port…)."},
-   {"q":"在Connector/C++中执行INSERT/UPDATE/DELETE并返回受影响行数的方法？","o":["executeUpdate()","executeQuery()","next()","commit()"],"a":0,"e":"executeQuery 返回结果集，对于 SELECT."},
-   {"q":"是否是MySQL的标准端口？","o":["3306","5432","1433","1521"],"a":0,"e":"5432  PostgreSQL， 1433  SQL Server， 1521  Oracle. 这是一个非常好的例子."},
-   {"q":"如何修复未定义引用mysql_init的错误？","o":["Kutubxonani bog‘lash: -lmysqlclient yoki libmysql.lib","mysql.h ni qayta yozish","重新启动服务器","Parolni o‘zgartirish"],"a":0,"e":"这是一个链接错误."},
-   {"q":"哪些代码是 SQL 注入保护的？","o":["prepareStatement(\"… WHERE ism = ?\") va setString(1, ism)","\"… WHERE ism = '\" + ism + \"'\"","将名称大写","重复检查名称"],"a":0,"e":"参数查询将值从代码中分离出来."},
-   {"q":"如何在MySQL中使用AUTO_INCREMENT来获取最近创建的id？","o":["SELECT LAST_INSERT_ID()","SELECT MAX(id) — har doim to‘g‘ri","SELECT COUNT(*)","SHOW TABLES"],"a":0,"e":"MAX(id) boshqa foydalanuvchilar qo‘shganini ham olishi mumkin; LAST_INSERT_ID — ulanishga xos."},
-   {"q":"\"热情\"这个名字被保存为\"热情\".最可能的原因是什么？","o":["编码不是 utf8mb4 （在数据库或连接中）","没有PrimaryKey","Port noto‘g‘ri","Tranzaksiya ochilmagan"],"a":0,"e":"有时 mysql_set_character_set 都需要 utf8mb4."},
-   {"q":"错误1451 （不能删除或更新父行） 是什么意思？","o":["删除的记录已有与该文件相关的FOREIGN KEY","Parol noto‘g‘ri","Jadval yo‘q","字符串太长了"],"a":0,"e":"限制规则是为了保护父字."},
-   {"q":"在一个交易中执行两个关联变更的正确顺序是什么？","o":["setAutoCommit(false) → amallar → commit(); xatoda rollback()","commit() → amallar → setAutoCommit(false)","Har amaldan keyin rollback()","只有在 SELECT 中需要交易"],"a":0,"e":"要么全部成功，要么全部不成功。"},
-   {"q":"在数据库中， RAII 是什么？","o":["即使有错误 ，连接和结果也会自动关闭","执行请求的速度更快","Parol shifrlanadi","无法进行 SQL 注入"],"a":0,"e":"Masalan, std::unique_ptr&lt;sql::Connection&gt;."}]
+  [{"q":"MySQL C API 中哪个函数用于连接服务器？","o":["mysql_real_connect","mysql_open","SQLConnect","sqlite3_open"],"a":0,"e":"mysql_init 之后调用 mysql_real_connect(host, user, pass, db, port…)。"},
+   {"q":"Connector/C++ 中哪个方法执行 INSERT/UPDATE/DELETE 并返回受影响行数？","o":["executeUpdate()","executeQuery()","next()","commit()"],"a":0,"e":"executeQuery 用于 SELECT，返回 ResultSet。"},
+   {"q":"MySQL 的标准端口是？","o":["3306","5432","1433","1521"],"a":0,"e":"5432 是 PostgreSQL，1433 是 SQL Server，1521 是 Oracle。"},
+   {"q":"“undefined reference to mysql_init”错误如何修复？","o":["链接库：-lmysqlclient 或 libmysql.lib","重写 mysql.h","重启服务器","修改密码"],"a":0,"e":"这是链接器错误。"},
+   {"q":"哪段代码能防止 SQL 注入？","o":["prepareStatement(\"… WHERE ism = ?\") 和 setString(1, ism)","\"… WHERE ism = '\" + ism + \"'\"","把姓名转换为大写","对姓名检查两次"],"a":0,"e":"参数化查询把值与代码分开。"},
+   {"q":"在 MySQL 中如何取得本连接中 AUTO_INCREMENT 最后生成的 id？","o":["SELECT LAST_INSERT_ID()","SELECT MAX(id)——总是正确","SELECT COUNT(*)","SHOW TABLES"],"a":0,"e":"MAX(id) 可能取到其他用户添加的记录；LAST_INSERT_ID 只属于本连接。"},
+   {"q":"姓名“G‘ayrat”在数据库中存成了“G?ayrat”。最可能的原因是什么？","o":["编码不是 utf8mb4（数据库或连接中）","没有 PRIMARY KEY","端口错误","Tranzaksiya ochilmagan"],"a":0,"e":"数据库和 mysql_set_character_set 中都需要 utf8mb4。"},
+   {"q":"错误 1451（“Cannot delete or update a parent row”）表示什么？","o":["有记录通过 FOREIGN KEY 关联着要删除的记录","口令输入错误","表不存在","字符串太长"],"a":0,"e":"RESTRICT 规则保护父记录。"},
+   {"q":"在一个事务中完成两个关联修改的正确顺序是什么？","o":["setAutoCommit(false) → 操作 → commit()；出错时 rollback()","commit() → 操作 → setAutoCommit(false)","每次操作后 rollback()","事务只用于 SELECT"],"a":0,"e":"要么全部成功，要么全部不成功。"},
+   {"q":"RAII 原则在操作数据库时带来什么？","o":["即使出错，连接和结果也会在析构函数中自动关闭","查询执行得更快","密码会被加密","SQL 注入变得不可能"],"a":0,"e":"Masalan, std::unique_ptr&lt;sql::Connection&gt;."}]
   </script></div>
 </section>
 
@@ -1181,7 +1181,7 @@ while True:
     <li>报告中的注入测试：在搜索框中输入 <code>x' OR '1'='1</code>，证明你的程序能够防御注入。</li>
   </ol>
   <div class="w-variant" data-title="个人任务（表与关联操作）"><script type="application/json">
-  ["图书馆：书籍，租.相关操作：每次提供一本书时，会加上租条目并减少副本的数量.","银行：账户，汇款.相关操作：转移资金 （两个UPDATE + 一个INSERT）.","仓库：产品，运输.相关的行动：消耗记录和减少废弃物.","酒店：房间，预订.相关操作：加上预订后的房间是band.","诊所：患者，接待.相关操作：取消接待时，时间会被释放.","自动化：学生，活动. 关联的行为：增加活动时所花费的时间会增加.","网上商店：订单，订单_结构. 相应的操作：将订单和其行一起创建.","大学：学生，成绩. 相关操作：当你输入成绩时，平均分会更新.","电影院：演出，门票. 相应的做法是：当门票售时，空位就会减少.","体育俱乐部：奖励，奖金. 相关操作：当付款被接受时，订阅会延长.","侦探机构：证据，鉴定.","咖啡：菜单，订单.相关操作：添加一个订单会减少剩余的成分."]
+  ["图书馆：kitoblar、ijaralar。关联操作：借出图书时添加借阅记录并减少册数。","银行：hisoblar、otkazmalar。关联操作：转账（两条 UPDATE + 一条 INSERT）。","仓库：mahsulotlar、harakatlar。关联操作：记录出库并扣减库存。","酒店：xonalar、bronlar。关联操作：添加预订时房间状态变为“band”。","综合门诊：bemorlar、qabullar。关联操作：取消就诊时释放时间段。","驾校：oquvchilar、mashgulotlar。关联操作：添加课程时已完成学时增加。","网上商店：buyurtmalar、buyurtma_tarkibi。关联操作：同时创建订单及其明细行。","大学：talabalar、baholar。关联操作：录入成绩时更新平均分。","电影院：seanslar、chiptalar。关联操作：售出票时空座数减少。","体育俱乐部：azolar、tolovlar。关联操作：收款时会籍期限延长。","侦探社：dalillar、ekspertiza。关联操作：把证据移交鉴定。","咖啡馆：menyu、buyurtmalar。关联操作：添加订单时原料库存减少。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1380,7 +1380,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1394,7 +1394,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1526,7 +1526,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Запрос по части (subquery)","d":"Другой запрос в скобках <code>SELECT</code>. Также называется внутренний (inner) и внешний (outer) запрос."},
-   {"t":"Скалярный подзапрос","d":"Bitta qiymat (1 qator, 1 ustun) qaytaradi: <code>(SELECT AVG(narx) FROM mahsulotlar)</code>. Oddiy son kabi ishlatiladi."},
-   {"t":"Запрос списочной части","d":"Bitta ustun, ko‘p qator qaytaradi; <code>IN</code> / <code>NOT IN</code> bilan ishlatiladi."},
-   {"t":"Коррелированная часть запроса","d":"Внутренний запрос обращается к внешнему колонке и <b>повторно для каждой внешней строки</b> выполняется."},
-   {"t":"EXISTS","d":"Внутренний запрос возвращает TRUE, если он содержит хотя бы одну строку."},
-   {"t":"Таблица производных","d":"<code>FROM (SELECT …) AS t</code> результат запроса используется в качестве временной таблицы."},
+   {"t":"Подзапрос","d":"<code>SELECT</code>, записанный в скобках внутри другого запроса. Говорят также о внутреннем (inner) и внешнем (outer) запросах."},
+   {"t":"Скалярный подзапрос","d":"Возвращает одно значение (1 строка, 1 столбец): <code>(SELECT AVG(narx) FROM mahsulotlar)</code>. Используется как обычное число."},
+   {"t":"Подзапрос-список","d":"Возвращает один столбец и много строк; используется с <code>IN</code> / <code>NOT IN</code>."},
+   {"t":"Коррелированный подзапрос","d":"Внутренний запрос обращается к столбцу внешнего и выполняется <b>заново для каждой внешней строки</b>."},
+   {"t":"EXISTS","d":"TRUE, если внутренний запрос вернул хотя бы одну строку. Какие столбцы возвращаются, неважно."},
+   {"t":"Производная таблица","d":"<code>FROM (SELECT …) AS t</code> — результат запроса используется как временная таблица."},
    {"t":"CASE ifodasi","d":"if в SQL: <code>CASE WHEN shart THEN qiymat … ELSE qiymat END</code>."},
-   {"t":"Ustuvorlik (precedence)","d":"Порядок действий: <code>NOT</code> → <code>AND</code> → <code>OR</code>Если вы сомневаетесь, поставьте в скобках."}
+   {"t":"Приоритет (precedence)","d":"Порядок операций: <code>NOT</code> → <code>AND</code> → <code>OR</code>. Сомневаетесь — ставьте скобки."}
   ]
   </script></div>
 </section>
@@ -709,10 +709,10 @@ code{color:var(--accent)}
     <tr><td><code>FROM</code></td><td>таблица</td><td><code>FROM (SELECT …) AS t</code></td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Разминка"><script type="application/json">
-  [{"s":"<code>a OR b AND c</code> словосочетание <code>(a OR b) AND c</code> считается.","a":false,"e":"Приоритет AND: <code>a OR (b AND c)</code>."},
-   {"s":"<code>BETWEEN 100 AND 200</code> Это не только о границах, но и об их существовании.","a":true,"e":"<code>x &gt;= 100 AND x &lt;= 200</code> bilan bir xil."},
-   {"s":"<code>WHERE x = NULL</code> NULL qiymatli qatorlarni topadi.","a":false,"e":"Результат сравнения с NULL неизвестен (UNKNOWN). <code>x IS NULL</code>."},
-   {"s":"Запрос на долю обязательно записывается в скобках.","a":true,"e":"<code>(SELECT …)</code>."}]
+  [{"s":"Выражение <code>a OR b AND c</code> вычисляется как <code>(a OR b) AND c</code>.","a":false,"e":"AND имеет приоритет: <code>a OR (b AND c)</code>."},
+   {"s":"<code>BETWEEN 100 AND 200</code> включает и границы.","a":true,"e":"То же самое, что <code>x &gt;= 100 AND x &lt;= 200</code>."},
+   {"s":"<code>WHERE x = NULL</code> находит строки со значением NULL.","a":false,"e":"Результат сравнения с NULL неизвестен (UNKNOWN). Правильно так: <code>x IS NULL</code>."},
+   {"s":"Подзапрос обязательно записывается в скобках.","a":true,"e":"<code>(SELECT …)</code>."}]
   </script></div>
 </section>
 
@@ -754,9 +754,9 @@ FROM mahsulotlar;</pre>
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Ловушки сложных условий"><script type="application/json">
-  [{"t":"Qavssiz OR","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE toifa = 'Elektronika' OR toifa = 'Maishiy texnika'\n  AND narx &lt; 1000000;</pre><p>Maqsad: ikki toifadagi 1 mln dan arzon mahsulotlar.</p>","predict":{"q":"Сколько строк будет выведено?","o":["2","4","6","0"],"a":1},"result":"4 штуки: Samsung, Redmi, JBL, умные часы","why":"AND birinchi bajariladi: <code>toifa='Elektronika' OR (toifa='Maishiy texnika' AND narx&lt;1000000)</code>. Natijada <b>barcha</b> elektronika chiqdi.","more":"Правильно: <code>WHERE toifa IN ('Elektronika','Maishiy texnika') AND narx &lt; 1000000</code> → 2 (JBL, Smart часы)."},
-   {"t":"ЛИК и большие- малые буквы","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar WHERE nomi LIKE 'artel%';</pre>","predict":{"q":"Natija?","o":["Пустое Artel с заглавным","2 изделия Artel","Ошибка","Barcha mahsulotlar"],"a":1},"result":"2 ta qator","why":"В SQLite <code>LIKE</code> не различает верхнюю и нижнюю буквы для латинских символов. Не отличается в MySQL при обычной настройке, а в PostgreSQL (где <code>ILIKE</code> (см .","more":"<code>%</code> символы любой длины, <code>_</code> - это один знак."},
-   {"t":"Сравнение с NULL","task":"<p>Если цена какой-либо продукции не включена (<code>NULL</code>) - <code>WHERE narx &lt;&gt; 100</code> найдет?</p>","predict":{"q":"Javob?","o":["Ha","Yo‘q","Xato beradi","Faqat MySQL’da"],"a":1},"result":"Yo‘q","why":"Любое сопоставление с NULL возвращает UNKNOWN, а WHERE передает только строки TRUE.","more":"Чтобы получить и строки NULL: <code>WHERE narx &lt;&gt; 100 OR narx IS NULL</code>."}]
+  [{"t":"OR без скобок","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE toifa = 'Elektronika' OR toifa = 'Maishiy texnika'\n  AND narx &lt; 1000000;</pre><p>Цель: товары двух категорий дешевле 1 млн.</p>","predict":{"q":"Сколько строк будет выведено?","o":["2","4","6","0"],"a":1},"result":"4: Samsung, Redmi, JBL, Smart soat","why":"Сначала выполняется AND: <code>toifa='Elektronika' OR (toifa='Maishiy texnika' AND narx&lt;1000000)</code>. В итоге вывелась <b>вся</b> электроника.","more":"Правильно: <code>WHERE toifa IN ('Elektronika','Maishiy texnika') AND narx &lt; 1000000</code> → 2 стр. (JBL, Smart soat)."},
+   {"t":"LIKE и регистр букв","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar WHERE nomi LIKE 'artel%';</pre>","predict":{"q":"Natija?","o":["Пусто — «Artel» с заглавной","2 товара Artel","Ошибка","Все товары"],"a":1},"result":"2 строки","why":"В SQLite <code>LIKE</code> не различает регистр латинских букв. В MySQL при обычных настройках тоже не различает, а в PostgreSQL различает (там есть <code>ILIKE</code>).","more":"<code>%</code> — любое количество символов, <code>_</code> — ровно один символ."},
+   {"t":"Сравнение с NULL","task":"<p>Если у товара не указана цена (<code>NULL</code>), найдёт ли его <code>WHERE narx &lt;&gt; 100</code>?</p>","predict":{"q":"Ответ?","o":["Ha","Нет","Выдаст ошибку","Только в MySQL"],"a":1},"result":"Нет","why":"Любое сравнение с NULL даёт UNKNOWN, а WHERE пропускает только строки с TRUE.","more":"Чтобы получить и строки с NULL: <code>WHERE narx &lt;&gt; 100 OR narx IS NULL</code>."}]
   </script></div>
 
   <h3>Самостоятельные задания (4.1)</h3>
@@ -904,21 +904,21 @@ WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar);
     var mode='kor',i=-1,runs=0,res=[],avg=null;
     function q(c){return w.querySelector(c);}
     function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
-    function sql(){return mode==='kor'?'SELECT nomi, narx FROM mahsulotlar <b>m</b>\nWHERE narx = (SELECT MAX(narx) FROM mahsulotlar\n              WHERE toifa = <b>m.toifa</b>);   -- tashqi qatorga murojaat!':'SELECT nomi, narx FROM mahsulotlar\nWHERE narx > (SELECT AVG(narx) FROM mahsulotlar);   -- tashqiga bog‘liq emas';}
-    function tab(){var h='<div class="table-wrap"><table><thead><tr><th>id - это</th><th>наименование</th><th>Категория</th><th>цена</th><th>внутренний результат</th><th>условие</th></tr></thead><tbody>';
-      M.forEach(function(r,k){var x=res[k];h+='<tr'+(k===i?' class="a04-cur"':'')+'><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+fmt(r[3])+'</td><td>'+(x?fmt(x[0]):'')+'</td><td class="'+(x?(x[1]?'a04-y':'a04-n'):'')+'">'+(x?(x[1]?'✓ olinadi':'✕'):'')+'</td></tr>';});
+    function sql(){return mode==='kor'?'SELECT nomi, narx FROM mahsulotlar <b>m</b>\nWHERE narx = (SELECT MAX(narx) FROM mahsulotlar\n              WHERE toifa = <b>m.toifa</b>);   -- обращение к внешней строке!':'SELECT nomi, narx FROM mahsulotlar\nWHERE narx > (SELECT AVG(narx) FROM mahsulotlar);   -- не зависит от внешнего запроса';}
+    function tab(){var h='<div class="table-wrap"><table><thead><tr><th>id</th><th>nomi</th><th>toifa</th><th>narx</th><th>внутр. результат</th><th>условие</th></tr></thead><tbody>';
+      M.forEach(function(r,k){var x=res[k];h+='<tr'+(k===i?' class="a04-cur"':'')+'><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+fmt(r[3])+'</td><td>'+(x?fmt(x[0]):'')+'</td><td class="'+(x?(x[1]?'a04-y':'a04-n'):'')+'">'+(x?(x[1]?'✓ берётся':'✕'):'')+'</td></tr>';});
       q('.a04-t').innerHTML=h+'</tbody></table></div>';
-      q('.a04-c').textContent='Внутренний запрос выполнен: '+runs+' marta · natijada: '+res.filter(function(x){return x&&x[1];}).length+' qator';}
+      q('.a04-c').textContent='Внутренний запрос выполнен: '+runs+' раз · в результате: '+res.filter(function(x){return x&&x[1];}).length+' qator';}
     function step(){
-      if(i>=M.length-1){q('.a04-in').textContent='✅ Внешний запрос завершен. '+(mode==='kor'?'Ichki so‘rov '+runs+' marta bajarildi — har bir tashqi qator uchun bir marta. Katta jadvallarda bu sekin bo‘lishi mumkin; optimizator ko‘pincha uni JOIN ga aylantiradi.':'Только внутренний запрос '+runs+' Это означает, что результат одинаковый для всех рядов, поэтому UNCTAD будет рассчитывать и запоминать его один раз.');return false;}
+      if(i>=M.length-1){q('.a04-in').textContent='✅ Внешний запрос завершён. '+(mode==='kor'?'Внутренний запрос выполнился '+runs+' раз — по разу на каждую внешнюю строку. На больших таблицах это может быть медленно; оптимизатор часто превращает это в JOIN.':'Внутренний запрос выполнился всего '+runs+' раз: результат одинаков для всех строк, поэтому СУБД вычисляет его один раз и запоминает.');return false;}
       i++;var r=M[i],v,s;
       if(mode==='kor'){v=Math.max.apply(null,M.filter(function(x){return x[2]===r[2];}).map(function(x){return x[3];}));runs++;s=r[3]===v;
-        q('.a04-in').textContent=(i+1)+'-qator: m.toifa = \''+r[2]+'\'\n→ SELECT MAX(narx) FROM mahsulotlar WHERE toifa = \''+r[2]+'\'  = '+fmt(v)+'\n→ '+fmt(r[3])+' = '+fmt(v)+' ? '+(s?'РАЙН добавляется в результат':'YO‘Q');}
+        q('.a04-in').textContent=(i+1)+'-qator: m.toifa = \''+r[2]+'\'\n→ SELECT MAX(narx) FROM mahsulotlar WHERE toifa = \''+r[2]+'\'  = '+fmt(v)+'\n→ '+fmt(r[3])+' = '+fmt(v)+' ? '+(s?'ДА — строка добавляется в результат':'НЕТ');}
       else{if(avg===null){avg=M.reduce(function(a,x){return a+x[3];},0)/M.length;runs++;}v=avg;s=r[3]>v;
-        q('.a04-in').textContent=(i+1)+'-qator: ichki natija tayyor (keshdan) = '+fmt(v)+'\n→ '+fmt(r[3])+' > '+fmt(v)+' ? '+(s?'HA':'YO‘Q');}
+        q('.a04-in').textContent=(i+1)+'-я строка: внутренний результат готов (из кэша) = '+fmt(v)+'\n→ '+fmt(r[3])+' > '+fmt(v)+' ? '+(s?'HA':'НЕТ');}
       res[i]=[v,s];tab();return true;
     }
-    function reset(){i=-1;runs=0;res=[];avg=null;q('.a04-q').innerHTML=sql();q('.a04-in').textContent='Внешний запрос еще не запущен. Нажмите На следующий шаг';tab();}
+    function reset(){i=-1;runs=0;res=[];avg=null;q('.a04-q').innerHTML=sql();q('.a04-in').textContent='Внешний запрос ещё не начался. Нажмите «Следующий шаг».';tab();}
     q('.a04-nx').addEventListener('click',step);
     q('.a04-all').addEventListener('click',function(){while(step()){} });
     q('.a04-rs').addEventListener('click',reset);
@@ -929,9 +929,9 @@ WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar);
 
   <h3>Эксперименты</h3>
   <div class="w-trials" data-title="Ловушки подзапросов"><script type="application/json">
-  [{"t":"NOT IN и NULL","task":"<p><code>buyurtmalar</code> в таблицу <code>mahsulot_id</code> с <code>NULL</code> Теперь мы добавили одну строку, которая будет выглядеть как \"неправильная\". <code>SELECT nomi FROM mahsulotlar WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar)</code> Что возвращает?</p>","predict":{"q":"Natija?","o":["Как и прежде - 3 продукта","Пустой результат (0 строк)","Все 10 продуктов","Ошибка"],"a":1},"result":"0 ta qator!","why":"<code>id NOT IN (1, 3, NULL, …)</code> ⇔ <code>id &lt;&gt; 1 AND id &lt;&gt; 3 AND id &lt;&gt; NULL …</code>. <code>id &lt;&gt; NULL</code> UNKNOWN, целое выражение никогда не будет TRUE.","more":"Защита: <code>NOT EXISTS</code> использовать или встроенный запрос <code>WHERE mahsulot_id IS NOT NULL</code> Добавьте."},
-   {"t":"Если масштабный запрос возвращает несколько строк","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE narx = (SELECT narx FROM mahsulotlar\n              WHERE toifa = 'Elektronika');</pre>","predict":{"q":"Что происходит в SQLite?","o":["Ошибка: частичный запрос вернул несколько строк","Получить только первую строку внутреннего запроса","Вся электроника выходит","Bo‘sh natija"],"a":1},"result":"SQLite получает первый ряд (Samsung)","why":"SQLite выбросит излишние строки в запросе скалярной части. MySQL, PostgreSQL и Oracle возвращают ошибку (subquery returns more than 1 row).","more":", если значение множественное <code>IN</code> Это главная разница между SQLite и другими CMS!"},
-   {"t":"ANY / ALL","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE narx &gt; ALL (SELECT narx FROM mahsulotlar\n                  WHERE toifa = 'Uy-ro‘zg‘or');</pre>","predict":{"q":"SQLite’da natija?","o":["Продукция стоимостью свыше 210 000","Sintaksis xatosi","Bo‘sh natija","Barcha mahsulotlar"],"a":1},"result":"Sintaksis xatosi","why":"<code>ALL</code> и <code>ANY</code> (<code>SOME</code>) существует в стандартном SQL, MySQL, PostgreSQL, Oracle, но не поддерживается SQLite.","more":"Ekvivalent: <code>&gt; ALL (…)</code> → <code>&gt; (SELECT MAX(…))</code>; <code>&gt; ANY (…)</code> → <code>&gt; (SELECT MIN(…))</code>."}]
+  [{"t":"NOT IN и NULL","task":"В таблицу <p><code>buyurtmalar</code> добавили одну «испорченную» строку, у которой <code>mahsulot_id</code> равен <code>NULL</code>. Что теперь вернёт <code>SELECT nomi FROM mahsulotlar WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar)</code>?</p>","predict":{"q":"Natija?","o":["Как раньше, 3 товара","Пустой результат (0 строк)","Все 10 товаров","Ошибка"],"a":1},"result":"0 строк!","why":"<code>id NOT IN (1, 3, NULL, …)</code> ⇔ <code>id &lt;&gt; 1 AND id &lt;&gt; 3 AND id &lt;&gt; NULL …</code>. <code>id &lt;&gt; NULL</code> — это UNKNOWN, и всё выражение никогда не станет TRUE.","more":"Защита: используйте <code>NOT EXISTS</code> или добавьте во внутренний запрос <code>WHERE mahsulot_id IS NOT NULL</code>."},
+   {"t":"Если скалярный запрос вернул много строк","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE narx = (SELECT narx FROM mahsulotlar\n              WHERE toifa = 'Elektronika');</pre>","predict":{"q":"Что произойдёт в SQLite?","o":["Ошибка: подзапрос вернул несколько строк","Берётся только первая строка внутреннего запроса","Выводится вся электроника","Пустой результат"],"a":1},"result":"SQLite берёт первую строку (Samsung)","why":"В скалярном подзапросе SQLite молча отбрасывает лишние строки. А MySQL, PostgreSQL и Oracle выдают ошибку («subquery returns more than 1 row»).","more":"Если значений много, используйте <code>IN</code>. Это важное отличие SQLite от других СУБД!"},
+   {"t":"ANY / ALL","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE narx &gt; ALL (SELECT narx FROM mahsulotlar\n                  WHERE toifa = 'Uy-ro‘zg‘or');</pre>","predict":{"q":"Результат в SQLite?","o":["Товары дороже 210 000","Синтаксическая ошибка","Пустой результат","Все товары"],"a":1},"result":"Синтаксическая ошибка","why":"<code>ALL</code> и <code>ANY</code> (<code>SOME</code>) есть в стандартном SQL, MySQL, PostgreSQL и Oracle, но SQLite их не поддерживает.","more":"Ekvivalent: <code>&gt; ALL (…)</code> → <code>&gt; (SELECT MAX(…))</code>; <code>&gt; ANY (…)</code> → <code>&gt; (SELECT MIN(…))</code>."}]
   </script></div>
 
   <h3>Самостоятельные задания (4.2)</h3>
@@ -1143,11 +1143,11 @@ WHERE id IN (SELECT mahsulot_id FROM buyurtmalar)
     <li>В SQLite нет ALL/ANY (заменяйте на MAX/MIN), а лишние строки в скалярном подзапросе молча отбрасываются.</li>
   </ol></div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Какая часть запроса будет выполнена повторно для каждой внешней строки?","o":["Korrelyatsiyalangan","Скалярный, не зависимый от внешнего ряда","Деривативная таблица в FROM","Все выполняется один раз"],"a":0,"e":"U tashqi qator ustuniga (masalan, m.toifa) murojaat qiladi."},
-   {"q":"<code>EXISTS (SELECT 1 FROM …)</code> Что означает 1?","o":["Неважно проверяется только на наличие строки","Возвращает только одну строку","Birinchi ustunni","TRUE qiymatini"],"a":0,"e":"EXISTS ustunlarga qaramaydi; <code>SELECT *</code> yoki <code>SELECT 1</code> farqsiz."},
-   {"q":"Нулевой метод поиска товаров, которые никогда не заказывались?","o":["NOT EXISTS","NOT IN","= NULL","!= ALL"],"a":0,"e":"NOT EXISTS не подвержен воздействию NULL- значений."},
-   {"q":"<code>narx &gt; ALL (SELECT narx …)</code> эквивалент SQLite?","o":["<code>narx &gt; (SELECT MAX(narx) …)</code>","<code>narx &gt; (SELECT MIN(narx) …)</code>","<code>narx IN (SELECT narx …)</code>","<code>narx &gt; (SELECT AVG(narx) …)</code>"],"a":0,"e":"Hammasidan katta = eng kattasidan katta."},
-   {"q":"<code>CASE</code> какое значение получится, если выражение имеет более одного истинного условия?","o":["Первое правильное значение WHEN","Последнее исправление","Все с запятой","ELSE qiymati"],"a":0,"e":"WHEN проверяются сверху вниз."}]
+  [{"q":"Какой подзапрос выполняется заново для каждой внешней строки?","o":["Korrelyatsiyalangan","Скалярный, не зависящий от внешней строки","Производная таблица во FROM","Все выполняются один раз"],"a":0,"e":"Он обращается к столбцу внешней строки (например, m.toifa)."},
+   {"q":"Что означает «1» в <code>EXISTS (SELECT 1 FROM …)</code>?","o":["Неважно — проверяется только наличие строки","Возвращает только одну строку","Первый столбец","TRUE qiymatini"],"a":0,"e":"EXISTS не смотрит на столбцы; <code>SELECT *</code> или <code>SELECT 1</code> — без разницы."},
+   {"q":"Какой устойчивый к NULL способ найти товары, которые ни разу не заказывали?","o":["NOT EXISTS","NOT IN","= NULL","!= ALL"],"a":0,"e":"NOT EXISTS не зависит от значений NULL."},
+   {"q":"Эквивалент <code>narx &gt; ALL (SELECT narx …)</code> в SQLite?","o":["<code>narx &gt; (SELECT MAX(narx) …)</code>","<code>narx &gt; (SELECT MIN(narx) …)</code>","<code>narx IN (SELECT narx …)</code>","<code>narx &gt; (SELECT AVG(narx) …)</code>"],"a":0,"e":"Больше всех = больше самого большого."},
+   {"q":"Если в выражении <code>CASE</code> истинно несколько условий, какое значение берётся?","o":["Значение первого подходящего WHEN","Последнего подходящего","Все через запятую","Значение ELSE"],"a":0,"e":"Ветви WHEN проверяются сверху вниз."}]
   </script></div>
 </section>
 
@@ -1175,7 +1175,7 @@ WHERE id IN (SELECT mahsulot_id FROM buyurtmalar)
     <li>Напишите один вопрос двумя способами (IN и EXISTS) и сравните результаты; продемонстрируйте ловушку NULL на своих данных.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Kutubxona: o‘rtacha sahifadan qalin kitoblar; hech qachon berilmagan kitoblar; har bir muallifning eng yangi kitobi.","Poliklinika: hech qachon qabulga kelmagan bemorlar; har bir bo‘limning eng tajribali shifokori; o‘rtachadan ko‘p qabul qilgan shifokorlar.","Universitet: o‘rtacha balldan yuqori talabalar; birorta ham «2» olmagan talabalar; har bir fanning eng yuqori bahosi egasi.","Taksi: o‘rtacha masofadan uzoq safarlar; hech qachon bekor qilmagan yo‘lovchilar; har bir tumanning eng ko‘p ishlagan haydovchisi.","Kinoteatr: hech qachon sotilmagan seanslar; har bir janrning eng uzun filmi; o‘rtacha narxdan qimmat chiptalar.","Mehmonxona: bo‘sh qolgan xonalar; har bir qavatdagi eng qimmat xona; 3 kundan ko‘p yashagan mehmonlar.","Futbol: gol urmagan o‘yinchilar; har bir jamoaning eng yosh o‘yinchisi; o‘rtachadan ko‘p gol urgan hujumchilar.","Avtosalon: sotilmagan modellar; har bir brendning eng arzon modeli; o‘rtacha narxdan qimmat sotuvlar.","Onlayn kurslar: hech kim yozilmagan kurslar; har bir yo‘nalishning eng mashhur kursi; barcha topshiriqni bajarganlar.","Sport zali: abonementi tugagan a’zolar; har bir trenerning eng faol mijozi; o‘rtachadan ko‘p qatnashganlar.","Restoran: hech qachon buyurtma qilinmagan taomlar; har bir toifaning eng qimmat taomi; o‘rtacha chekdan katta buyurtmalar.","Logistika: yetkazilmagan yuklar; har bir omborning eng og‘ir yuki; o‘rtacha muddatdan kech yetkazilganlar."]
+  ["Библиотека: книги толще среднего числа страниц; книги, ни разу не выдававшиеся; самая новая книга каждого автора.","Поликлиника: пациенты, ни разу не пришедшие на приём; самый опытный врач каждого отделения; врачи, принявшие больше среднего.","Университет: студенты с баллом выше среднего; студенты без единой «2»; обладатель высшей оценки по каждому предмету.","Такси: поездки длиннее средней; пассажиры, ни разу не отменявшие заказ; самый загруженный водитель каждого района.","Кинотеатр: сеансы без проданных билетов; самый длинный фильм каждого жанра; билеты дороже средней цены.","Гостиница: оставшиеся свободными номера; самый дорогой номер на каждом этаже; гости, прожившие больше 3 дней.","Футбол: игроки без голов; самый молодой игрок каждой команды; нападающие, забившие больше среднего.","Автосалон: непроданные модели; самая дешёвая модель каждого бренда; продажи дороже средней цены.","Онлайн-курсы: курсы, на которые никто не записался; самый популярный курс каждого направления; выполнившие все задания.","Спортзал: члены с истёкшим абонементом; самый активный клиент каждого тренера; посещавшие чаще среднего.","Ресторан: блюда, которые ни разу не заказывали; самое дорогое блюдо каждой категории; заказы больше среднего чека.","Логистика: недоставленные грузы; самый тяжёлый груз каждого склада; доставленные позже среднего срока."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценки</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1519,7 +1519,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -660,16 +660,16 @@ code{color:var(--accent)}
   <p class="lead-p">Master the “jargon” before the investigation begins. Click a card — the definition is on the back.</p>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
-   {"t":"DML (data manipulation language)","d":"The data management language: <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>It doesn't work on the table structure, it works on the rows inside."},
-   {"t":"So‘rov (query)","d":"The result of the SELECT query is a new, temporary table (the resulting set)."},
-   {"t":"Proyeksiya","d":"Only the required table <b>the columns</b> to select: <code>SELECT mijoz, narx</code>."},
-   {"t":"Seleksiya (filtr)","d":"Jadvaldan shartga mos <b>satrlarni</b> tanlash: <code>WHERE holat = 'g‘oyib'</code>."},
-   {"t":"Predikat","d":"Returns the true / false / unknown condition for each row: <code>narx &gt; 100000</code>."},
-   {"t":"NULL","d":"The character No value/unknown. Neither 0 nor blank line. Only <code>IS NULL</code> bilan tekshiriladi."},
-   {"t":"Taxallus (alias)","d":"Temporary name for column or table: <code>narx * soni AS summa</code>."},
-   {"t":"Agregat funksiya","d":"Returns a single value from multiple rows: <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>."},
-   {"t":"GRANT / REVOKE","d":"DCL commands: grant and withdraw user privileges (in MySQL, Oracle, PostgreSQL)."},
-   {"t":"SQL injection","d":"An attack in which user-entered text is encoded into a query, altering the meaning of the query."}
+   {"t":"DML (Data Manipulation Language)","d":"Data manipulation language: <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>. It works on the rows inside a table, not on its structure."},
+   {"t":"Query","d":"A question or command given to the database. The result of a SELECT query is a new, temporary table (the result set)."},
+   {"t":"Proyeksiya","d":"Selecting only the required <b>columns</b> from a table: <code>SELECT mijoz, narx</code>."},
+   {"t":"Selection (filter)","d":"Selecting from a table the <b>rows</b> that match a condition: <code>WHERE holat = 'g‘oyib'</code>."},
+   {"t":"Predikat","d":"A condition that returns “true / false / unknown” for each row: <code>narx &gt; 100000</code>."},
+   {"t":"NULL","d":"A marker for “no value / unknown”. It is neither 0 nor an empty string. It is checked only with <code>IS NULL</code>."},
+   {"t":"Taxallus (alias)","d":"A temporary name for a column or table: <code>narx * soni AS summa</code>."},
+   {"t":"Aggregate function","d":"Produces one value from many rows: <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>."},
+   {"t":"GRANT / REVOKE","d":"DCL commands: granting and revoking user rights (in MySQL, Oracle, PostgreSQL)."},
+   {"t":"SQL injection","d":"An attack in which text entered by a user is “glued” into a query and changes its meaning. The cure is parameterised queries."}
   ]
   </script></div>
 </section>
@@ -857,10 +857,10 @@ WHERE mahsulot LIKE '%simsiz%';
   <div class="callout note"><span class="ct">Did you know?</span><p>In SQLite <code>LIKE</code> is not case-sensitive for Latin letters: <code>'%simsiz%'</code> also finds “Simsiz quloqchin”. In MySQL this depends on the table’s collation, while in PostgreSQL <code>LIKE</code> is case-sensitive — there <code>ILIKE</code> is used.</p></div>
 
   <div class="w-tf" data-title="Quick check: Topic 8.1"><script type="application/json">
-  [{"s":"<code>SELECT</code> query changes the data in the table.","a":false,"e":"SELECT is read-only. Modify INSERT, UPDATE, DELETE. you have to modify something in a text file."},
-   {"s":"<code>narx BETWEEN 50000 AND 100000</code> And that includes 100,000.","a":true,"e":"BETWEEN ikkala chegarani ham kiritadi: <code>narx &gt;= 50000 AND narx &lt;= 100000</code>."},
-   {"s":"<code>WHERE kuryer = NULL</code> kuryeri yo‘q satrlarni topadi.","a":false,"e":"Any comparison with NULL returns unknown. True: <code>kuryer IS NULL</code>."},
-   {"s":"<code>ORDER BY</code> It's sorted in ascending order of silence.","a":true,"e":"For decreasing <code>DESC</code> It says,"}]
+  [{"s":"A <code>SELECT</code> query changes the data in a table.","a":false,"e":"SELECT only reads. Changes are made by INSERT, UPDATE, DELETE."},
+   {"s":"The condition <code>narx BETWEEN 50000 AND 100000</code> includes 100000.","a":true,"e":"BETWEEN includes both boundaries: <code>narx &gt;= 50000 AND narx &lt;= 100000</code>."},
+   {"s":"<code>WHERE kuryer = NULL</code> finds rows that have no courier.","a":false,"e":"Any comparison with NULL gives “unknown”. Correct: <code>kuryer IS NULL</code>."},
+   {"s":"<code>ORDER BY</code> sorts in ascending (ASC) order by default.","a":true,"e":"For descending order, write <code>DESC</code>."}]
   </script></div>
 </section>
 
@@ -983,13 +983,13 @@ ORDER BY jami DESC;
     var R=[[1,'Aziz','Andijon',249000,'yetkazildi'],[2,'Malika','Asaka',178000,'yetkazildi'],[3,'Jasur','Andijon',179000,'yo‘lda'],[4,'Dilnoza','Xonobod',159000,'bekor'],[5,'Bobur','Andijon',459000,'g‘oyib'],[6,'Sevara','Shahrixon',120000,'yetkazildi'],[7,'Otabek','Asaka',75000,'g‘oyib'],[9,'Ulug‘bek','Xonobod',198000,'g‘oyib']];
     var nom=['1. FROM','2. WHERE','3. GROUP BY','4. HAVING','5. SELECT','6. ORDER BY','7. LIMIT'];
     var kk=[0,1,2,3,5,4,6];
-    var izoh=['<b>From b</b> takes the entire base table: 8 rows. Nothing selected yet.',
-      '<b>WHERE</b> Checks each row separately. the 4th command in bekor has been dropped (underlined). left: 7 rows',
-      '<b>GROUP BY city</b> divides the rows into papka by cities: Andijan (3), Asaka (2), Shahrihan (1), Khanabad (1).',
-      '<b>HAVING</b> for groups WHERE. Groups with less than 2 orders (Shahri Khan, Khanabad) were discarded.',
-      '<b>SELECT</b> endigina bajariladi: har guruhdan shahar, COUNT(*) va SUM(summa) hisoblanadi, taxalluslar (soni, jami) paydo bo‘ladi. Shuning uchun WHERE ichida «jami» degan nomni ishlatib bo‘lmaydi — u hali yo‘q edi!',
-      '<b>Order by Total DESC</b> The nickname is already available, so it can be used in ORDER BY.',
-      '<b>Limit of 1</b> only the first line is left. Answer: The largest amount of orders not canceled in Andijan.'];
+    var izoh=['<b>FROM b</b> — the database takes the whole table: 8 rows. Nothing has been selected yet.',
+      '<b>WHERE</b> checks each row separately. Order 4 with the status “bekor” was removed (struck through). 7 rows remain.',
+      '<b>GROUP BY shahar</b> sorts the rows into “folders” by city: Andijon (3), Asaka (2), Shahrixon (1), Xonobod (1). Now each group becomes one result row.',
+      '<b>HAVING</b> is WHERE for groups. Groups with fewer than 2 orders (Shahrixon, Xonobod) were discarded.',
+      '<b>SELECT</b> is executed only now: for each group the city, COUNT(*) and SUM(summa) are computed, and the aliases (soni, jami) appear. That is why you cannot use the name “jami” inside WHERE — it did not exist yet!',
+      '<b>ORDER BY jami DESC</b> — the alias now exists, so it can be used in ORDER BY. The largest sum is on top.',
+      '<b>LIMIT 1</b> — only the first row remains. Answer: the largest total of (non-cancelled) orders is in Andijon.'];
     var bos=0, st=w.querySelector('.m08-steps'), tb=w.querySelector('.m08-tab'), iz=w.querySelector('.m08-izoh');
     nom.forEach(function(n){ var b=document.createElement('b'); b.textContent=n; st.appendChild(b); });
     function f(n){ return n.toLocaleString('ru-RU').replace(/ /g,' '); }
@@ -1221,9 +1221,9 @@ DELETE FROM buyurtmalar WHERE holat = 'bekor';
   </script></div>
 
   <div class="w-trials" data-title="Predict, then check"><script type="application/json">
-  [{"t":"WHERE siz DELETE","task":"<p>Pastdagi laboratoriyada yozing: <code>DELETE FROM buyurtmalar; SELECT COUNT(*) FROM buyurtmalar;</code></p>","predict":{"q":"Natija qanday?","o":["Error: not found","0 All rows are blank","12 Nothing has been deleted","Turn off the table itself"],"a":1},"result":"<code>0</code>","why":"Without WHERE, the condition is rost for all rows. The table structure remains, but empty.","more":"By default in MySQL Workbench <code>SQL_SAFE_UPDATES</code> mode is enabled: cannot perform DELETE/UPDATE without the WHERE key column."},
-   {"t":"NULL and not equal","task":"<p>Yozing: <code>SELECT COUNT(*) FROM buyurtmalar WHERE holat &lt;&gt; 'g‘oyib';</code></p>","predict":{"q":"Four out of the 12 rows are missing.","o":["8","7","12","4"],"a":1},"result":"<code>7</code>","why":"The status of command 10 is NULL. <code>NULL &lt;&gt; 'g‘oyib'</code> unknown is not true, so this line drops.","more":"To add NULLs as well: <code>WHERE holat &lt;&gt; 'g‘oyib' OR holat IS NULL</code>."},
-   {"t":"INSERT … SELECT","task":"<p>Yozing: <code>CREATE TABLE arxiv AS SELECT * FROM buyurtmalar WHERE 0; INSERT INTO arxiv SELECT * FROM buyurtmalar WHERE holat = 'yetkazildi'; SELECT COUNT(*) FROM arxiv;</code></p>","predict":{"q":"How many rows will there be in the archive table?","o":["0","4","12","Error"],"a":1},"result":"<code>4</code>","why":"<code>WHERE 0</code> is the same structure, but it's a blank table. INSERT ... SELECT then moved 4 rows of stated","more":"This is the classic way of archiving before deleting."}]
+  [{"t":"WHERE siz DELETE","task":"<p>Type in the lab below: <code>DELETE FROM buyurtmalar; SELECT COUNT(*) FROM buyurtmalar;</code></p>","predict":{"q":"Natija qanday?","o":["Error: no WHERE","0 — all rows were deleted","12 — nothing was deleted","The table itself is dropped"],"a":1},"result":"<code>0</code>","why":"Without WHERE, the condition is considered “true” for all rows. The table structure remains, but it is completely empty.","more":"MySQL Workbench has <code>SQL_SAFE_UPDATES</code> mode on by default: it will not run a DELETE/UPDATE without a WHERE on a key column."},
+   {"t":"NULL and “not equal”","task":"<p>Type: <code>SELECT COUNT(*) FROM buyurtmalar WHERE holat &lt;&gt; 'g‘oyib';</code></p>","predict":{"q":"4 of the 12 rows are 'g‘oyib'. The result?","o":["8","7","12","4"],"a":1},"result":"<code>7</code>","why":"The status of order 10 is NULL. <code>NULL &lt;&gt; 'g‘oyib'</code> is “unknown”, not true, so this row drops out too.","more":"To include NULLs as well: <code>WHERE holat &lt;&gt; 'g‘oyib' OR holat IS NULL</code>."},
+   {"t":"INSERT … SELECT","task":"<p>Type: <code>CREATE TABLE arxiv AS SELECT * FROM buyurtmalar WHERE 0; INSERT INTO arxiv SELECT * FROM buyurtmalar WHERE holat = 'yetkazildi'; SELECT COUNT(*) FROM arxiv;</code></p>","predict":{"q":"How many rows will the arxiv table have?","o":["0","4","12","Error"],"a":1},"result":"<code>4</code>","why":"<code>WHERE 0</code> is a way to create an empty table with the same structure. Then INSERT … SELECT copied 4 “yetkazildi” rows.","more":"This is the classic way of archiving before deletion."}]
   </script></div>
   <div class="w-sql" data-title="Lab: for experiments" data-desc="Carry out the experiments above here. The database is created anew each time — delete without fear!" data-rows="4">
   <script type="text/plain" class="baza">
@@ -1373,7 +1373,7 @@ WHERE kuryer IS NULL;
   </script></div>
 
   <div class="w-order" data-title="A safe UPDATE algorithm" data-desc="How does a professional detective change data? Put the steps in the correct order."><script type="application/json">
-  ["Back up or start a transaction (BEGIN)","Test the WHERE condition with SELECT to see which rows are selected","Check that the number of rows is as expected","Replace SELECT * with the UPDATE ...","Verify the result again with SELECT","COMMIT if all is true, otherwise ROLLBACK"]
+  ["Take a backup or start a transaction (BEGIN)","Test the WHERE condition with SELECT to see which rows are chosen","Check that the number of rows is as expected","Replace SELECT * with UPDATE … SET and run it","Check the result with SELECT again","If all is correct, COMMIT; otherwise ROLLBACK"]
   </script></div>
 </section>
 
@@ -1503,20 +1503,20 @@ DELETE FROM buyurtmalar WHERE holat = 'yetkazildi';
     function tahlil(){
       var l=L.value, p=P.value;
       if(rej()==='p'){
-        Q.innerHTML='-- Python: cur.execute(sql, (login, parol))\nSELECT * FROM users\nWHERE login = <span class="u">?</span> AND parol = <span class="u">?</span>;\n-- ? o‘rniga qiymat ALOHIDA uzatiladi: login = '+e(JSON.stringify(l))+', parol = '+e(JSON.stringify(p));
-        if(U.hasOwnProperty(l) && U[l]===p){ R.className='m08-r ok'; R.textContent='✅ Login was successful: hello, '+l+'!'; }
-        else { R.className='m08-r no'; R.textContent='Invalid login or password. Syntax and SQL statements matched as plain text Attack failed'; }
+        Q.innerHTML='-- Python: cur.execute(sql, (login, parol))\nSELECT * FROM users\nWHERE login = <span class="u">?</span> AND parol = <span class="u">?</span>;\n-- the value is passed SEPARATELY in place of ?: login = '+e(JSON.stringify(l))+', parol = '+e(JSON.stringify(p));
+        if(U.hasOwnProperty(l) && U[l]===p){ R.className='m08-r ok'; R.textContent='✅ Login successful: hello, '+l+'!'; }
+        else { R.className='m08-r no'; R.textContent='⛔ Wrong login or password. Quotes and SQL words were compared as ordinary text — the attack did not work.'; }
         return;
       }
       var q="SELECT * FROM users\nWHERE login = '"+l+"' AND parol = '"+p+"';";
       var hl="SELECT * FROM users\nWHERE login = '<span class=\"u\">"+e(l)+"</span>' AND parol = '<span class=\"u\">"+e(p)+"</span>';";
       var inj=(l+p).indexOf("'")>=0;
       Q.innerHTML='-- zaif kod: sql = "... login = \'" + login + "\' AND parol = \'" + parol + "\'"\n'+hl.replace(/(--.*?)(<\/span>)/,'<span class="h">$1</span>$2');
-      if(!inj){ if(U.hasOwnProperty(l) && U[l]===p){ R.className='m08-r ok'; R.textContent='✅ Login was successful: hello, '+l+'!'; } else { R.className='m08-r no'; R.textContent='Invalid login or password.'; } return; }
+      if(!inj){ if(U.hasOwnProperty(l) && U[l]===p){ R.className='m08-r ok'; R.textContent='✅ Login successful: hello, '+l+'!'; } else { R.className='m08-r no'; R.textContent='⛔ Wrong login or password.'; } return; }
       var m=/^([^']*)'\s*--/.exec(l);
-      if(m){ if(U.hasOwnProperty(m[1])){ R.className='m08-r hk'; R.textContent='BROKEN! the part after -- (password verification) became a comment. attacker without password'+m[1]+'» bo‘lib kirdi.'; } else { R.className='m08-r no'; R.textContent='The query worked, but'+m[1]+'There is no user named .'; } return; }
-      if(/'\s*or\s*'([^']*)'\s*=\s*'\1/i.test(p) || /'\s*or\s*'([^']*)'\s*=\s*'\1/i.test(l) || /'\s*or\s+1\s*=\s*1/i.test(l+p)){ R.className='m08-r hk'; R.textContent='💀 BUZILDI! Shart «… OR \'1\'=\'1\'» ga aylandi — har bir satr uchun rost. Baza birinchi foydalanuvchini (admin!) qaytardi.'; return; }
-      R.className='m08-r no'; R.textContent='Syntax error: the query is corrupted (nearly "'+e(p||l).slice(0,12)+'This is a useful signal to the attacker that code is weak!';
+      if(m){ if(U.hasOwnProperty(m[1])){ R.className='m08-r hk'; R.textContent='💀 HACKED! The part after “--” (the password check) turned into a comment. The attacker logged in without a password as “'+m[1]+'”.'; } else { R.className='m08-r no'; R.textContent='The query ran, but there is no user “'+m[1]+'”.'; } return; }
+      if(/'\s*or\s*'([^']*)'\s*=\s*'\1/i.test(p) || /'\s*or\s*'([^']*)'\s*=\s*'\1/i.test(l) || /'\s*or\s+1\s*=\s*1/i.test(l+p)){ R.className='m08-r hk'; R.textContent='💀 HACKED! The condition became “… OR \'1\'=\'1\'” — true for every row. The database returned the first user (admin!).'; return; }
+      R.className='m08-r no'; R.textContent='⚠ Syntax error: a quote broke the query (near "'+e(p||l).slice(0,12)+'"). This too is a useful signal for an attacker — the code is weak!';
     }
     [L,P].forEach(function(x){ x.addEventListener('input',tahlil); });
     w.querySelectorAll('input[name=m08-rej]').forEach(function(x){ x.addEventListener('change',tahlil); });
@@ -1594,30 +1594,30 @@ ORDER BY id;
     <div><span class="e">💳</span><b>Payme / Click</b>The “last 10 payments” history — <code>ORDER BY sana DESC LIMIT 10</code>; the login form — a parameterized query.</div>
   </div>
   <div class="w-match" data-title="Task and SQL command"><script type="application/json">
-  [["Add a new order","<code>INSERT INTO … VALUES</code>"],["Delete the ones that have been canceled","<code>DELETE FROM … WHERE</code>"],["Narxni 10% oshirish","<code>UPDATE … SET narx = narx * 1.1</code>"],["List of non-duplicate cities","<code>SELECT DISTINCT shahar</code>"],["Read-only to courier","<code>GRANT SELECT ON … TO …</code>"],["The 3 most expensive orders","<code>ORDER BY narx DESC LIMIT 3</code>"]]
+  [["Add a new order","<code>INSERT INTO … VALUES</code>"],["Remove cancelled ones","<code>DELETE FROM … WHERE</code>"],["Raise the price by 10%","<code>UPDATE … SET narx = narx * 1.1</code>"],["List of unique cities","<code>SELECT DISTINCT shahar</code>"],["Read-only access for the courier","<code>GRANT SELECT ON … TO …</code>"],["Top 3 most expensive orders","<code>ORDER BY narx DESC LIMIT 3</code>"]]
   </script></div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
-  [{"s":"<code>COUNT(*)</code> va <code>COUNT(kuryer)</code> har doim bir xil natija beradi.","a":false,"e":"<code>COUNT(kuryer)</code> NULL qiymatlarni sanamaydi. Bizning jadvalda: 12 va 11."},
-   {"s":"You can use the alias in SELECT inside WHERE.","a":false,"e":"Standart bo‘yicha WHERE SELECT’dan oldin bajariladi — taxallus hali mavjud emas (MySQL, PostgreSQL xato beradi; SQLite istisno tariqasida ruxsat beradi). ORDER BY’da esa mumkin."},
-   {"s":"<code>DELETE FROM t</code> It also removes the table structure.","a":false,"e":"Only the rows. <code>DROP TABLE</code> It's going to go off."},
-   {"s":"Parametric query protects against SQL injection.","a":true,"e":"The value is sent separately from the query text and never interpreted as SQL code."},
-   {"s":"In SQLite <code>GRANT</code> the user is given a right by an instruction.","a":false,"e":"SQLite is an embedded database with no users and GRANT.Protection by file permissions and application."}]
+  [{"s":"<code>COUNT(*)</code> and <code>COUNT(kuryer)</code> always give the same result.","a":false,"e":"<code>COUNT(kuryer)</code> does not count NULL values. In our table: 12 and 11."},
+   {"s":"An alias from SELECT can be used inside WHERE.","a":false,"e":"By the standard, WHERE is executed before SELECT — the alias does not exist yet (MySQL and PostgreSQL raise an error; SQLite allows it as an exception). In ORDER BY it is possible."},
+   {"s":"<code>DELETE FROM t</code> also removes the table structure.","a":false,"e":"Only the rows. The structure is removed by <code>DROP TABLE</code>."},
+   {"s":"A parameterised query protects against SQL injection.","a":true,"e":"The value is passed separately from the query text and is never interpreted as SQL code."},
+   {"s":"In SQLite, rights are granted to a user with the <code>GRANT</code> command.","a":false,"e":"SQLite is an embedded database — it has no users and no GRANT. Protection is through file permissions and the application."}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 8"><script type="application/json">
-  [{"q":"Which command does not change the data in a table?","o":["SELECT","UPDATE","DELETE","INSERT"],"a":0,"e":"SELECT is read-only and does not return the resulting set."},
-   {"q":"In what order do the parts of a SELECT query run logically?","o":["From → Where → GROUP BY → HAVING → Select → Order by","SELECT from where order by group by","FROM → SELECT → WHERE → HAVING → GROUP BY is the","Where From Select Order By"],"a":0,"e":"That's why nicknames work in ORDER BY, not WHERE."},
-   {"q":"Which condition finds orders that the courier didn't specify?","o":["<code>kuryer IS NULL</code>","<code>kuryer = NULL</code>","<code>kuryer = ''</code>","<code>kuryer = 0</code>"],"a":0,"e":"NULL is only valid with IS NULL."},
-   {"q":"<code>narx BETWEEN 100 AND 200</code> what condition is it?","o":["<code>narx &gt;= 100 AND narx &lt;= 200</code>","<code>narx &gt; 100 AND narx &lt; 200</code>","<code>narx &gt;= 100 OR narx &lt;= 200</code>","<code>narx IN (100, 200)</code>"],"a":0,"e":"BETWEEN includes both boundaries."},
-   {"q":"<code>LIKE 'A_iz%'</code> What is the default value?","o":["Aziz Karimov","Aiz","Abdulaziz","AAziz"],"a":0,"e":"_ exactly one character, % any number of characters: A + z + iz + Karimov."},
-   {"q":"<code>SELECT COUNT(*) FROM t WHERE 1 = 0;</code> natijasi?","o":["0","NULL","Error","Empty table (no rows or columns)"],"a":0,"e":"Agregat GROUP BY’siz har doim bitta satr qaytaradi: hech satr mos kelmasa, COUNT = 0."},
-   {"q":"What is the recommended view for adding a new line?","o":["<code>INSERT INTO t (a, b) VALUES (1, 2);</code>","<code>INSERT t SET 1, 2;</code>","<code>ADD INTO t VALUES (1, 2);</code>","<code>UPDATE t VALUES (1, 2);</code>"],"a":0,"e":"With a list of columns, will work even if the table structure changes."},
-   {"q":"<code>UPDATE buyurtmalar SET holat = 'yetkazildi';</code> nima qiladi?","o":["Changes the position of all rows","Changes only the first row","Raises an error — WHERE is mandatory","Does nothing"],"a":0,"e":"If WHERE is not set, UPDATE affects all rows."},
-   {"q":"A command to remove DELETE permissions from a user in MySQL?","o":["<code>REVOKE DELETE ON db.t FROM 'u'@'%';</code>","<code>GRANT NOT DELETE …</code>","<code>DROP DELETE FROM 'u';</code>","<code>DENY USER 'u';</code>"],"a":0,"e":"REVOKE is the opposite of GRANT."},
-   {"q":"Is there a proper way to protect the login form from SQL injection?","o":["Use a prepared query","Capitalize the password","Make the login field longer","UPDATE is used instead of SELECT"],"a":0,"e":"Values are sent separately from the query text."}]
+  [{"q":"Which command does not change the data in a table?","o":["SELECT","UPDATE","DELETE","INSERT"],"a":0,"e":"SELECT only reads and returns a result set."},
+   {"q":"In what logical order are the parts of a SELECT query executed?","o":["FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY","SELECT → FROM → WHERE → ORDER BY → GROUP BY","FROM → SELECT → WHERE → HAVING → GROUP BY","WHERE → FROM → SELECT → ORDER BY"],"a":0,"e":"That is why aliases work in ORDER BY but not in WHERE."},
+   {"q":"Which condition finds orders with no courier specified?","o":["<code>kuryer IS NULL</code>","<code>kuryer = NULL</code>","<code>kuryer = ''</code>","<code>kuryer = 0</code>"],"a":0,"e":"NULL is checked only with IS NULL."},
+   {"q":"Which condition is <code>narx BETWEEN 100 AND 200</code> equivalent to?","o":["<code>narx &gt;= 100 AND narx &lt;= 200</code>","<code>narx &gt; 100 AND narx &lt; 200</code>","<code>narx &gt;= 100 OR narx &lt;= 200</code>","<code>narx IN (100, 200)</code>"],"a":0,"e":"BETWEEN includes both boundaries."},
+   {"q":"Which value matches the pattern <code>LIKE 'A_iz%'</code>?","o":["Aziz Karimov","Aiz","Abdulaziz","AAziz"],"a":0,"e":"_ is exactly one character, % is any number of characters: A + z + iz + “ Karimov”."},
+   {"q":"<code>SELECT COUNT(*) FROM t WHERE 1 = 0;</code> natijasi?","o":["0","NULL","Error","An empty table (no rows)"],"a":0,"e":"An aggregate without GROUP BY always returns one row: if no row matches, COUNT = 0."},
+   {"q":"Which is the recommended form for inserting a new row?","o":["<code>INSERT INTO t (a, b) VALUES (1, 2);</code>","<code>INSERT t SET 1, 2;</code>","<code>ADD INTO t VALUES (1, 2);</code>","<code>UPDATE t VALUES (1, 2);</code>"],"a":0,"e":"With a column list — it keeps working even if the table structure changes."},
+   {"q":"What does <code>UPDATE buyurtmalar SET holat = 'yetkazildi';</code> do?","o":["Changes the status of all rows","Changes only the first row","Raises an error — WHERE is mandatory","Does nothing"],"a":0,"e":"Without WHERE, UPDATE affects all rows."},
+   {"q":"Which command revokes a user's DELETE right in MySQL?","o":["<code>REVOKE DELETE ON db.t FROM 'u'@'%';</code>","<code>GRANT NOT DELETE …</code>","<code>DROP DELETE FROM 'u';</code>","<code>DENY USER 'u';</code>"],"a":0,"e":"REVOKE is the opposite of GRANT."},
+   {"q":"What is the correct way to protect a login form from SQL injection?","o":["Use a parameterised (prepared) query","Convert the password to upper case","Make the login field longer","Use UPDATE instead of SELECT"],"a":0,"e":"The values are passed separately from the query text."}]
   </script></div>
 </section>
 
@@ -1648,7 +1648,7 @@ ORDER BY id;
     <li>In the report, explain 3 basic properties of the relational model (rows are unordered, rows do not repeat, attributes are atomic) using your table as an example.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment (subject domain)"><script type="application/json">
-  ["ADU students: student_id, FISh, group, course, GPA, scholarship, phone Scholarship recipients and rating by GPA.","Grape orders are sold by id, customer, product, category, price, quantity, condition categories.","Payment charges: id, card, service, amount, date, status the total for the largest payments and services.","Tashkent metro: stop, line, year of opening, number of exits, number of stops on transfer lines.","Library: book, author, year, genre, copy, lease most copied genres.","Soccer: goals by player, club, position, age, goal, assist clubs.","Cinema: film, genre, time of showing, venue, price, ticket sales the most profitable shows.","Pharmacy: the drug, manufacturer, price, residue, shelf life they're about to expire.","A car showroom: model, color, year, price, condition (sold/in stock) CASE.","Hotel: room, type, floor, price, occupancy/vacation, client Vacant rooms and occupied rooms by floors.","my.gov.uz arizalari: ariza_id, xizmat, fuqaro, sana, holat, muddat — kechikkan arizalar.","Fitness club: membership, subscription type, number of members by start, end, payment, coach coaches."]
+  ["ADU students: student_id, full name, group, year, GPA, scholarship, phone — scholarship holders and a GPA ranking.","Uzum orders: id, customer, product, category, price, quantity, status — sales by category.","Payme payments: id, card, service, amount, date, status — the largest payments and totals by service.","Tashkent metro: station, line, year opened, number of exits, transfer — number of stations per line.","Library: book, author, year, genre, copies, on loan — genres with the most copies.","Football: player, club, position, age, goals, assists — goals by club.","Cinema: film, genre, showing time, hall, price, tickets sold — the most profitable showings.","Pharmacy: medicine, manufacturer, price, stock, expiry date — those close to expiring.","Car dealership: model, colour, year, price, status (sold/in stock) — categorising by price (CASE).","Hotel: room, type, floor, price, occupied/free, customer — free rooms and occupied rooms by floor.","my.gov.uz applications: application_id, service, citizen, date, status, deadline — overdue applications.","Fitness club: member, membership type, start, end, payment, trainer — number of members per trainer."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1993,7 +1993,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -660,16 +660,16 @@ code{color:var(--accent)}
   <p class="lead-p">The formal language of the relational model is the “investigation report”. Learn every term by heart.</p>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
-   {"t":"Munosabat (relation)","d":"A table in the relational model: a set of quotients with the same structure."},
-   {"t":"Kortej (tuple)","d":"One element of the relationship row (entry) in a table ."},
-   {"t":"Atribut (attribute)","d":"The named column of the relationship: <code>ism</code>, <code>guruh</code>."},
-   {"t":"Domain","d":"Atribut qabul qilishi mumkin bo‘lgan qiymatlar to‘plami: baho — 0..100 dagi butun sonlar; jins — {erkak, ayol}."},
-   {"t":"Degree","d":"The number of attributes (columns) in a relationship ."},
-   {"t":"Kardinallik (cardinality)","d":"The number of cortèges in a relation (the number of rows) varies over time."},
-   {"t":"The potential key (candidate)","d":"The set of (minimal) attributes that uniquely identify a cortege and have no redundant attribute."},
-   {"t":"Primary Key","d":"Primary key selected from potential keys. must be NULL and cannot be duplicated."},
-   {"t":"Foreign key","d":"Boshqa munosabatning birlamchi kalitiga havola qiluvchi atribut: <code>baholar.talaba_id → talabalar.id</code>."},
-   {"t":"NULL","d":"The symbol Value unknown or nonexistent. Neither 0 nor blank!"}
+   {"t":"Munosabat (relation)","d":"A table in the relational model: a set of tuples with the same structure. In Russian «отношение»."},
+   {"t":"Kortej (tuple)","d":"One element of a relation — a row of the table (record)."},
+   {"t":"Attribute","d":"A named column of a relation: <code>name</code>, <code>group</code>."},
+   {"t":"Domain","d":"The set of values an attribute can take: grade — integers in 0..100; sex — {male, female}."},
+   {"t":"Degree","d":"The number of attributes (columns) in a relation."},
+   {"t":"Cardinality","d":"The number of tuples (rows) in a relation. It changes over time."},
+   {"t":"Candidate key","d":"A set of attributes that uniquely identifies a tuple and contains no redundant attribute (is minimal)."},
+   {"t":"Primary key","d":"The main key chosen from among the candidate keys. It cannot be NULL or repeated."},
+   {"t":"Foreign key","d":"An attribute that references the primary key of another relation: <code>baholar.talaba_id → talabalar.id</code>."},
+   {"t":"NULL","d":"A marker meaning “the value is unknown or does not exist”. It is neither 0 nor an empty string!"}
   ]
   </script></div>
 </section>
@@ -709,10 +709,10 @@ code{color:var(--accent)}
   <table><thead><tr><th>Formal (relational theory)</th><th>SQL / practice</th><th>File system</th></tr></thead><tbody>
     <tr><td>Munosabat (relation)</td><td>Table</td><td>File</td></tr>
     <tr><td>Kortej (tuple)</td><td>Row (row)</td><td>Record (record)</td></tr>
-    <tr><td>Atribut (attribute)</td><td>Column</td><td>Field (field)</td></tr>
+    <tr><td>Attribute</td><td>Column</td><td>Field (field)</td></tr>
     <tr><td>Domain</td><td>Data type + constraints</td><td>Field format</td></tr>
     <tr><td>Degree</td><td>Number of columns</td><td>Number of fields</td></tr>
-    <tr><td>Kardinallik (cardinality)</td><td>Number of rows</td><td>Number of records</td></tr>
+    <tr><td>Cardinality</td><td>Number of rows</td><td>Number of records</td></tr>
     <tr><td>Relation schema</td><td><code>CREATE TABLE</code> description of</td><td>Record format</td></tr>
   </tbody></table></div>
 
@@ -727,10 +727,10 @@ SELECT COUNT(*) AS kardinallik FROM talabalar;
 SELECT COUNT(*) AS daraja FROM pragma_table_info('talabalar');
   </script></div>
   <div class="w-tf" data-title="Quick check: Topic 3.1"><script type="application/json">
-  [{"s":"Cortex column of the table.","a":false,"e":"Cortex row. column attribute"},
-   {"s":"The ratio level changes when a new row is added to the table.","a":false,"e":"The cardinality changes when a row is added. The degree (the number of columns) only changes when the schema changes."},
-   {"s":"The set of values that the domain attribute can accept.","a":true,"e":"For example, for value the integers from 0 to 100."},
-   {"s":"The name Relational is given because the tables are linked together.","a":false,"e":"The name comes from the mathematical concept of a relation: each table is a relationship."}]
+  [{"s":"A tuple is a column of a table.","a":false,"e":"A tuple is a row. A column is an attribute."},
+   {"s":"The degree of a relation changes when a new row is added to the table.","a":false,"e":"Adding a row changes the cardinality. The degree (number of columns) changes only when the schema changes."},
+   {"s":"A domain is the set of values an attribute can take.","a":true,"e":"For example, integers from 0 to 100 for “grade”."},
+   {"s":"The name “relational” was given because tables are related to one another.","a":false,"e":"The name comes from the mathematical concept of a “relation”: each table is a relation."}]
   </script></div>
 </section>
 
@@ -772,15 +772,15 @@ SELECT COUNT(*) AS daraja FROM pragma_table_info('talabalar');
     var w=document.getElementById('m03-tur'); if(!w) return;
     var T=['INTEGER','DECIMAL','REAL','TEXT','DATE','BOOLEAN','BLOB'];
     var D=[
-      ['telefon (+998901234567)','TEXT','It has + at the beginning, not arithmetic text.'],
-      ['contract_sum (total, without tick)','INTEGER','So‘mda butun son; pul uchun REAL (taqribiy) xavfli.'],
-      ['valyuta_kursi (12 845.37)','DECIMAL','Clear DECIMAL to avoid rounding errors in currencies and exchange rates.'],
-      ['tugilgan_sana','DATE','Date category: It\'s easy to compare dates and calculate ages.'],
-      ['stipendiya_oladimi','BOOLEAN','Only yes/no is logical (0/1 in SQLite).'],
-      ['pasport (AD1234567)','TEXT','Blend of letters and numbers text.'],
-      ['gpa (3.67)','REAL','O‘lchov xarakteridagi kasr — REAL (yoki DECIMAL(3,2)).'],
-      ['kurs (1–4)','INTEGER','The smallest integer.'],
-      ['profil_rasmi','BLOB','Binary data. In practice, the image is often stored in a file and its path (TEXT) in the database.']
+      ['telefon (+998901234567)','TEXT','It starts with “+” and no arithmetic is done on it — text.'],
+      ['kontrakt_summa (soum, no tiyin)','INTEGER','A whole number of soum; REAL (approximate) is risky for money.'],
+      ['valyuta_kursi (12 845.37)','DECIMAL','Exact DECIMAL, so that money and exchange rates have no rounding errors.'],
+      ['tugilgan_sana','DATE','Date type: easy to compare dates and calculate age.'],
+      ['stipendiya_oladimi','BOOLEAN','Only yes/no — boolean (0/1 in SQLite).'],
+      ['passport (AD1234567)','TEXT','A mix of letters and digits — text.'],
+      ['gpa (3.67)','REAL','A fraction that is a measurement — REAL (or DECIMAL(3,2)).'],
+      ['kurs (1–4)','INTEGER','A small integer.'],
+      ['profil_rasmi','BLOB','Binary data. In practice the image is often kept in a file, and the database stores its path (TEXT).']
     ];
     var L=w.querySelector('.m03t-list');
     D.forEach(function(d,i){ var r=document.createElement('div'); r.className='m03t-r';
@@ -789,9 +789,9 @@ SELECT COUNT(*) AS daraja FROM pragma_table_info('talabalar');
       var ok=0; L.querySelectorAll('.m03t-r').forEach(function(r,i){
         var v=r.querySelector('select').value, e=r.querySelector('.m03t-e'), d=D[i], good=v===d[1]||(d[1]==='REAL'&&v==='DECIMAL');
         if(good){ ok++; e.className='m03t-e ok'; e.textContent='✔ '+d[2]; }
-        else { e.className='m03t-e no'; e.textContent=v?'✕ '+v+' is incorrect. Correct: '+d[1]+'. '+d[2]:'Toifa tanlanmagan'; }
+        else { e.className='m03t-e no'; e.textContent=v?'✕ '+v+' does not fit. Correct: '+d[1]+'. '+d[2]:'No category selected'; }
       });
-      w.querySelector('.m03t-s').innerHTML=ok+' / '+D.length+(ok===D.length?' Excellent, expert level! ️':' Read the red footnotes and try again.');
+      w.querySelector('.m03t-s').innerHTML=ok+' / '+D.length+(ok===D.length?' — excellent, expert level! 🕵️':' — read the red comments and try again.');
     });
   })();
   </script>
@@ -829,7 +829,7 @@ SELECT ism FROM talabalar WHERE email IS NULL;
   <div class="grid c2">
     <div class="feature"><div class="ic">1</div><h4>No duplicate tuples</h4><p>A relation is a set, and a set cannot contain the same element twice. As a result, every relation has at least one <b>key</b>.</p></div>
     <div class="feature"><div class="ic">2</div><h4>Tuples are unordered</h4><p>There is no such thing as “the first row” or “the last row”. An order is given only in a query, with <code>ORDER BY</code>.</p></div>
-    <div class="feature"><div class="ic">3</div><h4>Atributlar tartiblanmagan</h4><p>Columns are addressed by <b>name</b>, not by position. Each attribute name is unique within a relation.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Attributes are unordered</h4><p>Columns are addressed by <b>name</b>, not by position. Each attribute name is unique within a relation.</p></div>
     <div class="feature"><div class="ic">4</div><h4>Values are atomic</h4><p>Each cell holds one indivisible value: no lists like “+998901…, +998935…” and no nested tables. This is the <b>first normal form</b> (lecture 6).</p></div>
   </div>
 
@@ -860,12 +860,12 @@ SELECT ism FROM talabalar WHERE email IS NULL;
   <script>
   (function(){
     var w=document.getElementById('m03-xus'); if(!w) return;
-    var O=['Takror kortej','Atomar emas','Repeat column name','Nothing is corrupted'];
+    var O=['Duplicate tuple','Not atomic','Duplicate column name','Nothing is violated'];
     var C=[
-      ['<tr><th>and id</th><th>name</th><th>subjects</th></tr><tr><td>1</td><td>by Aziz</td><td>MB, Programming and Physics</td></tr><tr><td>2</td><td>Malika and</td><td>MB</td></tr>',1,'In the disciplines cell, there are multiple values atomic distortions. Correct: a separate row for each discipline (a separate table).'],
-      ['<tr><th>name</th><th>group</th><th>the city</th></tr><tr><td>President of the Republic</td><td>KT-24 is</td><td>Asaka is</td></tr><tr><td>President of the Republic</td><td>KT-24 is</td><td>Asaka is</td></tr>',0,'This is not possible because the two rows are exactly the same relationship set.'],
-      ['<tr><th>and id</th><th>the telephone</th><th>the telephone</th></tr><tr><td>1</td><td>+99890…</td><td>+99893…</td></tr>',2,'There can\'t be two telephone attributes in a relationship. Columns are referred to by their name.'],
-      ['<tr><th>group</th><th>and id</th><th>name</th></tr><tr><td>KD-25</td><td>3</td><td>Bold</td></tr><tr><td>KT-24 is</td><td>1</td><td>by Aziz</td></tr>',3,'The columns and rows are in a strange order, but the relationship doesn\'t matter.']
+      ['<tr><th>id</th><th>ism</th><th>fanlar</th></tr><tr><td>1</td><td>Aziz</td><td>MB, Dasturlash, Fizika</td></tr><tr><td>2</td><td>Malika</td><td>MB</td></tr>',1,'The “fanlar” cell holds several values — atomicity is violated. Correct: a separate row for each subject (a separate table).'],
+      ['<tr><th>ism</th><th>guruh</th><th>shahar</th></tr><tr><td>Aziz Karimov</td><td>KI-24</td><td>Asaka</td></tr><tr><td>Aziz Karimov</td><td>KI-24</td><td>Asaka</td></tr>',0,'Two rows are completely identical — a relation is a set, so this cannot happen. Solution: add a key (id or passport).'],
+      ['<tr><th>id</th><th>telefon</th><th>telefon</th></tr><tr><td>1</td><td>+99890…</td><td>+99893…</td></tr>',2,'One relation cannot have two attributes named “telefon” — columns are referred to by name.'],
+      ['<tr><th>guruh</th><th>id</th><th>ism</th></tr><tr><td>KI-25</td><td>3</td><td>Jasur</td></tr><tr><td>KI-24</td><td>1</td><td>Aziz</td></tr>',3,'The columns and rows are in a “strange” order, but order does not matter in a relation. All the rules are met.']
     ];
     var L=w.querySelector('.m03x-list'), sc=0, done=[];
     C.forEach(function(c,i){
@@ -876,7 +876,7 @@ SELECT ism FROM talabalar WHERE email IS NULL;
         if(done[i]) return; var j=+b.dataset.j; done[i]=true;
         b.className='btn sm '+(j===c[1]?'ok':'no'); if(j!==c[1]) d.querySelectorAll('button')[c[1]].className='btn sm ok';
         if(j===c[1]) sc++;
-        d.querySelector('.m03x-e').textContent=(j===c[1]?'✔ To‘g‘ri. ':'✕ Noto‘g‘ri. ')+c[2];
+        d.querySelector('.m03x-e').textContent=(j===c[1]?'✔ Correct. ':'✕ Wrong. ')+c[2];
         w.querySelector('.m03x-s').textContent='Natija: '+sc+' / '+C.length;
       });});
     });
@@ -944,10 +944,10 @@ SELECT ism, guruh, summa FROM qarzdorlar;
       var v=w.querySelector('.m03k-v');
       if(!sel.length){ v.textContent='Mark the column(s)…'; return; }
       var dup=uniq(sel), nom='{'+sel.map(function(i){return H[i];}).join(', ')+'}';
-      if(dup.length){ dup.forEach(function(k){ tb.querySelectorAll('tr')[k].className='dup'; }); v.innerHTML='❌ '+nom+' — <b>not supercalit</b>: the red rows have the same value. This set cannot distinguish egizaks.'; return; }
+      if(dup.length){ dup.forEach(function(k){ tb.querySelectorAll('tr')[k].className='dup'; }); v.innerHTML='❌ '+nom+' — <b>not a superkey</b>: the red rows have the same value. This set cannot tell the “twins” apart.'; return; }
       var ortiqcha=sel.filter(function(c){ return uniq(sel.filter(function(x){return x!==c;})).length===0 && sel.length>1; });
-      if(ortiqcha.length) v.innerHTML='🟡 '+nom+' — <b>and supercalite</b>, but not minimum: <code>'+ortiqcha.map(function(i){return H[i];}).join(', ')+'</code> So if you take away the key, there\'s still a singularity.';
-      else v.innerHTML='✅ '+nom+' in this sample <b>potential key</b> can be (singular and minimal). '+(sel.length===1&&(H[sel[0]]==='id'||H[sel[0]]==='pasport'||H[sel[0]]==='email')?'The subject field rules also confirm this.':'But think about it in terms of subject area: will the unity be preserved even if a new student joins?');
+      if(ortiqcha.length) v.innerHTML='🟡 '+nom+' — <b>a superkey</b>, but not minimal: <code>'+ortiqcha.map(function(i){return H[i];}).join(', ')+'</code> can be removed and uniqueness is still preserved. Not a candidate key.';
+      else v.innerHTML='✅ '+nom+' — in this sample it can be a <b>candidate key</b> (unique and minimal). '+(sel.length===1&&(H[sel[0]]==='id'||H[sel[0]]==='pasport'||H[sel[0]]==='email')?'The rules of the subject domain confirm this too.':'But think in terms of the subject domain: will uniqueness still hold when a new student is added?');
     }
     hr.addEventListener('change',upd);
   })();
@@ -1037,7 +1037,7 @@ SELECT ism, telefon FROM mijozlar WHERE typeof(telefon) = 'integer';
   <h3>About Codd's rules</h3>
   <p>In 1985 Codd published 12 rules (13 with rule 0) for a DBMS to be “truly relational”. The most important: all data is represented only as values in tables (<b>information rule</b>); every value can be accessed via “table name + key value + column name” (<b>guaranteed access</b>); NULL is supported systematically; the catalogue is stored in tables too; physical and logical independence are provided. No commercial DBMS fully satisfies all the rules, but they remain a “measure of relationality”.</p>
   <div class="w-match" data-title="Relationship and its implementation"><script type="application/json">
-  [["Group — students","1:N — talabalar jadvalida guruh_id"],["Students — courses","M:N — oraliq jadval"],["Student — student ID card","1:1 — FK + UNIQUE"],["The primary key that identifies the cortege","Birlamchi kalit"],["Unselected potential key","Alternative key (UNIQUE) is used"]]
+  [["Group — students","1:N — guruh_id in the students table"],["Students — courses","M:N — junction table"],["Student — student ID card","1:1 — FK + UNIQUE"],["The main key that identifies a tuple","Primary key"],["A candidate key that was not chosen","Alternate key (UNIQUE)"]]
   </script></div>
 </section>
 
@@ -1092,27 +1092,27 @@ SELECT * FROM buyurtmalar;
     <div><span class="e">🎫</span><b>Metro card</b>Card — passenger (1:1), card — trips (1:N).</div>
   </div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
-  [{"s":"A potential key is always a single attribute.","a":false,"e":"The structure can be: (student_id, fan_id)."},
-   {"s":"The value of a foreign key can be NULL.","a":true,"e":"Reference integrity allows an existing PK value or NULL (if NOT NULL is not specified) to be entered into the FK ."},
-   {"s":"In a relationship, the order of rows is important: the first row is the most important entry.","a":false,"e":"Kortejlar tartiblanmagan; tartib faqat ORDER BY bilan."},
-   {"s":"<code>NULL = NULL</code> ifodasi rost (true) qiymat beradi.","a":false,"e":"The result is NULL (unknown). Therefore, IS NULL will be used."},
-   {"s":"M:N aloqa oraliq jadval orqali ikkita 1:N aloqaga ajratiladi.","a":true,"e":"Masalan, talabalar —1:N— baholar —N:1— fanlar."}]
+  [{"s":"A candidate key always consists of a single attribute.","a":false,"e":"It can be composite: (talaba_id, fan_id)."},
+   {"s":"A foreign key value may be NULL.","a":true,"e":"Referential integrity allows an FK to hold an existing PK value or NULL (if NOT NULL is not set)."},
+   {"s":"Row order matters in a relation: the first row is the most important record.","a":false,"e":"Tuples are unordered; order comes only with ORDER BY."},
+   {"s":"The expression <code>NULL = NULL</code> returns true.","a":false,"e":"The result is NULL (unknown). That is why IS NULL is used."},
+   {"s":"An M:N relationship is split into two 1:N relationships through a junction table.","a":true,"e":"For example, students —1:N— grades —N:1— subjects."}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 3"><script type="application/json">
-  [{"q":"Who proposed the relational model and when?","o":["E. Codd, 1970","P. Chen, 1976","Ch. Bachman in the 1960s","ANSI/SPARC, 1975"],"a":0,"e":"Codd, IBM, article from 1970."},
-   {"q":"What is the cardinality of a relationship?","o":["Kortejlar soni","Atributlar soni","Kalitlar soni","Domenlar soni"],"a":0,"e":"The degree is the number of attributes, the cardinality the number of parentheses."},
-   {"q":"Domen nima?","o":["The set of values that an attribute can accept","Jadval nomi","Birlamchi kalit","One row of the table"],"a":0,"e":"For example, the value: 0..100 is an integer."},
-   {"q":"What's the best category for a phone number?","o":["TEXT (VARCHAR)","INTEGER","REAL","BOOLEAN"],"a":0,"e":"Arithmetic is not done, + and the leading zero must be retained."},
-   {"q":"Which is NOT a fundamental feature of the relationship?","o":["Rows are stored in alphabetical order","No duplicate tuples","Values are atomic","Atributlar tartiblanmagan"],"a":0,"e":"Kortejlar tartiblanmagan; hech qanday tartib kafolatlanmaydi."},
-   {"q":"How do I find rows with NULL values?","o":["<code>WHERE x IS NULL</code>","<code>WHERE x = NULL</code>","<code>WHERE x = 0</code>","<code>WHERE x = ''</code>"],"a":0,"e":"Comparing with NULL returns an unknown result."},
-   {"q":"What's the name of a minimal supercalite?","o":["Candidate key","Tashqi kalit","Surrogat kalit","Indeks"],"a":0,"e":"If you remove any attribute, the singularity is lost."},
-   {"q":"What does the principle of content integrity require?","o":["Check that PK attributes are not NULL","Make sure that FK is always NULL","Each table has 2 keys","Make sure all columns are TEXT"],"a":0,"e":"Without a key, it is impossible to determine the coefficient of friction."},
-   {"q":"What table does the external key go to in Group Students?","o":["students (group_id)","groups (student_id)","Ikkalasiga ham","Separate interval table"],"a":0,"e":"1:N da FK «ko‘p» tomonida."},
-   {"q":"How do I enable external key checking in SQLite?","o":["<code>PRAGMA foreign_keys = ON;</code>","<code>SET FK = 1;</code>","<code>ENABLE FOREIGN KEY;</code>","Always enabled by default"],"a":0,"e":"SQLite’da sukut bo‘yicha o‘chiq; har ulanishda yoqiladi."}]
+  [{"q":"Who proposed the relational model, and when?","o":["E. Codd, 1970","P. Chen, 1976","Ch. Bachman, 1960s","ANSI/SPARC, 1975"],"a":0,"e":"Codd, IBM, a paper of 1970."},
+   {"q":"What is the cardinality of a relation?","o":["The number of tuples","The number of attributes","Number of keys","The number of domains"],"a":0,"e":"Degree — attributes; cardinality — the number of tuples."},
+   {"q":"What is a domain?","o":["The set of values an attribute can take","Jadval nomi","Primary key","One row of a table"],"a":0,"e":"For example, grade: integers 0..100."},
+   {"q":"What is the most suitable type for a phone number?","o":["TEXT (VARCHAR)","INTEGER","REAL","BOOLEAN"],"a":0,"e":"No arithmetic is done; “+” and a leading zero must be preserved."},
+   {"q":"Which of these is NOT a fundamental property of a relation?","o":["Rows are stored in alphabetical order","No duplicate tuples","Values are atomic","Attributes are unordered"],"a":0,"e":"Tuples are unordered; no order is guaranteed."},
+   {"q":"How do you find rows with a NULL value?","o":["<code>WHERE x IS NULL</code>","<code>WHERE x = NULL</code>","<code>WHERE x = 0</code>","<code>WHERE x = ''</code>"],"a":0,"e":"A comparison with NULL gives an unknown result."},
+   {"q":"What is a minimal superkey called?","o":["Candidate key","Foreign key","Surrogat kalit","Index"],"a":0,"e":"If any of its attributes is removed, uniqueness is lost."},
+   {"q":"What does the entity integrity rule require?","o":["That PK attributes must not be NULL","That an FK must always be NULL","That every table has 2 keys","That all columns are TEXT"],"a":0,"e":"Without a key a tuple cannot be identified."},
+   {"q":"In a “Group — students” relationship, which table gets the foreign key?","o":["talabalar (guruh_id)","guruhlar (talaba_id)","Both of them","A separate junction table"],"a":0,"e":"In 1:N the FK is on the “many” side."},
+   {"q":"How can foreign key checking be enabled in SQLite?","o":["<code>PRAGMA foreign_keys = ON;</code>","<code>SET FK = 1;</code>","<code>ENABLE FOREIGN KEY;</code>","It is always enabled by default"],"a":0,"e":"In SQLite it is off by default; it is enabled for each connection."}]
   </script></div>
 </section>
 
@@ -1142,7 +1142,7 @@ SELECT * FROM buyurtmalar;
     <li>Create your schema with <code>CREATE TABLE</code> in one of the SQL windows of this lesson, add 3–5 rows to each table and demonstrate a referential integrity violation with <code>PRAGMA foreign_keys = ON</code> (screenshot).</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["The library: books, authors, readers and rentals","The polyclinic: patients, doctors, appointments and diagnoses","Auto school: students, instructors, cars and activities","Internet shop: customers, goods, orders and order structure","Airline: flights, aircraft, passengers and tickets","Hotel: rooms, guests, bookings and fees","University: students, groups, subjects and grades","Football league: teams, players, games, goals","Cinema: films, theatres, shows and tickets","Rental service: cars, clients, contracts and fines","Restaurant: food, waiters, tables and orders","Warehouse: goods, suppliers, income and expense"]
+  ["Library: books, authors, readers, loans","Polyclinic: patients, doctors, appointments, diagnoses","Driving school: learners, instructors, cars, lessons","Online shop: customers, goods, orders, order items","Airline: flights, aircraft, passengers, tickets","Hotel: rooms, guests, bookings, payments","University: students, groups, subjects, grades","Football league: teams, players, matches, goals","Cinema: films, halls, showings, tickets","Rental service: cars, customers, contracts, fines","Restaurant: dishes, waiters, tables, orders","Warehouse: goods, suppliers, receipts, issues"]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1486,7 +1486,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);
