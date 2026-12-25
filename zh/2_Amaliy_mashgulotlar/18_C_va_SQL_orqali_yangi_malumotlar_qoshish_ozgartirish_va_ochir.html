@@ -666,7 +666,7 @@ code{color:var(--accent)}
    {"t":"sqlite3_step","d":"让预处理语句执行一步。INSERT/UPDATE/DELETE 成功返回 <code>SQLITE_DONE</code> (101)，SELECT 取到一行返回 <code>SQLITE_ROW</code> (100)。"},
    {"t":"受影响的行（affected rows）","d":"最后一次 UPDATE/DELETE/INSERT 修改了多少行：SQLite 中用 <code>sqlite3_changes(db)</code>，Connector/C++ 中是 <code>executeUpdate()</code> 返回的数，Python 中是 <code>cur.rowcount</code>。"},
    {"t":"SQL 注入（SQL injection）","d":"用户输入的文本变成 SQL 代码的攻击。原因是用字符串拼接来构造查询。解决办法是参数化查询。"},
-   {"t":"Tranzaksiya","d":"“要么全做要么全不做”的代码块：<code>BEGIN</code> … <code>COMMIT</code>；出错时 <code>ROLLBACK</code>——数据库回到原来的状态。"}
+   {"t":"事务","d":"“要么全做要么全不做”的代码块：<code>BEGIN</code> … <code>COMMIT</code>；出错时 <code>ROLLBACK</code>——数据库回到原来的状态。"}
   ]
   </script></div>
 </section>
@@ -1063,9 +1063,9 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"Topilmagan UPDATE","task":"<pre class=\"code\">rc = sqlite3_step(st);  // UPDATE dalillar SET joy=? WHERE id=?  (id = 999，没有这条证据)\nn  = sqlite3_changes(db);</pre>","predict":{"q":"rc 和 n 会是什么？","o":["rc = 101 (DONE), n = 0","rc = 1 (ERROR), n = 0","rc = 100 (ROW), n = 1","rc = 19, n = 0"],"a":0},"result":"<code>rc = 101</code>, <code>n = 0</code>","why":"没有匹配的行不是错误。查询正确执行了，只是什么都没改变。","more":"因此，只有 <code>sqlite3_changes</code> / <code>rowcount</code> 能回答“找到了吗？”这个问题。"},
+  [{"t":"未匹配到任何行的 UPDATE","task":"<pre class=\"code\">rc = sqlite3_step(st);  // UPDATE dalillar SET joy=? WHERE id=?  (id = 999，没有这条证据)\nn  = sqlite3_changes(db);</pre>","predict":{"q":"rc 和 n 会是什么？","o":["rc = 101 (DONE), n = 0","rc = 1 (ERROR), n = 0","rc = 100 (ROW), n = 1","rc = 19, n = 0"],"a":0},"result":"<code>rc = 101</code>, <code>n = 0</code>","why":"没有匹配的行不是错误。查询正确执行了，只是什么都没改变。","more":"因此，只有 <code>sqlite3_changes</code> / <code>rowcount</code> 能回答“找到了吗？”这个问题。"},
    {"t":"索引 0","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"DELETE FROM dalillar WHERE id = ?\", -1, &amp;st, nullptr);\nint rc = sqlite3_bind_int(st, 0, 5);</pre>","predict":{"q":"rc 是什么？","o":["SQLITE_OK (0)","SQLITE_RANGE (25)","SQLITE_DONE (101)","程序崩溃"],"a":1},"result":"<code>SQLITE_RANGE</code> (25)","why":"参数从 1 开始编号；0 超出范围。未绑定的 ? 仍为 NULL，DELETE 什么也删不掉。","more":"在 JDBC 风格的 Connector/C++ 中，<code>setInt(1, …)</code> 同样表示第一个参数。"},
-   {"t":"UNIQUE buzilishi","task":"<pre class=\"code\">-- dalillar.id = 3 已经存在\nINSERT INTO dalillar(id, nom) VALUES (3, 'Kalit');</pre>","predict":{"q":"step 返回什么？","o":["SQLITE_DONE","SQLITE_CONSTRAINT (19)","SQLITE_ROW","SQLITE_OK"],"a":1},"result":"<code>SQLITE_CONSTRAINT</code>——UNIQUE constraint failed: dalillar.id","why":"PRIMARY KEY 必须唯一。错误正是在 step 阶段（执行时）发现的，而不是在 prepare 阶段。","more":"在 Python 中它表现为 <code>sqlite3.IntegrityError</code> 异常。"},
+   {"t":"违反 UNIQUE 约束","task":"<pre class=\"code\">-- dalillar.id = 3 已经存在\nINSERT INTO dalillar(id, nom) VALUES (3, 'Kalit');</pre>","predict":{"q":"step 返回什么？","o":["SQLITE_DONE","SQLITE_CONSTRAINT (19)","SQLITE_ROW","SQLITE_OK"],"a":1},"result":"<code>SQLITE_CONSTRAINT</code>——UNIQUE constraint failed: dalillar.id","why":"PRIMARY KEY 必须唯一。错误正是在 step 阶段（执行时）发现的，而不是在 prepare 阶段。","more":"在 Python 中它表现为 <code>sqlite3.IntegrityError</code> 异常。"},
    {"t":"Python 中的 rowcount","task":"<pre class=\"code\">cur = con.execute(\"DELETE FROM dalillar WHERE ish_id = ?\", (8,))\nprint(cur.rowcount)   # 8 号案件原有 3 件证据</pre>","predict":{"q":"输出什么？","o":["1","3","0","-1"],"a":1},"result":"<code>3</code>","why":"rowcount 是最后一条 DML 影响的行数；一条 DELETE 删除了三行。","more":"对于 SELECT，sqlite3 模块中的 rowcount 为 −1——它只对 DML 有意义。"}]
   </script></div>
 </section>
@@ -1163,7 +1163,7 @@ for _ in range(n):
     nom, ish_id, joy = input().rsplit(";", 2)   # nomning o‘zida ; bo‘lishi mumkin
     # parametrli INSERT yozing va lastrowid ni chiqaring
   </script>
-  <script type="application/json" class="testlar">[{"in":"2\nQonli qo‘lqop;7;B-3 javon\nO'tkir pichoq;7;B-4 javon","out":"Qo‘shildi: id=3 (Qonli qo‘lqop)\nQo‘shildi: id=4 (O'tkir pichoq)\nJami dalillar: 4","nom":"apostrofli nom"},{"in":"0","out":"Jami dalillar: 2","nom":"hech narsa kiritilmadi"},{"in":"1\nx'); DELETE FROM dalillar; --;8;Z-0","out":"Qo‘shildi: id=3 (x'); DELETE FROM dalillar; --)\nJami dalillar: 3","nom":"in’ektsiya urinishi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2\nQonli qo‘lqop;7;B-3 javon\nO'tkir pichoq;7;B-4 javon","out":"Qo‘shildi: id=3 (Qonli qo‘lqop)\nQo‘shildi: id=4 (O'tkir pichoq)\nJami dalillar: 4","nom":"带撇号的名称"},{"in":"0","out":"Jami dalillar: 2","nom":"未输入任何内容"},{"in":"1\nx'); DELETE FROM dalillar; --;8;Z-0","out":"Qo‘shildi: id=3 (x'); DELETE FROM dalillar; --)\nJami dalillar: 3","nom":"注入尝试"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 con = sqlite3.connect(":memory:")
@@ -1191,7 +1191,7 @@ INSERT INTO dalillar(nom, joy) VALUES ('Barmoq izi', 'A-1 seyf'), ('Kamera yozuv
 dalil_id = int(input())
 joy = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"2\nEkspertiza markazi","out":"Ko‘chirildi: #2 → Ekspertiza markazi"},{"in":"7\nC-1 seyf","out":"Topilmadi: #7","nom":"yo‘q id"},{"in":"3\nSud zali №2","out":"Ko‘chirildi: #3 → Sud zali №2"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2\nEkspertiza markazi","out":"Ko‘chirildi: #2 → Ekspertiza markazi"},{"in":"7\nC-1 seyf","out":"Topilmadi: #7","nom":"不存在的 id"},{"in":"3\nSud zali №2","out":"Ko‘chirildi: #3 → Sud zali №2"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 con = sqlite3.connect(":memory:")
@@ -1221,7 +1221,7 @@ idlar = [int(x) for x in input().split()]
 con.execute("BEGIN")
 # har bir id ni o‘chiring, rowcount ni tekshiring; kerak bo‘lsa ROLLBACK
   </script>
-  <script type="application/json" class="testlar">[{"in":"1 3","out":"O‘chirildi: 2 ta\nQoldi: 3"},{"in":"2 9 4","out":"Bekor qilindi: #9 topilmadi\nQoldi: 5","nom":"o‘rtada yo‘q id → hammasi qaytadi"},{"in":"5","out":"O‘chirildi: 1 ta\nQoldi: 4"},{"in":"1 2 3 4 5","out":"O‘chirildi: 5 ta\nQoldi: 0"}]</script>
+  <script type="application/json" class="testlar">[{"in":"1 3","out":"O‘chirildi: 2 ta\nQoldi: 3"},{"in":"2 9 4","out":"Bekor qilindi: #9 topilmadi\nQoldi: 5","nom":"中间有不存在的 id → 全部回滚"},{"in":"5","out":"O‘chirildi: 1 ta\nQoldi: 4"},{"in":"1 2 3 4 5","out":"O‘chirildi: 5 ta\nQoldi: 0"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 con = sqlite3.connect(":memory:", isolation_level=None)
@@ -1256,7 +1256,7 @@ INSERT INTO guvohlar(fio) VALUES ('O''tkir Qodirov'), ('Malika Qodirova'), ('Jas
 """)
 qism = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"Qod","out":"Malika Qodirova\nO'tkir Qodirov"},{"in":"O'","out":"Dilnoza O'ktamova\nO'tkir Qodirov","nom":"apostrofli qidiruv"},{"in":"Xyz","out":"Guvoh topilmadi"},{"in":"' OR '1'='1","out":"Guvoh topilmadi","nom":"in’ektsiya urinishi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Qod","out":"Malika Qodirova\nO'tkir Qodirov"},{"in":"O'","out":"Dilnoza O'ktamova\nO'tkir Qodirov","nom":"含撇号的查询"},{"in":"Xyz","out":"Guvoh topilmadi"},{"in":"' OR '1'='1","out":"Guvoh topilmadi","nom":"注入尝试"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 con = sqlite3.connect(":memory:")
@@ -1298,7 +1298,7 @@ con.commit()
 print("Saqlandi: id=" + str(cur.rowcount))
 print(con.execute("SELECT typeof(ish_id) FROM guvohlar ORDER BY id DESC").fetchone()[0])
   </script>
-  <script type="application/json" class="testlar">[{"in":"O'tkir Qodirov\n7","out":"Saqlandi: id=2\ninteger"},{"in":"Malika Qodirova\n8","out":"Saqlandi: id=2\ninteger"},{"in":"x'); DROP TABLE guvohlar; --\n1","out":"Saqlandi: id=2\ninteger","nom":"in’ektsiya urinishi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"O'tkir Qodirov\n7","out":"Saqlandi: id=2\ninteger"},{"in":"Malika Qodirova\n8","out":"Saqlandi: id=2\ninteger"},{"in":"x'); DROP TABLE guvohlar; --\n1","out":"Saqlandi: id=2\ninteger","nom":"注入尝试"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 con = sqlite3.connect(":memory:")
@@ -1338,7 +1338,7 @@ for _ in range(n):
     qator = input()
     # buyruqni ajrating va bajaring
     </script>
-    <script type="application/json" class="testlar">[{"in":"5\nADD Qonli qo‘lqop|7|B-3 javon\nMOVE 1|Ekspertiza markazi\nDEL 2\nDEL 2\nLIST","out":"+ #3 Qonli qo‘lqop\n~ #1 → Ekspertiza markazi\n- #2\n! #2 topilmadi\n#1 Barmoq izi namunasi [Ekspertiza markazi]\n#3 Qonli qo‘lqop [B-3 javon]","nom":"asosiy smena"},{"in":"4\nDEL 1\nDEL 2\nMOVE 5|X\nLIST","out":"- #1\n- #2\n! #5 topilmadi\n(bo‘sh)","nom":"bo‘sh ombor"},{"in":"3\nADD O'tkir pichoq|8|C-1 seyf\nADD x'); DELETE FROM dalillar; --|8|Z\nLIST","out":"+ #3 O'tkir pichoq\n+ #4 x'); DELETE FROM dalillar; --\n#1 Barmoq izi namunasi [A-1 seyf]\n#2 Kamera yozuvi (USB) [A-2 seyf]\n#3 O'tkir pichoq [C-1 seyf]\n#4 x'); DELETE FROM dalillar; -- [Z]","nom":"apostrof va in’ektsiya"},{"in":"2\nMOVE 2|Sud zali №1\nLIST","out":"~ #2 → Sud zali №1\n#1 Barmoq izi namunasi [A-1 seyf]\n#2 Kamera yozuvi (USB) [Sud zali №1]"}]</script>
+    <script type="application/json" class="testlar">[{"in":"5\nADD Qonli qo‘lqop|7|B-3 javon\nMOVE 1|Ekspertiza markazi\nDEL 2\nDEL 2\nLIST","out":"+ #3 Qonli qo‘lqop\n~ #1 → Ekspertiza markazi\n- #2\n! #2 topilmadi\n#1 Barmoq izi namunasi [Ekspertiza markazi]\n#3 Qonli qo‘lqop [B-3 javon]","nom":"主要班次"},{"in":"4\nDEL 1\nDEL 2\nMOVE 5|X\nLIST","out":"- #1\n- #2\n! #5 topilmadi\n(bo‘sh)","nom":"空仓库"},{"in":"3\nADD O'tkir pichoq|8|C-1 seyf\nADD x'); DELETE FROM dalillar; --|8|Z\nLIST","out":"+ #3 O'tkir pichoq\n+ #4 x'); DELETE FROM dalillar; --\n#1 Barmoq izi namunasi [A-1 seyf]\n#2 Kamera yozuvi (USB) [A-2 seyf]\n#3 O'tkir pichoq [C-1 seyf]\n#4 x'); DELETE FROM dalillar; -- [Z]","nom":"撇号与注入"},{"in":"2\nMOVE 2|Sud zali №1\nLIST","out":"~ #2 → Sud zali №1\n#1 Barmoq izi namunasi [A-1 seyf]\n#2 Kamera yozuvi (USB) [Sud zali №1]"}]</script>
     <script type="text/plain" class="yechim">
 import sqlite3
 con = sqlite3.connect(":memory:")
@@ -1634,7 +1634,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

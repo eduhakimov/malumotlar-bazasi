@@ -813,7 +813,7 @@ Jasur Qodirov (38)</pre></div>
       <div class="a15-code"></div>
       <div>
         <div class="a15-st"><span data-s="yo‘q">no stmt</span><span data-s="tayyor">prepared</span><span data-s="bog‘langan">bound</span><span data-s="ishlamoqda">running</span><span data-s="tugagan">done</span><span data-s="yakunlangan">finalized</span></div>
-        <div class="a15-rc">rc =</div>
+        <div class="a15-rc">rc = —</div>
         <div class="a15-iz"></div>
         <div class="a15-con"></div>
       </div>
@@ -842,7 +842,7 @@ Jasur Qodirov (38)</pre></div>
       if(bosqich==='prep'){qator=1;
         if(f==='bad'){bosqich='close';holat='no';con+='no such table: gumonlanuvchi\n';chiz('SQLITE_ERROR (1)','Error while preparing: the table was not found. st remained nullptr. sqlite3_errmsg(db) tells the reason. Now all that is left is to close the database.');return;}
         bosqich='bind';holat='tayyor';chiz('SQLITE_OK (0)','The SQL text was parsed and turned into executable code (bytecode). ? is still empty — its value is NULL.');return;}
-      if(bosqich==='bind'){qator=2;tanla();bosqich='step';holat='bound';k='';chiz('SQLITE_OK (0)','1-parametrga «'+Q('.a15-t').value+'» was bound. SQLITE_TRANSIENT — SQLite takes its own copy of the value.');return;}
+      if(bosqich==='bind'){qator=2;tanla();bosqich='step';holat='bound';k='';chiz('SQLITE_OK (0)','To parameter 1: “'+Q('.a15-t').value+'» was bound. SQLITE_TRANSIENT — SQLite takes its own copy of the value.');return;}
       if(bosqich==='step'){
         if(qator===3&&qatorlar.length&&k!=='out'){qator=4;k='out';var r=qatorlar.shift();con+=r[0]+' ('+r[2]+')\n';chiz(undefined,'column_text(st, 0) → “'+r[0]+'”, column_int(st, 1) → '+r[2]+'. Column indexes start at 0!');return;}
         qator=3;k='';
@@ -882,7 +882,7 @@ db.close()                                             # finalize + close
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="C API pitfalls"><script type="application/json">
   [{"t":"Index mix-up","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT ism FROM t WHERE tuman = ?\", -1, &amp;st, nullptr);\nint rc = sqlite3_bind_text(st, 0, \"Asaka\", -1, SQLITE_TRANSIENT);</pre>","predict":{"q":"What is rc equal to?","o":["SQLITE_OK (0)","SQLITE_RANGE (25)","SQLITE_ROW (100)","SQLITE_MISUSE (21)"],"a":1},"result":"<code>SQLITE_RANGE</code> (25)","why":"Parameters are numbered from 1; there is no parameter with index 0.","more":"Remember: <b>bind from 1, column from 0</b>."},
-   {"t":"Yakunlanmagan operator","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT * FROM t\", -1, &amp;st, nullptr);\nsqlite3_step(st);\nint rc = sqlite3_close(db);   // finalize unutildi</pre>","predict":{"q":"What is rc equal to?","o":["SQLITE_OK — everything is closed","SQLITE_BUSY (5) — the database is not closed","SQLITE_DONE","The program crashes"],"a":1},"result":"<code>SQLITE_BUSY</code>: unable to close due to unfinalized statements","why":"<code>sqlite3_close</code> does not close the connection while there are unfinalized statements.","more":"First <code>sqlite3_finalize</code> all of them. (There is also <code>sqlite3_close_v2</code>, which closes with a delay.)"},
+   {"t":"Unfinished statement","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT * FROM t\", -1, &amp;st, nullptr);\nsqlite3_step(st);\nint rc = sqlite3_close(db);   // finalize unutildi</pre>","predict":{"q":"What is rc equal to?","o":["SQLITE_OK — everything is closed","SQLITE_BUSY (5) — the database is not closed","SQLITE_DONE","The program crashes"],"a":1},"result":"<code>SQLITE_BUSY</code>: unable to close due to unfinalized statements","why":"<code>sqlite3_close</code> does not close the connection while there are unfinalized statements.","more":"First <code>sqlite3_finalize</code> all of them. (There is also <code>sqlite3_close_v2</code>, which closes with a delay.)"},
    {"t":"Printing NULL text","task":"<pre class=\"code\">// a row whose tuman column is NULL\nconst unsigned char* t = sqlite3_column_text(st, 2);\nstd::cout &lt;&lt; (const char*)t;</pre>","predict":{"q":"What happens?","o":["An empty string is output","“NULL” is output","Undefined behaviour: the program often crashes","Compile error"],"a":2},"result":"<code>t == nullptr</code> → writing nullptr to a stream is undefined behaviour","why":"For a NULL value <code>sqlite3_column_text</code> returns nullptr.","more":"Check: <code>t ? (const char*)t : \"(noma’lum)\"</code> or <code>sqlite3_column_type(st, 2) == SQLITE_NULL</code>."},
    {"t":"Binding after reset","task":"<pre class=\"code\">sqlite3_bind_text(st, 1, \"Asaka\", -1, SQLITE_TRANSIENT);\nwhile (sqlite3_step(st) == SQLITE_ROW) { … }\nsqlite3_reset(st);\nwhile (sqlite3_step(st) == SQLITE_ROW) { … }   // yangi bind yo‘q</pre>","predict":{"q":"Which district does the second loop work with?","o":["None — the parameter becomes NULL","Asaka again","Error: SQLITE_MISUSE","All districts"],"a":1},"result":"<b>Asaka</b> again","why":"<code>sqlite3_reset</code> does not clear bound values.","more":"To clear them — <code>sqlite3_clear_bindings(st)</code>."}]
   </script></div>
@@ -922,7 +922,7 @@ db.execute("CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT N
 db.execute("INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34), ('Malika Tursunova','Xonobod',29)")
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\nSardor Valiyev;Marhamat;31\nNodira Aliyeva;Asaka;27\nOtabek Yo‘ldoshev;Andijon;45","out":"Jadvalda 5 ta yozuv","nom":"3 ta yozuv"},{"in":"1\nG'ayrat Usmonov;Bo‘z;22","out":"Jadvalda 3 ta yozuv","nom":"apostrofli ism"},{"in":"0","out":"Jadvalda 2 ta yozuv","nom":"N = 0"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\nSardor Valiyev;Marhamat;31\nNodira Aliyeva;Asaka;27\nOtabek Yo‘ldoshev;Andijon;45","out":"Jadvalda 5 ta yozuv","nom":"3 records"},{"in":"1\nG'ayrat Usmonov;Bo‘z;22","out":"Jadvalda 3 ta yozuv","nom":"name with an apostrophe"},{"in":"0","out":"Jadvalda 2 ta yozuv","nom":"N = 0"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -951,7 +951,7 @@ INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34
 mn = int(input())
 mx = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"30\n40","out":"Sardor Valiyev, 31\nAziz Karimov, 34\nJasur Qodirov, 38","nom":"30–40"},{"in":"25\n29","out":"Dilnoza Ergasheva, 25\nMalika Tursunova, 29","nom":"chegaralar kiradi"},{"in":"50\n60","out":"Topilmadi","nom":"bo‘sh"}]</script>
+  <script type="application/json" class="testlar">[{"in":"30\n40","out":"Sardor Valiyev, 31\nAziz Karimov, 34\nJasur Qodirov, 38","nom":"30–40"},{"in":"25\n29","out":"Dilnoza Ergasheva, 25\nMalika Tursunova, 29","nom":"boundaries included"},{"in":"50\n60","out":"Topilmadi","nom":"empty"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -981,7 +981,7 @@ INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34
 tuman = input()
 print("ID | ISM              | YOSH")
   </script>
-  <script type="application/json" class="testlar">[{"in":"Asaka","out":"ID | ISM              | YOSH\n1  | Aziz Karimov     |   34\n4  | Jasur Qodirov    |   38","nom":"Asaka"},{"in":"","out":"ID | ISM              | YOSH\n1  | Aziz Karimov     |   34\n2  | Malika Tursunova |   29\n3  | Bobur Rahimov    |   41\n4  | Jasur Qodirov    |   38","nom":"bo‘sh — hammasi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Asaka","out":"ID | ISM              | YOSH\n1  | Aziz Karimov     |   34\n4  | Jasur Qodirov    |   38","nom":"Asaka"},{"in":"","out":"ID | ISM              | YOSH\n1  | Aziz Karimov     |   34\n2  | Malika Tursunova |   29\n3  | Bobur Rahimov    |   41\n4  | Jasur Qodirov    |   38","nom":"empty — everything"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1012,7 +1012,7 @@ INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34
 """)
 # GROUP BY va COALESCE dan foydalaning
   </script>
-  <script type="application/json" class="testlar">[{"in":"","out":"Asaka: 3\nNoma’lum: 2\nXonobod: 2\nAndijon: 1","nom":"statistika"}]</script>
+  <script type="application/json" class="testlar">[{"in":"","out":"Asaka: 3\nNoma’lum: 2\nXonobod: 2\nAndijon: 1","nom":"statistics"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1041,7 +1041,7 @@ while True:
     gid, ism = satr.split(";")
     # try / except sqlite3.IntegrityError as e
   </script>
-  <script type="application/json" class="testlar">[{"in":"2;Sardor Valiyev\n1;Ali Valiyev\n3;\nEND","out":"OK 2\nXato: UNIQUE constraint failed: gumonlanuvchilar.id\nXato: NOT NULL constraint failed: gumonlanuvchilar.ism","nom":"UNIQUE va NOT NULL"},{"in":"5;Nodira\n5;Nodira\nEND","out":"OK 5\nXato: UNIQUE constraint failed: gumonlanuvchilar.id","nom":"ketma-ket takror"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2;Sardor Valiyev\n1;Ali Valiyev\n3;\nEND","out":"OK 2\nXato: UNIQUE constraint failed: gumonlanuvchilar.id\nXato: NOT NULL constraint failed: gumonlanuvchilar.ism","nom":"UNIQUE va NOT NULL"},{"in":"5;Nodira\n5;Nodira\nEND","out":"OK 5\nXato: UNIQUE constraint failed: gumonlanuvchilar.id","nom":"consecutive duplicate"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1071,7 +1071,7 @@ INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34
 eski = input()
 yangi = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"Asaka\nBaliqchi","out":"O‘zgardi: 2\nEndi Baliqchi: 3","nom":"Asaka → Baliqchi"},{"in":"Paxtaobod\nXonobod","out":"O‘zgardi: 0\nEndi Xonobod: 1","nom":"hech narsa o‘zgarmadi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Asaka\nBaliqchi","out":"O‘zgardi: 2\nEndi Baliqchi: 3","nom":"Asaka → Baliqchi"},{"in":"Paxtaobod\nXonobod","out":"O‘zgardi: 0\nEndi Xonobod: 1","nom":"nothing changed"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1132,7 +1132,7 @@ INSERT INTO ish_gumon VALUES (1,1),(1,3),(2,2);
 ish_id = int(input())
 # hisobotni yig‘ing
     </script>
-    <script type="application/json" class="testlar">[{"in":"1","out":"ISH #1: Bozordagi o‘g‘rilik (Asaka) [ochiq]\nDalillar: 3\n - video: Kamera yozuvi 21:40\n - barmoq izi: Kassa qutisida\n - guvoh: Sotuvchi ko‘rsatmasi\nGumonlanuvchilar: Aziz Karimov, Jasur Qodirov","nom":"to‘liq ish"},{"in":"2","out":"ISH #2: Yo‘qolgan noutbuk (Andijon) [yopilgan]\nDalillar: 1\n - chek: Do‘kon cheki\nGumonlanuvchilar: Malika Tursunova","nom":"bitta dalil"},{"in":"3","out":"ISH #3: Soxta chek (Xonobod) [ochiq]\nDalillar: 0\nGumonlanuvchilar: yo‘q","nom":"bo‘sh papka"},{"in":"7","out":"Ish topilmadi","nom":"mavjud emas"}]</script>
+    <script type="application/json" class="testlar">[{"in":"1","out":"ISH #1: Bozordagi o‘g‘rilik (Asaka) [ochiq]\nDalillar: 3\n - video: Kamera yozuvi 21:40\n - barmoq izi: Kassa qutisida\n - guvoh: Sotuvchi ko‘rsatmasi\nGumonlanuvchilar: Aziz Karimov, Jasur Qodirov","nom":"full run"},{"in":"2","out":"ISH #2: Yo‘qolgan noutbuk (Andijon) [yopilgan]\nDalillar: 1\n - chek: Do‘kon cheki\nGumonlanuvchilar: Malika Tursunova","nom":"a single argument"},{"in":"3","out":"ISH #3: Soxta chek (Xonobod) [ochiq]\nDalillar: 0\nGumonlanuvchilar: yo‘q","nom":"empty folder"},{"in":"7","out":"Ish topilmadi","nom":"does not exist"}]</script>
     <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1193,7 +1193,7 @@ else:
   <h2>Independent work</h2>
   <p>Independent study topic from the course syllabus: <b>“A C++ program for organising database access”</b> (6 hours). For your variant, write a C++ console program using the SQLite C API: creating a table, inserting at least 8 records with one prepared INSERT, two different parameterised searches, a statistics query and error handling.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Kutubxona: kitoblar(id, nom, muallif, yil). Qidiruv: muallif bo‘yicha; yillar oralig‘i bo‘yicha. Statistika: har muallifning kitoblari soni.","Poliklinika: bemorlar(id, fio, tuman, tugilgan_yil). Qidiruv: tuman; yosh oralig‘i. Statistika: tumanlar bo‘yicha bemorlar.","Avtoturargoh: avtomobillar(id, raqam, model, rang). Qidiruv: rang; raqam qismi (LIKE ?). Statistika: modellar bo‘yicha.","Talabalar: talabalar(id, fio, guruh, gpa). Qidiruv: guruh; GPA oralig‘i. Statistika: guruhlar bo‘yicha o‘rtacha GPA.","Ombor: mahsulotlar(id, nom, toifa, qoldiq). Qidiruv: toifa; qoldiq chegarasi. Statistika: toifalar bo‘yicha jami qoldiq.","Kinoteatr: filmlar(id, nom, janr, davomiylik). Qidiruv: janr; davomiylik oralig‘i. Statistika: janrlar bo‘yicha.","Sports club: azolar(id, ism, abonement, yosh). Search: membership type; age range. Statistics: by memberships.","Pochta: posilkalar(id, kimga, shahar, vazn). Qidiruv: shahar; vazn oralig‘i. Statistika: shaharlar bo‘yicha jami vazn.","Mehmonxona: xonalar(id, raqam, turi, narx). Qidiruv: turi; narx oralig‘i. Statistika: turlar bo‘yicha o‘rtacha narx.","Bus depot: reyslar(id, yonalish, haydovchi, masofa). Search: driver; distance range. Statistics: by routes.","Detective agency: dalillar(id, ish_id, turi, topilgan). Search: type; case number. Statistics: evidence by types.","Kafe: taomlar(id, nom, toifa, narx). Qidiruv: toifa; narx oralig‘i. Statistika: toifalar bo‘yicha taomlar soni."]
+  ["Library: kitoblar(id, nom, muallif, yil). Search: by author; by range of years. Statistics: number of books by each author.","Polyclinic: bemorlar(id, fio, tuman, tugilgan_yil). Search: district; age range. Statistics: patients by district.","Car park: avtomobillar(id, raqam, model, rang). Search: colour; part of the plate number (LIKE ?). Statistics: by model.","Students: talabalar(id, fio, guruh, gpa). Search: group; GPA range. Statistics: average GPA by group.","Warehouse: mahsulotlar(id, nom, toifa, qoldiq). Search: category; stock threshold. Statistics: total stock by category.","Cinema: filmlar(id, nom, janr, davomiylik). Search: genre; duration range. Statistics: by genre.","Sports club: azolar(id, ism, abonement, yosh). Search: membership type; age range. Statistics: by memberships.","Post office: posilkalar(id, kimga, shahar, vazn). Search: city; weight range. Statistics: total weight by city.","Hotel: xonalar(id, raqam, turi, narx). Search: type; price range. Statistics: average price by type.","Bus depot: reyslar(id, yonalish, haydovchi, masofa). Search: driver; distance range. Statistics: by routes.","Detective agency: dalillar(id, ish_id, turi, topilgan). Search: type; case number. Statistics: evidence by types.","Cafe: taomlar(id, nom, toifa, narx). Search: category; price range. Statistics: number of dishes by category."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1422,7 +1422,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

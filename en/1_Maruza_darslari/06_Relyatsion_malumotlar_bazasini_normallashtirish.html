@@ -661,15 +661,15 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
    {"t":"Normalisation","d":"The process of splitting tables, following a sequence of rules (normal forms), to rid them of redundancy and anomalies."},
-   {"t":"Anomaliya","d":"A contradiction or data loss that arises when adding, changing or deleting data in a badly structured table."},
+   {"t":"Anomaly","d":"A contradiction or data loss that arises when adding, changing or deleting data in a badly structured table."},
    {"t":"Functional dependency X → Y","d":"Each value of X corresponds to <b>only one</b> value of Y. Example: <code>talaba_id → ism</code>."},
    {"t":"Partial dependency","d":"A non-key attribute depends on only <b>part</b> of a composite key: with the key (talaba_id, fan_id), <code>talaba_id → ism</code>."},
    {"t":"Transitive dependency","d":"An attribute depends on the key through another non-key attribute: <code>talaba_id → guruh → kurator</code>."},
-   {"t":"Atomar qiymat","d":"A value that is indivisible in meaning. “Jasur, Sardor” or “90-123-45-67; 93-…” are not atomic."},
-   {"t":"Dekompozitsiya","d":"Splitting a table into several smaller tables. It must be <b>lossless</b>: a JOIN restores the original table exactly."},
-   {"t":"Mohiyat (entity)","d":"A type of real or abstract object about which data is stored: Student, Detective, Criminal case."},
+   {"t":"Atomic value","d":"A value that is indivisible in meaning. “Jasur, Sardor” or “90-123-45-67; 93-…” are not atomic."},
+   {"t":"Decomposition","d":"Splitting a table into several smaller tables. It must be <b>lossless</b>: a JOIN restores the original table exactly."},
+   {"t":"Entity","d":"A type of real or abstract object about which data is stored: Student, Detective, Criminal case."},
    {"t":"Relationship","d":"A link between entities: a Detective <i>conducts</i> a Case."},
-   {"t":"Kardinallik","d":"How many instances of one entity correspond to an instance of another in a relationship: 1:1, 1:N, M:N."}
+   {"t":"Cardinality","d":"How many instances of one entity correspond to an instance of another in a relationship: 1:1, 1:N, M:N."}
   ]
   </script></div>
 </section>
@@ -709,7 +709,7 @@ SELECT DISTINCT tergovchi, bolim FROM jurnal;
   </tbody></table></div>
 
   <h3>Evidence No. 2: functional dependency</h3>
-  <div class="callout def"><span class="ct">Definition</span><p><strong>Functional dependency</strong> <code>X → Y</code>: if any two rows of a table have the same X values, their Y values are necessarily the same too. “X determines Y”. Examples: <code>personal ID number → full name</code>, <code>license_plate → owner</code>, <code>guruh → kurator</code>.</p></div>
+  <div class="callout def"><span class="ct">Definition</span><p><strong>Functional dependency</strong> <code>X → Y</code>: if any two rows of a table have the same X values, their Y values are necessarily the same too. “X determines Y”. Examples: <code>personal ID number → full name</code>, <code>license_plate → owner</code>, <code>group → academic advisor</code>.</p></div>
   <p>An FD is a <b>business rule</b>, not a coincidence in the table. Data can only <b>disprove</b> an FD (if two contradicting rows are found), but can never prove it. Try it in the “FD detector” below: choose the left side (X) and the right side (Y), and the detector will look for contradicting “witnesses” in the table.</p>
 
   <div class="card" id="m06-fd">
@@ -761,12 +761,12 @@ SELECT DISTINCT tergovchi, bolim FROM jurnal;
   <div class="callout def"><span class="ct">Definition</span><p>A table is in <strong>first normal form (1NF)</strong> if: (1) the value in every cell is <b>atomic</b> (indivisible); (2) there are no <b>repeating groups</b> (columns such as suspect1, suspect2, suspect3); (3) there is a <b>primary key</b> that uniquely identifies each row. Codd introduced this form in 1970 together with the relational model.</p></div>
   <div class="grid c2">
     <div class="card"><h4 style="margin-top:0;color:var(--bad)">✕ Unnormalized (UNF)</h4>
-    <div class="table-wrap"><table><thead><tr><th>ish_id</th><th>date</th><th>tergovchi</th><th>gumondorlar</th></tr></thead><tbody>
+    <div class="table-wrap"><table><thead><tr><th>ish_id</th><th>date</th><th>investigator</th><th>gumondorlar</th></tr></thead><tbody>
       <tr><td>A-101</td><td>11.02</td><td>Qodirov</td><td>Jasur (90-12…), Sardor (93-44…)</td></tr>
       <tr><td>A-102</td><td>05.03</td><td>Rahimova</td><td>Malika (99-71…)</td></tr>
     </tbody></table></div><p style="margin:0">Several people and phone numbers in one cell — you cannot search or sort them.</p></div>
     <div class="card"><h4 style="margin-top:0;color:var(--ok)">✓ 1NF</h4>
-    <div class="table-wrap"><table><thead><tr><th><u>ish_id</u></th><th><u>gumondor_id</u></th><th>date</th><th>tergovchi</th><th>gumondor</th><th>tel</th></tr></thead><tbody>
+    <div class="table-wrap"><table><thead><tr><th><u>ish_id</u></th><th><u>gumondor_id</u></th><th>date</th><th>investigator</th><th>gumondor</th><th>tel</th></tr></thead><tbody>
       <tr><td>A-101</td><td>7</td><td>11.02</td><td>Qodirov</td><td>Jasur</td><td>90-12…</td></tr>
       <tr><td>A-101</td><td>9</td><td>11.02</td><td>Qodirov</td><td>Sardor</td><td>93-44…</td></tr>
       <tr><td>A-102</td><td>4</td><td>05.03</td><td>Rahimova</td><td>Malika</td><td>99-71…</td></tr>
@@ -777,7 +777,7 @@ SELECT DISTINCT tergovchi, bolim FROM jurnal;
   <div class="w-quiz" data-title="1NF check"><script type="application/json">
   [{"q":"Which column violates 1NF?","o":["<code>telefonlar = '90-111-22-33, 93-555-44-11'</code>","<code>telefon = '90-111-22-33'</code>","<code>yosh = 19</code>","<code>shahar = 'Andijon'</code>"],"a":0,"e":"Two phone numbers in one cell — the value is not atomic. Solution: a separate table of phones."},
    {"q":"What is the problem with a table that has <code>fan1, fan2, fan3</code> columns?","o":["A repeating group — 1NF is violated","There is no problem","3NF is violated, but 1NF holds","Only the primary key is missing"],"a":0,"e":"A group of repeating columns contradicts 1NF. To add a fourth subject, you would have to change the table structure."},
-   {"q":"<code>tugilgan_sana = '2006-05-14'</code> atomar qiymatmi?","o":["Yes — a date is usually used as a single value","No — it must be split into year, month and day","It is atomic only in MySQL","A date is never atomic"],"a":0,"e":"Atomicity depends on meaning: if we always use a date as a whole, it is atomic. Storing first and last name in one column is often acceptable too."}]
+   {"q":"Is <code>tugilgan_sana = '2006-05-14'</code> an atomic value?","o":["Yes — a date is usually used as a single value","No — it must be split into year, month and day","It is atomic only in MySQL","A date is never atomic"],"a":0,"e":"Atomicity depends on meaning: if we always use a date as a whole, it is atomic. Storing first and last name in one column is often acceptable too."}]
   </script></div>
 </section>
 
@@ -803,10 +803,10 @@ gumondor_id           → gumondor, tel           <span class="tc">-- kalitning 
       <rect class="k" x="10" y="70" width="80" height="34"/><text x="50" y="92" text-anchor="middle">ish_id</text>
       <rect class="k" x="90" y="70" width="110" height="34"/><text x="145" y="92" text-anchor="middle">gumondor_id</text>
       <rect x="200" y="70" width="70" height="34"/><text x="235" y="92" text-anchor="middle">date</text>
-      <rect x="270" y="70" width="90" height="34"/><text x="315" y="92" text-anchor="middle">tergovchi</text>
+      <rect x="270" y="70" width="90" height="34"/><text x="315" y="92" text-anchor="middle">investigator</text>
       <rect x="360" y="70" width="90" height="34"/><text x="405" y="92" text-anchor="middle">gumondor</text>
       <rect x="450" y="70" width="60" height="34"/><text x="480" y="92" text-anchor="middle">tel</text>
-      <rect x="510" y="70" width="70" height="34"/><text x="545" y="92" text-anchor="middle">roli</text>
+      <rect x="510" y="70" width="70" height="34"/><text x="545" y="92" text-anchor="middle">role</text>
       <path class="p" d="M50,70 C50,30 235,30 235,68"/><path class="p" d="M50,70 C50,20 315,20 315,68"/>
       <path class="p" d="M145,104 C145,145 405,145 405,106"/><path class="p" d="M145,104 C145,160 480,160 480,106"/>
       <path class="f" d="M95,70 C120,5 545,5 545,68"/>
@@ -911,7 +911,7 @@ BOLIM     (<u>bolim_id</u>, nomi, telefon)</pre>
   <script>
   (function(){
     var w=document.getElementById('m06-nf'); if(!w) return;
-    var T=['fully dependent ✓','partial (2NF ✕)','tranzitiv (3NF ✕)'];
+    var T=['fully dependent ✓','partial (2NF ✕)','transitive (3NF ✕)'];
     var P=[
       {sx:'BAHOLAR(<u>talaba_id</u>, <u>fan_id</u>, ism, fan_nomi, baho)',fd:'talaba_id → ism\nfan_id → fan_nomi\n(talaba_id, fan_id) → baho',a:[['ism',1],['fan_nomi',1],['baho',0]],res:'TALABA(talaba_id, ism)\nFAN(fan_id, fan_nomi)\nBAHO(talaba_id, fan_id, baho)'},
       {sx:'TALABA(<u>talaba_id</u>, ism, guruh, kurator, kurator_tel)',fd:'talaba_id → ism, guruh\nguruh → kurator\nkurator → kurator_tel',a:[['ism',0],['guruh',0],['kurator',2],['kurator_tel',2]],res:'TALABA(talaba_id, ism, guruh)\nGURUH(guruh, kurator)\nKURATOR(kurator, kurator_tel)\n\nThe key is a single column — there can be no partial dependency, so the table was already in 2NF.'},
@@ -921,7 +921,7 @@ BOLIM     (<u>bolim_id</u>, nomi, telefon)</pre>
     var k=0,tan=[];
     function q(c){return w.querySelector(c);}
     function show(){
-      var p=P[k];tan=p.a.map(function(){return -1;});q('.m06-no').textContent='Jadval '+(k+1)+' / '+P.length;
+      var p=P[k];tan=p.a.map(function(){return -1;});q('.m06-no').textContent='Table '+(k+1)+' / '+P.length;
       q('.m06-sx').innerHTML=p.sx;q('.m06-fd').textContent='Dependencies:\n'+p.fd;q('.m06-out').style.display='none';
       var h='';p.a.forEach(function(x,i){h+='<div class="m06-r" data-i="'+i+'"><b>'+x[0]+'</b><div class="m06-bt">'+T.map(function(t,j){return '<button type="button" class="btn sm" data-j="'+j+'">'+t+'</button>';}).join('')+'</div></div>';});
       q('.m06-rows').innerHTML=h;
@@ -969,8 +969,8 @@ UPDATE guruhlar SET kurator = 'Abdullayev' WHERE guruh = 'KI-21';
   <div class="callout info"><span class="ct">Did you know? There is life beyond 3NF</span><p>Boyce–Codd normal form (<b>BCNF</b>, 1974) is a stricter version of 3NF: every determinant (the left side of an FD) must be a candidate key. 4NF and 5NF deal with multivalued and join dependencies. In practice, <b>3NF is considered enough</b> for most databases. Sometimes, for the sake of report speed, data is deliberately <b>denormalized</b> (in data warehouses, for example) — but this must be a conscious decision, not carelessness.</p></div>
 
   <div class="w-trials" data-title="Make a prediction: which normal form?"><script type="application/json">
-  [{"t":"A table with a single-column key","task":"<p><code>TALABA(<u>id</u>, ism, telefon)</code>, dependencies: <code>id → ism, telefon</code>. All values are atomic.</p>","predict":{"q":"What is the highest normal form?","o":["1NF","2NF","3NF","Normallashmagan"],"a":2},"result":"3NF","why":"The key is one column → no partial dependency (2NF); name and phone do not depend on each other → no transitivity (3NF)."},
-   {"t":"City and region","task":"<p><code>MIJOZ(<u>id</u>, ism, shahar, viloyat)</code>, <code>id → shahar</code>, <code>shahar → viloyat</code>.</p>","predict":{"q":"Which form is violated?","o":["1NF","2NF","3NF","Hech biri"],"a":2},"result":"3NF is violated (the table is in 2NF)","why":"id → shahar → viloyat — tranzitiv zanjir. Yechim: SHAHAR(shahar, viloyat) jadvali.","more":"The city of Andijan is always in Andijan region — this fact should be stored once."},
+  [{"t":"A table with a single-column key","task":"<p><code>TALABA(<u>id</u>, ism, telefon)</code>, dependencies: <code>id → ism, telefon</code>. All values are atomic.</p>","predict":{"q":"What is the highest normal form?","o":["1NF","2NF","3NF","Unnormalized"],"a":2},"result":"3NF","why":"The key is one column → no partial dependency (2NF); name and phone do not depend on each other → no transitivity (3NF)."},
+   {"t":"City and region","task":"<p><code>MIJOZ(<u>id</u>, ism, shahar, viloyat)</code>, <code>id → shahar</code>, <code>shahar → viloyat</code>.</p>","predict":{"q":"Which form is violated?","o":["1NF","2NF","3NF","None of them"],"a":2},"result":"3NF is violated (the table is in 2NF)","why":"id → shahar → viloyat is a transitive chain. Solution: a SHAHAR(shahar, viloyat) table.","more":"The city of Andijan is always in Andijan region — this fact should be stored once."},
    {"t":"Composite key and partial dependency","task":"<p><code>DAVOMAT(<u>talaba_id</u>, <u>sana</u>, keldi, talaba_ismi)</code>, <code>talaba_id → talaba_ismi</code>.</p>","predict":{"q":"What is the highest normal form?","o":["1NF","2NF","3NF","BCNF"],"a":0},"result":"1NF","why":"talaba_ismi depends on only part of the key (talaba_id) — 2NF is violated."}]
   </script></div>
 </section>
@@ -989,7 +989,7 @@ UPDATE guruhlar SET kurator = 'Abdullayev' WHERE guruh = 'KI-21';
     <tr><td>Multivalued attribute</td><td>double oval</td><td>phone numbers (several)</td></tr>
     <tr><td>Derived attribute</td><td>dashed oval</td><td>age (calculated from the date of birth)</td></tr>
     <tr><td>Composite attribute</td><td>an oval with further ovals branching from it</td><td>address → street, house, city</td></tr>
-    <tr><td>Communication</td><td>romb</td><td>“investigates”, “is suspected”</td></tr>
+    <tr><td>Communication</td><td>diamond</td><td>“investigates”, “is suspected”</td></tr>
   </tbody></table></div>
 
   <figure class="fig">
@@ -1006,19 +1006,19 @@ UPDATE guruhlar SET kurator = 'Abdullayev' WHERE guruh = 'KI-21';
       </style>
       <line x1="110" y1="135" x2="190" y2="135"/><line x1="290" y1="135" x2="360" y2="135"/><line x1="460" y1="135" x2="520" y2="135"/><line x1="620" y1="135" x2="650" y2="135"/>
       <line x1="60" y1="118" x2="40" y2="70"/><line x1="70" y1="118" x2="110" y2="70"/><line x1="410" y1="118" x2="380" y2="70"/><line x1="410" y1="118" x2="460" y2="70"/><line x1="570" y1="152" x2="560" y2="210"/><line x1="700" y1="152" x2="695" y2="210"/><line x1="240" y1="160" x2="240" y2="210"/>
-      <rect class="e" x="10" y="118" width="100" height="34"/><text x="60" y="140" text-anchor="middle">TERGOVCHI</text>
+      <rect class="e" x="10" y="118" width="100" height="34"/><text x="60" y="140" text-anchor="middle">INVESTIGATOR</text>
       <polygon class="r" points="240,108 290,135 240,162 190,135"/><text x="240" y="139" text-anchor="middle">handles</text>
       <rect class="e" x="360" y="118" width="100" height="34"/><text x="410" y="140" text-anchor="middle">ISH</text>
-      <polygon class="r" points="570,108 620,135 570,162 520,135"/><text x="570" y="139" text-anchor="middle">gumon</text>
+      <polygon class="r" points="570,108 620,135 570,162 520,135"/><text x="570" y="139" text-anchor="middle">suspicion</text>
       <rect class="e" x="650" y="118" width="100" height="34"/><text x="700" y="140" text-anchor="middle">GUMONDOR</text>
       <ellipse class="a" cx="40" cy="55" rx="38" ry="16"/><text x="40" y="59" text-anchor="middle" class="k">t_id</text>
       <ellipse class="a" cx="115" cy="55" rx="40" ry="16"/><text x="115" y="59" text-anchor="middle">surname</text>
       <ellipse class="a" cx="375" cy="55" rx="40" ry="16"/><text x="375" y="59" text-anchor="middle" class="k">ish_id</text>
       <ellipse class="a" cx="465" cy="55" rx="36" ry="16"/><text x="465" y="59" text-anchor="middle">date</text>
-      <ellipse class="a" cx="555" cy="225" rx="34" ry="16"/><text x="555" y="229" text-anchor="middle">roli</text>
+      <ellipse class="a" cx="555" cy="225" rx="34" ry="16"/><text x="555" y="229" text-anchor="middle">role</text>
       <ellipse class="d" cx="695" cy="225" rx="48" ry="16"/><text x="695" y="229" text-anchor="middle">ishlar_soni</text>
       <ellipse class="a" cx="240" cy="225" rx="58" ry="16"/><text x="240" y="229" text-anchor="middle">tayinlangan_sana</text>
-      <text class="c" x="125" y="128">1</text><text class="c" x="340" y="128">and N</text><text class="c" x="475" y="128">and M</text><text class="c" x="630" y="128">and N</text>
+      <text class="c" x="125" y="128">1</text><text class="c" x="340" y="128">N</text><text class="c" x="475" y="128">M</text><text class="c" x="630" y="128">N</text>
     </svg>
     <figcaption><b>Figure 6.2.</b> ER diagram of the investigation department (Chen notation): INVESTIGATOR 1 : N CASE, CASE M : N SUSPECT. Relationships can have attributes too (role, assignment_date); a dashed line marks a derived attribute</figcaption>
   </figure>
@@ -1026,8 +1026,8 @@ UPDATE guruhlar SET kurator = 'Abdullayev' WHERE guruh = 'KI-21';
   <h3>Cardinality and participation</h3>
   <div class="grid c3">
     <div class="feature"><div class="ic">1:1</div><h4>One-to-one</h4><p>One citizen — one biometric passport (the valid one). In tables: foreign key + <code>UNIQUE</code>.</p></div>
-    <div class="feature"><div class="ic">1: N</div><h4>One-to-many</h4><p>One investigator — many cases; one group — many students. In tables: a foreign key on the “many” side.</p></div>
-    <div class="feature"><div class="ic">M: N</div><h4>Many-to-many</h4><p>Many suspects in one case, one suspect in many cases. In tables: a separate <b>junction table</b>.</p></div>
+    <div class="feature"><div class="ic">1:N</div><h4>One-to-many</h4><p>One investigator — many cases; one group — many students. In tables: a foreign key on the “many” side.</p></div>
+    <div class="feature"><div class="ic">M:N</div><h4>Many-to-many</h4><p>Many suspects in one case, one suspect in many cases. In tables: a separate <b>junction table</b>.</p></div>
   </div>
   <p><b>Participation</b> is whether every instance of an entity must take part in the relationship: <b>total</b> (every case must have an investigator — a double line in Chen notation) or <b>partial</b> (a new investigator may not have any cases yet). Practical tools (MySQL Workbench, draw.io, dbdiagram.io) often use the <b>“crow’s foot”</b> notation: a “claw” at the end of a line means “many”, a short bar means “one”, and a circle means “may be zero”.</p>
 
@@ -1065,7 +1065,7 @@ CREATE TABLE ish_gumondor (
   </script></div>
 
   <div class="w-match" data-title="Determine the cardinality"><script type="application/json">
-  [["Student — Student ID card (current)","1 : 1"],["Guruh — Talaba","1 : N"],["Student — Subject (studies)","M : N"],["Viloyat — Tuman","1 : N"],["Aktyor — Film","M : N"]]
+  [["Student — Student ID card (current)","1 : 1"],["Group — Student","1 : N"],["Student — Subject (studies)","M : N"],["Region — District","1 : N"],["Actor — Film","M : N"]]
   </script></div>
   <div class="callout note"><span class="ct">ER and normalization are friends</span><p>Tables derived from a correctly drawn ER diagram are usually already close to 3NF. Normalization, in turn, is a tool for <b>checking</b> an ER design: if a table turns out to have a partial or transitive dependency, an entity is “hiding” in the ER model. You practised building detailed ER diagrams in Practical class 1; here we have reinforced the theory behind them.</p></div>
 </section>
@@ -1113,13 +1113,13 @@ CREATE TABLE ish_gumondor (
   [{"q":"In a table a detective's phone is repeated in 40 rows and was updated in only one row. Which anomaly is this?","o":["Update anomaly","Insertion anomaly","Deletion anomaly","Not an anomaly"],"a":0,"e":"One fact in many places — a contradiction on update."},
    {"q":"What does <code>X → Y</code> mean?","o":["The value of X uniquely determines the value of Y","The value of Y determines X","X and Y are equal","X is a foreign key to Y"],"a":0,"e":"Same X — same Y."},
    {"q":"What is the requirement of 1NF?","o":["An atomic value in every cell","No transitive dependency","No partial dependency","Every determinant is a key"],"a":0,"e":"The others are the requirements of 2NF, 3NF and BCNF."},
-   {"q":"In which tables can a partial dependency occur?","o":["With a composite primary key","Only with a single-column one","Kalitsiz","Only those in 3NF"],"a":0,"e":"Only a composite key has a “part”."},
-   {"q":"<code>MIJOZ(<u>id</u>, shahar, viloyat)</code>, <code>shahar → viloyat</code>. Which form is violated?","o":["3NF","1NF","2NF","Hech biri"],"a":0,"e":"The transitive dependency id → shahar → viloyat."},
+   {"q":"In which tables can a partial dependency occur?","o":["With a composite primary key","Only with a single-column one","Without a key","Only those in 3NF"],"a":0,"e":"Only a composite key has a “part”."},
+   {"q":"<code>MIJOZ(<u>id</u>, shahar, viloyat)</code>, <code>shahar → viloyat</code>. Which form is violated?","o":["3NF","1NF","2NF","None of them"],"a":0,"e":"The transitive dependency id → shahar → viloyat."},
    {"q":"What does it mean for a decomposition to be lossless?","o":["Joining the parts with JOIN restores the original table exactly","The total size of the parts is small","The parts contain no NULL","There are no more than two parts"],"a":0,"e":"Restoration with no extra spurious rows and no loss."},
-   {"q":"In what shape is a relationship drawn in Chen notation?","o":["Romb","Rectangle","Oval","Double oval"],"a":0,"e":"Rectangle — entity, oval — attribute."},
+   {"q":"In what shape is a relationship drawn in Chen notation?","o":["Rhombus","Rectangle","Oval","Double oval"],"a":0,"e":"Rectangle — entity, oval — attribute."},
    {"q":"How is a multivalued attribute (for example, phones) converted into a table?","o":["As a separate table","In one column, separated by commas","Columns tel1, tel2, tel3","It is not stored at all"],"a":0,"e":"A separate table, as 1NF requires."},
    {"q":"In a 1 : N relationship, which table gets the foreign key?","o":["The table on the N (“many”) side","In the table on the “1” side","In both","The junction table"],"a":0,"e":"Each case stores the id of its detective."},
-   {"q":"What does the phrase “the key, the whole key, and nothing but the key” summarise?","o":["The requirements of 1NF, 2NF and 3NF","SQL sintaksisini","ER notatsiyasini","Indekslash qoidalarini"],"a":0,"e":"The key — 1NF, the whole key — 2NF, only the key — 3NF."}]
+   {"q":"What does the phrase “the key, the whole key, and nothing but the key” summarise?","o":["The requirements of 1NF, 2NF and 3NF","SQL syntax","ER notatsiyasini","Indexing rules"],"a":0,"e":"The key — 1NF, the whole key — 2NF, only the key — 3NF."}]
   </script></div>
 </section>
 
@@ -1371,7 +1371,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

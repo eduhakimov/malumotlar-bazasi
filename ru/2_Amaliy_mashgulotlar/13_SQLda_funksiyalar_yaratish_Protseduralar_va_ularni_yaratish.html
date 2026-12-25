@@ -1026,7 +1026,7 @@ $$;
       tm.forEach(clearTimeout);tm=[];cells('.a13-c1');cells('.a13-c2');
       var N=+q('.a13-n').value, c1=w.querySelectorAll('.a13-c1 span'), c2=w.querySelectorAll('.a13-c2 span');
       q('.a13-s1').textContent='команд: 0';q('.a13-s2').textContent='команд: 0';q('.a13-sum').textContent='…';
-      tm.push(setTimeout(function(){c2.forEach(function(s){s.className='d';});q('.a13-s2').textContent='команды: 1 (один UPDATE, '+fmt(N)+' qator)';},400));
+      tm.push(setTimeout(function(){c2.forEach(function(s){s.className='d';});q('.a13-s2').textContent='команды: 1 (один UPDATE, '+fmt(N)+' стр.)';},400));
       for(var i=0;i<M;i++)(function(i){tm.push(setTimeout(function(){c1[i].className='k';setTimeout(function(){c1[i].className='d';},120);var done=Math.round((i+1)/M*N);q('.a13-s1').textContent='команды: '+fmt(done*3+3)+' (OPEN + '+fmt(done)+' × FETCH/IF/UPDATE)';},200+i*90));})(i);
       tm.push(setTimeout(function(){
         var k=N*3+3, t1=N*0.05, t2=N*0.002;
@@ -1066,7 +1066,7 @@ s = int(input())
 
 print(" | ".join(f"{i}: {bal}" for i, bal in con.execute("SELECT id, balans FROM hisob ORDER BY id")))
   </script>
-  <script type="application/json" class="testlar">[{"in":"1\n2\n50000","out":"1: 200000 | 2: 130000 | 3: 0"},{"in":"2\n3\n90000","out":"Rad etildi: Mablag‘ yetarli emas\n1: 250000 | 2: 80000 | 3: 0","nom":"yetmaydi — rollback"},{"in":"1\n3\n250000","out":"1: 0 | 2: 80000 | 3: 250000","nom":"aynan butun balans"}]</script>
+  <script type="application/json" class="testlar">[{"in":"1\n2\n50000","out":"1: 200000 | 2: 130000 | 3: 0"},{"in":"2\n3\n90000","out":"Rad etildi: Mablag‘ yetarli emas\n1: 250000 | 2: 80000 | 3: 0","nom":"не хватает — rollback"},{"in":"1\n3\n250000","out":"1: 0 | 2: 80000 | 3: 250000","nom":"ровно весь баланс"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 
@@ -1142,7 +1142,7 @@ SELECT * FROM javob;
 
   <div class="w-trials" data-title="Эксперименты"><script type="application/json">
   [{"t":"Оконная функция и WHERE","task":"<p><code>SELECT nik FROM oyinchi WHERE RANK() OVER (ORDER BY ochko DESC) = 1;</code></p>","predict":{"q":"Что произойдёт?","o":["Ошибка: misuse of window function","Выведется сильнейший игрок","Все игроки","Пустой результат"],"a":0},"result":"<b>Error</b>: misuse of window function RANK()","why":"WHERE выполняется до оконных функций. Решение — CTE/подзапрос (задание 2)."},
-   {"t":"with con: и ошибка","task":"<pre class=\"code\">with con:\n    con.execute(\"UPDATE hisob SET balans = balans - 100 WHERE id = 1\")\n    1 / 0\n</pre>","predict":{"q":"1-hisob balansi?","o":["Не изменится (ROLLBACK)","Уменьшится на 100","Таблица удалится","Счёт заблокируется"],"a":0},"result":"<b>не изменится</b> (ZeroDivisionError + ROLLBACK)","why":"Если из блока <code>with con:</code> вылетает исключение, соединение откатывает транзакцию."},
+   {"t":"with con: и ошибка","task":"<pre class=\"code\">with con:\n    con.execute(\"UPDATE hisob SET balans = balans - 100 WHERE id = 1\")\n    1 / 0\n</pre>","predict":{"q":"Баланс счёта 1?","o":["Не изменится (ROLLBACK)","Уменьшится на 100","Таблица удалится","Счёт заблокируется"],"a":0},"result":"<b>не изменится</b> (ZeroDivisionError + ROLLBACK)","why":"Если из блока <code>with con:</code> вылетает исключение, соединение откатывает транзакцию."},
    {"t":"Медиана и NULL","task":"<p><code>SELECT mediana(ochko)</code> — все очки в группе равны NULL.</p>","predict":{"q":"Результат? (решение из задания 5)","o":["NULL","0","Ошибка","Пустая строка"],"a":0},"result":"<code>NULL</code>","why":"step() отбрасывает NULL, а finalize() для пустого списка возвращает None — в SQL это NULL. Стандартный AVG ведёт себя так же."}]
   </script></div>
 </section>
@@ -1236,7 +1236,7 @@ SELECT * FROM reyting ORDER BY tur, orin, nik;
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Очки: 300, 300, 250. Результат DENSE_RANK()?","o":["1, 1, 2","1, 1, 3","1, 2, 3","2, 2, 1"],"a":0,"e":"DENSE_RANK sakramaydi; RANK 1,1,3; ROW_NUMBER 1,2,3."},
+  [{"q":"Очки: 300, 300, 250. Результат DENSE_RANK()?","o":["1, 1, 2","1, 1, 3","1, 2, 3","2, 2, 1"],"a":0,"e":"DENSE_RANK не делает пропусков; RANK 1,1,3; ROW_NUMBER 1,2,3."},
    {"q":"Что пишут внутри OVER, чтобы считать «внутри каждой команды»?","o":["PARTITION BY jamoa","GROUP BY jamoa","ORDER BY jamoa","WHERE jamoa"],"a":0,"e":"PARTITION BY делит окно на группы, а строки сохраняются."},
    {"q":"Какой метод возвращает результат в агрегатной функции на Python?","o":["finalize()","step()","__init__()","value()"],"a":0,"e":"step — на каждой строке, finalize — результат в конце."},
    {"q":"Главное преимущество подхода на множествах перед курсором?","o":["Все строки одной командой — быстро и просто","Можно проверить каждую строку отдельно","Работает только в SQLite","Транзакция не нужна"],"a":0,"e":"SQL создан для работы с множествами."},
@@ -1268,7 +1268,7 @@ SELECT * FROM reyting ORDER BY tur, orin, nik;
     <li>Преобразуйте вариант с курсором в UPDATE над множеством и прокомментируйте разницу.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Bank: pul_otkazish(kimdan, kimga, summa, OUT holat); hisobot — har mijozning oylik aylanmasi va o‘rni.","Интернет-магазин: buyurtma_rasmiylashtir(mijoz, mahsulot, soni, OUT buyurtma_id); отчёт — топ-3 продаж в категории (RANK).","Kutubxona: kitob_berish(kitobxon, kitob, OUT muddat); hisobot — kitobxonlarning oylik o‘qish dinamikasi (LAG).","Kiber-turnir: natija_kirit(nik, tur, ochko) + reyting_yangila(tur); hisobot — jamg‘arma ochkolar.","Dekanat: semestr_yakunla(guruh, OUT stipendiyachilar_soni); hisobot — guruhdagi GPA reytingi.","Mehmonxona: bron_qil(mijoz, xona, kirish, chiqish, OUT narx); hisobot — oylar bo‘yicha band xonalar va o‘sish (LAG).","Ombor: tovar_kochirish(ombor_a, ombor_b, tovar, soni); hisobot — har ombordagi qoldiq ulushi (SUM OVER PARTITION).","Taksi: safar_yakunla(safar, masofa, OUT narx); hisobot — haydovchilarning kunlik daromad reytingi.","Fitnes: abonement_uzaytir(azo, oy_soni, OUT yangi_muddat); hisobot — a’zolarning tashrif jamg‘armasi.","Kinoteatr: chipta_sot(seans, orin, OUT chipta_id); hisobot — filmlarning haftalik reytingi (DENSE_RANK).","Kommunal: tolov_qabul(abonent, summa, OUT qarz); hisobot — abonentlarning oydan-oyga sarf o‘zgarishi (LAG).","Доставка: buyurtma_tayinla(buyurtma, kuryer, OUT holat); отчёт — место курьеров по числу доставок."]
+  ["Банк: pul_otkazish(kimdan, kimga, summa, OUT holat); отчёт — месячный оборот и место каждого клиента.","Интернет-магазин: buyurtma_rasmiylashtir(mijoz, mahsulot, soni, OUT buyurtma_id); отчёт — топ-3 продаж в категории (RANK).","Библиотека: kitob_berish(kitobxon, kitob, OUT muddat); отчёт — помесячная динамика чтения читателей (LAG).","Киберспортивный турнир: natija_kirit(nik, tur, ochko) + reyting_yangila(tur); отчёт — накопленные очки.","Деканат: semestr_yakunla(guruh, OUT stipendiyachilar_soni); отчёт — рейтинг по GPA в группе.","Гостиница: bron_qil(mijoz, xona, kirish, chiqish, OUT narx); отчёт — занятые номера по месяцам и прирост (LAG).","Склад: tovar_kochirish(ombor_a, ombor_b, tovar, soni); отчёт — доля остатка в каждом складе (SUM OVER PARTITION).","Такси: safar_yakunla(safar, masofa, OUT narx); отчёт — дневной рейтинг доходов водителей.","Фитнес: abonement_uzaytir(azo, oy_soni, OUT yangi_muddat); отчёт — накопленное число посещений членов клуба.","Кинотеатр: chipta_sot(seans, orin, OUT chipta_id); отчёт — еженедельный рейтинг фильмов (DENSE_RANK).","Коммунальные услуги: tolov_qabul(abonent, summa, OUT qarz); отчёт — изменение расхода абонентов от месяца к месяцу (LAG).","Доставка: buyurtma_tayinla(buyurtma, kuryer, OUT holat); отчёт — место курьеров по числу доставок."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1489,7 +1489,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

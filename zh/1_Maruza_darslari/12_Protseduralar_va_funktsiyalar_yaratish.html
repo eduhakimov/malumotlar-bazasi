@@ -695,7 +695,7 @@ code{color:var(--accent)}
         <line x1="350" y1="20" x2="350" y2="245" stroke="#8F826C" stroke-dasharray="4 4"/>
         <rect x="380" y="45" width="90" height="190" rx="10" fill="#2B231B" stroke="#C9BBA0"/><text x="425" y="140" fill="#F3EAD8">应用</text>
         <rect x="580" y="45" width="100" height="190" rx="10" fill="#3A2E20" stroke="#34D399"/><text x="630" y="80" fill="#34D399">MB</text>
-        <g fill="#C9BBA0" font-size="10" text-anchor="start"><text x="590" y="110">pul_otkazish:</text><text x="590" y="128">· SELECT</text><text x="590" y="146">· 没有</text><text x="590" y="164">· UPDATE ×2</text><text x="590" y="182">· INSERT</text><text x="590" y="200">· COMMIT</text></g>
+        <g fill="#C9BBA0" font-size="10" text-anchor="start"><text x="590" y="110">pul_otkazish:</text><text x="590" y="128">· SELECT</text><text x="590" y="146">· IF</text><text x="590" y="164">· UPDATE ×2</text><text x="590" y="182">· INSERT</text><text x="590" y="200">· COMMIT</text></g>
         <line x1="470" y1="140" x2="578" y2="140" stroke="#34D399" stroke-width="2.4" marker-end="url(#m12ag)"/>
         <text x="524" y="132" fill="#34D399" font-size="11">CALL …</text>
       </g>
@@ -867,7 +867,7 @@ code{color:var(--accent)}
       q('.m12-tb').innerHTML=H.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td class="'+(chg[r[0]]?'ch':'')+'">'+fmt(r[2])+'</td></tr>';}).join('');
       q('.m12-j').innerHTML=J.length?J.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+fmt(r[2])+'</td></tr>';}).join(''):'<tr><td colspan="3" style="color:var(--muted)">（空）</td></tr>';
     }
-    function vars(v){q('.m12-v').innerHTML='p_kimdan = '+v.a+'<br>p_kimga = '+v.b+'<br>p_summa = '+fmt(v.s)+'<br>v_balans = '+(v.bal===undefined?'NULL':fmt(v.bal))+'<br>p_holat = '+(v.h?"'"+v.h+"'":'NULL')+'<br>tranzaksiya: '+(v.tx||'—');}
+    function vars(v){q('.m12-v').innerHTML='p_kimdan = '+v.a+'<br>p_kimga = '+v.b+'<br>p_summa = '+fmt(v.s)+'<br>v_balans = '+(v.bal===undefined?'NULL':fmt(v.bal))+'<br>p_holat = '+(v.h?"'"+v.h+"'":'NULL')+'<br>事务： '+(v.tx||'—');}
     function hl(i,c){var sp=w.querySelectorAll('.m12-code span');sp.forEach(function(s){s.className='';});if(i>=0&&sp[i])sp[i].className=c||'on';}
     function reset(){H=BASE.map(function(r){return r.slice();});J=[];chg={};draw();vars({a:'—',b:'—',s:0});hl(-1);q('.m12-msg').textContent='';q('.m12-net').textContent='';run=null;}
     function find(id){for(var i=0;i<H.length;i++)if(H[i][0]===id)return H[i];return null;}
@@ -1106,7 +1106,7 @@ SELECT * FROM hisob;
   <div class="minut"><h4>// 1 分钟记住</h4><ol>
     <li>存储过程是保存在数据库中的一组具名操作；用 <code>CALL</code> 调用；有 IN/OUT/INOUT 参数。</li>
     <li>函数返回一个值（<code>RETURNS</code>、<code>RETURN</code>），在 SELECT 中使用。</li>
-    <li>在MySQL中： <code>DELIMITER $$</code>, <code>DECLARE</code> 在身体的头上， <code>SIGNAL SQLSTATE '45000'</code>, <code>EXIT HANDLER</code>.</li>
+    <li>MySQL: <code>DELIMITER $$</code>, <code>DECLARE</code> 位于主体开头, <code>SIGNAL SQLSTATE '45000'</code>, <code>EXIT HANDLER</code>.</li>
     <li>优点：规则唯一、网络往返少、借助 <code>GRANT EXECUTE</code> 保证安全。缺点：与特定数据库绑定。</li>
     <li>SQLite：没有存储过程 → VIEW、INSTEAD OF 触发器、<code>create_function</code>。</li>
   </ol></div>
@@ -1116,14 +1116,14 @@ SELECT * FROM hisob;
     <div><span class="e">🚆</span><b>售票</b>“订座”过程：座位是否空闲 → 锁定座位 → 等待付款——在一个事务内完成。</div>
   </div>
   <div class="w-match" data-title="任务 ↔ 最合适的工具"><script type="application/json">
-  [["在 SELECT 中计算每个订单的配送费","存储函数"],["办理订单：检查库存、扣减、记录支付","Saqlanadigan protsedura"],["把每次价格变动自动写入历史表","Trigger"],["在 SQLite 的 SQL 中使用 Python 函数","con.create_function()"],["在 SQLite 中实现类似带参数“CALL”的操作","INSTEAD OF 触发器 + 空 VIEW"]]
+  [["在 SELECT 中计算每个订单的配送费","存储函数"],["办理订单：检查库存、扣减、记录支付","存储过程"],["把每次价格变动自动写入历史表","触发器"],["在 SQLite 的 SQL 中使用 Python 函数","con.create_function()"],["在 SQLite 中实现类似带参数“CALL”的操作","INSTEAD OF 触发器 + 空 VIEW"]]
   </script></div>
 </section>
 
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 12 结业测试"><script type="application/json">
-  [{"q":"存储过程如何调用（MySQL）？","o":["CALL nom(…);","SELECT nom(…);","EXECUTE TRIGGER nom;","RUN nom;"],"a":0,"e":"CALL — protsedura; SELECT ichida — funksiya."},
+  [{"q":"存储过程如何调用（MySQL）？","o":["CALL nom(…);","SELECT nom(…);","EXECUTE TRIGGER nom;","RUN nom;"],"a":0,"e":"用 CALL 调用的是存储过程；在 SELECT 中使用的是函数。"},
    {"q":"哪种参数类型把结果从过程返回给调用者？","o":["OUT","IN","RETURN","DEFAULT"],"a":0,"e":"OUT（或 INOUT）参数会写入调用者的变量。"},
    {"q":"函数与存储过程的主要区别是什么？","o":["只返回一个值，并可在 SQL 表达式中使用","不接受参数","只有 Oracle 中有","由事件自动触发"],"a":0,"e":"RETURNS/RETURN 是函数的标志。"},
    {"q":"在 MySQL 中为什么要写 <code>DELIMITER $$</code>？","o":["避免过程体中的 ; 把命令截断","为了加快过程的速度","用来分隔参数","用来写注释"],"a":0,"e":"客户端把 $$ 当作命令结束符。"},
@@ -1383,7 +1383,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

@@ -661,10 +661,10 @@ code{color:var(--accent)}
   [
    {"t":"ODBC (Open Database Connectivity)","d":"A standard for applications to access DBMSs through a single set of C functions (API). Released by Microsoft in 1992; based on the CLI specification of the SQL Access Group (later the ISO SQL/CLI standard)."},
    {"t":"Driver Manager","d":"Driver Manager: directs an application’s call to the right driver. In Windows — odbc32.dll, in Linux — unixODBC or iODBC."},
-   {"t":"ODBC drayveri","d":"A “translator” library for a particular DBMS: MySQL Connector/ODBC, psqlODBC, ODBC Driver 18 for SQL Server, SQLite ODBC…"},
+   {"t":"ODBC driver","d":"A “translator” library for a particular DBMS: MySQL Connector/ODBC, psqlODBC, ODBC Driver 18 for SQL Server, SQLite ODBC…"},
    {"t":"DSN (Data Source Name)","d":"A name under which connection settings (driver, server, port, database) are saved. User DSN — for one user, System DSN — for everyone on the computer, File DSN — kept as a file."},
    {"t":"Connection string","d":"“key=value;” pairs: <code>DSN=klinika;UID=…;PWD=…;</code> or without a DSN: <code>DRIVER={…};SERVER=…;DATABASE=…;</code>"},
-   {"t":"Dastak (handle)","d":"References to ODBC objects: <b>ENV</b> (environment) → <b>DBC</b> (connection) → <b>STMT</b> (statement). Each is created with SQLAllocHandle and released with SQLFreeHandle."},
+   {"t":"Handle","d":"References to ODBC objects: <b>ENV</b> (environment) → <b>DBC</b> (connection) → <b>STMT</b> (statement). Each is created with SQLAllocHandle and released with SQLFreeHandle."},
    {"t":"SQLRETURN","d":"The code returned by every ODBC function: SQL_SUCCESS (0), SQL_SUCCESS_WITH_INFO (1), SQL_NO_DATA (100), SQL_ERROR (−1), SQL_INVALID_HANDLE (−2)."},
    {"t":"SQLSTATE","d":"A 5-character standard error code: 08001 — could not connect to the server, 28000 — wrong login/password, IM002 — DSN not found, 23000 — integrity constraint violated, 42S02 — no such table."}
   ]
@@ -855,7 +855,7 @@ code{color:var(--accent)}
     var w=document.getElementById('a14-oqim'); if(!w) return;
     function q(s){return w.querySelector(s);}
     var S={
-      base:[["SQLAllocHandle(SQL_HANDLE_ENV, …, &env)","SQL_SUCCESS (0)","s",{env:1},"The environment handle has been created."],["SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, SQL_OV_ODBC3)","SQL_SUCCESS (0)","s",{},"ODBC 3.x xulq-atvori tanlandi."],["SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc)","SQL_SUCCESS (0)","s",{dbc:1},"The connection handle (not yet connected)."]],
+      base:[["SQLAllocHandle(SQL_HANDLE_ENV, …, &env)","SQL_SUCCESS (0)","s",{env:1},"The environment handle has been created."],["SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, SQL_OV_ODBC3)","SQL_SUCCESS (0)","s",{},"ODBC 3.x behavior selected."],["SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc)","SQL_SUCCESS (0)","s",{dbc:1},"The connection handle (not yet connected)."]],
       ok:[["SQLDriverConnect(dbc, \"DSN=klinika;UID=talaba;PWD=…\")","SQL_SUCCESS (0)","s",{},"The Driver Manager loaded the MySQL driver according to the DSN and connected."],["SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt)","SQL_SUCCESS (0)","s",{stmt:1},"Statement handle."],["SQLExecDirect(stmt, \"SELECT id, fio FROM bemor\")","SQL_SUCCESS (0)","s",{},"The query was executed on the server, and the result is in a cursor."],["SQLBindCol(stmt, 1 …), SQLBindCol(stmt, 2 …)","SQL_SUCCESS (0)","s",{},"The columns were bound to C++ variables."],["SQLFetch(stmt)  → 1 | Aziz Karimov","SQL_SUCCESS (0)","s",{},""],["SQLFetch(stmt)  → 2 | Malika Tursunova","SQL_SUCCESS (0)","s",{},""],["SQLFetch(stmt)","SQL_NO_DATA (100)","n",{},"The rows are exhausted — this is not an error but the signal to leave the loop."]],
       dsn:[["SQLDriverConnect(dbc, \"DSN=klinka;…\")","SQL_ERROR (−1)","e",{},""],["SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, …)","SQLSTATE IM002","e",{},"[Microsoft][ODBC Driver Manager] Data source name not found and no default driver specified. — DSN nomida xato: klinka ≠ klinika."]],
       tbl:[["SQLDriverConnect(dbc, \"DSN=klinika;…\")","SQL_SUCCESS (0)","s",{},""],["SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt)","SQL_SUCCESS (0)","s",{stmt:1},""],["SQLExecDirect(stmt, \"SELECT * FROM bemorlar\")","SQL_ERROR (−1)","e",{},""],["SQLGetDiagRec(SQL_HANDLE_STMT, stmt, 1, …)","SQLSTATE 42S02","e",{},"[MySQL][ODBC 8.0(w) Driver][mysqld] Table 'klinika.bemorlar' doesn't exist."]],
@@ -875,7 +875,7 @@ code{color:var(--accent)}
   </script>
 
   <div class="w-order" data-title="1. Put the ODBC calls in order" data-desc="Put into the correct order the calls in a C++ program that reads the result of a SELECT."><script type="application/json">
-  ["SQLAllocHandle(SQL_HANDLE_ENV, …)","SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, SQL_OV_ODBC3)","SQLAllocHandle(SQL_HANDLE_DBC, env, …)","SQLDriverConnect(dbc, \"DSN=…\")","SQLAllocHandle(SQL_HANDLE_STMT, dbc, …)","SQLExecDirect(stmt, \"SELECT …\")","SQLBindCol(stmt, …)","SQLFetch(stmt) — SQL_NO_DATA gacha","SQLFreeHandle(SQL_HANDLE_STMT, stmt)","SQLDisconnect(dbc)","SQLFreeHandle(SQL_HANDLE_DBC, dbc)","SQLFreeHandle(SQL_HANDLE_ENV, env)"]
+  ["SQLAllocHandle(SQL_HANDLE_ENV, …)","SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, SQL_OV_ODBC3)","SQLAllocHandle(SQL_HANDLE_DBC, env, …)","SQLDriverConnect(dbc, \"DSN=…\")","SQLAllocHandle(SQL_HANDLE_STMT, dbc, …)","SQLExecDirect(stmt, \"SELECT …\")","SQLBindCol(stmt, …)","SQLFetch(stmt) — until SQL_NO_DATA","SQLFreeHandle(SQL_HANDLE_STMT, stmt)","SQLDisconnect(dbc)","SQLFreeHandle(SQL_HANDLE_DBC, dbc)","SQLFreeHandle(SQL_HANDLE_ENV, env)"]
   </script></div>
   <div class="w-match" data-title="2. Function ↔ its job"><script type="application/json">
   [["SQLDriverConnect","connecting to a DBMS via a connection string or DSN"],["SQLPrepare + SQLExecute","preparing a query once and executing it many times"],["SQLBindParameter","binding a program variable to the ? mark in a query"],["SQLBindCol","binding a result column to a program variable"],["SQLFetch","fetching the next row from the result"],["SQLGetDiagRec","reading SQLSTATE and the message when an error occurs"],["SQLEndTran","ending a transaction: SQL_COMMIT or SQL_ROLLBACK"]]
@@ -934,7 +934,7 @@ INSERT INTO bemor (fio, telefon, shifokor_id) VALUES
 # parametrli SELECT va fetchone()
 
   </script>
-  <script type="application/json" class="testlar">[{"in":"+998935556677","out":"Malika Tursunova (shifokor: 2)"},{"in":"+998901112233","out":"Aziz Karimov (shifokor: 1)"},{"in":"+998000000000","out":"SQL_NO_DATA: bemor topilmadi"},{"in":"' OR '1'='1","out":"SQL_NO_DATA: bemor topilmadi","nom":"injection urinishi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"+998935556677","out":"Malika Tursunova (shifokor: 2)"},{"in":"+998901112233","out":"Aziz Karimov (shifokor: 1)"},{"in":"+998000000000","out":"SQL_NO_DATA: bemor topilmadi"},{"in":"' OR '1'='1","out":"SQL_NO_DATA: bemor topilmadi","nom":"injection attempt"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 
@@ -969,7 +969,7 @@ INSERT INTO bemor (fio, shifokor_id) VALUES
 # so‘rov va sikl
 
   </script>
-  <script type="application/json" class="testlar">[{"in":"1","out":"1. Aziz Karimov\n2. Bekzod Sobirov\n3. Jasur Aliyev\nJami: 3"},{"in":"2","out":"1. Malika Tursunova\n2. Nodira Qodirova\nJami: 2"},{"in":"7","out":"Jami: 0","nom":"bemorsiz shifokor"}]</script>
+  <script type="application/json" class="testlar">[{"in":"1","out":"1. Aziz Karimov\n2. Bekzod Sobirov\n3. Jasur Aliyev\nJami: 3"},{"in":"2","out":"1. Malika Tursunova\n2. Nodira Qodirova\nJami: 2"},{"in":"7","out":"Jami: 0","nom":"doctor without patients"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 
@@ -995,7 +995,7 @@ satr = input()
 # ajrating va chiqaring
 
   </script>
-  <script type="application/json" class="testlar">[{"in":"DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=localhost;PORT=3306;DATABASE=klinika;UID=talaba;PWD=Sir2026!;","out":"DRIVER = {MySQL ODBC 8.0 Unicode Driver}\nSERVER = localhost\nPORT = 3306\nDATABASE = klinika\nUID = talaba\nPWD = ********"},{"in":"dsn=klinika;uid=admin;pwd=12345","out":"DSN = klinika\nUID = admin\nPWD = ********","nom":"kichik harfli kalitlar, oxirida ; yo‘q"},{"in":"DSN=hisobot;;Trusted_Connection=yes;","out":"DSN = hisobot\nTRUSTED_CONNECTION = yes","nom":"bo‘sh qism"}]</script>
+  <script type="application/json" class="testlar">[{"in":"DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=localhost;PORT=3306;DATABASE=klinika;UID=talaba;PWD=Sir2026!;","out":"DRIVER = {MySQL ODBC 8.0 Unicode Driver}\nSERVER = localhost\nPORT = 3306\nDATABASE = klinika\nUID = talaba\nPWD = ********"},{"in":"dsn=klinika;uid=admin;pwd=12345","out":"DSN = klinika\nUID = admin\nPWD = ********","nom":"lowercase keywords, no ; at the end"},{"in":"DSN=hisobot;;Trusted_Connection=yes;","out":"DSN = hisobot\nTRUSTED_CONNECTION = yes","nom":"empty part"}]</script>
   <script type="text/plain" class="yechim">
 satr = input()
 for qism in satr.split(";"):
@@ -1022,7 +1022,7 @@ INSERT INTO bemor (fio, telefon) VALUES ('Aziz Karimov','+998901112233'), ('Mali
 # try / except sqlite3.IntegrityError
 
   </script>
-  <script type="application/json" class="testlar">[{"in":"Sardor Usmonov\n+998977770000","out":"SQL_SUCCESS: id = 3"},{"in":"Jasur Aliyev\n+998901112233","out":"SQL_ERROR [23000]: UNIQUE constraint failed: bemor.telefon","nom":"takror telefon"},{"in":"\n+998990000000","out":"SQL_ERROR [23000]: NOT NULL constraint failed: bemor.fio","nom":"bo‘sh fio"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Sardor Usmonov\n+998977770000","out":"SQL_SUCCESS: id = 3"},{"in":"Jasur Aliyev\n+998901112233","out":"SQL_ERROR [23000]: UNIQUE constraint failed: bemor.telefon","nom":"duplicate phone number"},{"in":"\n+998990000000","out":"SQL_ERROR [23000]: NOT NULL constraint failed: bemor.fio","nom":"empty fio"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 
@@ -1055,7 +1055,7 @@ INSERT INTO bemor (fio, telefon) VALUES ('Aziz Karimov','+998901112233');
 # executemany + commit / rollback
 
   </script>
-  <script type="application/json" class="testlar">[{"in":"2\nSardor Usmonov;+998977770000\nOtabek Rahimov;+998977771111","out":"COMMIT: 2 ta qo‘shildi\nBazada: 3 ta bemor"},{"in":"3\nSardor Usmonov;+998977770000\nZarina Ahmedova;+998901112233\nOtabek Rahimov;+998977771111","out":"ROLLBACK: hech narsa qo‘shilmadi\nBazada: 1 ta bemor","nom":"2-qator takror → hammasi bekor"},{"in":"1\nLaylo Karimova;+998935550000","out":"COMMIT: 1 ta qo‘shildi\nBazada: 2 ta bemor"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2\nSardor Usmonov;+998977770000\nOtabek Rahimov;+998977771111","out":"COMMIT: 2 ta qo‘shildi\nBazada: 3 ta bemor"},{"in":"3\nSardor Usmonov;+998977770000\nZarina Ahmedova;+998901112233\nOtabek Rahimov;+998977771111","out":"ROLLBACK: hech narsa qo‘shilmadi\nBazada: 1 ta bemor","nom":"row 2 is a duplicate → everything is rolled back"},{"in":"1\nLaylo Karimova;+998935550000","out":"COMMIT: 1 ta qo‘shildi\nBazada: 2 ta bemor"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 
@@ -1194,8 +1194,8 @@ ORDER BY qabullar_soni DESC, s.fio;
 
   <div class="w-trials" data-title="Test cases: predict"><script type="application/json">
   [{"t":"Bitness mismatch","task":"<p>A 32-bit legacy application is used on 64-bit Windows. The DSN was created in the 64-bit administrator (System32\\odbcad32.exe).</p>","predict":{"q":"What happens when the application connects?","o":["IM002: Data source name not found","Everything works","28000: Access denied","The application becomes 64-bit"],"a":0},"result":"<b>IM002</b> — DSN not found","why":"A 32-bit application sees only 32-bit DSNs and drivers. Create the DSN via SysWOW64\\odbcad32.exe (and install the 32-bit driver)."},
-   {"t":"SQLFetch loop","task":"<pre class=\"code\">while (SQLFetch(stmt) == SQL_SUCCESS) { … }</pre><p>Drayver ba’zi qatorlarda ogohlantirish bilan (masalan, matn qisqartirildi) qaytaradi.</p>","predict":{"q":"What happens?","o":["The loop stops at a row that returned SQL_SUCCESS_WITH_INFO","Everything is read","The program crashes","SQL_NO_DATA qaytadi"],"a":0},"result":"the loop stops too early","why":"SQL_SUCCESS_WITH_INFO (1) is success too. That is why the <code>SQL_SUCCEEDED(rc)</code> macro is used: it treats both 0 and 1 as true."},
-   {"t":"Commit unutildi","task":"<pre class=\"code\">con = sqlite3.connect(\"klinika.db\")\ncon.execute(\"INSERT INTO bemor (fio) VALUES ('Aziz')\")\ncon.close()</pre>","predict":{"q":"Will Aziz be in the database at the next connection?","o":["No — the transaction was not committed","Yes — close() saves it by itself","Yes, but fio is NULL","An error occurs"],"a":0},"result":"<b>no</b>","why":"Python sqlite3 opens a transaction itself before DML; <code>close()</code> does not commit. In ODBC too, if autocommit is off, <code>SQLEndTran(SQL_COMMIT)</code> is required."}]
+   {"t":"SQLFetch loop","task":"<pre class=\"code\">while (SQLFetch(stmt) == SQL_SUCCESS) { … }</pre><p>For some rows the driver returns a warning (for example, the text was truncated).</p>","predict":{"q":"What happens?","o":["The loop stops at a row that returned SQL_SUCCESS_WITH_INFO","Everything is read","The program crashes","SQL_NO_DATA is returned"],"a":0},"result":"the loop stops too early","why":"SQL_SUCCESS_WITH_INFO (1) is success too. That is why the <code>SQL_SUCCEEDED(rc)</code> macro is used: it treats both 0 and 1 as true."},
+   {"t":"COMMIT was forgotten","task":"<pre class=\"code\">con = sqlite3.connect(\"klinika.db\")\ncon.execute(\"INSERT INTO bemor (fio) VALUES ('Aziz')\")\ncon.close()</pre>","predict":{"q":"Will Aziz be in the database at the next connection?","o":["No — the transaction was not committed","Yes — close() saves it by itself","Yes, but fio is NULL","An error occurs"],"a":0},"result":"<b>no</b>","why":"Python sqlite3 opens a transaction itself before DML; <code>close()</code> does not commit. In ODBC too, if autocommit is off, <code>SQLEndTran(SQL_COMMIT)</code> is required."}]
   </script></div>
 </section>
 
@@ -1276,7 +1276,7 @@ for _ in range(n):
 
 print(f"Jami bemorlar: {con.execute('SELECT COUNT(*) FROM bemor').fetchone()[0]}")
     </script>
-    <script type="application/json" class="testlar">[{"in":"5\nQOSH Sardor Usmonov;+998977770000\nTOP +998977770000\nQOSH Zarina Ahmedova;+998901112233\nOCHIR +998000000000\nSALOM","out":"SQL_SUCCESS (0): id=3\nSQL_SUCCESS (0): Sardor Usmonov\nSQL_ERROR (-1) [23000]: UNIQUE constraint failed: bemor.telefon\nSQL_NO_DATA (100)\nSQL_ERROR (-1) [42000]: noma’lum buyruq\nJami bemorlar: 3"},{"in":"3\nOCHIR +998935556677\nTOP +998935556677\nTOP +998901112233","out":"SQL_SUCCESS (0): 1 qator\nSQL_NO_DATA (100)\nSQL_SUCCESS (0): Aziz Karimov\nJami bemorlar: 1","nom":"o‘chirish va qidiruv"},{"in":"2\nQOSH O'Brien Kim;+998900000001\nTOP +998900000001","out":"SQL_SUCCESS (0): id=3\nSQL_SUCCESS (0): O'Brien Kim\nJami bemorlar: 3","nom":"ismda apostrof (parametr kerak!)"}]</script>
+    <script type="application/json" class="testlar">[{"in":"5\nQOSH Sardor Usmonov;+998977770000\nTOP +998977770000\nQOSH Zarina Ahmedova;+998901112233\nOCHIR +998000000000\nSALOM","out":"SQL_SUCCESS (0): id=3\nSQL_SUCCESS (0): Sardor Usmonov\nSQL_ERROR (-1) [23000]: UNIQUE constraint failed: bemor.telefon\nSQL_NO_DATA (100)\nSQL_ERROR (-1) [42000]: noma’lum buyruq\nJami bemorlar: 3"},{"in":"3\nOCHIR +998935556677\nTOP +998935556677\nTOP +998901112233","out":"SQL_SUCCESS (0): 1 qator\nSQL_NO_DATA (100)\nSQL_SUCCESS (0): Aziz Karimov\nJami bemorlar: 1","nom":"delete and search"},{"in":"2\nQOSH O'Brien Kim;+998900000001\nTOP +998900000001","out":"SQL_SUCCESS (0): id=3\nSQL_SUCCESS (0): O'Brien Kim\nJami bemorlar: 3","nom":"apostrophe in the name (a parameter is needed!)"}]</script>
     <script type="text/plain" class="yechim">
 import sqlite3
 
@@ -1570,7 +1570,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

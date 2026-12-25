@@ -659,14 +659,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Predmet soha","d":"The part of the real world reflected in the database: a library, a polyclinic, a taxi service."},
-   {"t":"Konseptual model","d":"A model independent of any DBMS and understandable to people — usually an ER diagram."},
+   {"t":"Subject domain","d":"The part of the real world reflected in the database: a library, a polyclinic, a taxi service."},
+   {"t":"Conceptual model","d":"A model independent of any DBMS and understandable to people — usually an ER diagram."},
    {"t":"Logical model","d":"The representation of the conceptual model in the chosen data model (for example, relational): tables, keys."},
    {"t":"Physical model","d":"Implementation in a specific DBMS: types, indexes, CREATE TABLE scripts."},
    {"t":"Cardinality (relationship type)","d":"How many instances of one entity are linked to one instance of another: 1:1, 1:N, M:N."},
    {"t":"Mandatoriness (participation)","d":"Whether participation in a relationship is required: every loan necessarily belongs to a reader (mandatory), while a reader may not have borrowed a book yet (optional)."},
    {"t":"Crow's foot","d":"ER notation: the “claw” at the end of a line means many, a crossbar means one, a circle means zero (optional)."},
-   {"t":"Junction (associative) table","d":"M:N aloqani amalga oshiruvchi jadval: kitob_muallif(kitob_id, muallif_id)."}
+   {"t":"Junction (associative) table","d":"The table that implements the M:N relationship: kitob_muallif(kitob_id, muallif_id)."}
   ]
   </script></div>
 </section>
@@ -811,7 +811,7 @@ IJARALAR(<u>id</u>, kitob_id ↗KITOBLAR, kitobxon_id ↗KITOBXONLAR,
     var w=document.getElementById('a01-er'); if(!w) return;
     var P=[['Publisher','Kitob','1:N','“Each book is published by one publisher”, while a publisher releases many books.'],
            ['Author','Kitob','M:N','A book may have several authors, and an author several books.'],
-           ['Kitobxon','Karta','1:1','“Each reader is issued one card.”'],
+           ['Kitobxon','Card','1:1','“Each reader is issued one card.”'],
            ['Kitobxon','Ijara','1:N','One reader borrows many times; each loan belongs to one reader.'],
            ['Kitob','Ijara','1:N','One book is lent many times; each loan is about one book.']];
     var L=w.querySelector('.a01e-list');
@@ -1092,10 +1092,10 @@ CREATE TABLE safarlar (
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
   [{"q":"“A student is a member of several clubs, a club has many students” — how is this relationship implemented?","o":["A junction table: azolik(talaba_id, togarak_id)","talabalar.togarak_id","togaraklar.talaba_id","One shared table"],"a":0,"e":"M:N — a junction table whose two FKs together form the PK."},
-   {"q":"What do the verbs in the customer's text usually mean?","o":["Aloqalarni","Mohiyatlarni","Atributlarni","Kalitlarni"],"a":0,"e":"“takes”, “writes”, “conducts” — a relationship between entities."},
-   {"q":"In “crow's foot” notation, what does the “claw” at the end of a line mean?","o":["Many (N)","Exactly one","Nol","Kalit"],"a":0,"e":"The claw is the many side; a crossbar is one; a circle is optional (zero)."},
+   {"q":"What do the verbs in the customer's text usually mean?","o":["Relationships","Entities","Attributes","Keys"],"a":0,"e":"“takes”, “writes”, “conducts” — a relationship between entities."},
+   {"q":"In “crow's foot” notation, what does the “claw” at the end of a line mean?","o":["Many (N)","Exactly one","Zero","Key"],"a":0,"e":"The claw is the many side; a crossbar is one; a circle is optional (zero)."},
    {"q":"Each employee has one desk, each desk belongs to one employee. How is the FK written?","o":["stollar.xodim_id + UNIQUE","stollar.xodim_id (without UNIQUE)","Junction table","No FK needed"],"a":0,"e":"1:1 — FK + UNIQUE."},
-   {"q":"At which design stage is the CREATE TABLE script written?","o":["Physical","Konseptual","Requirements gathering","Logical"],"a":0,"e":"At the physical stage a specific DBMS, types and scripts are chosen."}]
+   {"q":"At which design stage is the CREATE TABLE script written?","o":["Physical","Conceptual","Requirements gathering","Logical"],"a":0,"e":"At the physical stage a specific DBMS, types and scripts are chosen."}]
   </script></div>
 </section>
 
@@ -1343,7 +1343,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

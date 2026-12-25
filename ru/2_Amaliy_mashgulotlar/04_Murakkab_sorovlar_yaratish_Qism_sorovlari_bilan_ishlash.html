@@ -665,7 +665,7 @@ code{color:var(--accent)}
    {"t":"Коррелированный подзапрос","d":"Внутренний запрос обращается к столбцу внешнего и выполняется <b>заново для каждой внешней строки</b>."},
    {"t":"EXISTS","d":"TRUE, если внутренний запрос вернул хотя бы одну строку. Какие столбцы возвращаются, неважно."},
    {"t":"Производная таблица","d":"<code>FROM (SELECT …) AS t</code> — результат запроса используется как временная таблица."},
-   {"t":"CASE ifodasi","d":"if в SQL: <code>CASE WHEN shart THEN qiymat … ELSE qiymat END</code>."},
+   {"t":"Выражение CASE","d":"if в SQL: <code>CASE WHEN shart THEN qiymat … ELSE qiymat END</code>."},
    {"t":"Приоритет (precedence)","d":"Порядок операций: <code>NOT</code> → <code>AND</code> → <code>OR</code>. Сомневаетесь — ставьте скобки."}
   ]
   </script></div>
@@ -675,7 +675,7 @@ code{color:var(--accent)}
   <h2>Теоретическая справка</h2>
   <p>Во всех заданиях по этому делу используется одна база. В каждом SQL-поле кнопка <b>📋 Таблицы</b> показывает её структуру.</p>
   <div class="grid c3">
-    <div class="table-wrap"><div class="cap">mahsulotlar</div><table><thead><tr><th>id</th><th>имя</th><th>toifa</th><th>narx</th><th>qoldiq</th></tr></thead><tbody>
+    <div class="table-wrap"><div class="cap">mahsulotlar</div><table><thead><tr><th>id</th><th>имя</th><th>toifa</th><th>narx</th><th>остаток</th></tr></thead><tbody>
       <tr><td>1</td><td>Samsung Galaxy A55</td><td>Elektronika</td><td>4 500 000</td><td>12</td></tr>
       <tr><td>2</td><td>Xiaomi Redmi Note 13</td><td>Elektronika</td><td>2 900 000</td><td>0</td></tr>
       <tr><td>3</td><td>Наушники JBL</td><td>Elektronika</td><td>650 000</td><td>25</td></tr>
@@ -684,7 +684,7 @@ code{color:var(--accent)}
       <tr><td>6</td><td>Termos 1 l</td><td>Товары для дома</td><td>120 000</td><td>40</td></tr>
       <tr><td>7</td><td>Набор чайников</td><td>Товары для дома</td><td>210 000</td><td>15</td></tr>
       <tr><td>8</td><td>Ryukzak</td><td>Aksessuarlar</td><td>340 000</td><td>0</td></tr>
-      <tr><td>9</td><td>Смарт-часы</td><td>Elektronika</td><td>890 000</td><td>7</td></tr>
+      <tr><td>9</td><td>Smart soat</td><td>Elektronika</td><td>890 000</td><td>7</td></tr>
       <tr><td>10</td><td>Atir Oud</td><td>Красота</td><td>450 000</td><td>18</td></tr>
     </tbody></table></div>
     <div class="table-wrap"><div class="cap">mijozlar</div><table><thead><tr><th>id</th><th>ism</th><th>город</th></tr></thead><tbody>
@@ -702,9 +702,9 @@ code{color:var(--accent)}
   <p><small>В таблице buyurtmalar есть ещё столбец <code>sana</code> (март 2025 года).</small></p>
   <div class="table-wrap"><div class="cap">Таблица 4.1. Где и в каком виде используется подзапрос</div>
   <table><thead><tr><th>Место</th><th>Вид</th><th>Пример</th></tr></thead><tbody>
-    <tr><td><code>WHERE</code></td><td>skalyar</td><td><code>WHERE narx &gt; (SELECT AVG(narx) FROM mahsulotlar)</code></td></tr>
+    <tr><td><code>WHERE</code></td><td>скалярный</td><td><code>WHERE narx &gt; (SELECT AVG(narx) FROM mahsulotlar)</code></td></tr>
     <tr><td><code>WHERE</code></td><td>список</td><td><code>WHERE id IN (SELECT mahsulot_id FROM buyurtmalar)</code></td></tr>
-    <tr><td><code>WHERE</code></td><td>mavjudlik</td><td><code>WHERE EXISTS (SELECT 1 FROM … WHERE …)</code></td></tr>
+    <tr><td><code>WHERE</code></td><td>существование</td><td><code>WHERE EXISTS (SELECT 1 FROM … WHERE …)</code></td></tr>
     <tr><td><code>SELECT</code></td><td>скалярный (часто коррелированный)</td><td><code>SELECT ism, (SELECT COUNT(*) FROM buyurtmalar b WHERE b.mijoz_id = m.id)</code></td></tr>
     <tr><td><code>FROM</code></td><td>таблица</td><td><code>FROM (SELECT …) AS t</code></td></tr>
   </tbody></table></div>
@@ -755,7 +755,7 @@ FROM mahsulotlar;</pre>
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Ловушки сложных условий"><script type="application/json">
   [{"t":"OR без скобок","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE toifa = 'Elektronika' OR toifa = 'Maishiy texnika'\n  AND narx &lt; 1000000;</pre><p>Цель: товары двух категорий дешевле 1 млн.</p>","predict":{"q":"Сколько строк будет выведено?","o":["2","4","6","0"],"a":1},"result":"4: Samsung, Redmi, JBL, Smart soat","why":"Сначала выполняется AND: <code>toifa='Elektronika' OR (toifa='Maishiy texnika' AND narx&lt;1000000)</code>. В итоге вывелась <b>вся</b> электроника.","more":"Правильно: <code>WHERE toifa IN ('Elektronika','Maishiy texnika') AND narx &lt; 1000000</code> → 2 стр. (JBL, Smart soat)."},
-   {"t":"LIKE и регистр букв","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar WHERE nomi LIKE 'artel%';</pre>","predict":{"q":"Natija?","o":["Пусто — «Artel» с заглавной","2 товара Artel","Ошибка","Все товары"],"a":1},"result":"2 строки","why":"В SQLite <code>LIKE</code> не различает регистр латинских букв. В MySQL при обычных настройках тоже не различает, а в PostgreSQL различает (там есть <code>ILIKE</code>).","more":"<code>%</code> — любое количество символов, <code>_</code> — ровно один символ."},
+   {"t":"LIKE и регистр букв","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar WHERE nomi LIKE 'artel%';</pre>","predict":{"q":"Результат?","o":["Пусто — «Artel» с заглавной","2 товара Artel","Ошибка","Все товары"],"a":1},"result":"2 строки","why":"В SQLite <code>LIKE</code> не различает регистр латинских букв. В MySQL при обычных настройках тоже не различает, а в PostgreSQL различает (там есть <code>ILIKE</code>).","more":"<code>%</code> — любое количество символов, <code>_</code> — ровно один символ."},
    {"t":"Сравнение с NULL","task":"<p>Если у товара не указана цена (<code>NULL</code>), найдёт ли его <code>WHERE narx &lt;&gt; 100</code>?</p>","predict":{"q":"Ответ?","o":["Ha","Нет","Выдаст ошибку","Только в MySQL"],"a":1},"result":"Нет","why":"Любое сравнение с NULL даёт UNKNOWN, а WHERE пропускает только строки с TRUE.","more":"Чтобы получить и строки с NULL: <code>WHERE narx &lt;&gt; 100 OR narx IS NULL</code>."}]
   </script></div>
 
@@ -900,7 +900,7 @@ WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar);
   <script>
   (function(){
     var w=document.getElementById('a04-xr'); if(!w) return;
-    var M=[[1,'Samsung Galaxy A55','Elektronika',4500000],[2,'Xiaomi Redmi Note 13','Elektronika',2900000],[3,'Наушники JBL','Elektronika',650000],[4,'Artel muzlatkich','Maishiy texnika',5200000],[5,'Artel changyutgich','Maishiy texnika',1300000],[6,'Termos 1 l','Товары для дома',120000],[7,'Набор чайников','Товары для дома',210000],[8,'Ryukzak','Aksessuarlar',340000],[9,'Смарт-часы','Elektronika',890000],[10,'Atir Oud','Красота',450000]];
+    var M=[[1,'Samsung Galaxy A55','Elektronika',4500000],[2,'Xiaomi Redmi Note 13','Elektronika',2900000],[3,'Наушники JBL','Elektronika',650000],[4,'Artel muzlatkich','Maishiy texnika',5200000],[5,'Artel changyutgich','Maishiy texnika',1300000],[6,'Termos 1 l','Товары для дома',120000],[7,'Набор чайников','Товары для дома',210000],[8,'Ryukzak','Aksessuarlar',340000],[9,'Smart soat','Elektronika',890000],[10,'Atir Oud','Красота',450000]];
     var mode='kor',i=-1,runs=0,res=[],avg=null;
     function q(c){return w.querySelector(c);}
     function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
@@ -929,9 +929,9 @@ WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar);
 
   <h3>Эксперименты</h3>
   <div class="w-trials" data-title="Ловушки подзапросов"><script type="application/json">
-  [{"t":"NOT IN и NULL","task":"В таблицу <p><code>buyurtmalar</code> добавили одну «испорченную» строку, у которой <code>mahsulot_id</code> равен <code>NULL</code>. Что теперь вернёт <code>SELECT nomi FROM mahsulotlar WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar)</code>?</p>","predict":{"q":"Natija?","o":["Как раньше, 3 товара","Пустой результат (0 строк)","Все 10 товаров","Ошибка"],"a":1},"result":"0 строк!","why":"<code>id NOT IN (1, 3, NULL, …)</code> ⇔ <code>id &lt;&gt; 1 AND id &lt;&gt; 3 AND id &lt;&gt; NULL …</code>. <code>id &lt;&gt; NULL</code> — это UNKNOWN, и всё выражение никогда не станет TRUE.","more":"Защита: используйте <code>NOT EXISTS</code> или добавьте во внутренний запрос <code>WHERE mahsulot_id IS NOT NULL</code>."},
+  [{"t":"NOT IN и NULL","task":"В таблицу <p><code>buyurtmalar</code> добавили одну «испорченную» строку, у которой <code>mahsulot_id</code> равен <code>NULL</code>. Что теперь вернёт <code>SELECT nomi FROM mahsulotlar WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar)</code>?</p>","predict":{"q":"Результат?","o":["Как раньше, 3 товара","Пустой результат (0 строк)","Все 10 товаров","Ошибка"],"a":1},"result":"0 строк!","why":"<code>id NOT IN (1, 3, NULL, …)</code> ⇔ <code>id &lt;&gt; 1 AND id &lt;&gt; 3 AND id &lt;&gt; NULL …</code>. <code>id &lt;&gt; NULL</code> — это UNKNOWN, и всё выражение никогда не станет TRUE.","more":"Защита: используйте <code>NOT EXISTS</code> или добавьте во внутренний запрос <code>WHERE mahsulot_id IS NOT NULL</code>."},
    {"t":"Если скалярный запрос вернул много строк","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE narx = (SELECT narx FROM mahsulotlar\n              WHERE toifa = 'Elektronika');</pre>","predict":{"q":"Что произойдёт в SQLite?","o":["Ошибка: подзапрос вернул несколько строк","Берётся только первая строка внутреннего запроса","Выводится вся электроника","Пустой результат"],"a":1},"result":"SQLite берёт первую строку (Samsung)","why":"В скалярном подзапросе SQLite молча отбрасывает лишние строки. А MySQL, PostgreSQL и Oracle выдают ошибку («subquery returns more than 1 row»).","more":"Если значений много, используйте <code>IN</code>. Это важное отличие SQLite от других СУБД!"},
-   {"t":"ANY / ALL","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE narx &gt; ALL (SELECT narx FROM mahsulotlar\n                  WHERE toifa = 'Uy-ro‘zg‘or');</pre>","predict":{"q":"Результат в SQLite?","o":["Товары дороже 210 000","Синтаксическая ошибка","Пустой результат","Все товары"],"a":1},"result":"Синтаксическая ошибка","why":"<code>ALL</code> и <code>ANY</code> (<code>SOME</code>) есть в стандартном SQL, MySQL, PostgreSQL и Oracle, но SQLite их не поддерживает.","more":"Ekvivalent: <code>&gt; ALL (…)</code> → <code>&gt; (SELECT MAX(…))</code>; <code>&gt; ANY (…)</code> → <code>&gt; (SELECT MIN(…))</code>."}]
+   {"t":"ANY / ALL","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE narx &gt; ALL (SELECT narx FROM mahsulotlar\n                  WHERE toifa = 'Uy-ro‘zg‘or');</pre>","predict":{"q":"Результат в SQLite?","o":["Товары дороже 210 000","Синтаксическая ошибка","Пустой результат","Все товары"],"a":1},"result":"Синтаксическая ошибка","why":"<code>ALL</code> и <code>ANY</code> (<code>SOME</code>) есть в стандартном SQL, MySQL, PostgreSQL и Oracle, но SQLite их не поддерживает.","more":"Эквивалент: <code>&gt; ALL (…)</code> → <code>&gt; (SELECT MAX(…))</code>; <code>&gt; ANY (…)</code> → <code>&gt; (SELECT MIN(…))</code>."}]
   </script></div>
 
   <h3>Самостоятельные задания (4.2)</h3>
@@ -1143,8 +1143,8 @@ WHERE id IN (SELECT mahsulot_id FROM buyurtmalar)
     <li>В SQLite нет ALL/ANY (заменяйте на MAX/MIN), а лишние строки в скалярном подзапросе молча отбрасываются.</li>
   </ol></div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Какой подзапрос выполняется заново для каждой внешней строки?","o":["Korrelyatsiyalangan","Скалярный, не зависящий от внешней строки","Производная таблица во FROM","Все выполняются один раз"],"a":0,"e":"Он обращается к столбцу внешней строки (например, m.toifa)."},
-   {"q":"Что означает «1» в <code>EXISTS (SELECT 1 FROM …)</code>?","o":["Неважно — проверяется только наличие строки","Возвращает только одну строку","Первый столбец","TRUE qiymatini"],"a":0,"e":"EXISTS не смотрит на столбцы; <code>SELECT *</code> или <code>SELECT 1</code> — без разницы."},
+  [{"q":"Какой подзапрос выполняется заново для каждой внешней строки?","o":["Коррелированный","Скалярный, не зависящий от внешней строки","Производная таблица во FROM","Все выполняются один раз"],"a":0,"e":"Он обращается к столбцу внешней строки (например, m.toifa)."},
+   {"q":"Что означает «1» в <code>EXISTS (SELECT 1 FROM …)</code>?","o":["Неважно — проверяется только наличие строки","Возвращает только одну строку","Первый столбец","Значение TRUE"],"a":0,"e":"EXISTS не смотрит на столбцы; <code>SELECT *</code> или <code>SELECT 1</code> — без разницы."},
    {"q":"Какой устойчивый к NULL способ найти товары, которые ни разу не заказывали?","o":["NOT EXISTS","NOT IN","= NULL","!= ALL"],"a":0,"e":"NOT EXISTS не зависит от значений NULL."},
    {"q":"Эквивалент <code>narx &gt; ALL (SELECT narx …)</code> в SQLite?","o":["<code>narx &gt; (SELECT MAX(narx) …)</code>","<code>narx &gt; (SELECT MIN(narx) …)</code>","<code>narx IN (SELECT narx …)</code>","<code>narx &gt; (SELECT AVG(narx) …)</code>"],"a":0,"e":"Больше всех = больше самого большого."},
    {"q":"Если в выражении <code>CASE</code> истинно несколько условий, какое значение берётся?","o":["Значение первого подходящего WHEN","Последнего подходящего","Все через запятую","Значение ELSE"],"a":0,"e":"Ветви WHEN проверяются сверху вниз."}]
@@ -1396,7 +1396,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

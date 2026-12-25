@@ -660,13 +660,13 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="8 терминов — словарь следователя"><script type="application/json">
   [
    {"t":"XML (eXtensible Markup Language)","d":"Текстовый формат, описывающий данные тегами. Теги вы придумываете сами: <code>&lt;dalil&gt;</code>, <code>&lt;ish&gt;</code>. Широко применяется для обмена данными между системами."},
-   {"t":"Элемент и атрибут","d":"Element: <code>&lt;nom&gt;Pichoq&lt;/nom&gt;</code>. Atribut — boshlovchi teg ichidagi «nom=qiymat»: <code>&lt;dalil id=\"7\"&gt;</code>."},
+   {"t":"Элемент и атрибут","d":"Элемент: <code>&lt;nom&gt;Pichoq&lt;/nom&gt;</code>. Атрибут — «имя=значение» внутри открывающего тега: <code>&lt;dalil id=\"7\"&gt;</code>."},
    {"t":"Well-formed (правильно построенный)","d":"Соответствует правилам синтаксиса: один корень, каждый тег закрыт, правильная вложенность, совпадение регистра, атрибуты в кавычках, спецсимволы экранированы."},
-   {"t":"Valid (yaroqli)","d":"Well-formed + соответствие схеме (DTD или XSD): определено, какие элементы, в каком порядке и какого типа. XML-эквивалент CHECK/NOT NULL в таблице."},
+   {"t":"Валидный (Valid)","d":"Well-formed + соответствие схеме (DTD или XSD): определено, какие элементы, в каком порядке и какого типа. XML-эквивалент CHECK/NOT NULL в таблице."},
    {"t":"Entity (символьная ссылка)","d":"Способ записи специальных символов: <code>&amp;amp;</code> (&amp;), <code>&amp;lt;</code> (&lt;), <code>&amp;gt;</code> (&gt;), <code>&amp;quot;</code> (\"), <code>&amp;apos;</code> (')."},
    {"t":"XPath","d":"Язык выбора узлов внутри XML: <code>/ish/dalil</code>, <code>//dalil[@ish='7']</code>, <code>count(//dalil)</code>. «SELECT … WHERE» для XML."},
    {"t":"Экспорт (сериализация)","d":"Превращение строк таблицы в XML-документ. Oracle: XMLELEMENT/XMLAGG, SQL Server: FOR XML, Python: ElementTree."},
-   {"t":"Import (shredding)","d":"«Разбор» XML-документа и раскладывание его узлов по строкам и столбцам таблицы. Oracle: XMLTABLE, SQL Server: nodes()/value(), Python: parse + INSERT."}
+   {"t":"Импорт (shredding)","d":"«Разбор» XML-документа и раскладывание его узлов по строкам и столбцам таблицы. Oracle: XMLTABLE, SQL Server: nodes()/value(), Python: parse + INSERT."}
   ]
   </script></div>
 </section>
@@ -876,7 +876,7 @@ print(con.execute("SELECT * FROM arxiv ORDER BY vaqt").fetchall())
   (function(){
     var W=document.getElementById('a21-lab'); if(!W) return;
     function $(s){return W.querySelector(s);}
-    var D=[[1,'Отпечаток пальца',7,'21:40'],[2,'Запись камеры',7,'22:15'],[3,'Чек ООО Tom & Jerry',7,'21:05'],[4,'Sumka <qora>',8,'19:00'],[5,'Telefon signali',7,'22:05']];
+    var D=[[1,'Отпечаток пальца',7,'21:40'],[2,'Запись камеры',7,'22:15'],[3,'Чек ООО Tom & Jerry',7,'21:05'],[4,'Sumka <qora>',8,'19:00'],[5,'Сигнал телефона',7,'22:05']];
     var C=['id','nom','ish','vaqt'], doc=null;
     function h(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
     $('#a21-tb').innerHTML=D.map(function(r){return '<tr>'+r.map(function(v){return '<td>'+h(v)+'</td>';}).join('')+'</tr>';}).join('');
@@ -936,8 +936,8 @@ print(con.execute("SELECT * FROM arxiv ORDER BY vaqt").fetchall())
   <div class="w-trials" data-title="Well-formed или нет? Каков результат?"><script type="application/json">
   [{"t":"«Голый» амперсанд","task":"<pre class=\"code\">&lt;dalil&gt;Tom &amp; Jerry MChJ cheki&lt;/dalil&gt;</pre>","predict":{"q":"Что скажет парсер?","o":["Всё в порядке","Ошибка: неверный символ / entity","Только предупреждение","«&» будет удалён"],"a":1},"result":"<b>Ошибка</b> — not well-formed","why":"В XML «&» обозначает начало entity; «&amp; Jerry» — не правильная entity.","more":"Правильно: <code>Tom &amp;amp; Jerry</code>. ElementTree и другие библиотеки делают это автоматически."},
    {"t":"Экранирование в Python","task":"<pre class=\"code\">e = ET.Element(\"nom\")\ne.text = \"5 &lt; 7 &amp; 8 &gt; 2\"\nprint(ET.tostring(e, encoding=\"unicode\"))</pre>","predict":{"q":"Что выведет?","o":["&lt;nom&gt;5 &amp;lt; 7 &amp;amp; 8 &amp;gt; 2&lt;/nom&gt;","&lt;nom&gt;5 &lt; 7 &amp; 8 &gt; 2&lt;/nom&gt;","ParseError","&lt;nom/&gt;"],"a":0},"result":"<code>&amp;lt;nom&amp;gt;5 &amp;amp;lt; 7 &amp;amp;amp; 8 &amp;amp;gt; 2&amp;lt;/nom&amp;gt;</code>","why":"Библиотека сама экранирует &amp;, &lt;, &gt; в тексте — результат всегда well-formed.","more":"Поэтому XML нужно формировать библиотекой, а не склеиванием строк — так же, как параметры в SQL."},
-   {"t":"XPath и атрибут","task":"<pre class=\"code\">&lt;ish&gt;&lt;dalil ish=\"7\"/&gt;&lt;dalil ish=\"8\"/&gt;&lt;dalil ish=\"7\"/&gt;&lt;/ish&gt;\nXPath: count(//dalil[@ish='7'])</pre>","predict":{"q":"Natija?","o":["2","3","1","0"],"a":0},"result":"<code>2</code>","why":"[@ish='7'] — filtr (SQL’dagi WHERE), count() — COUNT(*).","more":"В XPath @ — атрибут, // — потомок на любой глубине."},
-   {"t":"Пустой элемент","task":"<pre class=\"code\">ET.tostring(ET.Element(\"ish\", raqam=\"21\"), encoding=\"unicode\")</pre>","predict":{"q":"Natija?","o":["&lt;ish raqam=\"21\" /&gt;","&lt;ish raqam=\"21\"&gt;&lt;/ish&gt;","&lt;ish&gt;21&lt;/ish&gt;","Ошибка"],"a":0},"result":"<code>&amp;lt;ish raqam=\"21\" /&amp;gt;</code>","why":"Элемент без содержимого записывается в краткой форме (ElementTree ставит пробел перед «/&gt;»).","more":"<code>&lt;ish/&gt;</code> и <code>&lt;ish&gt;&lt;/ish&gt;</code> с точки зрения XML одно и то же."}]
+   {"t":"XPath и атрибут","task":"<pre class=\"code\">&lt;ish&gt;&lt;dalil ish=\"7\"/&gt;&lt;dalil ish=\"8\"/&gt;&lt;dalil ish=\"7\"/&gt;&lt;/ish&gt;\nXPath: count(//dalil[@ish='7'])</pre>","predict":{"q":"Результат?","o":["2","3","1","0"],"a":0},"result":"<code>2</code>","why":"[@ish='7'] — фильтр (WHERE в SQL), count() — COUNT(*).","more":"В XPath @ — атрибут, // — потомок на любой глубине."},
+   {"t":"Пустой элемент","task":"<pre class=\"code\">ET.tostring(ET.Element(\"ish\", raqam=\"21\"), encoding=\"unicode\")</pre>","predict":{"q":"Результат?","o":["&lt;ish raqam=\"21\" /&gt;","&lt;ish raqam=\"21\"&gt;&lt;/ish&gt;","&lt;ish&gt;21&lt;/ish&gt;","Ошибка"],"a":0},"result":"<code>&amp;lt;ish raqam=\"21\" /&amp;gt;</code>","why":"Элемент без содержимого записывается в краткой форме (ElementTree ставит пробел перед «/&gt;»).","more":"<code>&lt;ish/&gt;</code> и <code>&lt;ish&gt;&lt;/ish&gt;</code> с точки зрения XML одно и то же."}]
   </script></div>
 </section>
 
@@ -1019,7 +1019,7 @@ INSERT INTO dalillar VALUES (1,'Barmoq izi',7,'21:40'), (2,'Kamera yozuvi',7,'22
 """)
 ish = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"7","out":"<ish id=\"7\"><dalil id=\"1\" vaqt=\"21:40\">Barmoq izi</dalil><dalil id=\"2\" vaqt=\"22:15\">Kamera yozuvi</dalil><dalil id=\"3\" vaqt=\"21:05\">Tom &amp; Jerry MChJ cheki</dalil></ish>","nom":"7-ish (& qochiriladi)"},{"in":"8","out":"<ish id=\"8\"><dalil id=\"4\" vaqt=\"19:00\">Sumka</dalil></ish>"},{"in":"99","out":"<ish id=\"99\" />","nom":"dalilsiz ish"}]</script>
+  <script type="application/json" class="testlar">[{"in":"7","out":"<ish id=\"7\"><dalil id=\"1\" vaqt=\"21:40\">Barmoq izi</dalil><dalil id=\"2\" vaqt=\"22:15\">Kamera yozuvi</dalil><dalil id=\"3\" vaqt=\"21:05\">Tom &amp; Jerry MChJ cheki</dalil></ish>","nom":"дело 7 (& экранируется)"},{"in":"8","out":"<ish id=\"8\"><dalil id=\"4\" vaqt=\"19:00\">Sumka</dalil></ish>"},{"in":"99","out":"<ish id=\"99\" />","nom":"дело без улик"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 import xml.etree.ElementTree as ET
@@ -1044,7 +1044,7 @@ con = sqlite3.connect(":memory:")
 con.execute("CREATE TABLE guvohlar(id INTEGER PRIMARY KEY, fio TEXT, yosh INTEGER)")
 matn = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"<guvohlar><guvoh id=\"1\" yosh=\"34\">Dilnoza Ergasheva</guvoh><guvoh id=\"2\" yosh=\"51\">Rustam Aliyev</guvoh><guvoh id=\"3\" yosh=\"27\">O'tkir Qodirov</guvoh></guvohlar>","out":"Yuklandi: 3 ta\nO‘rtacha yosh: 37.3\nEng katta: Rustam Aliyev (51)"},{"in":"<guvohlar><guvoh id=\"5\" yosh=\"40\">Tom &amp; Jerry vakili</guvoh></guvohlar>","out":"Yuklandi: 1 ta\nO‘rtacha yosh: 40.0\nEng katta: Tom & Jerry vakili (40)","nom":"entity qaytariladi"},{"in":"<guvohlar><guvoh id=\"1\" yosh=\"34\">Tom & Jerry</guvoh></guvohlar>","out":"XML buzilgan","nom":"yalang‘och &"},{"in":"<guvohlar></guvohlar>","out":"Yuklandi: 0 ta","nom":"bo‘sh ro‘yxat"}]</script>
+  <script type="application/json" class="testlar">[{"in":"<guvohlar><guvoh id=\"1\" yosh=\"34\">Dilnoza Ergasheva</guvoh><guvoh id=\"2\" yosh=\"51\">Rustam Aliyev</guvoh><guvoh id=\"3\" yosh=\"27\">O'tkir Qodirov</guvoh></guvohlar>","out":"Yuklandi: 3 ta\nO‘rtacha yosh: 37.3\nEng katta: Rustam Aliyev (51)"},{"in":"<guvohlar><guvoh id=\"5\" yosh=\"40\">Tom &amp; Jerry vakili</guvoh></guvohlar>","out":"Yuklandi: 1 ta\nO‘rtacha yosh: 40.0\nEng katta: Tom & Jerry vakili (40)","nom":"entity возвращается обратно"},{"in":"<guvohlar><guvoh id=\"1\" yosh=\"34\">Tom & Jerry</guvoh></guvohlar>","out":"XML buzilgan","nom":"«голый» &"},{"in":"<guvohlar></guvohlar>","out":"Yuklandi: 0 ta","nom":"пустой список"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 import xml.etree.ElementTree as ET
@@ -1072,7 +1072,7 @@ import xml.etree.ElementTree as ET
 ildiz = ET.fromstring(input())
 chegara = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"<dalillar><dalil ish=\"7\" vaqt=\"21:40\">Barmoq izi</dalil><dalil ish=\"8\" vaqt=\"19:00\">Sumka</dalil><dalil ish=\"7\" vaqt=\"22:15\">Kamera</dalil><dalil ish=\"7\" vaqt=\"18:30\">Chek</dalil></dalillar>\n21:00","out":"ish 7: jami 3 ta, kechki 2 ta\nish 8: jami 1 ta, kechki 0 ta"},{"in":"<dalillar><dalil ish=\"10\" vaqt=\"23:00\">A</dalil><dalil ish=\"9\" vaqt=\"20:00\">B</dalil><dalil ish=\"10\" vaqt=\"20:00\">C</dalil></dalillar>\n20:00","out":"ish 9: jami 1 ta, kechki 1 ta\nish 10: jami 2 ta, kechki 2 ta","nom":"10 &gt; 9 (son tartibi), chegara teng"},{"in":"<dalillar></dalillar>\n21:00","out":"","nom":"bo‘sh hujjat"}]</script>
+  <script type="application/json" class="testlar">[{"in":"<dalillar><dalil ish=\"7\" vaqt=\"21:40\">Barmoq izi</dalil><dalil ish=\"8\" vaqt=\"19:00\">Sumka</dalil><dalil ish=\"7\" vaqt=\"22:15\">Kamera</dalil><dalil ish=\"7\" vaqt=\"18:30\">Chek</dalil></dalillar>\n21:00","out":"ish 7: jami 3 ta, kechki 2 ta\nish 8: jami 1 ta, kechki 0 ta"},{"in":"<dalillar><dalil ish=\"10\" vaqt=\"23:00\">A</dalil><dalil ish=\"9\" vaqt=\"20:00\">B</dalil><dalil ish=\"10\" vaqt=\"20:00\">C</dalil></dalillar>\n20:00","out":"ish 9: jami 1 ta, kechki 1 ta\nish 10: jami 2 ta, kechki 2 ta","nom":"10 &gt; 9 (числовой порядок), равенство на границе"},{"in":"<dalillar></dalillar>\n21:00","out":"","nom":"пустой документ"}]</script>
   <script type="text/plain" class="yechim">
 import xml.etree.ElementTree as ET
 ildiz = ET.fromstring(input())
@@ -1276,7 +1276,7 @@ gacha = input()
 # 1) aybdorni toping (parametrli so‘rov, GROUP BY, ORDER BY, LIMIT 1)
 # 2) ElementTree bilan hisobotni yasang va chiqaring
     </script>
-    <script type="application/json" class="testlar">[{"in":"1\n21:00\n23:00","out":"<ish raqam=\"21\" holat=\"yopildi\"><aybdor dalillar=\"2\">Anvar Toshev</aybdor><dalillar><dalil vaqt=\"21:40\" joy=\"Eski shahar bozori\">Barmoq izi</dalil><dalil vaqt=\"22:05\" joy=\"Eski shahar bozori\">Telefon signali</dalil></dalillar></ish>","nom":"asosiy ish"},{"in":"2\n20:00\n21:00","out":"<ish raqam=\"21\" holat=\"yopildi\"><aybdor dalillar=\"1\">Sardor Aliyev</aybdor><dalillar><dalil vaqt=\"20:10\" joy=\"Bobur bog‘i\">Oyoq izi</dalil></dalillar></ish>","nom":"boshqa joy"},{"in":"3\n20:00\n22:00","out":"<ish raqam=\"21\" holat=\"ochiq\" />","nom":"alibisi bor — ish ochiq qoladi"},{"in":"1\n22:00\n22:20","out":"<ish raqam=\"21\" holat=\"yopildi\"><aybdor dalillar=\"1\">Anvar Toshev</aybdor><dalillar><dalil vaqt=\"22:05\" joy=\"Eski shahar bozori\">Telefon signali</dalil></dalillar></ish>","nom":"teng — id kichigi"},{"in":"1\n19:00\n19:59","out":"<ish raqam=\"21\" holat=\"ochiq\" />","nom":"faqat alibili gumonlanuvchi izi"}]</script>
+    <script type="application/json" class="testlar">[{"in":"1\n21:00\n23:00","out":"<ish raqam=\"21\" holat=\"yopildi\"><aybdor dalillar=\"2\">Anvar Toshev</aybdor><dalillar><dalil vaqt=\"21:40\" joy=\"Eski shahar bozori\">Barmoq izi</dalil><dalil vaqt=\"22:05\" joy=\"Eski shahar bozori\">Telefon signali</dalil></dalillar></ish>","nom":"основное дело"},{"in":"2\n20:00\n21:00","out":"<ish raqam=\"21\" holat=\"yopildi\"><aybdor dalillar=\"1\">Sardor Aliyev</aybdor><dalillar><dalil vaqt=\"20:10\" joy=\"Bobur bog‘i\">Oyoq izi</dalil></dalillar></ish>","nom":"другое место"},{"in":"3\n20:00\n22:00","out":"<ish raqam=\"21\" holat=\"ochiq\" />","nom":"есть алиби — дело остаётся открытым"},{"in":"1\n22:00\n22:20","out":"<ish raqam=\"21\" holat=\"yopildi\"><aybdor dalillar=\"1\">Anvar Toshev</aybdor><dalillar><dalil vaqt=\"22:05\" joy=\"Eski shahar bozori\">Telefon signali</dalil></dalillar></ish>","nom":"равенство — меньший id"},{"in":"1\n19:00\n19:59","out":"<ish raqam=\"21\" holat=\"ochiq\" />","nom":"только след подозреваемого с алиби"}]</script>
     <script type="text/plain" class="yechim">
 import sqlite3
 import xml.etree.ElementTree as ET
@@ -1326,8 +1326,8 @@ print(ET.tostring(ish, encoding="unicode"))
   [{"q":"Как в тексте XML записывается знак «&amp;»?","o":["<code>&amp;amp;</code>","<code>\\&amp;</code>","<code>&amp;&amp;</code>","Без всяких изменений"],"a":0,"e":"&amp;amp; — entity амперсанда. Так же &amp;lt; — «&lt;»."},
    {"q":"В чём разница между well-formed и valid XML?","o":["Valid — не только well-formed, но и соответствует схеме (DTD/XSD)","Это одно и то же понятие","Well-formed — соответствует схеме, valid — синтаксису","В valid XML не бывает атрибутов"],"a":0,"e":"Well-formed — синтаксис верен; valid — дополнительно соответствует заданной структуре."},
    {"q":"Когда при построении XML из таблицы удобен способ «столбец → атрибут»?","o":["Когда значение короткое, простое и не повторяется (id, дата, код)","Когда значение — длинный текст или имеет внутреннюю структуру","Никогда","Только в SQL Server"],"a":0,"e":"Атрибут — для простого скалярного значения; сложные или повторяющиеся данные — во вложенный элемент."},
-   {"q":"Что в SQL соответствует XPath-выражению <code>//dalil[@ish='7']/nom</code>?","o":["<code>SELECT nom FROM dalil WHERE ish = '7'</code>","<code>SELECT ish FROM dalil WHERE nom = '7'</code>","<code>SELECT * FROM nom</code>","<code>SELECT COUNT(*) FROM dalil</code>"],"a":0,"e":"[@ish='7'] — filtr (WHERE), /nom — tanlanadigan ustun."},
-   {"q":"Самый безопасный способ импортировать XML в базу на Python?","o":["<code>ET.fromstring</code> + parametrli <code>INSERT … VALUES (?, ?)</code>","Разбить строку регулярками и написать SQL через f-string","Положить XML прямо в столбец TEXT, без разбора","Прочитать через <code>eval()</code>"],"a":0,"e":"Библиотека разбирает XML и восстанавливает entity; параметры защищают от SQL-инъекций."}]
+   {"q":"Что в SQL соответствует XPath-выражению <code>//dalil[@ish='7']/nom</code>?","o":["<code>SELECT nom FROM dalil WHERE ish = '7'</code>","<code>SELECT ish FROM dalil WHERE nom = '7'</code>","<code>SELECT * FROM nom</code>","<code>SELECT COUNT(*) FROM dalil</code>"],"a":0,"e":"[@ish='7'] — фильтр (WHERE), /nom — выбираемый столбец."},
+   {"q":"Самый безопасный способ импортировать XML в базу на Python?","o":["<code>ET.fromstring</code> + параметризованный <code>INSERT … VALUES (?, ?)</code>","Разбить строку регулярками и написать SQL через f-string","Положить XML прямо в столбец TEXT, без разбора","Прочитать через <code>eval()</code>"],"a":0,"e":"Библиотека разбирает XML и восстанавливает entity; параметры защищают от SQL-инъекций."}]
   </script></div>
 </section>
 
@@ -1571,7 +1571,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

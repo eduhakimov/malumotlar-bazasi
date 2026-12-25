@@ -621,7 +621,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/08_Tasavvur_VIEW_yaratish_va_undan_foydalanish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/malumotlar-bazasi/en/2_Amaliy_mashgulotlar/08_Tasavvur_VIEW_yaratish_va_undan_foydalanish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/malumotlar-bazasi/ru/2_Amaliy_mashgulotlar/08_Tasavvur_VIEW_yaratish_va_undan_foydalanish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/malumotlar-bazasi/zh/2_Amaliy_mashgulotlar/08_Tasavvur_VIEW_yaratish_va_undan_foydalanish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/malumotlar-bazasi/2_Amaliy_mashgulotlar/08_Tasavvur_VIEW_yaratish_va_undan_foydalanish.html">
 </head>
 <body data-prog="mb">
-<script type="application/json" id="lesson-meta">{"id": "A08", "kind": "amaliy", "num": 8, "prog": "mb", "title": "视图。创建并使用 VIEW", "lead": "Uzum安集延仓库里有三笔贵重订单“失踪”了。调查部门给你数据库访问权限，但<b>不显示银行卡号和电话</b>。解决办法是<b>视图（VIEW）</b>：一扇开向表的“单向窗户”。今天你将亲手创建VIEW、在查询中使用它、删除并重建——所有查询都在本页的SQLite中运行并自动检查。", "duration": "2课时（80分钟）", "goals": ["解释什么是视图（VIEW），以及它只保存查询而不保存数据", "在示意图中指出 VIEW 是 ANSI/SPARC 三级架构中的外模式层", "用 CREATE VIEW 创建经过筛选、列重命名以及基于 JOIN 和 GROUP BY 的视图", "像普通表一样对视图使用 SELECT、WHERE、ORDER BY", "使用 DROP VIEW、CREATE VIEW IF NOT EXISTS 和 sqlite_master 管理视图", "证明基表发生变化时视图结果也会自动变化"], "plan": ["Tasavvur", "VIEW 的创建与使用"], "file": "08_Tasavvur_VIEW_yaratish_va_undan_foydalanish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A08", "kind": "amaliy", "num": 8, "prog": "mb", "title": "视图。创建并使用 VIEW", "lead": "Uzum安集延仓库里有三笔贵重订单“失踪”了。调查部门给你数据库访问权限，但<b>不显示银行卡号和电话</b>。解决办法是<b>视图（VIEW）</b>：一扇开向表的“单向窗户”。今天你将亲手创建VIEW、在查询中使用它、删除并重建——所有查询都在本页的SQLite中运行并自动检查。", "duration": "2课时（80分钟）", "goals": ["解释什么是视图（VIEW），以及它只保存查询而不保存数据", "在示意图中指出 VIEW 是 ANSI/SPARC 三级架构中的外模式层", "用 CREATE VIEW 创建经过筛选、列重命名以及基于 JOIN 和 GROUP BY 的视图", "像普通表一样对视图使用 SELECT、WHERE、ORDER BY", "使用 DROP VIEW、CREATE VIEW IF NOT EXISTS 和 sqlite_master 管理视图", "证明基表发生变化时视图结果也会自动变化"], "plan": ["视图", "VIEW 的创建与使用"], "file": "08_Tasavvur_VIEW_yaratish_va_undan_foydalanish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">🗝</span><span>数据库</span></a>
@@ -675,7 +675,7 @@ code{color:var(--accent)}
   <h2>理论提示</h2>
   <p class="lead-p">我们的案卷里有三张证据表。今天的全部任务都在这个数据库上完成——“📋 表”按钮可随时显示它们的结构。</p>
   <div class="table-wrap"><div class="cap">表 8.1  “Uzum——安集延自提点”数据库</div>
-  <table><thead><tr><th>表格</th><th>列数</th><th>存储内容</th></tr></thead><tbody>
+  <table><thead><tr><th>排班表</th><th>列数</th><th>存储内容</th></tr></thead><tbody>
     <tr><td><code>mijozlar</code></td><td>id, ism, telefon, shahar, <b>karta</b></td><td>6 位客户；<code>karta</code> 是机密！</td></tr>
     <tr><td><code>kuryerlar</code></td><td>id, ism, hudud</td><td>4 位快递员</td></tr>
     <tr><td><code>buyurtmalar</code></td><td>id, mijoz_id, kuryer_id, mahsulot, narx, sana, holat</td><td>10 笔订单；holat：<code>yetkazildi</code>、<code>yo‘lda</code>、<code>g‘oyib</code></td></tr>
@@ -847,7 +847,7 @@ SELECT * FROM v_goyib;
   <div class="w-trials" data-title="窗口后面有什么？"><script type="application/json">
   [{"t":"是副本还是窗口？","task":"<pre class=\"code\">CREATE VIEW v_goyib AS SELECT id, mahsulot FROM buyurtmalar WHERE holat = 'g‘oyib';\nUPDATE buyurtmalar SET holat = 'g‘oyib' WHERE id = 103;\nSELECT COUNT(*) FROM v_goyib;</pre>","predict":{"q":"103 号订单是在视图（VIEW）创建之后丢失的。COUNT 是多少？","o":["3","4","0","错误"],"a":1},"result":"<code>4</code>","why":"视图并不会给创建时的状态“拍照”。每次访问都会重新执行 SELECT，所以 103 也被计入。","more":"请在下方的“实验室”窗口中检验。"},
    {"t":"列名","task":"<pre class=\"code\">CREATE VIEW v_k AS SELECT ism AS mijoz, shahar FROM mijozlar;\nSELECT ism FROM v_k;</pre>","predict":{"q":"会发生什么？","o":["输出 6 个名字","报错：no such column: ism","结果为空","输出 NULL"],"a":1},"result":"<b>Error</b>: no such column: ism","why":"在视图中该列现在叫 <code>mijoz</code>。用户不知道原始名称，也没必要知道。","more":"正确写法：<code>SELECT mijoz FROM v_k;</code>"},
-   {"t":"DROP VIEW 危险吗？","task":"<pre class=\"code\">CREATE VIEW v_hamma AS SELECT * FROM buyurtmalar;\nDROP VIEW v_hamma;\nSELECT COUNT(*) FROM buyurtmalar;</pre>","predict":{"q":"Natija?","o":["0","10","报错：no such table","NULL"],"a":1},"result":"<code>10</code>","why":"DROP VIEW 只拆掉“窗口”。证据表完好无损。"},
+   {"t":"DROP VIEW 危险吗？","task":"<pre class=\"code\">CREATE VIEW v_hamma AS SELECT * FROM buyurtmalar;\nDROP VIEW v_hamma;\nSELECT COUNT(*) FROM buyurtmalar;</pre>","predict":{"q":"结果是什么？","o":["0","10","报错：no such table","NULL"],"a":1},"result":"<code>10</code>","why":"DROP VIEW 只拆掉“窗口”。证据表完好无损。"},
    {"t":"同名","task":"<pre class=\"code\">CREATE VIEW buyurtmalar AS SELECT * FROM mijozlar;</pre>","predict":{"q":"会发生什么？","o":["视图创建成功","报错：table buyurtmalar already exists","表被替换","会出现警告，但可以运行"],"a":1},"result":"<b>Error</b>: table buyurtmalar already exists","why":"表和视图处于同一命名空间——不能重名。因此使用 <code>v_</code> 前缀很方便。"}]
   </script></div>
   <div class="w-sql" data-title="实验课：请在此处完成测试" data-desc="把上面试一试中的查询复制到这里，检验你的预测。" data-rows="6">
@@ -983,7 +983,7 @@ SELECT * FROM v_shahar_hisobot ORDER BY jami_summa DESC;
   <div class="w-trials" data-title="管理命令"><script type="application/json">
   [{"t":"两次 CREATE","task":"<pre class=\"code\">CREATE VIEW v1 AS SELECT * FROM kuryerlar;\nCREATE VIEW v1 AS SELECT * FROM kuryerlar;</pre>","predict":{"q":"第二条命令会做什么？","o":["刷新视图","报错：view v1 already exists","什么都没有","创建第二个副本"],"a":1},"result":"<b>Error</b>: view v1 already exists","why":"不能有第二个同名视图。如果写上 <code>IF NOT EXISTS</code>，则不会报错，现有视图保持不变。"},
    {"t":"如果删除表","task":"<pre class=\"code\">CREATE VIEW v_k AS SELECT ism FROM kuryerlar;\nDROP TABLE kuryerlar;\nSELECT * FROM v_k;</pre>","predict":{"q":"最后一条 SELECT 的结果是？","o":["4 个名字","空表","报错：no such table: main.kuryerlar","旧副本"],"a":2},"result":"<b>Error</b>: no such table: main.kuryerlar","why":"视图还在，但它背后的表没了——窗户对着一堵墙。视图依赖于基本表。","more":"因此，在删除表或给表改名之前，请检查依赖它的视图（sqlite_master）。"},
-   {"t":"Tasavvurga INSERT","task":"<pre class=\"code\">CREATE VIEW v_k AS SELECT id, ism FROM kuryerlar;\nINSERT INTO v_k VALUES (5, 'Ilyos');</pre>","predict":{"q":"在 SQLite 中会发生什么？","o":["快递员被添加","报错：cannot modify v_k because it is a view","只添加到视图中","带警告执行"],"a":1},"result":"<b>Error</b>: cannot modify v_k because it is a view","why":"在 SQLite 中视图是只读的。要写入需要 INSTEAD OF 触发器——这是第 9 次实践课的内容。而 MySQL 和 PostgreSQL 允许向简单（单表）视图写入。"}]
+   {"t":"向视图 INSERT","task":"<pre class=\"code\">CREATE VIEW v_k AS SELECT id, ism FROM kuryerlar;\nINSERT INTO v_k VALUES (5, 'Ilyos');</pre>","predict":{"q":"在 SQLite 中会发生什么？","o":["快递员被添加","报错：cannot modify v_k because it is a view","只添加到视图中","带警告执行"],"a":1},"result":"<b>Error</b>: cannot modify v_k because it is a view","why":"在 SQLite 中视图是只读的。要写入需要 INSTEAD OF 触发器——这是第 9 次实践课的内容。而 MySQL 和 PostgreSQL 允许向简单（单表）视图写入。"}]
   </script></div>
 </section>
 
@@ -1369,9 +1369,9 @@ WHERE b.narx > 100000 AND b.holat <> 'yetkazildi';
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
   [{"q":"视图在数据库中保存什么？","o":["只保存 SELECT 查询的定义","基本表各行的副本","索引和键","上次查询的结果（缓存）"],"a":0,"e":"视图是虚拟表：系统目录中只保存它的查询文本。"},
-   {"q":"视图属于 ANSI/SPARC 体系结构的哪一层？","o":["外部","内部","Konseptual","物理"],"a":0,"e":"外部层——每个用户组都有自己看到的样子。"},
+   {"q":"视图属于 ANSI/SPARC 体系结构的哪一层？","o":["外部","内部","概念层","物理"],"a":0,"e":"外部层——每个用户组都有自己看到的样子。"},
    {"q":"在 SQLite 中如何用新定义替换现有视图？","o":["DROP VIEW IF EXISTS v; CREATE VIEW v AS …","CREATE OR REPLACE VIEW v AS …","ALTER VIEW v AS …","UPDATE VIEW v SET …"],"a":0,"e":"SQLite 没有 CREATE OR REPLACE，也没有 ALTER VIEW。"},
-   {"q":"<code>CREATE VIEW v(a, b) AS SELECT x, y, z FROM t;</code> natijasi?","o":["报错：列数不匹配（在 SQLite 中于首次访问视图时）","含 a、b、z 列的视图","z 被忽略","只有 a 列"],"a":0,"e":"括号中名称的个数必须等于 SELECT 的列数。SQLite 在执行 SELECT 时报错：expected 2 columns for 'v' but got 3。"},
+   {"q":"<code>CREATE VIEW v(a, b) AS SELECT x, y, z FROM t;</code> 的结果是什么？","o":["报错：列数不匹配（在 SQLite 中于首次访问视图时）","含 a、b、z 列的视图","z 被忽略","只有 a 列"],"a":0,"e":"括号中名称的个数必须等于 SELECT 的列数。SQLite 在执行 SELECT 时报错：expected 2 columns for 'v' but got 3。"},
    {"q":"视图创建之后，基本表中添加了一行。视图……","o":["也会显示新行（如果符合条件）","保持原来的状态","报错","必须重新创建"],"a":0,"e":"每次访问都会重新执行查询——视图总是最新的。"}]
   </script></div>
 </section>
@@ -1384,7 +1384,7 @@ WHERE b.narx > 100000 AND b.holat <> 'yetkazildi';
     <details class="qa"><summary>请说明 ANSI/SPARC 三级体系结构。视图处于哪一级？</summary><p>内模式（物理存储）、概念模式（整体模式）、外模式（用户视图）。视图属于外模式层。</p></details>
     <details class="qa"><summary>请展示为视图列命名的两种方法。</summary><p><code>SELECT ism AS mijoz …</code> （托哈卢斯） 或 <code>CREATE VIEW v(mijoz, shahar) AS SELECT ism, shahar …</code> （下面的列表）.</p></details>
     <details class="qa"><summary>为什么在基于 JOIN 的视图中别名很重要？</summary><p>不同的表可能有同名的列（ism、id）；如果不加别名，视图的列名会混乱，或者 DBMS 会报错。</p></details>
-    <details class="qa"><summary>在 SQLite 中如何修改视图？在 MySQL 中呢？</summary><p>SQLite： 没有 <code>DROP VIEW IF EXISTS v; CREATE VIEW v AS …</code>. MySQL/PostgreSQL/Oracle： 没有一个 <code>CREATE OR REPLACE VIEW</code> （在MySQL中） <code>ALTER VIEW</code> 没有 .</p></details>
+    <details class="qa"><summary>在 SQLite 中如何修改视图？在 MySQL 中呢？</summary><p>SQLite: <code>DROP VIEW IF EXISTS v; CREATE VIEW v AS …</code>. MySQL/PostgreSQL/Oracle: <code>CREATE OR REPLACE VIEW</code> （MySQL 中还有 <code>ALTER VIEW</code>）。</p></details>
     <details class="qa"><summary>在 SQLite 中如何获取数据库里所有视图的列表？</summary><p><code>SELECT name, sql FROM sqlite_master WHERE type = 'view';</code></p></details>
     <details class="qa"><summary>如果删除基本表，依赖它的视图会怎样？</summary><p>在 SQLite 中，视图定义仍然保留，但访问它会报“no such table”错误。因此需要事先检查依赖关系。</p></details>
   </div>
@@ -1625,7 +1625,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

@@ -1026,7 +1026,7 @@ $$;
       tm.forEach(clearTimeout);tm=[];cells('.a13-c1');cells('.a13-c2');
       var N=+q('.a13-n').value, c1=w.querySelectorAll('.a13-c1 span'), c2=w.querySelectorAll('.a13-c2 span');
       q('.a13-s1').textContent='commands: 0';q('.a13-s2').textContent='commands: 0';q('.a13-sum').textContent='…';
-      tm.push(setTimeout(function(){c2.forEach(function(s){s.className='d';});q('.a13-s2').textContent='statements: 1 (a single UPDATE, '+fmt(N)+' qator)';},400));
+      tm.push(setTimeout(function(){c2.forEach(function(s){s.className='d';});q('.a13-s2').textContent='statements: 1 (a single UPDATE, '+fmt(N)+' rows)';},400));
       for(var i=0;i<M;i++)(function(i){tm.push(setTimeout(function(){c1[i].className='k';setTimeout(function(){c1[i].className='d';},120);var done=Math.round((i+1)/M*N);q('.a13-s1').textContent='statements: '+fmt(done*3+3)+' (OPEN + '+fmt(done)+' × FETCH/IF/UPDATE)';},200+i*90));})(i);
       tm.push(setTimeout(function(){
         var k=N*3+3, t1=N*0.05, t2=N*0.002;
@@ -1066,7 +1066,7 @@ s = int(input())
 
 print(" | ".join(f"{i}: {bal}" for i, bal in con.execute("SELECT id, balans FROM hisob ORDER BY id")))
   </script>
-  <script type="application/json" class="testlar">[{"in":"1\n2\n50000","out":"1: 200000 | 2: 130000 | 3: 0"},{"in":"2\n3\n90000","out":"Rad etildi: Mablag‘ yetarli emas\n1: 250000 | 2: 80000 | 3: 0","nom":"yetmaydi — rollback"},{"in":"1\n3\n250000","out":"1: 0 | 2: 80000 | 3: 250000","nom":"aynan butun balans"}]</script>
+  <script type="application/json" class="testlar">[{"in":"1\n2\n50000","out":"1: 200000 | 2: 130000 | 3: 0"},{"in":"2\n3\n90000","out":"Rad etildi: Mablag‘ yetarli emas\n1: 250000 | 2: 80000 | 3: 0","nom":"not enough — rollback"},{"in":"1\n3\n250000","out":"1: 0 | 2: 80000 | 3: 250000","nom":"exactly the whole balance"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 
@@ -1142,7 +1142,7 @@ SELECT * FROM javob;
 
   <div class="w-trials" data-title="Test cases"><script type="application/json">
   [{"t":"Window function and WHERE","task":"<p><code>SELECT nik FROM oyinchi WHERE RANK() OVER (ORDER BY ochko DESC) = 1;</code></p>","predict":{"q":"What happens?","o":["Error: misuse of window function","The strongest player is output","All the players","Empty result"],"a":0},"result":"<b>Error</b>: misuse of window function RANK()","why":"WHERE is executed before window functions. The solution is a CTE/subquery (task 2)."},
-   {"t":"with con: and an error","task":"<pre class=\"code\">with con:\n    con.execute(\"UPDATE hisob SET balans = balans - 100 WHERE id = 1\")\n    1 / 0\n</pre>","predict":{"q":"1-hisob balansi?","o":["It does not change (ROLLBACK)","It decreases by 100","The table is deleted","The account is locked"],"a":0},"result":"<b>unchanged</b> (ZeroDivisionError + ROLLBACK)","why":"If an exception escapes the <code>with con:</code> block, the connection rolls the transaction back."},
+   {"t":"with con: and an error","task":"<pre class=\"code\">with con:\n    con.execute(\"UPDATE hisob SET balans = balans - 100 WHERE id = 1\")\n    1 / 0\n</pre>","predict":{"q":"Balance of account 1?","o":["It does not change (ROLLBACK)","It decreases by 100","The table is deleted","The account is locked"],"a":0},"result":"<b>unchanged</b> (ZeroDivisionError + ROLLBACK)","why":"If an exception escapes the <code>with con:</code> block, the connection rolls the transaction back."},
    {"t":"Median and NULL","task":"<p><code>SELECT mediana(ochko)</code> — all the points in the group are NULL.</p>","predict":{"q":"The result? (the solution in task 5)","o":["NULL","0","Error","An empty string"],"a":0},"result":"<code>NULL</code>","why":"step() discards NULLs, and finalize() returns None for an empty list — NULL in SQL. The standard AVG behaves the same way."}]
   </script></div>
 </section>
@@ -1236,7 +1236,7 @@ SELECT * FROM reyting ORDER BY tur, orin, nik;
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"Points: 300, 300, 250. The result of DENSE_RANK()?","o":["1, 1, 2","1, 1, 3","1, 2, 3","2, 2, 1"],"a":0,"e":"DENSE_RANK sakramaydi; RANK 1,1,3; ROW_NUMBER 1,2,3."},
+  [{"q":"Points: 300, 300, 250. The result of DENSE_RANK()?","o":["1, 1, 2","1, 1, 3","1, 2, 3","2, 2, 1"],"a":0,"e":"DENSE_RANK does not skip; RANK 1,1,3; ROW_NUMBER 1,2,3."},
    {"q":"What is written inside OVER to calculate “within each team”?","o":["PARTITION BY jamoa","GROUP BY jamoa","ORDER BY jamoa","WHERE jamoa"],"a":0,"e":"PARTITION BY splits the window into groups while the rows are kept."},
    {"q":"Which method returns the result in a Python aggregate function?","o":["finalize()","step()","__init__()","value()"],"a":0,"e":"step — on every row, finalize — the result at the end."},
    {"q":"The main advantage of the set-based approach over a cursor?","o":["All rows with one statement — fast and simple","Each row can be checked separately","It works only in SQLite","No transaction is needed"],"a":0,"e":"SQL was created for working with sets."},
@@ -1268,7 +1268,7 @@ SELECT * FROM reyting ORDER BY tur, orin, nik;
     <li>Turn a cursor-based version into a set-based UPDATE and explain the difference.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Bank: pul_otkazish(kimdan, kimga, summa, OUT holat); hisobot — har mijozning oylik aylanmasi va o‘rni.","Online shop: buyurtma_rasmiylashtir(mijoz, mahsulot, soni, OUT buyurtma_id); report — the top 3 best-selling in a category (RANK).","Kutubxona: kitob_berish(kitobxon, kitob, OUT muddat); hisobot — kitobxonlarning oylik o‘qish dinamikasi (LAG).","Kiber-turnir: natija_kirit(nik, tur, ochko) + reyting_yangila(tur); hisobot — jamg‘arma ochkolar.","Dekanat: semestr_yakunla(guruh, OUT stipendiyachilar_soni); hisobot — guruhdagi GPA reytingi.","Mehmonxona: bron_qil(mijoz, xona, kirish, chiqish, OUT narx); hisobot — oylar bo‘yicha band xonalar va o‘sish (LAG).","Ombor: tovar_kochirish(ombor_a, ombor_b, tovar, soni); hisobot — har ombordagi qoldiq ulushi (SUM OVER PARTITION).","Taksi: safar_yakunla(safar, masofa, OUT narx); hisobot — haydovchilarning kunlik daromad reytingi.","Fitnes: abonement_uzaytir(azo, oy_soni, OUT yangi_muddat); hisobot — a’zolarning tashrif jamg‘armasi.","Kinoteatr: chipta_sot(seans, orin, OUT chipta_id); hisobot — filmlarning haftalik reytingi (DENSE_RANK).","Kommunal: tolov_qabul(abonent, summa, OUT qarz); hisobot — abonentlarning oydan-oyga sarf o‘zgarishi (LAG).","Delivery: buyurtma_tayinla(buyurtma, kuryer, OUT holat); report — couriers ranked by number of deliveries."]
+  ["Bank: pul_otkazish(kimdan, kimga, summa, OUT holat); report — each customer's monthly turnover and rank.","Online shop: buyurtma_rasmiylashtir(mijoz, mahsulot, soni, OUT buyurtma_id); report — the top 3 best-selling in a category (RANK).","Library: kitob_berish(kitobxon, kitob, OUT muddat); report — readers' monthly reading dynamics (LAG).","Esports tournament: natija_kirit(nik, tur, ochko) + reyting_yangila(tur); report — cumulative points.","Dean's office: semestr_yakunla(guruh, OUT stipendiyachilar_soni); report — GPA ranking within the group.","Hotel: bron_qil(mijoz, xona, kirish, chiqish, OUT narx); report — occupied rooms by month and growth (LAG).","Warehouse: tovar_kochirish(ombor_a, ombor_b, tovar, soni); report — share of stock in each warehouse (SUM OVER PARTITION).","Taxi: safar_yakunla(safar, masofa, OUT narx); report — daily income ranking of drivers.","Fitness: abonement_uzaytir(azo, oy_soni, OUT yangi_muddat); report — members' cumulative visits.","Cinema: chipta_sot(seans, orin, OUT chipta_id); report — weekly film ranking (DENSE_RANK).","Utilities: tolov_qabul(abonent, summa, OUT qarz); report — month-to-month change in subscribers' consumption (LAG).","Delivery: buyurtma_tayinla(buyurtma, kuryer, OUT holat); report — couriers ranked by number of deliveries."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1489,7 +1489,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

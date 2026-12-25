@@ -664,9 +664,9 @@ code{color:var(--accent)}
    {"t":"标量函数","d":"对每一行返回一个值：<code>harf_baho(85)</code> → 'A'。"},
    {"t":"聚合函数","d":"由一组行得出一个值：<code>COUNT</code>、<code>SUM</code>、<code>AVG</code>（第 13 次实践课中我们自己编写）。"},
    {"t":"RETURNS / RETURN","d":"MySQL 函数中：<code>RETURNS</code> 是声明中的返回类型，<code>RETURN</code> 是函数体中返回值。"},
-   {"t":"CASE ifodasi","d":"SQL 中的“if-elif-else”：<code>CASE WHEN ball &gt;= 86 THEN 'A' … ELSE 'F' END</code>。"},
+   {"t":"CASE 表达式","d":"SQL 中的“if-elif-else”：<code>CASE WHEN ball &gt;= 86 THEN 'A' … ELSE 'F' END</code>。"},
    {"t":"create_function","d":"Python sqlite3：<code>con.create_function(\"nom\", argumentlar_soni, funksiya)</code> 把 Python 函数接入 SQL。"},
-   {"t":"«Protsedura-trigger»","d":"SQLite 的做法：空视图（VIEW）+ INSTEAD OF INSERT 触发器。<code>INSERT INTO cmd_x VALUES (…)</code> ≈ <code>CALL x(…)</code>。"}
+   {"t":"“存储过程-触发器”","d":"SQLite 的做法：空视图（VIEW）+ INSTEAD OF INSERT 触发器。<code>INSERT INTO cmd_x VALUES (…)</code> ≈ <code>CALL x(…)</code>。"}
   ]
   </script></div>
 </section>
@@ -675,7 +675,7 @@ code{color:var(--accent)}
   <h2>理论提示</h2>
   <div class="table-wrap"><div class="cap">表 12.1 SQLite 中最常用的内置函数</div>
   <table><thead><tr><th>类别</th><th>函数</th><th>示例 → 结果</th></tr></thead><tbody>
-    <tr><td>字符串</td><td><code>upper</code>、<code>lower</code>、<code>length</code>、<code>substr</code>、<code>trim</code>、<code>replace</code>、<code>instr</code>、<code>||</code></td><td><code>substr('Andijon', 1, 3)</code> → ' 和 '</td></tr>
+    <tr><td>字符串</td><td><code>upper</code>、<code>lower</code>、<code>length</code>、<code>substr</code>、<code>trim</code>、<code>replace</code>、<code>instr</code>、<code>||</code></td><td><code>substr('Andijon', 1, 3)</code> → 'And'</td></tr>
     <tr><td>数</td><td><code>round</code>、<code>abs</code>、<code>max</code>/<code>min</code>（多参数）、<code>CAST(… AS INTEGER)</code></td><td><code>round(4.567, 1)</code> → 4.6</td></tr>
     <tr><td>日期</td><td><code>date</code>, <code>time</code>, <code>datetime</code>, <code>strftime</code>, <code>julianday</code></td><td><code>date('2026-09-01', '+30 days')</code> → '2026-10-01'</td></tr>
     <tr><td>条件 / NULL</td><td><code>CASE</code>, <code>iif</code>, <code>coalesce</code>, <code>ifnull</code>, <code>nullif</code></td><td><code>coalesce(NULL, 0)</code> → 0</td></tr>
@@ -893,7 +893,7 @@ con = sqlite3.connect(":memory:")
 # funksiyani yozing va ro‘yxatdan o‘tkazing
 
   </script>
-  <script type="application/json" class="testlar">[{"in":"7","out":"Narx: 20000 so‘m"},{"in":"3","out":"Narx: 10000 so‘m","nom":"chegara 3 km"},{"in":"1","out":"Narx: 10000 so‘m"},{"in":"4","out":"Narx: 12500 so‘m"},{"in":"20","out":"Narx: 52500 so‘m"}]</script>
+  <script type="application/json" class="testlar">[{"in":"7","out":"Narx: 20000 so‘m"},{"in":"3","out":"Narx: 10000 so‘m","nom":"临界值 3 km"},{"in":"1","out":"Narx: 10000 so‘m"},{"in":"4","out":"Narx: 12500 so‘m"},{"in":"20","out":"Narx: 52500 so‘m"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 
@@ -941,9 +941,9 @@ for ism, n in con.execute("SELECT ism, niqob(tel) FROM mijoz ORDER BY ism"):
   </script></div>
 
   <div class="w-trials" data-title="测验任务：函数"><script type="application/json">
-  [{"t":"NULL argument","task":"<p><code>SELECT upper(NULL), length(NULL), coalesce(NULL, 'yo‘q');</code></p>","predict":{"q":"Natija?","o":["NULL, NULL, yo‘q","''、0、否","错误","NULL, 0, NULL"],"a":0},"result":"<code>NULL | NULL | yo‘q</code>","why":"许多标量函数接收 NULL 就返回 NULL。coalesce 返回第一个非 NULL 的参数。"},
-   {"t":"整数除法","task":"<p><code>SELECT 7 / 2, 7 / 2.0, CAST(7.9 AS INTEGER);</code></p>","predict":{"q":"Natija?","o":["3, 3.5, 7","3.5, 3.5, 8","3, 3.5, 8","4, 3.5, 7"],"a":0},"result":"<code>3 | 3.5 | 7</code>","why":"两个操作数都是整数时为整数除法。CAST 直接舍去小数部分（不四舍五入）。","more":"计算百分比时要小心：<code>tolangan / kontrakt * 100</code> 在整数运算下得 0！请写 <code>tolangan * 100.0 / kontrakt</code>。"},
-   {"t":"参数个数","task":"<p>Python: <code>con.create_function(\"narx\", 1, f)</code>, SQL: <code>SELECT narx(5, 2);</code></p>","predict":{"q":"会发生什么？","o":["报错：wrong number of arguments","调用 f(5)","调用 f(5, 2)","NULL"],"a":0},"result":"<b>OperationalError</b>: wrong number of arguments to function narx()","why":"注册时参数个数是固定的（若传 −1 则任意个数）。"}]
+  [{"t":"NULL argument","task":"<p><code>SELECT upper(NULL), length(NULL), coalesce(NULL, 'yo‘q');</code></p>","predict":{"q":"结果是什么？","o":["NULL, NULL, yo‘q","''、0、否","错误","NULL, 0, NULL"],"a":0},"result":"<code>NULL | NULL | yo‘q</code>","why":"许多标量函数接收 NULL 就返回 NULL。coalesce 返回第一个非 NULL 的参数。"},
+   {"t":"整数除法","task":"<p><code>SELECT 7 / 2, 7 / 2.0, CAST(7.9 AS INTEGER);</code></p>","predict":{"q":"结果是什么？","o":["3, 3.5, 7","3.5, 3.5, 8","3, 3.5, 8","4, 3.5, 7"],"a":0},"result":"<code>3 | 3.5 | 7</code>","why":"两个操作数都是整数时为整数除法。CAST 直接舍去小数部分（不四舍五入）。","more":"计算百分比时要小心：<code>tolangan / kontrakt * 100</code> 在整数运算下得 0！请写 <code>tolangan * 100.0 / kontrakt</code>。"},
+   {"t":"参数个数","task":"<p>Python：<code>con.create_function(\"narx\", 1, f)</code>，SQL：<code>SELECT narx(5, 2);</code></p>","predict":{"q":"会发生什么？","o":["报错：wrong number of arguments","调用 f(5)","调用 f(5, 2)","NULL"],"a":0},"result":"<b>OperationalError</b>: wrong number of arguments to function narx()","why":"注册时参数个数是固定的（若传 −1 则任意个数）。"}]
   </script></div>
 </section>
 
@@ -1168,8 +1168,8 @@ SELECT * FROM stipendiya;
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"<code>SELECT coalesce(NULL, NULL, 5, 7);</code> natijasi?","o":["5","NULL","7","错误"],"a":0,"e":"第一个非 NULL 的参数。"},
-   {"q":"MySQL 函数声明中哪一部分是必需的？","o":["RETURNS tur","OUT 参数","DELIMITER 中的 LIMIT","CALL"],"a":0,"e":"函数必须声明返回类型。"},
+  [{"q":"<code>SELECT coalesce(NULL, NULL, 5, 7);</code> 的结果是什么？","o":["5","NULL","7","错误"],"a":0,"e":"第一个非 NULL 的参数。"},
+   {"q":"MySQL 函数声明中哪一部分是必需的？","o":["RETURNS 类型","OUT 参数","DELIMITER 中的 LIMIT","CALL"],"a":0,"e":"函数必须声明返回类型。"},
    {"q":"Python 中的 <code>con.create_function(\"f\", 2, g)</code> 表示什么？","o":["SQL 中调用 f(a, b) 会执行 Python 的 g(a, b)","函数 g 被调用 2 次","创建一个有 2 列的表 f","g 的结果乘以 2"],"a":0,"e":"SQL 名称、参数个数、Python 函数。"},
    {"q":"在 SQLite 中，与“CALL baho_qoyish(2, 'MB', 91)”最接近的写法是？","o":["INSERT INTO cmd_baho VALUES (2, 'MB', 91);——配合 INSTEAD OF 触发器","SELECT baho_qoyish(2, 'MB', 91);","EXEC baho_qoyish 2, 'MB', 91;","PRAGMA baho_qoyish(2, 'MB', 91);"],"a":0,"e":"空视图（VIEW）+ INSTEAD OF 触发器。"},
    {"q":"在 MySQL 中如何查看 OUT 参数的值？","o":["CALL p(…, @x); SELECT @x;","SELECT p(…);","SHOW OUT p;","RETURN @x;"],"a":0,"e":"OUT 结果写入会话变量。"}]
@@ -1200,7 +1200,7 @@ SELECT * FROM stipendiya;
     <li>在 SQLite 中实现同样的逻辑（create_function + INSTEAD OF 触发器），并用表格比较两种做法。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["函数：harf_baho(ball)。过程：baho_qoyish(talaba, fan, ball, OUT harf)。","Funksiya: yetkazish_narxi(km). Protsedura: buyurtma_yarat(mijoz, manzil, km, OUT narx).","函数：komissiya(summa)。过程：pul_otkazish(kimdan, kimga, summa, OUT holat)。","函数：yosh(tug_sana)。过程：talaba_qabul(fio, tug_sana, guruh, OUT talaba_id)（不满 16 岁则拒绝）。","函数：kitob_jarimasi(kechikkan_kun)。过程：kitob_qaytarish(ijara_id, OUT jarima)。","Funksiya: taksi_tarifi(km, soat). Protsedura: safar_yakunla(safar_id, km, OUT narx).","Funksiya: kommunal_tarif(kvt). Protsedura: hisob_chiqar(abonent, oy, kvt, OUT summa).","Funksiya: chegirma(summa, karta_turi). Protsedura: xarid(mijoz, summa, OUT tolanadigan).","函数：mehmonxona_narxi(tunlar, xona_turi)。过程：bron_qil(mijoz, xona, kirish, chiqish, OUT narx)。","函数：soliq(oylik)。过程：oylik_hisobla(xodim, oy, OUT qolga_tegadi)。","Funksiya: reyting_balli(ball, vaqt). Protsedura: natija_kirit(ishtirokchi, masala, ball, vaqt, OUT ball).","Funksiya: parkovka_haqi(daqiqa). Protsedura: chiqish_qayd(avto_raqam, OUT tolov)."]
+  ["函数：harf_baho(ball)。过程：baho_qoyish(talaba, fan, ball, OUT harf)。","函数：yetkazish_narxi(km)。存储过程：buyurtma_yarat(mijoz, manzil, km, OUT narx)。","函数：komissiya(summa)。过程：pul_otkazish(kimdan, kimga, summa, OUT holat)。","函数：yosh(tug_sana)。过程：talaba_qabul(fio, tug_sana, guruh, OUT talaba_id)（不满 16 岁则拒绝）。","函数：kitob_jarimasi(kechikkan_kun)。过程：kitob_qaytarish(ijara_id, OUT jarima)。","函数：taksi_tarifi(km, soat)。存储过程：safar_yakunla(safar_id, km, OUT narx)。","函数：kommunal_tarif(kvt)。存储过程：hisob_chiqar(abonent, oy, kvt, OUT summa)。","函数：chegirma(summa, karta_turi)。存储过程：xarid(mijoz, summa, OUT tolanadigan)。","函数：mehmonxona_narxi(tunlar, xona_turi)。过程：bron_qil(mijoz, xona, kirish, chiqish, OUT narx)。","函数：soliq(oylik)。过程：oylik_hisobla(xodim, oy, OUT qolga_tegadi)。","函数：reyting_balli(ball, vaqt)。存储过程：natija_kirit(ishtirokchi, masala, ball, vaqt, OUT ball)。","函数：parkovka_haqi(daqiqa)。存储过程：chiqish_qayd(avto_raqam, OUT tolov)。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1420,7 +1420,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

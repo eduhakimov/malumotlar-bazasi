@@ -661,9 +661,9 @@ code{color:var(--accent)}
   [
    {"t":"ODBC (Open Database Connectivity)","d":"Стандартный интерфейс (API) функций C для доступа к базам данных. Программа использует один API, а с конкретной СУБД работает драйвер."},
    {"t":"Диспетчер драйверов (Driver Manager)","d":"Посредник между приложением и драйверами: загружает нужный драйвер, передаёт ему вызовы, часть проверок выполняет сам. В Windows — odbc32.dll, в Linux — unixODBC или iODBC."},
-   {"t":"ODBC drayveri","d":"Библиотека для конкретной СУБД (например, MySQL Connector/ODBC, ODBC Driver for SQL Server). Переводит вызовы ODBC в протокол СУБД."},
+   {"t":"Драйвер ODBC","d":"Библиотека для конкретной СУБД (например, MySQL Connector/ODBC, ODBC Driver for SQL Server). Переводит вызовы ODBC в протокол СУБД."},
    {"t":"DSN (Data Source Name)","d":"Именованная запись с настройками подключения (драйвер, сервер, порт, база). Программа указывает только имя: DSN=AgentlikDSN."},
-   {"t":"Deskriptor (handle)","d":"«Ярлык», указывающий на объект ODBC: SQLHENV (окружение), SQLHDBC (соединение), SQLHSTMT (оператор), SQLHDESC (описатель)."},
+   {"t":"Дескриптор (handle)","d":"«Ярлык», указывающий на объект ODBC: SQLHENV (окружение), SQLHDBC (соединение), SQLHSTMT (оператор), SQLHDESC (описатель)."},
    {"t":"SQLRETURN","d":"Код, возвращаемый каждой функцией ODBC: SQL_SUCCESS (0), SQL_SUCCESS_WITH_INFO (1), SQL_NO_DATA (100), SQL_ERROR (−1), SQL_INVALID_HANDLE (−2)…"},
    {"t":"SQLSTATE","d":"Стандартный код ошибки из 5 символов: 08001 — не удалось подключиться, 28000 — ошибка авторизации, 42S02 — нет таблицы, 23000 — нарушена целостность."},
    {"t":"SQL_NTS","d":"Null-Terminated String: передаётся вместо длины строки — «посчитай длину до нулевого символа сам»."},
@@ -755,7 +755,7 @@ code{color:var(--accent)}
       var r=w.querySelector('.m14-res'),x=[];
       if(!v('.m14-srv'))x.push('[HY000] Unknown MySQL server host \'\' (server ko‘rsatilmagan)');
       if(!/^\d+$/.test(v('.m14-port')))x.push('Порт должен быть числом (для MySQL обычно 3306)');
-      else if(v('.m14-port')!=='3306')x.push('[HY000] Can\'t connect to MySQL server on \''+v('.m14-srv')+':'+v('.m14-port')+'\' (10061) — bu portda server tinglamayapti');
+      else if(v('.m14-port')!=='3306')x.push('[HY000] Can\'t connect to MySQL server on \''+v('.m14-srv')+':'+v('.m14-port')+'\' (10061) — на этом порту сервер не слушает');
       if(!v('.m14-usr'))x.push('Имя пользователя пустое');
       if(v('.m14-usr')&&!v('.m14-pwd'))x.push('[28000] Access denied for user \''+v('.m14-usr')+'\'@\'localhost\' (using password: NO)');
       if(!x.length&&!v('.m14-db'))x.push('Подключение есть, но Database не выбрана — DSN сохраняется без имени базы');
@@ -796,7 +796,7 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
   <div class="w-tf" data-title="Быстрая проверка: тема 14.1"><script type="application/json">
   [{"s":"Приложение общается не с драйвером напрямую, а с диспетчером драйверов.","a":true,"e":"Приложение вызывает функции odbc32.dll (или unixODBC), а диспетчер загружает нужный драйвер и передаёт ему вызов."},
    {"s":"System DSN виден только создавшему его пользователю.","a":false,"e":"Это свойство User DSN. System DSN виден всем пользователям и службам компьютера."},
-   {"s":"При подключении без DSN все настройки задаются в строке подключения.","a":true,"e":"Masalan: DRIVER={…};SERVER=…;DATABASE=…;UID=…;PWD=…;"},
+   {"s":"При подключении без DSN все настройки задаются в строке подключения.","a":true,"e":"Например: DRIVER={…};SERVER=…;DATABASE=…;UID=…;PWD=…;"},
    {"s":"32-битная программа видит DSN, созданный в 64-битном администраторе.","a":false,"e":"Разрядность должна совпадать, иначе возникает ошибка IM002."}]
   </script></div>
 </section>
@@ -938,7 +938,7 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
         S('SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, 0);','Диспетчеру сообщено: «я работаю по правилам ODBC 3.x». Без этого шага DBC выделить нельзя (HY010).',['app','dm'],'SQL_SUCCESS'),
         S('SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc);','Дескриптор соединения выделен внутри ENV. Связи с сервером пока нет.',['app','dm'],'SQL_SUCCESS','+DBC')];
       var dsn=f==='dsn'?'AgentDSN':'AgentlikDSN';
-      if(f==='dsn'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','Menejer «'+dsn+'» — DSN с таким именем искали и не нашли. Запрос даже не дошёл до драйвера!',['app','dm'],'SQL_ERROR'));
+      if(f==='dsn'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','Менеджер «'+dsn+'» — DSN с таким именем искали и не нашли. Запрос даже не дошёл до драйвера!',['app','dm'],'SQL_ERROR'));
         a.push(S('SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, state, &native, msg, …);','Свидетель допрошен:\nSQLSTATE = IM002\n[Microsoft][ODBC Driver Manager] Data source name not found and no default driver specified',['app','dm'],'SQL_SUCCESS'));
         return a.concat(tozala(false,false));}
       if(f==='parol'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','Диспетчер загрузил драйвер, драйвер дошёл до сервера — сервер отклонил пароль.',['app','dm','drv','db'],'SQL_ERROR'));
@@ -1117,7 +1117,7 @@ st = con.cursor()                                     # SQLAllocHandle(STMT)
 # 2) SELECT va fetch sikli (SQLExecDirect + SQLFetch)
 # 3) Qo‘shildi: N ta qator (SQLRowCount)
   </script>
-  <script type="application/json" class="testlar">[{"in":"Sardor Valiyev;Marhamat;31","out":"1 Aziz Karimov - Asaka\n2 Malika Tursunova - Xonobod\n3 Bobur Rahimov - Andijon\n4 Dilnoza Ergasheva - (noma’lum)\n5 Sardor Valiyev - Marhamat\nQo‘shildi: 1 ta qator","nom":"tuman bor"},{"in":"Nodira Aliyeva;;27","out":"1 Aziz Karimov - Asaka\n2 Malika Tursunova - Xonobod\n3 Bobur Rahimov - Andijon\n4 Dilnoza Ergasheva - (noma’lum)\n5 Nodira Aliyeva - (noma’lum)\nQo‘shildi: 1 ta qator","nom":"tuman bo‘sh → NULL"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Sardor Valiyev;Marhamat;31","out":"1 Aziz Karimov - Asaka\n2 Malika Tursunova - Xonobod\n3 Bobur Rahimov - Andijon\n4 Dilnoza Ergasheva - (noma’lum)\n5 Sardor Valiyev - Marhamat\nQo‘shildi: 1 ta qator","nom":"район есть"},{"in":"Nodira Aliyeva;;27","out":"1 Aziz Karimov - Asaka\n2 Malika Tursunova - Xonobod\n3 Bobur Rahimov - Andijon\n4 Dilnoza Ergasheva - (noma’lum)\n5 Nodira Aliyeva - (noma’lum)\nQo‘shildi: 1 ta qator","nom":"район пуст → NULL"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 con = sqlite3.connect(":memory:")
@@ -1155,7 +1155,7 @@ print(f"Qo‘shildi: {n} ta qator")
     <tr><td>«Data source name not found»</td><td>IM002 — неверное имя DSN или несовпадение 32/64 бит</td><td>Проверьте имя, создайте DSN в правильном <code>odbcad32.exe</code></td></tr>
     <tr><td>«Can't connect to MySQL server»</td><td>08001 / HY000 — сервер выключен, порт закрыт</td><td>Запустите службу, проверьте порт и firewall</td></tr>
     <tr><td>«Access denied for user»</td><td>28000 — логин/пароль</td><td>Проверьте пользователя и права <code>GRANT</code></td></tr>
-    <tr><td>Ссылка: <code>undefined reference to SQLAllocHandle</code></td><td>Библиотека не подключена</td><td><code>odbc32.lib</code> / <code>-lodbc32</code> / <code>-lodbc</code></td></tr>
+    <tr><td>Компоновщик: <code>undefined reference to SQLAllocHandle</code></td><td>Библиотека не подключена</td><td><code>odbc32.lib</code> / <code>-lodbc32</code> / <code>-lodbc</code></td></tr>
     <tr><td>Узбекские буквы выводятся как «???»</td><td>ANSI-функции и буферы <code>char</code></td><td>Unicode-драйвер, функции <code>…W</code>, <code>SQLWCHAR</code>, <code>SQL_C_WCHAR</code></td></tr>
     <tr><td>Цикл fetch останавливается раньше времени</td><td>01004 — не учтён SUCCESS_WITH_INFO</td><td>Макрос <code>SQL_SUCCEEDED()</code></td></tr>
     <tr><td>Память «утекает», подключения заканчиваются</td><td>Дескрипторы не освобождены</td><td>Каждому AllocHandle — парный FreeHandle, в том числе на пути ошибки</td></tr>
@@ -1195,7 +1195,7 @@ print(f"Qo‘shildi: {n} ta qator")
    {"q":"Каков правильный порядок выделения дескрипторов?","o":["ENV → DBC → STMT","STMT → DBC → ENV","DBC → ENV → STMT","Порядок не важен"],"a":0,"e":"Каждый дочерний дескриптор выделяется внутри родительского."},
    {"q":"Какой код в цикле Fetch сообщает, что строки закончились?","o":["SQL_NO_DATA (100)","SQL_ERROR (−1)","SQL_SUCCESS (0)","SQL_INVALID_HANDLE (−2)"],"a":0,"e":"Это не ошибка, а обычный сигнал окончания."},
    {"q":"Какой способ лучше всего подходит, чтобы многократно выполнить один INSERT с разными значениями?","o":["SQLPrepare + SQLBindParameter + SQLExecute","Каждый раз строить новую строку для SQLExecDirect","SQLFetch","SQLGetDiagRec"],"a":0,"e":"Готовится один раз, меняются параметры — быстро и безопасно."},
-   {"q":"Как определить значение NULL в привязанном столбце?","o":["Переменная-индикатор равна SQL_NULL_DATA","Буфер получит строку \"NULL\"","SQLFetch SQL_ERROR qaytaradi","Буфер станет равен 0"],"a":0,"e":"Indikator = −1 (SQL_NULL_DATA)."},
+   {"q":"Как определить значение NULL в привязанном столбце?","o":["Переменная-индикатор равна SQL_NULL_DATA","Буфер получит строку \"NULL\"","SQLFetch возвращает SQL_ERROR","Буфер станет равен 0"],"a":0,"e":"Indikator = −1 (SQL_NULL_DATA)."},
    {"q":"Что означает SQLSTATE 42S02?","o":["Таблица или view не найдены","Неверный пароль","Строка обрезана","Соединение разорвано"],"a":0,"e":"Base table or view not found."},
    {"q":"Какой макрос считает SQL_SUCCESS и SQL_SUCCESS_WITH_INFO вместе «успехом»?","o":["SQL_SUCCEEDED(rc)","SQL_OK(rc)","FAILED(rc)","SQL_CHECK(rc)"],"a":0,"e":"Макрос из sqltypes/sql.h."},
    {"q":"Какой ключ добавляют при сборке ODBC-программы в MinGW g++?","o":["-lodbc32","-lsqlite3","-lmysqlclient","-lado"],"a":0,"e":"Линковка с библиотекой odbc32 в Windows (в Linux — -lodbc)."}]
@@ -1450,7 +1450,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

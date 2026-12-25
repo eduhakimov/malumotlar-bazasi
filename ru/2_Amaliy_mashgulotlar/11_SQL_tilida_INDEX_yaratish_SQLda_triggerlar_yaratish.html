@@ -659,7 +659,7 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Indeks (index)","d":"Дополнительная структура (обычно B-дерево), упорядоченная по столбцам таблицы. Как «алфавитный указатель» в конце книги: находите, не листая страницы."},
+   {"t":"Индекс (index)","d":"Дополнительная структура (обычно B-дерево), упорядоченная по столбцам таблицы. Как «алфавитный указатель» в конце книги: находите, не листая страницы."},
    {"t":"EXPLAIN QUERY PLAN","d":"Показывает, как выполняется запрос в SQLite: <code>SCAN</code> — полный просмотр, <code>SEARCH … USING INDEX</code> — поиск по индексу. В MySQL/PostgreSQL — <code>EXPLAIN</code>."},
    {"t":"Составной индекс (composite)","d":"Индекс по нескольким столбцам: <code>(tuman, holat, sana)</code>. Работает только при поиске по столбцам, <b>начиная слева</b>."},
    {"t":"Уникальный индекс (UNIQUE)","d":"Индекс, запрещающий повторяющиеся значения. Если повторы уже есть, он не создаётся."},
@@ -747,9 +747,9 @@ code{color:var(--accent)}
     q('.a11-go').addEventListener('click',function(){
       clr(); var k=parseInt(q('.a11-k').value,10); if(!(k>=1&&k<=64))return;
       var sp=w.querySelectorAll('.a11-scan span'), pos=sh.indexOf(k);
-      for(var i=0;i<=pos;i++)(function(i){tm.push(setTimeout(function(){sp[i].className=(i===pos?'f':'c');q('.a11-c1').textContent='tekshirildi: '+(i+1)+(i===pos?' qator — topildi ✓':'');},i*70));})(i);
+      for(var i=0;i<=pos;i++)(function(i){tm.push(setTimeout(function(){sp[i].className=(i===pos?'f':'c');q('.a11-c1').textContent='проверено: '+(i+1)+(i===pos?' стр. — найдено ✓':'');},i*70));})(i);
       var path=['r','i'+Math.floor((k-1)/16),'l'+Math.floor((k-1)/4)];
-      path.forEach(function(n,i){tm.push(setTimeout(function(){var e=w.querySelector('[data-n="'+n+'"]');e.classList.add(i===2?'f':'on');q('.a11-c2').textContent='прочитано узлов: '+(i+1)+(i===2?' — topildi ✓':'');},i*450));});
+      path.forEach(function(n,i){tm.push(setTimeout(function(){var e=w.querySelector('[data-n="'+n+'"]');e.classList.add(i===2?'f':'on');q('.a11-c2').textContent='прочитано узлов: '+(i+1)+(i===2?' — найдено ✓':'');},i*450));});
     });
     function fmt(n){return Math.round(n).toLocaleString('ru-RU');}
     function big(){var p=+q('.a11-sl').value,n=Math.pow(10,p);q('.a11-n').textContent=fmt(n);q('.a11-s1').textContent=fmt(n/2);q('.a11-s2').textContent=Math.max(1,Math.ceil(Math.log(n)/Math.log(200)));}
@@ -785,7 +785,7 @@ SELECT * FROM murojaat WHERE pasport = 'AB1000700';
   <div class="w-trials" data-title="Проверочные задания: работает ли индекс?"><script type="application/json">
   [{"t":"Левый префикс","task":"<p>Есть индекс: <code>CREATE INDEX idx_th ON murojaat(tuman, holat);</code><br>Запрос: <code>SELECT * FROM murojaat WHERE holat = 'ochiq';</code></p>","predict":{"q":"Что покажет EXPLAIN QUERY PLAN?","o":["SEARCH … USING INDEX idx_th (holat=?)","Доступ SCAN","SEARCH … (tuman=? AND holat=?)","Ошибка"],"a":1},"result":"<code>Доступ SCAN</code>","why":"Составной индекс похож на телефонную книгу: отсортирована по фамилии, внутри — по имени. Ищете только по имени — пролистаете всю книгу.","more":"Решение: отдельный индекс для <code>(holat)</code> или порядок столбцов под запросы."},
    {"t":"Процент в начале","task":"<p>Индекс: <code>ON foydalanuvchi(email)</code>. Запрос: <code>WHERE email LIKE '%@mail.uz'</code></p>","predict":{"q":"Используется ли индекс?","o":["Ha, SEARCH","Нет, SCAN","Только для ORDER BY","Выдаст ошибку"],"a":1},"result":"<code>SCAN foydalanuvchi</code>","why":"Чтобы в упорядоченном списке найти слова, «оканчивающиеся на …mail.uz», всё равно нужно просмотреть все. Начальный <code>%</code> «убивает» индекс.","more":"Даже <code>LIKE 'ali%'</code> в SQLite по умолчанию даёт SCAN: LIKE не различает регистр, а обычный индекс различает. Для этого нужен индекс с <code>COLLATE NOCASE</code>."},
-   {"t":"Столбец внутри функции","task":"<p>Индекс: <code>ON foydalanuvchi(email)</code>. Запрос: <code>WHERE lower(email) = 'aziz@mail.uz'</code></p>","predict":{"q":"Natija?","o":["SEARCH USING INDEX","SCAN","USING COVERING INDEX","Ошибка"],"a":1},"result":"<code>SCAN</code>","why":"В индексе хранятся значения <code>email</code>, а не <code>lower(email)</code>. База вынуждена вычислять функцию на каждой строке.","more":"Yechim — ifodali indeks: <code>CREATE INDEX … ON foydalanuvchi(lower(email));</code> (5-topshiriq)."},
+   {"t":"Столбец внутри функции","task":"<p>Индекс: <code>ON foydalanuvchi(email)</code>. Запрос: <code>WHERE lower(email) = 'aziz@mail.uz'</code></p>","predict":{"q":"Результат?","o":["SEARCH USING INDEX","SCAN","USING COVERING INDEX","Ошибка"],"a":1},"result":"<code>SCAN</code>","why":"В индексе хранятся значения <code>email</code>, а не <code>lower(email)</code>. База вынуждена вычислять функцию на каждой строке.","more":"Решение — индекс по выражению: <code>CREATE INDEX … ON foydalanuvchi(lower(email));</code> (задание 5)."},
    {"t":"Покрывающий индекс","task":"<p>Индекс: <code>ON foydalanuvchi(email)</code>. Запрос: <code>SELECT id FROM foydalanuvchi WHERE email = 'a@b.uz'</code></p>","predict":{"q":"Какая фраза появится в плане?","o":["USING COVERING INDEX","USING INDEX + обращение к таблице","SCAN","USE TEMP B-TREE"],"a":0},"result":"<code>SEARCH foydalanuvchi USING COVERING INDEX …</code>","why":"В каждой записи индекса есть rowid (= <code>id</code>, так как это INTEGER PRIMARY KEY). Запросу нужен только id — идти в саму таблицу не нужно."}]
   </script></div>
 
@@ -913,7 +913,7 @@ SELECT * FROM narx_tarixi;
 
   <div class="w-trials" data-title="Проверочные задания: триггеры"><script type="application/json">
   [{"t":"NULL и &lt;&gt;","task":"<p>Условие триггера: <code>WHEN OLD.narx &lt;&gt; NEW.narx</code>. Выполняется: <code>UPDATE mahsulot SET narx = 12000 WHERE id = 2;</code> (старая цена была NULL)</p>","predict":{"q":"Попадёт ли запись в историю?","o":["Ha","Нет","Возникнет ошибка","Две записи"],"a":1},"result":"<b>Нет</b>","why":"Результат <code>NULL &lt;&gt; 12000</code> равен NULL — WHEN считает это «не истиной».","more":"Поэтому в примере использовано <code>IS NOT</code>."},
-   {"t":"Rekursiya","task":"<pre class=\"code\">CREATE TRIGGER t AFTER UPDATE ON mahsulot\nBEGIN\n  UPDATE mahsulot SET narx = narx + 1 WHERE id = NEW.id;\nEND;\nUPDATE mahsulot SET narx = 100 WHERE id = 1;</pre>","predict":{"q":"Чему будет равна цена в SQLite (при настройках по умолчанию)?","o":["101","Бесконечный цикл","100","Ошибка"],"a":0},"result":"<b>101</b>","why":"<code>PRAGMA recursive_triggers</code> по умолчанию выключена: UPDATE внутри триггера не запускает триггер повторно.","more":"Если включить рекурсию, то без ограничения (например, WHEN) SQLite дойдёт до предела глубины и выдаст ошибку."},
+   {"t":"Рекурсия","task":"<pre class=\"code\">CREATE TRIGGER t AFTER UPDATE ON mahsulot\nBEGIN\n  UPDATE mahsulot SET narx = narx + 1 WHERE id = NEW.id;\nEND;\nUPDATE mahsulot SET narx = 100 WHERE id = 1;</pre>","predict":{"q":"Чему будет равна цена в SQLite (при настройках по умолчанию)?","o":["101","Бесконечный цикл","100","Ошибка"],"a":0},"result":"<b>101</b>","why":"<code>PRAGMA recursive_triggers</code> по умолчанию выключена: UPDATE внутри триггера не запускает триггер повторно.","more":"Если включить рекурсию, то без ограничения (например, WHEN) SQLite дойдёт до предела глубины и выдаст ошибку."},
    {"t":"IGNORE и ранее выполненные действия","task":"<pre class=\"code\">CREATE TRIGGER t BEFORE DELETE ON dalil\nBEGIN\n  UPDATE dalil SET ochirilgan = 1 WHERE id = OLD.id;\n  SELECT RAISE(IGNORE);\nEND;\nDELETE FROM dalil WHERE id = 1;</pre>","predict":{"q":"Что будет с уликой 1?","o":["Их удаляют","Останется в таблице, ochirilgan = 1","Останется в таблице без изменений","Ошибка"],"a":1},"result":"строка на месте, <code>ochirilgan = 1</code>","why":"RAISE(IGNORE) отменяет DELETE, но выполненный до этого UPDATE сохраняется. Это мягкое удаление (задание 9)."}]
   </script></div>
 
@@ -1157,7 +1157,7 @@ SELECT * FROM ish;
   [{"q":"Что означает <code>SCAN jadval</code> в результате <code>EXPLAIN QUERY PLAN</code>?","o":["Все строки таблицы просматриваются подряд","Поиск по индексу","Результат берётся из кэша","Запрос ошибочен"],"a":0,"e":"SCAN — полный просмотр; SEARCH … USING INDEX — поиск по индексу."},
    {"q":"Лучший индекс для <code>WHERE kategoriya = ? ORDER BY narx</code>?","o":["(kategoriya, narx)","(narx, kategoriya)","(narx)","(id, kategoriya)"],"a":0,"e":"Сначала столбец равенства, потом столбец сортировки — дополнительная сортировка не понадобится."},
    {"q":"Как создаётся частичный индекс?","o":["CREATE INDEX i ON t(sana) WHERE holat = 'ochiq';","CREATE PARTIAL INDEX i ON t(sana);","CREATE INDEX i ON t(sana) LIMIT 100;","CREATE INDEX i ON t(sana, holat = 'ochiq');"],"a":0,"e":"В конец определения индекса добавляется условие WHERE."},
-   {"q":"Как в SQLite «исправить» значение новой строки (например, lower(email))?","o":["AFTER INSERT triggerida UPDATE … WHERE id = NEW.id","SET NEW.email = … в BEFORE INSERT","INSTEAD OF INSERT ON jadval","CHECK (email = lower(email)) исправит сам"],"a":0,"e":"В SQLite NEW только читается; CHECK не исправляет, а лишь отклоняет."},
+   {"q":"Как в SQLite «исправить» значение новой строки (например, lower(email))?","o":["UPDATE … WHERE id = NEW.id в триггере AFTER INSERT","SET NEW.email = … в BEFORE INSERT","INSTEAD OF INSERT ON jadval","CHECK (email = lower(email)) исправит сам"],"a":0,"e":"В SQLite NEW только читается; CHECK не исправляет, а лишь отклоняет."},
    {"q":"Зачем использовать <code>WHEN OLD.x IS NOT NEW.x</code> вместо <code>&lt;&gt;</code>?","o":["Обнаруживается и замена NULL или замена на NULL","Работает быстрее","Только для строк","В SQLite нет &lt;&gt;"],"a":0,"e":"Результат &lt;&gt; с NULL равен NULL."}]
   </script></div>
 </section>
@@ -1406,7 +1406,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

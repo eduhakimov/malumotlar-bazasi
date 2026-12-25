@@ -660,11 +660,11 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
    {"t":"SELECT","d":"Оператор чтения (выборки) данных из базы. Его результат — новая временная таблица."},
-   {"t":"Proyeksiya","d":"Выбор нужных столбцов: <code>SELECT ism, yosh</code>. Операция π реляционной алгебры."},
+   {"t":"Проекция","d":"Выбор нужных столбцов: <code>SELECT ism, yosh</code>. Операция π реляционной алгебры."},
    {"t":"Селекция (фильтрация)","d":"Отбор строк по условию: <code>WHERE yosh &gt; 25</code>. Операция σ реляционной алгебры."},
    {"t":"Псевдоним (alias, AS)","d":"Имя столбца или выражения в результате: <code>summa / 1000 AS ming_som</code>."},
    {"t":"DISTINCT","d":"Убирает повторяющиеся строки из результата: <code>SELECT DISTINCT shahar</code>."},
-   {"t":"Predikat","d":"Условие, дающее истину или ложь (или неизвестно): <code>summa BETWEEN 100000 AND 500000</code>."},
+   {"t":"Предикат","d":"Условие, дающее истину или ложь (или неизвестно): <code>summa BETWEEN 100000 AND 500000</code>."},
    {"t":"ORDER BY","d":"Сортировка результата: <code>ASC</code> — по возрастанию (по умолчанию), <code>DESC</code> — по убыванию."},
    {"t":"LIMIT / OFFSET","d":"Взять из результата только N строк и пропустить первые M. Синтаксис MySQL и SQLite."}
   ]
@@ -689,7 +689,7 @@ code{color:var(--accent)}
     <tr><td><code>IS [NOT] NULL</code></td><td><code>alibi IS NULL</code></td><td>проверка отсутствия значения</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"Условие <code>BETWEEN 20 AND 30</code> включает и 20, и 30.","a":true,"e":"BETWEEN — yopiq oraliq: <code>yosh &gt;= 20 AND yosh &lt;= 30</code>."},
+  [{"s":"Условие <code>BETWEEN 20 AND 30</code> включает и 20, и 30.","a":true,"e":"BETWEEN — замкнутый интервал: <code>yosh &gt;= 20 AND yosh &lt;= 30</code>."},
    {"s":"<code>WHERE alibi = NULL</code> находит тех, у кого нет алиби.","a":false,"e":"Сравнение с NULL даёт неизвестный результат; нужен <code>IS NULL</code>."},
    {"s":"Если не писать <code>ORDER BY</code>, результат всегда отсортирован по id.","a":false,"e":"Порядок не гарантирован (свойство отношения). Часто выходит именно так, но полагаться на это нельзя."},
    {"s":"Ключевые слова SQL можно писать и строчными буквами: <code>select * from t</code>.","a":true,"e":"Ключевые слова не чувствительны к регистру; заглавные буквы — лишь привычка, облегчающая чтение."}]
@@ -859,9 +859,9 @@ WHERE tur = 'naqd yechish'
   <p>Проверяйте каждый тест, выполняя его в окне примера выше (таблица транзакций) или в окне «Лаборатория» ниже (таблица подозреваемых).</p>
   <div class="w-trials" data-title="Ловушки WHERE"><script type="application/json">
   [{"t":"Приоритет AND и OR","task":"<pre class=\"code\">SELECT ism FROM gumonlanuvchilar\nWHERE shahar = 'Asaka' OR shahar = 'Xonobod' AND yosh &gt; 30;</pre>","predict":{"q":"Сколько строк будет выведено?","o":["2 (только те, кому больше 30)","4 ta","5 ta","0 ta"],"a":1},"result":"4: Malika (31, Asaka), Otabek (29, Asaka), Sardor (30, Asaka), Ulug‘bek (41, Xonobod)","why":"Сначала выполняется AND: <code>shahar = 'Asaka' OR (shahar = 'Xonobod' AND yosh &gt; 30)</code>. Жители Асаки проходят в любом возрасте; из Ханабада только Улугбек (41) — Дильнозе 27 лет.","more":"Если имелось в виду «Асака или Ханабад и старше 30»: <code>(shahar = 'Asaka' OR shahar = 'Xonobod') AND yosh &gt; 30</code> → 2 стр."},
-   {"t":"NOT и NULL","task":"<pre class=\"code\">SELECT COUNT(*) FROM gumonlanuvchilar\nWHERE mashina NOT LIKE '%Cobalt%';</pre><p>(из 12 человек у 4 Cobalt, у 2 нет машины — NULL)</p>","predict":{"q":"Natija?","o":["8","6","12","2"],"a":1},"result":"<code>6</code>","why":"Для 2 человек с машиной NULL условие <b>неизвестно</b> — они не попадают в результат. 12 − 4 (Cobalt) − 2 (NULL) = 6, хотя «не на Cobalt» на самом деле 8 человек.","more":"Чтобы добавить и тех, у кого нет машины: <code>… OR mashina IS NULL</code>."},
-   {"t":"LIKE и регистр букв","task":"<pre class=\"code\">SELECT ism FROM gumonlanuvchilar\nWHERE mashina LIKE '%cobalt%';</pre>","predict":{"q":"Natija qanday?","o":["Пусто — «Cobalt» с заглавной","Все владельцы Cobalt (4 чел.)","Ошибка","Только одна строка"],"a":1},"result":"4 строки","why":"В SQLite LIKE не чувствителен к регистру латинских (ASCII) букв. В MySQL при обычных сортировках (collation) тоже. А в PostgreSQL LIKE чувствителен — там используют <code>ILIKE</code>.","more":"Внимание: в SQLite для не-ASCII букв, например кириллицы или «o‘», LIKE остаётся чувствительным к регистру."},
-   {"t":"Числа в виде текста","task":"<pre class=\"code\">SELECT '9' &gt; '10', 9 &gt; 10;</pre>","predict":{"q":"Natija qanday?","o":["0 и 0","1 и 0","0 и 1","1 и 1"],"a":1},"result":"<code>1</code> и <code>0</code>","why":"Строки сравниваются посимвольно: «9» &gt; «1», поэтому '9' &gt; '10' истинно. А числа — по значению.","more":"Поэтому такие столбцы, как сумма или возраст, обязательно нужно хранить в числовом типе. А дата и время как текст сравниваются верно только в формате 'YYYY-MM-DD HH:MM'."}]
+   {"t":"NOT и NULL","task":"<pre class=\"code\">SELECT COUNT(*) FROM gumonlanuvchilar\nWHERE mashina NOT LIKE '%Cobalt%';</pre><p>(из 12 человек у 4 Cobalt, у 2 нет машины — NULL)</p>","predict":{"q":"Результат?","o":["8","6","12","2"],"a":1},"result":"<code>6</code>","why":"Для 2 человек с машиной NULL условие <b>неизвестно</b> — они не попадают в результат. 12 − 4 (Cobalt) − 2 (NULL) = 6, хотя «не на Cobalt» на самом деле 8 человек.","more":"Чтобы добавить и тех, у кого нет машины: <code>… OR mashina IS NULL</code>."},
+   {"t":"LIKE и регистр букв","task":"<pre class=\"code\">SELECT ism FROM gumonlanuvchilar\nWHERE mashina LIKE '%cobalt%';</pre>","predict":{"q":"Каков результат?","o":["Пусто — «Cobalt» с заглавной","Все владельцы Cobalt (4 чел.)","Ошибка","Только одна строка"],"a":1},"result":"4 строки","why":"В SQLite LIKE не чувствителен к регистру латинских (ASCII) букв. В MySQL при обычных сортировках (collation) тоже. А в PostgreSQL LIKE чувствителен — там используют <code>ILIKE</code>.","more":"Внимание: в SQLite для не-ASCII букв, например кириллицы или «o‘», LIKE остаётся чувствительным к регистру."},
+   {"t":"Числа в виде текста","task":"<pre class=\"code\">SELECT '9' &gt; '10', 9 &gt; 10;</pre>","predict":{"q":"Каков результат?","o":["0 и 0","1 и 0","0 и 1","1 и 1"],"a":1},"result":"<code>1</code> и <code>0</code>","why":"Строки сравниваются посимвольно: «9» &gt; «1», поэтому '9' &gt; '10' истинно. А числа — по значению.","more":"Поэтому такие столбцы, как сумма или возраст, обязательно нужно хранить в числовом типе. А дата и время как текст сравниваются верно только в формате 'YYYY-MM-DD HH:MM'."}]
   </script></div>
   <div class="w-sql" data-title="Лаборатория: подозреваемые" data-desc="Выполняйте тесты здесь. Кнопка «📋 Таблицы» показывает список столбцов." data-rows="4">
   <script type="text/plain" class="baza">
@@ -1450,7 +1450,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

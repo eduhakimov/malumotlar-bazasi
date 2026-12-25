@@ -663,7 +663,7 @@ code{color:var(--accent)}
    {"t":"ON 条件","d":"决定哪些行进行配对：<code>ON p.mijoz_id = m.id</code>。"},
    {"t":"INNER JOIN","d":"只返回在两个表中都找到匹配的行。可简写为 <code>JOIN</code>。"},
    {"t":"LEFT JOIN","d":"返回左表的<b>全部</b>行；没有匹配时，右表的列为 NULL。"},
-   {"t":"Taxallus (alias)","d":"给表起短名：<code>FROM posilkalar AS p</code> 或 <code>FROM posilkalar p</code>。"},
+   {"t":"别名（alias）","d":"给表起短名：<code>FROM posilkalar AS p</code> 或 <code>FROM posilkalar p</code>。"},
    {"t":"列名不明确","d":"如果两个表有同名列（<code>id</code>），必须明确写成 <code>p.id</code> 或 <code>m.id</code>。"},
    {"t":"孤儿记录（orphan）","d":"没有匹配对象的行：没有快递员的包裹，或一个包裹都没接到的快递员。"},
    {"t":"连接键","d":"连接通常通过外键（FK）和主键（PK）进行：<code>posilkalar.kuryer_id → kuryerlar.id</code>。"}
@@ -708,7 +708,7 @@ code{color:var(--accent)}
       <div class="table-wrap"><div class="cap">mijozlar</div><table><thead><tr><th>id</th><th>ism</th><th>tuman_id</th></tr></thead><tbody>
         <tr><td>1</td><td>Aziz</td><td>1</td></tr><tr><td>2</td><td>Malika</td><td>2</td></tr><tr><td>3</td><td>Sardor</td><td>1</td></tr><tr><td>4</td><td>Nodira</td><td>3</td></tr><tr><td>5</td><td>Bekzod</td><td>4</td></tr><tr><td>6</td><td>Laylo</td><td>2</td></tr></tbody></table></div>
       <div class="table-wrap"><div class="cap">kuryerlar · tumanlar</div><table><thead><tr><th>id</th><th>kuryer</th><th>交通</th><th>id</th><th>tuman</th></tr></thead><tbody>
-        <tr><td>1</td><td>Otabek</td><td>velosiped</td><td>1</td><td>安集延市</td></tr><tr><td>2</td><td>Dilshod</td><td>mashina</td><td>2</td><td>Asaka</td></tr><tr><td>3</td><td>Javlon</td><td>skuter</td><td>3</td><td>Xo‘jaobod</td></tr><tr><td>4</td><td>Feruza</td><td>mashina</td><td>4</td><td>Shahrixon</td></tr><tr><td></td><td></td><td></td><td>5</td><td>Oltinko‘l</td></tr></tbody></table></div>
+        <tr><td>1</td><td>Otabek</td><td>velosiped</td><td>1</td><td>Andijon sh.</td></tr><tr><td>2</td><td>Dilshod</td><td>mashina</td><td>2</td><td>Asaka</td></tr><tr><td>3</td><td>Javlon</td><td>skuter</td><td>3</td><td>Xo‘jaobod</td></tr><tr><td>4</td><td>Feruza</td><td>mashina</td><td>4</td><td>Shahrixon</td></tr><tr><td></td><td></td><td></td><td>5</td><td>Oltinko‘l</td></tr></tbody></table></div>
     </div>
   </div>
   <div class="callout info"><span class="ct">JOIN 与代数</span><p>第四报告： <code>R ⋈<sub>θ</sub> S = σ<sub>θ</sub>(R × S)</code>在SQL中也是如此： <code>FROM posilkalar p, mijozlar m WHERE p.mijoz_id = m.id</code> 就是乘法加过器. <code>JOIN … ON</code> SQL-92标准的语法会产生相同的结果，但它将连接条件与过条件分开，使代码更易于阅读.</p></div>
@@ -804,7 +804,7 @@ WHERE p.holat = 'yo‘qolgan';
   <div class="w-trials" data-title="JOIN 陷阱：先预测"><script type="application/json">
   [{"t":"列名不明确","task":"<pre class=\"code\">SELECT id, ism, summa\nFROM posilkalar p\nJOIN mijozlar m ON m.id = p.mijoz_id;</pre>","predict":{"q":"会发生什么？","o":["9 行","报错：ambiguous column name: id","id 将为 NULL","只输出客户的 id"],"a":1},"result":"<b>错误</b>：ambiguous column name: id","why":"两个表都有 <code>id</code>——DBMS 不知道该取哪一个。","more":"始终带上别名书写：<code>p.id</code>、<code>m.ism</code>。"},
    {"t":"INNER JOIN 与 NULL 键","task":"<pre class=\"code\">SELECT p.id, k.ism\nFROM posilkalar p\nJOIN kuryerlar k ON k.id = p.kuryer_id;</pre>","predict":{"q":"9 个包裹中会输出几个？","o":["9","7","4","2"],"a":1},"result":"7 ta","why":"504 和 509 的 <code>kuryer_id</code> 为 NULL——NULL 与任何值都不相等，INNER JOIN 会丢弃它们。","more":"若也想看到它们——用 LEFT JOIN。"},
-   {"t":"ON siz JOIN","task":"<pre class=\"code\">SELECT COUNT(*)\nFROM posilkalar\nJOIN kuryerlar;</pre>","predict":{"q":"在 SQLite 中的结果是？","o":["错误","9","36","4"],"a":2},"result":"36","why":"SQLite 把没有 ON 条件的 JOIN 当作笛卡尔积（×）执行：9 × 4 = 36。这几乎总是错误的结果。","more":"MySQL 也是如此；而 PostgreSQL 对没有 ON 的 JOIN 会报语法错误。"},
+   {"t":"不带 ON 的 JOIN","task":"<pre class=\"code\">SELECT COUNT(*)\nFROM posilkalar\nJOIN kuryerlar;</pre>","predict":{"q":"在 SQLite 中的结果是？","o":["错误","9","36","4"],"a":2},"result":"36","why":"SQLite 把没有 ON 条件的 JOIN 当作笛卡尔积（×）执行：9 × 4 = 36。这几乎总是错误的结果。","more":"MySQL 也是如此；而 PostgreSQL 对没有 ON 的 JOIN 会报语法错误。"},
    {"t":"LEFT JOIN + 针对右表的 WHERE","task":"<pre class=\"code\">SELECT p.id, k.ism\nFROM posilkalar p\nLEFT JOIN kuryerlar k ON k.id = p.kuryer_id\nWHERE k.transport = 'mashina';</pre>","predict":{"q":"504 和 509（没有快递员）在结果中吗？","o":["是，以 NULL 填充","否","只有 504","错误"],"a":1},"result":"没有——只有 Dilshod 的 3 个包裹","why":"WHERE 在 LEFT JOIN 之后执行：为 NULL 的 transport 通不过 <code>= 'mashina'</code> 条件。LEFT JOIN 实际上变成了 INNER JOIN。","more":"如果目标是“显示全部包裹，仅当快递员开车时才显示快递员”，请把条件移到 ON 中：<code>ON k.id = p.kuryer_id AND k.transport = 'mashina'</code>。"}]
   </script></div>
 
@@ -1141,7 +1141,7 @@ ORDER BY t.id;
    {"q":"要查找“从未下过单的客户”，哪种写法正确？","o":["mijozlar LEFT JOIN buyurtmalar … WHERE b.id IS NULL","mijozlar JOIN buyurtmalar … WHERE b.id IS NULL","mijozlar JOIN buyurtmalar … WHERE b.id = NULL","buyurtmalar JOIN mijozlar"],"a":0,"e":"只有 LEFT JOIN 会保留没有匹配的左表行。"},
    {"q":"连接 4 个表至少需要几个连接条件？","o":["3","4","2","1"],"a":0,"e":"N − 1."},
    {"q":"在 LEFT JOIN + GROUP BY 中，对没有包裹的快递员，<code>COUNT(*)</code> 得到几？","o":["1","0","NULL","错误"],"a":0,"e":"没有匹配的行仍算一行；正确写法是 COUNT(p.id) → 0。"},
-   {"q":"<code>FROM a, b WHERE a.id = b.a_id</code> nimaga ekvivalent?","o":["a JOIN b ON a.id = b.a_id","a LEFT JOIN b ON a.id = b.a_id","a CROSS JOIN b","a UNION b"],"a":0,"e":"旧式写法与 INNER JOIN 相同。"}]
+   {"q":"<code>FROM a, b WHERE a.id = b.a_id</code> 等价于什么？","o":["a JOIN b ON a.id = b.a_id","a LEFT JOIN b ON a.id = b.a_id","a CROSS JOIN b","a UNION b"],"a":0,"e":"旧式写法与 INNER JOIN 相同。"}]
   </script></div>
 </section>
 
@@ -1391,7 +1391,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

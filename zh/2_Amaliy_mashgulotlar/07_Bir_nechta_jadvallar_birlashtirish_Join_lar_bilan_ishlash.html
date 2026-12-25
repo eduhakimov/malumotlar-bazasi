@@ -662,10 +662,10 @@ code{color:var(--accent)}
   [
    {"t":"JOIN 链","d":"依次连接三个及以上的表：<code>A JOIN B ON … JOIN C ON …</code>。每个新表都与此前得到的结果相连接。"},
    {"t":"自连接（Self-join）","d":"用两个不同别名把表与自身连接：<code>kuryerlar k JOIN kuryerlar r ON r.id = k.rahbar_id</code>。"},
-   {"t":"Anti-join","d":"找出没有匹配的记录：<code>LEFT JOIN … WHERE o‘ng.id IS NULL</code>。在侦查中这就是“没有不在场证明者”名单。"},
+   {"t":"反连接（Anti-join）","d":"找出没有匹配的记录：<code>LEFT JOIN … WHERE o‘ng.id IS NULL</code>。在侦查中这就是“没有不在场证明者”名单。"},
    {"t":"CROSS JOIN（笛卡尔积）","d":"每一行与每一行配对：共 m × n 行。没有条件的 JOIN 实际上也是如此。"},
-   {"t":"Non-equi join","d":"用等值以外的条件连接：<code>ON summa BETWEEN d.min AND d.max</code>——查找与金额对应的等级。"},
-   {"t":"Taxallus (alias)","d":"给表或列起短名：<code>mijozlar m</code>、<code>SUM(…) AS jami</code>。自连接离不开别名。"},
+   {"t":"非等值连接（Non-equi join）","d":"用等值以外的条件连接：<code>ON summa BETWEEN d.min AND d.max</code>——查找与金额对应的等级。"},
+   {"t":"别名（alias）","d":"给表或列起短名：<code>mijozlar m</code>、<code>SUM(…) AS jami</code>。自连接离不开别名。"},
    {"t":"FULL OUTER JOIN","d":"保留两个表中未匹配行的连接。旧版 SQLite 不支持——用 LEFT JOIN + UNION ALL 来实现。"},
    {"t":"孤儿记录（orphan）","d":"外键指向不存在记录的行：<code>mijoz_id = 9</code>，但并没有 9 号客户。"}
   ]
@@ -719,7 +719,7 @@ code{color:var(--accent)}
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
   [{"s":"连接 4 个表至少需要 3 个连接条件（ON）。","a":true,"e":"N 个表需要 N−1 根连线。漏掉一根，该处就会产生笛卡尔积。"},
    {"s":"做自连接需要先复制一份表。","a":false,"e":"不需要副本——给同一个表起两个别名：<code>kuryerlar k</code> 和 <code>kuryerlar r</code>。"},
-   {"s":"8 qatorli jadval CROSS JOIN 8 qatorli jadval = 16 qator.","a":false,"e":"乘积：8 × 8 = 64 行。"},
+   {"s":"8 行的表 CROSS JOIN 8 行的表 = 16 行。","a":false,"e":"乘积：8 × 8 = 64 行。"},
    {"s":"LEFT JOIN 结果的行数不会少于左表的行数（没有 WHERE 时）。","a":true,"e":"左表的每一行至少出现一次；有多个匹配时出现更多次。"}]
   </script></div>
 </section>
@@ -1398,16 +1398,16 @@ ORDER BY x.jami DESC, x.ism;
     <li>用 UNION 模拟 FULL OUTER JOIN。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Universitet: talabalar (sardor_id), guruhlar, fanlar, baholar; baho shkalasi (ball oralig‘i → 5/4/3/2).",
-   "Kutubxona: kitobxonlar (taklif_qilgan_id), kitoblar, mualliflar, ijaralar; kechikish jarimasi oraliqlari.",
+  ["大学：学生（sardor_id）、班级、课程、成绩；评分标准（分数区间 → 5/4/3/2）。",
+   "图书馆：读者（taklif_qilgan_id）、图书、作者、借阅；逾期罚款区间。",
    "塔什干地铁：车站（keyingi_bekat_id）、线路、乘客进站记录、票价区域。",
-   "Klinika: shifokorlar (bo‘lim_boshlig‘i_id), bemorlar, qabullar, xizmatlar; yosh guruhlari bo‘yicha chegirmalar.",
+   "诊所：医生（bo‘lim_boshlig‘i_id）、患者、就诊、服务项目；按年龄组划分的折扣。",
    "足球联赛：球员（sardor_id）、球队、比赛、进球；评级等级。",
    "在线课程平台：用户（mentor_id）、课程、报名、付款；证书等级。",
    "出租车服务：司机（dispetcher_id）、客户、行程、车辆；按距离计费的资费。",
-   "Mehmonxona: xodimlar (rahbar_id), xonalar, mehmonlar, bronlar; mavsumiy narx oraliqlari.",
+   "酒店：员工（rahbar_id）、客房、客人、预订；季节性价格区间。",
    "健身馆：教练（katta_trener_id）、会员、训练课、会员卡；按到访次数划分的等级。",
-   "Kinoteatr: zallar, seanslar, filmlar, chiptalar, tomoshabinlar (taklif_qilgan_id); yosh toifalari.",
+   "电影院：影厅、场次、影片、票、观众（taklif_qilgan_id）；年龄分类。",
    "农场：田地、作物、工人（brigadir_id）、收成记录；产量等级。",
    "类似 Payme 的钱包：用户（taklif_qilgan_id）、银行卡、转账、服务；手续费区间。"]
   </script></div>
@@ -1631,7 +1631,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

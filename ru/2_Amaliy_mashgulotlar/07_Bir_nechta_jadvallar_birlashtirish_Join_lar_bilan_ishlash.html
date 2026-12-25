@@ -662,10 +662,10 @@ code{color:var(--accent)}
   [
    {"t":"Цепочка JOIN","d":"Последовательное соединение трёх и более таблиц: <code>A JOIN B ON … JOIN C ON …</code>. Каждая новая таблица присоединяется к полученному до неё результату."},
    {"t":"Self-join (соединение таблицы с собой)","d":"Соединение таблицы с самой собой под двумя псевдонимами: <code>kuryerlar k JOIN kuryerlar r ON r.id = k.rahbar_id</code>."},
-   {"t":"Anti-join","d":"Выделение записей без пары: <code>LEFT JOIN … WHERE o‘ng.id IS NULL</code>. В расследовании это список «тех, у кого нет алиби»."},
+   {"t":"Антисоединение (Anti-join)","d":"Выделение записей без пары: <code>LEFT JOIN … WHERE o‘ng.id IS NULL</code>. В расследовании это список «тех, у кого нет алиби»."},
    {"t":"CROSS JOIN (декартово произведение)","d":"Каждая строка соединяется с каждой: m × n строк. JOIN без условия — на деле то же самое."},
-   {"t":"Non-equi join","d":"Соединение не по равенству, а по другому условию: <code>ON summa BETWEEN d.min AND d.max</code> — поиск уровня, соответствующего сумме."},
-   {"t":"Taxallus (alias)","d":"Короткое имя таблицы или столбца: <code>mijozlar m</code>, <code>SUM(…) AS jami</code>. В self-join без псевдонимов не обойтись."},
+   {"t":"Соединение по неравенству (Non-equi join)","d":"Соединение не по равенству, а по другому условию: <code>ON summa BETWEEN d.min AND d.max</code> — поиск уровня, соответствующего сумме."},
+   {"t":"Псевдоним (alias)","d":"Короткое имя таблицы или столбца: <code>mijozlar m</code>, <code>SUM(…) AS jami</code>. В self-join без псевдонимов не обойтись."},
    {"t":"FULL OUTER JOIN","d":"Соединение, сохраняющее строки без пары из обеих таблиц. В старых версиях SQLite его нет — его строят из LEFT JOIN + UNION ALL."},
    {"t":"Запись-сирота (orphan)","d":"Строка, внешний ключ которой указывает на несуществующую запись: <code>mijoz_id = 9</code>, а клиента 9 нет."}
   ]
@@ -719,7 +719,7 @@ code{color:var(--accent)}
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
   [{"s":"Чтобы связать 4 таблицы, нужно минимум 3 условия соединения (ON).","a":true,"e":"N таблиц — N−1 нитей. Пропустите одну — и в этом месте возникнет декартово произведение."},
    {"s":"Для self-join нужно создать копию таблицы.","a":false,"e":"Копия не нужна — одной таблице дают два псевдонима: <code>kuryerlar k</code> и <code>kuryerlar r</code>."},
-   {"s":"8 qatorli jadval CROSS JOIN 8 qatorli jadval = 16 qator.","a":false,"e":"Произведение: 8 × 8 = 64 строки."},
+   {"s":"Таблица из 8 строк CROSS JOIN таблица из 8 строк = 16 строк.","a":false,"e":"Произведение: 8 × 8 = 64 строки."},
    {"s":"В результате LEFT JOIN строк не меньше, чем в левой таблице (если нет WHERE).","a":true,"e":"Каждая строка левой таблицы выводится хотя бы раз; если пар несколько — больше."}]
   </script></div>
 </section>
@@ -1398,16 +1398,16 @@ ORDER BY x.jami DESC, x.ism;
     <li>эмуляция FULL OUTER JOIN через UNION.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Universitet: talabalar (sardor_id), guruhlar, fanlar, baholar; baho shkalasi (ball oralig‘i → 5/4/3/2).",
-   "Kutubxona: kitobxonlar (taklif_qilgan_id), kitoblar, mualliflar, ijaralar; kechikish jarimasi oraliqlari.",
+  ["Университет: студенты (sardor_id), группы, предметы, оценки; шкала оценок (диапазон баллов → 5/4/3/2).",
+   "Библиотека: читатели (taklif_qilgan_id), книги, авторы, выдачи; интервалы штрафов за просрочку.",
    "Ташкентское метро: станции (keyingi_bekat_id), линии, входы пассажиров, тарифные зоны.",
-   "Klinika: shifokorlar (bo‘lim_boshlig‘i_id), bemorlar, qabullar, xizmatlar; yosh guruhlari bo‘yicha chegirmalar.",
+   "Клиника: врачи (bo‘lim_boshlig‘i_id), пациенты, приёмы, услуги; скидки по возрастным группам.",
    "Футбольная лига: игроки (sardor_id), команды, матчи, голы; уровни рейтинга.",
    "Платформа онлайн-курсов: пользователи (mentor_id), курсы, записи на курсы, платежи; уровни сертификатов.",
    "Служба такси: водители (dispetcher_id), клиенты, поездки, автомобили; тарифы по расстоянию.",
-   "Mehmonxona: xodimlar (rahbar_id), xonalar, mehmonlar, bronlar; mavsumiy narx oraliqlari.",
+   "Гостиница: сотрудники (rahbar_id), номера, гости, бронирования; сезонные ценовые интервалы.",
    "Фитнес-зал: тренеры (katta_trener_id), члены, занятия, абонементы; уровни по числу посещений.",
-   "Kinoteatr: zallar, seanslar, filmlar, chiptalar, tomoshabinlar (taklif_qilgan_id); yosh toifalari.",
+   "Кинотеатр: залы, сеансы, фильмы, билеты, зрители (taklif_qilgan_id); возрастные категории.",
    "Фермерское хозяйство: поля, культуры, работники (brigadir_id), записи об урожае; уровни урожайности.",
    "Кошелёк вроде Payme: пользователи (taklif_qilgan_id), карты, переводы, услуги; диапазоны комиссий."]
   </script></div>
@@ -1631,7 +1631,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

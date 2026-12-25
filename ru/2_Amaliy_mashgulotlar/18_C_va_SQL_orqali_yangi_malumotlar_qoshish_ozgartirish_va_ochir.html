@@ -666,7 +666,7 @@ code{color:var(--accent)}
    {"t":"sqlite3_step","d":"Выполняет подготовленный запрос на один шаг. Успех для INSERT/UPDATE/DELETE — <code>SQLITE_DONE</code> (101), для строки SELECT — <code>SQLITE_ROW</code> (100)."},
    {"t":"Затронутые строки (affected rows)","d":"Сколько строк изменила последняя команда UPDATE/DELETE/INSERT: в SQLite — <code>sqlite3_changes(db)</code>, в Connector/C++ — число, возвращаемое <code>executeUpdate()</code>, в Python — <code>cur.rowcount</code>."},
    {"t":"SQL-инъекция (SQL injection)","d":"Атака, при которой текст пользователя превращается в код SQL. Причина — сборка запроса склеиванием строк. Лекарство — параметризованный запрос."},
-   {"t":"Tranzaksiya","d":"Блок «всё или ничего»: <code>BEGIN</code> … <code>COMMIT</code>; при ошибке <code>ROLLBACK</code> — база возвращается в прежнее состояние."}
+   {"t":"Транзакция","d":"Блок «всё или ничего»: <code>BEGIN</code> … <code>COMMIT</code>; при ошибке <code>ROLLBACK</code> — база возвращается в прежнее состояние."}
   ]
   </script></div>
 </section>
@@ -1063,9 +1063,9 @@ print("dalillar:", con.execute("SELECT nom, ish_id FROM dalillar").fetchall())
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Topilmagan UPDATE","task":"<pre class=\"code\">rc = sqlite3_step(st);  // UPDATE dalillar SET joy=? WHERE id=?  (id = 999, такой улики нет)\nn  = sqlite3_changes(db);</pre>","predict":{"q":"Чему будут равны rc и n?","o":["rc = 101 (DONE), n = 0","rc = 1 (ERROR), n = 0","rc = 100 (ROW), n = 1","rc = 19, n = 0"],"a":0},"result":"<code>rc = 101</code>, <code>n = 0</code>","why":"Отсутствие подходящей строки — не ошибка. Запрос выполнен правильно, просто ничего не изменилось.","more":"Поэтому на вопрос «нашлось ли?» отвечает только <code>sqlite3_changes</code> / <code>rowcount</code>."},
+  [{"t":"UPDATE, не нашедший строк","task":"<pre class=\"code\">rc = sqlite3_step(st);  // UPDATE dalillar SET joy=? WHERE id=?  (id = 999, такой улики нет)\nn  = sqlite3_changes(db);</pre>","predict":{"q":"Чему будут равны rc и n?","o":["rc = 101 (DONE), n = 0","rc = 1 (ERROR), n = 0","rc = 100 (ROW), n = 1","rc = 19, n = 0"],"a":0},"result":"<code>rc = 101</code>, <code>n = 0</code>","why":"Отсутствие подходящей строки — не ошибка. Запрос выполнен правильно, просто ничего не изменилось.","more":"Поэтому на вопрос «нашлось ли?» отвечает только <code>sqlite3_changes</code> / <code>rowcount</code>."},
    {"t":"Индекс 0","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"DELETE FROM dalillar WHERE id = ?\", -1, &amp;st, nullptr);\nint rc = sqlite3_bind_int(st, 0, 5);</pre>","predict":{"q":"Чему равен rc?","o":["SQLITE_OK (0)","SQLITE_RANGE (25)","SQLITE_DONE (101)","Программа падает"],"a":1},"result":"<code>SQLITE_RANGE</code> (25)","why":"Параметры нумеруются с 1; 0 — вне диапазона. А непривязанный ? остаётся NULL, и DELETE ничего не удаляет.","more":"И в Connector/C++ в стиле JDBC <code>setInt(1, …)</code> — это первый параметр."},
-   {"t":"UNIQUE buzilishi","task":"<pre class=\"code\">-- dalillar.id = 3 уже есть\nINSERT INTO dalillar(id, nom) VALUES (3, 'Kalit');</pre>","predict":{"q":"Что вернёт step?","o":["SQLITE_DONE","SQLITE_CONSTRAINT (19)","SQLITE_ROW","SQLITE_OK"],"a":1},"result":"<code>SQLITE_CONSTRAINT</code> — UNIQUE constraint failed: dalillar.id","why":"PRIMARY KEY обязан быть уникальным. Ошибка обнаруживается именно на этапе step (выполнения), а не в prepare.","more":"В Python это проявляется как исключение <code>sqlite3.IntegrityError</code>."},
+   {"t":"Нарушение UNIQUE","task":"<pre class=\"code\">-- dalillar.id = 3 уже есть\nINSERT INTO dalillar(id, nom) VALUES (3, 'Kalit');</pre>","predict":{"q":"Что вернёт step?","o":["SQLITE_DONE","SQLITE_CONSTRAINT (19)","SQLITE_ROW","SQLITE_OK"],"a":1},"result":"<code>SQLITE_CONSTRAINT</code> — UNIQUE constraint failed: dalillar.id","why":"PRIMARY KEY обязан быть уникальным. Ошибка обнаруживается именно на этапе step (выполнения), а не в prepare.","more":"В Python это проявляется как исключение <code>sqlite3.IntegrityError</code>."},
    {"t":"rowcount в Python","task":"<pre class=\"code\">cur = con.execute(\"DELETE FROM dalillar WHERE ish_id = ?\", (8,))\nprint(cur.rowcount)   # по делу 8 было 3 улики</pre>","predict":{"q":"Что выведет?","o":["1","3","0","-1"],"a":1},"result":"<code>3</code>","why":"rowcount — число строк, затронутых последним DML; один DELETE удалил три строки.","more":"Для SELECT в модуле sqlite3 rowcount равен −1 — он имеет смысл только для DML."}]
   </script></div>
 </section>
@@ -1163,7 +1163,7 @@ for _ in range(n):
     nom, ish_id, joy = input().rsplit(";", 2)   # nomning o‘zida ; bo‘lishi mumkin
     # parametrli INSERT yozing va lastrowid ni chiqaring
   </script>
-  <script type="application/json" class="testlar">[{"in":"2\nQonli qo‘lqop;7;B-3 javon\nO'tkir pichoq;7;B-4 javon","out":"Qo‘shildi: id=3 (Qonli qo‘lqop)\nQo‘shildi: id=4 (O'tkir pichoq)\nJami dalillar: 4","nom":"apostrofli nom"},{"in":"0","out":"Jami dalillar: 2","nom":"hech narsa kiritilmadi"},{"in":"1\nx'); DELETE FROM dalillar; --;8;Z-0","out":"Qo‘shildi: id=3 (x'); DELETE FROM dalillar; --)\nJami dalillar: 3","nom":"in’ektsiya urinishi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2\nQonli qo‘lqop;7;B-3 javon\nO'tkir pichoq;7;B-4 javon","out":"Qo‘shildi: id=3 (Qonli qo‘lqop)\nQo‘shildi: id=4 (O'tkir pichoq)\nJami dalillar: 4","nom":"название с апострофом"},{"in":"0","out":"Jami dalillar: 2","nom":"ничего не введено"},{"in":"1\nx'); DELETE FROM dalillar; --;8;Z-0","out":"Qo‘shildi: id=3 (x'); DELETE FROM dalillar; --)\nJami dalillar: 3","nom":"попытка инъекции"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 con = sqlite3.connect(":memory:")
@@ -1191,7 +1191,7 @@ INSERT INTO dalillar(nom, joy) VALUES ('Barmoq izi', 'A-1 seyf'), ('Kamera yozuv
 dalil_id = int(input())
 joy = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"2\nEkspertiza markazi","out":"Ko‘chirildi: #2 → Ekspertiza markazi"},{"in":"7\nC-1 seyf","out":"Topilmadi: #7","nom":"yo‘q id"},{"in":"3\nSud zali №2","out":"Ko‘chirildi: #3 → Sud zali №2"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2\nEkspertiza markazi","out":"Ko‘chirildi: #2 → Ekspertiza markazi"},{"in":"7\nC-1 seyf","out":"Topilmadi: #7","nom":"несуществующий id"},{"in":"3\nSud zali №2","out":"Ko‘chirildi: #3 → Sud zali №2"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 con = sqlite3.connect(":memory:")
@@ -1221,7 +1221,7 @@ idlar = [int(x) for x in input().split()]
 con.execute("BEGIN")
 # har bir id ni o‘chiring, rowcount ni tekshiring; kerak bo‘lsa ROLLBACK
   </script>
-  <script type="application/json" class="testlar">[{"in":"1 3","out":"O‘chirildi: 2 ta\nQoldi: 3"},{"in":"2 9 4","out":"Bekor qilindi: #9 topilmadi\nQoldi: 5","nom":"o‘rtada yo‘q id → hammasi qaytadi"},{"in":"5","out":"O‘chirildi: 1 ta\nQoldi: 4"},{"in":"1 2 3 4 5","out":"O‘chirildi: 5 ta\nQoldi: 0"}]</script>
+  <script type="application/json" class="testlar">[{"in":"1 3","out":"O‘chirildi: 2 ta\nQoldi: 3"},{"in":"2 9 4","out":"Bekor qilindi: #9 topilmadi\nQoldi: 5","nom":"в середине несуществующий id → откатывается всё"},{"in":"5","out":"O‘chirildi: 1 ta\nQoldi: 4"},{"in":"1 2 3 4 5","out":"O‘chirildi: 5 ta\nQoldi: 0"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 con = sqlite3.connect(":memory:", isolation_level=None)
@@ -1256,7 +1256,7 @@ INSERT INTO guvohlar(fio) VALUES ('O''tkir Qodirov'), ('Malika Qodirova'), ('Jas
 """)
 qism = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"Qod","out":"Malika Qodirova\nO'tkir Qodirov"},{"in":"O'","out":"Dilnoza O'ktamova\nO'tkir Qodirov","nom":"apostrofli qidiruv"},{"in":"Xyz","out":"Guvoh topilmadi"},{"in":"' OR '1'='1","out":"Guvoh topilmadi","nom":"in’ektsiya urinishi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Qod","out":"Malika Qodirova\nO'tkir Qodirov"},{"in":"O'","out":"Dilnoza O'ktamova\nO'tkir Qodirov","nom":"поиск с апострофом"},{"in":"Xyz","out":"Guvoh topilmadi"},{"in":"' OR '1'='1","out":"Guvoh topilmadi","nom":"попытка инъекции"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 con = sqlite3.connect(":memory:")
@@ -1298,7 +1298,7 @@ con.commit()
 print("Saqlandi: id=" + str(cur.rowcount))
 print(con.execute("SELECT typeof(ish_id) FROM guvohlar ORDER BY id DESC").fetchone()[0])
   </script>
-  <script type="application/json" class="testlar">[{"in":"O'tkir Qodirov\n7","out":"Saqlandi: id=2\ninteger"},{"in":"Malika Qodirova\n8","out":"Saqlandi: id=2\ninteger"},{"in":"x'); DROP TABLE guvohlar; --\n1","out":"Saqlandi: id=2\ninteger","nom":"in’ektsiya urinishi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"O'tkir Qodirov\n7","out":"Saqlandi: id=2\ninteger"},{"in":"Malika Qodirova\n8","out":"Saqlandi: id=2\ninteger"},{"in":"x'); DROP TABLE guvohlar; --\n1","out":"Saqlandi: id=2\ninteger","nom":"попытка инъекции"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 con = sqlite3.connect(":memory:")
@@ -1338,7 +1338,7 @@ for _ in range(n):
     qator = input()
     # buyruqni ajrating va bajaring
     </script>
-    <script type="application/json" class="testlar">[{"in":"5\nADD Qonli qo‘lqop|7|B-3 javon\nMOVE 1|Ekspertiza markazi\nDEL 2\nDEL 2\nLIST","out":"+ #3 Qonli qo‘lqop\n~ #1 → Ekspertiza markazi\n- #2\n! #2 topilmadi\n#1 Barmoq izi namunasi [Ekspertiza markazi]\n#3 Qonli qo‘lqop [B-3 javon]","nom":"asosiy smena"},{"in":"4\nDEL 1\nDEL 2\nMOVE 5|X\nLIST","out":"- #1\n- #2\n! #5 topilmadi\n(bo‘sh)","nom":"bo‘sh ombor"},{"in":"3\nADD O'tkir pichoq|8|C-1 seyf\nADD x'); DELETE FROM dalillar; --|8|Z\nLIST","out":"+ #3 O'tkir pichoq\n+ #4 x'); DELETE FROM dalillar; --\n#1 Barmoq izi namunasi [A-1 seyf]\n#2 Kamera yozuvi (USB) [A-2 seyf]\n#3 O'tkir pichoq [C-1 seyf]\n#4 x'); DELETE FROM dalillar; -- [Z]","nom":"apostrof va in’ektsiya"},{"in":"2\nMOVE 2|Sud zali №1\nLIST","out":"~ #2 → Sud zali №1\n#1 Barmoq izi namunasi [A-1 seyf]\n#2 Kamera yozuvi (USB) [Sud zali №1]"}]</script>
+    <script type="application/json" class="testlar">[{"in":"5\nADD Qonli qo‘lqop|7|B-3 javon\nMOVE 1|Ekspertiza markazi\nDEL 2\nDEL 2\nLIST","out":"+ #3 Qonli qo‘lqop\n~ #1 → Ekspertiza markazi\n- #2\n! #2 topilmadi\n#1 Barmoq izi namunasi [Ekspertiza markazi]\n#3 Qonli qo‘lqop [B-3 javon]","nom":"основная смена"},{"in":"4\nDEL 1\nDEL 2\nMOVE 5|X\nLIST","out":"- #1\n- #2\n! #5 topilmadi\n(bo‘sh)","nom":"пустой склад"},{"in":"3\nADD O'tkir pichoq|8|C-1 seyf\nADD x'); DELETE FROM dalillar; --|8|Z\nLIST","out":"+ #3 O'tkir pichoq\n+ #4 x'); DELETE FROM dalillar; --\n#1 Barmoq izi namunasi [A-1 seyf]\n#2 Kamera yozuvi (USB) [A-2 seyf]\n#3 O'tkir pichoq [C-1 seyf]\n#4 x'); DELETE FROM dalillar; -- [Z]","nom":"апостроф и инъекция"},{"in":"2\nMOVE 2|Sud zali №1\nLIST","out":"~ #2 → Sud zali №1\n#1 Barmoq izi namunasi [A-1 seyf]\n#2 Kamera yozuvi (USB) [Sud zali №1]"}]</script>
     <script type="text/plain" class="yechim">
 import sqlite3
 con = sqlite3.connect(":memory:")
@@ -1634,7 +1634,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

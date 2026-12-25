@@ -659,7 +659,7 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Indeks (index)","d":"A sorted copy of the values of a table column, with pointers to the rows. It is like the subject index at the back of a book: instead of leafing through pages, you jump to the right place."},
+   {"t":"Index","d":"A sorted copy of the values of a table column, with pointers to the rows. It is like the subject index at the back of a book: instead of leafing through pages, you jump to the right place."},
    {"t":"B-tree","d":"The standard index structure in many DBMSs (SQLite, MySQL InnoDB, PostgreSQL, Oracle). A balanced tree: even with millions of rows a search finishes in a few “jumps”."},
    {"t":"Full scan","d":"Checking <b>every</b> row of the table when there is no index or it cannot be used. In EXPLAIN QUERY PLAN it appears as <code>SCAN</code>."},
    {"t":"EXPLAIN QUERY PLAN","d":"The SQLite command that shows how a query will be executed (the plan). <code>EXPLAIN</code> in MySQL/PostgreSQL, <code>EXPLAIN PLAN FOR</code> in Oracle."},
@@ -853,7 +853,7 @@ EXPLAIN PLAN FOR SELECT * FROM tolovlar WHERE karta = '8600 0370';</pre>
   <div class="w-trials" data-title="SCAN or SEARCH?"><script type="application/json">
   [{"t":"% sign at the beginning","task":"<pre class=\"code\">CREATE INDEX idx_tolov_karta ON tolovlar(karta);\nEXPLAIN QUERY PLAN\nSELECT * FROM tolovlar WHERE karta LIKE '%0370';</pre>","predict":{"q":"What will the plan be?","o":["SEARCH … USING INDEX","SCAN tolovlar","Error","SEARCH USING PRIMARY KEY"],"a":1},"result":"<code>SCAN tolovlar</code>","why":"A B-tree is ordered by the value <b>from its beginning</b>. Searching by the ending is like looking in a dictionary for words that end in “…ness”: you have to leaf through the whole dictionary.","more":"If you often need to search by the ending, use an extra column with the reversed value or a full-text index (FTS)."},
    {"t":"A column inside a function","task":"<pre class=\"code\">CREATE INDEX idx_tolov_karta ON tolovlar(karta);\nEXPLAIN QUERY PLAN\nSELECT * FROM tolovlar WHERE lower(karta) = '8600 0370';</pre>","predict":{"q":"Is the index used?","o":["Ha","No — SCAN","Only partly","An error occurs"],"a":1},"result":"<code>SCAN tolovlar</code>","why":"The index stores the values of <code>karta</code>, not of <code>lower(karta)</code>. The optimiser is forced to evaluate the function for every row.","more":"The solution is an expression index: <code>CREATE INDEX idx_lower ON tolovlar(lower(karta));</code> (supported by SQLite, PostgreSQL and Oracle)."},
-   {"t":"A composite index without its left prefix","task":"<pre class=\"code\">CREATE INDEX idx_tolov_shahar_sana ON tolovlar(shahar, sana);\nEXPLAIN QUERY PLAN\nSELECT * FROM tolovlar WHERE sana = '2026-03-01';</pre>","predict":{"q":"Natija?","o":["SEARCH USING INDEX idx_tolov_shahar_sana (sana=?)","SCAN tolovlar","Error","SEARCH USING INDEX (shahar=?)"],"a":1},"result":"<code>SCAN tolovlar</code>","why":"The first column of the index is shahar. If the city is not given, the order by date is “split into pieces” and cannot be used.","more":"Sometimes SQLite can do a “skip-scan” (if there are ANALYZE statistics), but do not rely on it."},
+   {"t":"A composite index without its left prefix","task":"<pre class=\"code\">CREATE INDEX idx_tolov_shahar_sana ON tolovlar(shahar, sana);\nEXPLAIN QUERY PLAN\nSELECT * FROM tolovlar WHERE sana = '2026-03-01';</pre>","predict":{"q":"Result?","o":["SEARCH USING INDEX idx_tolov_shahar_sana (sana=?)","SCAN tolovlar","Error","SEARCH USING INDEX (shahar=?)"],"a":1},"result":"<code>SCAN tolovlar</code>","why":"The first column of the index is shahar. If the city is not given, the order by date is “split into pieces” and cannot be used.","more":"Sometimes SQLite can do a “skip-scan” (if there are ANALYZE statistics), but do not rely on it."},
    {"t":"GROUP BY and a covering index","task":"<pre class=\"code\">CREATE INDEX idx_tolov_karta ON tolovlar(karta);\nEXPLAIN QUERY PLAN\nSELECT karta, COUNT(*) FROM tolovlar GROUP BY karta;</pre>","predict":{"q":"The plan?","o":["SCAN tolovlar USING COVERING INDEX idx_tolov_karta","SCAN tolovlar + temporary sorting","SEARCH … (karta=?)","Error"],"a":0},"result":"<code>SCAN tolovlar USING COVERING INDEX idx_tolov_karta</code>","why":"The query needs only <code>karta</code>, and it is in the index — the table itself is not accessed (a covering index). The index is already sorted, so no separate sorting is needed for grouping.","more":"Even though it says “SCAN”, this is not bad: a smaller, sorted index is being read through."}]
   </script></div>
   <div class="w-sql" data-title="Index lab" data-desc="Do the test tasks here. Before each test press “↺ Original query” or replace the code (the database is recreated on every run)." data-rows="5">
@@ -1024,11 +1024,11 @@ DROP INDEX idx_k;
     var H, J, n, q=[], t=null;
     function init(){ H=[{id:1,e:'Aziz',b:500000},{id:2,e:'Malika',b:1200000},{id:3,e:'Jasur',b:80000}]; J=0; n=0; w.querySelector('.a10-log').innerHTML='<div class="on" style="color:#8F826C">-- waiting for an event…</div>'; tab(); }
     function f(x){ return x.toLocaleString('ru-RU'); }
-    function tab(){ w.querySelector('.a10-tab').innerHTML='<div class="table-wrap"><table><thead><tr><th>id</th><th>egasi</th><th>balans</th></tr></thead><tbody>'+H.map(function(h){return '<tr><td>'+h.id+'</td><td>'+h.e+'</td><td>'+f(h.b)+'</td></tr>';}).join('')+'</tbody></table></div><small>audit jurnalida: <b>'+J+'</b> record(s) · otkazmalar: <b>'+n+'</b></small>'; }
+    function tab(){ w.querySelector('.a10-tab').innerHTML='<div class="table-wrap"><table><thead><tr><th>id</th><th>egasi</th><th>balans</th></tr></thead><tbody>'+H.map(function(h){return '<tr><td>'+h.id+'</td><td>'+h.e+'</td><td>'+f(h.b)+'</td></tr>';}).join('')+'</tbody></table></div><small>in the audit log: <b>'+J+'</b> record(s) · otkazmalar: <b>'+n+'</b></small>'; }
     function log(ph,txt,fn){ q.push([ph,txt,fn]); }
     function run(){ if(t) return; var L=w.querySelector('.a10-log');
       t=setInterval(function(){ if(!q.length){clearInterval(t);t=null;return;} var x=q.shift(); var d=document.createElement('div');
-        var lab={b:'BEFORE',r:'QATOR',a:'AFTER',x:'RAD'}[x[0]]||'SQL'; d.innerHTML='<span class="ph '+x[0]+'">'+lab+'</span>'+x[1]; L.appendChild(d);
+        var lab={b:'BEFORE',r:'ROW',a:'AFTER',x:'RAD'}[x[0]]||'SQL'; d.innerHTML='<span class="ph '+x[0]+'">'+lab+'</span>'+x[1]; L.appendChild(d);
         setTimeout(function(){d.classList.add('on');},20); L.scrollTop=L.scrollHeight; if(x[2]){x[2]();tab();} },650); }
     function upd(h,delta){ var old=h.b; log('r','UPDATE hisoblar SET balans = '+f(old+delta)+' WHERE id = '+h.id,function(){h.b=old+delta;});
       log('a','trg_audit: INSERT INTO audit (eski='+f(old)+', yangi='+f(old+delta)+')',function(){J++;}); }
@@ -1136,7 +1136,7 @@ END;
 
   <h3>Test tasks: what does the trigger do?</h3>
   <div class="w-trials" data-title="How the guard behaves"><script type="application/json">
-  [{"t":"RAISE(IGNORE) and the log","task":"<pre class=\"code\">CREATE TRIGGER t1 BEFORE INSERT ON otkazmalar\nWHEN NEW.summa &lt;= 0\nBEGIN\n  INSERT INTO rad_etilgan VALUES (NEW.summa, 'manfiy');\n  SELECT RAISE(IGNORE);\nEND;\nINSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, -100);\nSELECT (SELECT COUNT(*) FROM otkazmalar), (SELECT COUNT(*) FROM rad_etilgan);</pre>","predict":{"q":"Natija qanday?","o":["0 | 1","1 | 1","0 | 0","An error occurs"],"a":0},"result":"<code>0 | 1</code>","why":"The inner INSERT executed before RAISE(IGNORE) is kept (not rolled back), while the transfer itself is silently skipped.","more":"With RAISE(ABORT), the whole command, including the record in rad_etilgan, would be rolled back."},
+  [{"t":"RAISE(IGNORE) and the log","task":"<pre class=\"code\">CREATE TRIGGER t1 BEFORE INSERT ON otkazmalar\nWHEN NEW.summa &lt;= 0\nBEGIN\n  INSERT INTO rad_etilgan VALUES (NEW.summa, 'manfiy');\n  SELECT RAISE(IGNORE);\nEND;\nINSERT INTO otkazmalar (kimdan, kimga, summa) VALUES (1, 2, -100);\nSELECT (SELECT COUNT(*) FROM otkazmalar), (SELECT COUNT(*) FROM rad_etilgan);</pre>","predict":{"q":"What is the result?","o":["0 | 1","1 | 1","0 | 0","An error occurs"],"a":0},"result":"<code>0 | 1</code>","why":"The inner INSERT executed before RAISE(IGNORE) is kept (not rolled back), while the transfer itself is silently skipped.","more":"With RAISE(ABORT), the whole command, including the record in rad_etilgan, would be rolled back."},
    {"t":"AFTER DELETE and NEW","task":"<pre class=\"code\">CREATE TRIGGER t2 AFTER DELETE ON hisoblar\nBEGIN\n  INSERT INTO arxiv_hisoblar VALUES (NEW.id, NEW.egasi, NEW.balans, 'x');\nEND;\nDELETE FROM hisoblar WHERE id = 3;</pre>","predict":{"q":"What happens?","o":["Jasur is written to the archive","Error: there is no NEW in a DELETE trigger","NULLs are written to the archive","Nothing"],"a":1},"result":"<b>Error</b>: NEW cannot be referenced in a DELETE trigger","why":"A row being deleted has only its old state — OLD.","more":"The correct form: <code>VALUES (OLD.id, OLD.egasi, OLD.balans, 'x')</code>."},
    {"t":"One UPDATE — how many trigger calls?","task":"<pre class=\"code\">CREATE TRIGGER t3 AFTER UPDATE OF balans ON hisoblar\nBEGIN\n  INSERT INTO audit (jadval, amal, yozuv_id) VALUES ('hisoblar','UPDATE',NEW.id);\nEND;\nUPDATE hisoblar SET balans = balans + 1000;\nSELECT COUNT(*) FROM audit;</pre>","predict":{"q":"How many records are in audit?","o":["1","3","0","Error"],"a":1},"result":"<code>3</code>","why":"SQLite triggers are row-level: the UPDATE touched 3 rows, so the trigger fired 3 times.","more":"In MS SQL Server, triggers usually work at statement level (once) and see the <code>inserted</code>/<code>deleted</code> pseudo-tables."},
    {"t":"The cost of triggers and indexes","task":"<p>The table has 5 indexes and 2 AFTER INSERT triggers. 10 000 rows are being loaded.</p>","predict":{"q":"What work does each INSERT do?","o":["It only writes to the table","The table + 5 indexes are updated + 2 trigger bodies are executed","The indexes are updated later","The triggers run only once at the end"],"a":1},"result":"For every row there are 1 + 5 + 2 extra pieces of work","why":"Indexes and triggers are not free. That is why indexes are sometimes temporarily dropped before a large import and re-created afterwards.","more":"This is the “read speed ↔ write speed” trade-off."}]
@@ -1318,7 +1318,7 @@ SELECT * FROM hisoblar;
     <tr><td>An index on every column “just in case”</td><td>INSERT/UPDATE slow down, the database grows</td><td>only on columns often used in WHERE, JOIN, ORDER BY</td></tr>
     <tr><td>An index on <code>(sana, shahar)</code> while the query is <code>WHERE shahar = ?</code></td><td>SCAN: no left prefix</td><td>column order matching the query: <code>(shahar, sana)</code></td></tr>
     <tr><td><code>CREATE UNIQUE INDEX</code> on a column with duplicates</td><td><b>UNIQUE constraint failed</b></td><td>first find and clean up the duplicates</td></tr>
-    <tr><td>The MySQL code: <code>DROP INDEX idx ON tolovlar;</code></td><td>Syntax error in SQLite</td><td>SQLite: <code>DROP INDEX idx;</code></td></tr>
+    <tr><td>MySQL code: <code>DROP INDEX idx ON tolovlar;</code></td><td>Syntax error in SQLite</td><td>SQLite: <code>DROP INDEX idx;</code></td></tr>
     <tr><td>A “;” is missing in the trigger body, or there is no “;” after <code>END</code></td><td>syntax error / incomplete statement</td><td>every inner statement and <code>END;</code> with a semicolon</td></tr>
     <tr><td><code>OLD</code> in an INSERT trigger, <code>NEW</code> in a DELETE trigger</td><td>error: no such row exists</td><td>INSERT → NEW, DELETE → OLD, UPDATE → both</td></tr>
     <tr><td>An AFTER UPDATE trigger UPDATEs the same table again</td><td>risk of an unexpected chain or endless recursion</td><td><code>UPDATE OF ustun</code>, a <code>WHEN</code> condition, writing to another table</td></tr>
@@ -1448,15 +1448,15 @@ SELECT * FROM hisoblar;
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["A Uzum-like shop: buyurtmalar(mijoz, sana, holat); indexes: mijoz, (holat, sana); trigger: restore the warehouse stock if an order is cancelled.",
-   "Universitet: baholar(talaba, fan, ball); indeks: (fan, ball); trigger: yopilgan vedomostdagi bahoni o‘zgartirishni RAISE(ABORT) bilan taqiqlash.",
-   "Kutubxona: ijaralar(kitobxon, kitob, qaytarish_sana); qisman indeks: qaytarilmaganlar; trigger: kitob qaytarilganda mavjud nusxalar sonini oshirish.",
-   "Metro: kirishlar(karta, bekat, vaqt); indeks: (karta, vaqt); trigger: kirishda karta balansidan yo‘l haqini ayirish.",
-   "Klinika: qabullar(shifokor, sana, vaqt); UNIQUE indeks: (shifokor, sana, vaqt) — bir vaqtda ikki qabul yo‘q; trigger: bekor qilingan qabulni arxivga ko‘chirish.",
-   "Taksi: safarlar(haydovchi, masofa, narx); indeks: haydovchi; trigger: safar qo‘shilganda haydovchi reytingi va daromadini yangilash.",
-   "Bank: tranzaksiyalar(karta, summa, shahar); qisman indeks: summa > 10 mln; trigger: bir kunda limitdan oshgan o‘tkazmani rad etish.",
-   "Mehmonxona: bronlar(xona, kirish, chiqish); indeks: (xona, kirish); trigger: band xonaga ikkinchi bronni rad etish.",
+   "University: baholar(talaba, fan, ball); index: (fan, ball); trigger: use RAISE(ABORT) to forbid changing a grade in a closed grade sheet.",
+   "Library: ijaralar(kitobxon, kitob, qaytarish_sana); partial index: books not yet returned; trigger: increase the number of available copies when a book is returned.",
+   "Metro: kirishlar(karta, bekat, vaqt); index: (karta, vaqt); trigger: deduct the fare from the card balance on entry.",
+   "Clinic: qabullar(shifokor, sana, vaqt); UNIQUE index: (shifokor, sana, vaqt) — no two appointments at the same time; trigger: move a cancelled appointment to the archive.",
+   "Taxi: safarlar(haydovchi, masofa, narx); index: haydovchi; trigger: update the driver's rating and income when a trip is added.",
+   "Bank: tranzaksiyalar(karta, summa, shahar); partial index: summa > 10 million; trigger: reject a transfer that exceeds the daily limit.",
+   "Hotel: bronlar(xona, kirish, chiqish); index: (xona, kirish); trigger: reject a second booking of an occupied room.",
    "Gym: tashriflar(a’zo, sana); index: (a’zo, sana); trigger: reduce the number of remaining visits on the membership.",
-   "Kinoteatr: chiptalar(seans, joy); UNIQUE indeks: (seans, joy); trigger: sotilgan chiptalar sonini seanslar jadvalida yangilash.",
+   "Cinema: chiptalar(seans, joy); UNIQUE index: (seans, joy); trigger: update the number of tickets sold in the showtimes table.",
    "Social network: postlar(muallif, vaqt, matn); index: (muallif, vaqt); trigger: when a post is deleted, write it to the archive and decrease the author’s post count.",
    "E-government (my.gov.uz style): murojaatlar(fuqaro, holat, sana); partial index: holat = 'ko‘rib chiqilmoqda'; trigger: a log of status changes."]
   </script></div>
@@ -1680,7 +1680,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

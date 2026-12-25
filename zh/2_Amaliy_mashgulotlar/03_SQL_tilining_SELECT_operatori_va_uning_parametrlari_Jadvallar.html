@@ -660,11 +660,11 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
    {"t":"SELECT","d":"从数据库读取（查询）数据的语句。其结果是一张新的临时表。"},
-   {"t":"Proyeksiya","d":"选取需要的列：<code>SELECT ism, yosh</code>。关系代数中的 π 运算。"},
+   {"t":"投影","d":"选取需要的列：<code>SELECT ism, yosh</code>。关系代数中的 π 运算。"},
    {"t":"选择（过滤）","d":"选取符合条件的行：<code>WHERE yosh &gt; 25</code>。关系代数中的 σ 运算。"},
    {"t":"别名（alias，AS）","d":"在结果中给列或表达式起的名称：<code>summa / 1000 AS ming_som</code>。"},
    {"t":"DISTINCT","d":"去除结果中的重复行：<code>SELECT DISTINCT shahar</code>。"},
-   {"t":"Predikat","d":"取值为真或假（或未知）的条件：<code>summa BETWEEN 100000 AND 500000</code>。"},
+   {"t":"谓词","d":"取值为真或假（或未知）的条件：<code>summa BETWEEN 100000 AND 500000</code>。"},
    {"t":"ORDER BY","d":"对结果排序：<code>ASC</code> 升序（默认），<code>DESC</code> 降序。"},
    {"t":"LIMIT / OFFSET","d":"从结果中只取 N 行并跳过前 M 行。MySQL 和 SQLite 语法。"}
   ]
@@ -689,7 +689,7 @@ code{color:var(--accent)}
     <tr><td><code>IS [NOT] NULL</code></td><td><code>alibi IS NULL</code></td><td>检查是否缺少值</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"条件 <code>BETWEEN 20 AND 30</code> 也包含 20 和 30。","a":true,"e":"BETWEEN — yopiq oraliq: <code>yosh &gt;= 20 AND yosh &lt;= 30</code>."},
+  [{"s":"条件 <code>BETWEEN 20 AND 30</code> 也包含 20 和 30。","a":true,"e":"BETWEEN 是闭区间：<code>yosh &gt;= 20 AND yosh &lt;= 30</code>。"},
    {"s":"<code>WHERE alibi = NULL</code> 能找出没有不在场证明的人。","a":false,"e":"与 NULL 比较的结果是未知；需要用 <code>IS NULL</code>。"},
    {"s":"不写 <code>ORDER BY</code> 时，结果总是按 id 排序。","a":false,"e":"顺序没有保证（关系的性质）。虽然常常如此，但不能依赖它。"},
    {"s":"SQL 关键字也可以用小写书写：<code>select * from t</code>。","a":true,"e":"关键字不区分大小写；用大写只是便于阅读的习惯。"}]
@@ -859,9 +859,9 @@ WHERE tur = 'naqd yechish'
   <p>请在上方的示例窗口（交易表）或下方的“实验室”窗口（嫌疑人表）中运行，验证每一项测试。</p>
   <div class="w-trials" data-title="WHERE 陷阱"><script type="application/json">
   [{"t":"AND 与 OR 的优先级","task":"<pre class=\"code\">SELECT ism FROM gumonlanuvchilar\nWHERE shahar = 'Asaka' OR shahar = 'Xonobod' AND yosh &gt; 30;</pre>","predict":{"q":"会输出几行？","o":["2 人（仅 30 岁以上者）","4 ta","5 ta","0 ta"],"a":1},"result":"4 人：Malika（31，Asaka）、Otabek（29，Asaka）、Sardor（30，Asaka）、Ulug‘bek（41，Xonobod）","why":"先计算 AND：<code>shahar = 'Asaka' OR (shahar = 'Xonobod' AND yosh &gt; 30)</code>。Asaka 的居民不论年龄都通过；Xonobod 的只有 Ulug‘bek（41）——Dilnoza 才 27 岁。","more":"如果本意是“Asaka 或 Xonobod，且大于 30 岁”：<code>(shahar = 'Asaka' OR shahar = 'Xonobod') AND yosh &gt; 30</code> → 2 行。"},
-   {"t":"NOT 与 NULL","task":"<pre class=\"code\">SELECT COUNT(*) FROM gumonlanuvchilar\nWHERE mashina NOT LIKE '%Cobalt%';</pre><p>（12 人中 4 人有 Cobalt，2 人没有车——NULL）</p>","predict":{"q":"Natija?","o":["8","6","12","2"],"a":1},"result":"<code>6</code>","why":"对于车辆为 NULL 的 2 人，条件结果为<b>未知</b>——他们不会进入结果。12 − 4（Cobalt）− 2（NULL）= 6，尽管实际上“没有 Cobalt 的”有 8 人。","more":"若要把没有车的人也算进来：<code>… OR mashina IS NULL</code>。"},
-   {"t":"LIKE 与大小写","task":"<pre class=\"code\">SELECT ism FROM gumonlanuvchilar\nWHERE mashina LIKE '%cobalt%';</pre>","predict":{"q":"Natija qanday?","o":["结果为空——“Cobalt”首字母大写","所有 Cobalt 车主（4 人）","错误","只有一行"],"a":1},"result":"4 行","why":"在 SQLite 中，LIKE 对拉丁（ASCII）字母不区分大小写。MySQL 的常用排序规则下同样不区分。而 PostgreSQL 的 LIKE 区分大小写——那里使用 <code>ILIKE</code>。","more":"注意：在 SQLite 中，对于西里尔字母或“o‘”等非 ASCII 字母，LIKE 仍区分大小写。"},
-   {"t":"以文本形式存储的数字","task":"<pre class=\"code\">SELECT '9' &gt; '10', 9 &gt; 10;</pre>","predict":{"q":"Natija qanday?","o":["0 和 0","1 和 0","0 和 1","1 和 1"],"a":1},"result":"<code>1</code> 和 <code>0</code>","why":"字符串逐个字符比较：“9” &gt; “1”，因此 '9' &gt; '10' 为真。数字则按数值比较。","more":"因此金额、年龄之类的列一定要用数值类型存储。日期时间只有采用 'YYYY-MM-DD HH:MM' 格式时，按文本比较才正确。"}]
+   {"t":"NOT 与 NULL","task":"<pre class=\"code\">SELECT COUNT(*) FROM gumonlanuvchilar\nWHERE mashina NOT LIKE '%Cobalt%';</pre><p>（12 人中 4 人有 Cobalt，2 人没有车——NULL）</p>","predict":{"q":"结果是什么？","o":["8","6","12","2"],"a":1},"result":"<code>6</code>","why":"对于车辆为 NULL 的 2 人，条件结果为<b>未知</b>——他们不会进入结果。12 − 4（Cobalt）− 2（NULL）= 6，尽管实际上“没有 Cobalt 的”有 8 人。","more":"若要把没有车的人也算进来：<code>… OR mashina IS NULL</code>。"},
+   {"t":"LIKE 与大小写","task":"<pre class=\"code\">SELECT ism FROM gumonlanuvchilar\nWHERE mashina LIKE '%cobalt%';</pre>","predict":{"q":"结果是什么？","o":["结果为空——“Cobalt”首字母大写","所有 Cobalt 车主（4 人）","错误","只有一行"],"a":1},"result":"4 行","why":"在 SQLite 中，LIKE 对拉丁（ASCII）字母不区分大小写。MySQL 的常用排序规则下同样不区分。而 PostgreSQL 的 LIKE 区分大小写——那里使用 <code>ILIKE</code>。","more":"注意：在 SQLite 中，对于西里尔字母或“o‘”等非 ASCII 字母，LIKE 仍区分大小写。"},
+   {"t":"以文本形式存储的数字","task":"<pre class=\"code\">SELECT '9' &gt; '10', 9 &gt; 10;</pre>","predict":{"q":"结果是什么？","o":["0 和 0","1 和 0","0 和 1","1 和 1"],"a":1},"result":"<code>1</code> 和 <code>0</code>","why":"字符串逐个字符比较：“9” &gt; “1”，因此 '9' &gt; '10' 为真。数字则按数值比较。","more":"因此金额、年龄之类的列一定要用数值类型存储。日期时间只有采用 'YYYY-MM-DD HH:MM' 格式时，按文本比较才正确。"}]
   </script></div>
   <div class="w-sql" data-title="实验室：嫌疑人" data-desc="在这里运行测试。“📋 表”按钮会显示列清单。" data-rows="4">
   <script type="text/plain" class="baza">
@@ -1450,7 +1450,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

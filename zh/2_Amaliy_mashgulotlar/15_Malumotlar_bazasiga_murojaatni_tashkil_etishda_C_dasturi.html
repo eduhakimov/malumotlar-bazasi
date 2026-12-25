@@ -659,7 +659,7 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"SQLite amalgamation","d":"整个 SQLite 库就在一个 <code>sqlite3.c</code> 和一个 <code>sqlite3.h</code> 文件里。加入项目一起编译即可。"},
+   {"t":"SQLite 合并源码（amalgamation）","d":"整个 SQLite 库就在一个 <code>sqlite3.c</code> 和一个 <code>sqlite3.h</code> 文件里。加入项目一起编译即可。"},
    {"t":"sqlite3*","d":"指向已打开数据库（连接）对象的指针。由 <code>sqlite3_open</code> 创建，由 <code>sqlite3_close</code> 关闭。"},
    {"t":"sqlite3_stmt*","d":"已准备（编译）好的 SQL 语句。由 <code>sqlite3_prepare_v2</code> 创建，由 <code>sqlite3_finalize</code> 销毁。"},
    {"t":"sqlite3_bind_*","d":"给 <code>?</code> 参数赋值。索引<b>从 1</b>开始：bind_text、bind_int、bind_double、bind_null。"},
@@ -813,7 +813,7 @@ Jasur Qodirov (38)</pre></div>
       <div class="a15-code"></div>
       <div>
         <div class="a15-st"><span data-s="yo‘q">无 stmt</span><span data-s="tayyor">已预处理</span><span data-s="bog‘langan">已绑定</span><span data-s="ishlamoqda">执行中</span><span data-s="tugagan">已结束</span><span data-s="yakunlangan">已释放</span></div>
-        <div class="a15-rc">rc =</div>
+        <div class="a15-rc">rc = —</div>
         <div class="a15-iz"></div>
         <div class="a15-con"></div>
       </div>
@@ -842,7 +842,7 @@ Jasur Qodirov (38)</pre></div>
       if(bosqich==='prep'){qator=1;
         if(f==='bad'){bosqich='close';holat='否';con+='no such table: gumonlanuvchi\n';chiz('SQLITE_ERROR (1)','准备语句时出错：找不到表。st 仍为 nullptr。sqlite3_errmsg(db) 会给出原因。现在只需关闭数据库。');return;}
         bosqich='bind';holat='tayyor';chiz('SQLITE_OK (0)','SQL 文本经过解析，变成了可执行代码（bytecode）。? 还是空的——值为 NULL。');return;}
-      if(bosqich==='bind'){qator=2;tanla();bosqich='step';holat='已绑定';k='';chiz('SQLITE_OK (0)','1-parametrga «'+Q('.a15-t').value+'» 已绑定。SQLITE_TRANSIENT 表示 SQLite 会保存该值的副本。');return;}
+      if(bosqich==='bind'){qator=2;tanla();bosqich='step';holat='已绑定';k='';chiz('SQLITE_OK (0)','给第 1 个参数传入“'+Q('.a15-t').value+'» 已绑定。SQLITE_TRANSIENT 表示 SQLite 会保存该值的副本。');return;}
       if(bosqich==='step'){
         if(qator===3&&qatorlar.length&&k!=='out'){qator=4;k='out';var r=qatorlar.shift();con+=r[0]+' ('+r[2]+')\n';chiz(undefined,'column_text(st, 0) → “'+r[0]+'”，column_int(st, 1) → '+r[2]+'。列索引从 0 开始！');return;}
         qator=3;k='';
@@ -882,7 +882,7 @@ db.close()                                             # finalize + close
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="C API 的陷阱"><script type="application/json">
   [{"t":"索引混淆","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT ism FROM t WHERE tuman = ?\", -1, &amp;st, nullptr);\nint rc = sqlite3_bind_text(st, 0, \"Asaka\", -1, SQLITE_TRANSIENT);</pre>","predict":{"q":"rc 等于多少？","o":["SQLITE_OK (0)","SQLITE_RANGE (25)","SQLITE_ROW (100)","SQLITE_MISUSE (21)"],"a":1},"result":"<code>SQLITE_RANGE</code> (25)","why":"参数从 1 开始编号；没有索引为 0 的参数。","more":"记住：<b>bind 从 1 开始，column 从 0 开始</b>。"},
-   {"t":"Yakunlanmagan operator","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT * FROM t\", -1, &amp;st, nullptr);\nsqlite3_step(st);\nint rc = sqlite3_close(db);   // finalize unutildi</pre>","predict":{"q":"rc 等于多少？","o":["SQLITE_OK——全部关闭","SQLITE_BUSY (5)——数据库不会关闭","SQLITE_DONE","程序崩溃"],"a":1},"result":"<code>SQLITE_BUSY</code>: unable to close due to unfinalized statements","why":"只要还有未结束的语句，<code>sqlite3_close</code> 就不会关闭连接。","more":"请先对所有语句执行 <code>sqlite3_finalize</code>。（还有延迟关闭的 <code>sqlite3_close_v2</code>。）"},
+   {"t":"未执行完毕的语句","task":"<pre class=\"code\">sqlite3_prepare_v2(db, \"SELECT * FROM t\", -1, &amp;st, nullptr);\nsqlite3_step(st);\nint rc = sqlite3_close(db);   // finalize unutildi</pre>","predict":{"q":"rc 等于多少？","o":["SQLITE_OK——全部关闭","SQLITE_BUSY (5)——数据库不会关闭","SQLITE_DONE","程序崩溃"],"a":1},"result":"<code>SQLITE_BUSY</code>: unable to close due to unfinalized statements","why":"只要还有未结束的语句，<code>sqlite3_close</code> 就不会关闭连接。","more":"请先对所有语句执行 <code>sqlite3_finalize</code>。（还有延迟关闭的 <code>sqlite3_close_v2</code>。）"},
    {"t":"输出 NULL 文本","task":"<pre class=\"code\">// tuman 列为 NULL 的行\nconst unsigned char* t = sqlite3_column_text(st, 2);\nstd::cout &lt;&lt; (const char*)t;</pre>","predict":{"q":"会发生什么？","o":["输出空字符串","输出“NULL”","未定义行为：程序经常崩溃","编译错误"],"a":2},"result":"<code>t == nullptr</code> → 把 nullptr 输出到流是未定义行为","why":"对 NULL 值，<code>sqlite3_column_text</code> 返回 nullptr。","more":"请进行检查：<code>t ? (const char*)t : \"(noma’lum)\"</code> 或 <code>sqlite3_column_type(st, 2) == SQLITE_NULL</code>。"},
    {"t":"reset 之后的绑定","task":"<pre class=\"code\">sqlite3_bind_text(st, 1, \"Asaka\", -1, SQLITE_TRANSIENT);\nwhile (sqlite3_step(st) == SQLITE_ROW) { … }\nsqlite3_reset(st);\nwhile (sqlite3_step(st) == SQLITE_ROW) { … }   // yangi bind yo‘q</pre>","predict":{"q":"第二个循环按哪个区执行？","o":["都不是——参数变为 NULL","又是 Asaka","报错：SQLITE_MISUSE","所有区"],"a":1},"result":"又是 <b>Asaka</b>","why":"<code>sqlite3_reset</code> 不会清除已绑定的值。","more":"要清除它们——用 <code>sqlite3_clear_bindings(st)</code>。"}]
   </script></div>
@@ -922,7 +922,7 @@ db.execute("CREATE TABLE gumonlanuvchilar(id INTEGER PRIMARY KEY, ism TEXT NOT N
 db.execute("INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34), ('Malika Tursunova','Xonobod',29)")
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\nSardor Valiyev;Marhamat;31\nNodira Aliyeva;Asaka;27\nOtabek Yo‘ldoshev;Andijon;45","out":"Jadvalda 5 ta yozuv","nom":"3 ta yozuv"},{"in":"1\nG'ayrat Usmonov;Bo‘z;22","out":"Jadvalda 3 ta yozuv","nom":"apostrofli ism"},{"in":"0","out":"Jadvalda 2 ta yozuv","nom":"N = 0"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\nSardor Valiyev;Marhamat;31\nNodira Aliyeva;Asaka;27\nOtabek Yo‘ldoshev;Andijon;45","out":"Jadvalda 5 ta yozuv","nom":"3 条记录"},{"in":"1\nG'ayrat Usmonov;Bo‘z;22","out":"Jadvalda 3 ta yozuv","nom":"带撇号的姓名"},{"in":"0","out":"Jadvalda 2 ta yozuv","nom":"N = 0"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -951,7 +951,7 @@ INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34
 mn = int(input())
 mx = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"30\n40","out":"Sardor Valiyev, 31\nAziz Karimov, 34\nJasur Qodirov, 38","nom":"30–40"},{"in":"25\n29","out":"Dilnoza Ergasheva, 25\nMalika Tursunova, 29","nom":"chegaralar kiradi"},{"in":"50\n60","out":"Topilmadi","nom":"bo‘sh"}]</script>
+  <script type="application/json" class="testlar">[{"in":"30\n40","out":"Sardor Valiyev, 31\nAziz Karimov, 34\nJasur Qodirov, 38","nom":"30–40"},{"in":"25\n29","out":"Dilnoza Ergasheva, 25\nMalika Tursunova, 29","nom":"包含边界值"},{"in":"50\n60","out":"Topilmadi","nom":"空"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -981,7 +981,7 @@ INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34
 tuman = input()
 print("ID | ISM              | YOSH")
   </script>
-  <script type="application/json" class="testlar">[{"in":"Asaka","out":"ID | ISM              | YOSH\n1  | Aziz Karimov     |   34\n4  | Jasur Qodirov    |   38","nom":"Asaka"},{"in":"","out":"ID | ISM              | YOSH\n1  | Aziz Karimov     |   34\n2  | Malika Tursunova |   29\n3  | Bobur Rahimov    |   41\n4  | Jasur Qodirov    |   38","nom":"bo‘sh — hammasi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Asaka","out":"ID | ISM              | YOSH\n1  | Aziz Karimov     |   34\n4  | Jasur Qodirov    |   38","nom":"Asaka"},{"in":"","out":"ID | ISM              | YOSH\n1  | Aziz Karimov     |   34\n2  | Malika Tursunova |   29\n3  | Bobur Rahimov    |   41\n4  | Jasur Qodirov    |   38","nom":"为空 — 全部"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1012,7 +1012,7 @@ INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34
 """)
 # GROUP BY va COALESCE dan foydalaning
   </script>
-  <script type="application/json" class="testlar">[{"in":"","out":"Asaka: 3\nNoma’lum: 2\nXonobod: 2\nAndijon: 1","nom":"statistika"}]</script>
+  <script type="application/json" class="testlar">[{"in":"","out":"Asaka: 3\nNoma’lum: 2\nXonobod: 2\nAndijon: 1","nom":"统计"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1041,7 +1041,7 @@ while True:
     gid, ism = satr.split(";")
     # try / except sqlite3.IntegrityError as e
   </script>
-  <script type="application/json" class="testlar">[{"in":"2;Sardor Valiyev\n1;Ali Valiyev\n3;\nEND","out":"OK 2\nXato: UNIQUE constraint failed: gumonlanuvchilar.id\nXato: NOT NULL constraint failed: gumonlanuvchilar.ism","nom":"UNIQUE va NOT NULL"},{"in":"5;Nodira\n5;Nodira\nEND","out":"OK 5\nXato: UNIQUE constraint failed: gumonlanuvchilar.id","nom":"ketma-ket takror"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2;Sardor Valiyev\n1;Ali Valiyev\n3;\nEND","out":"OK 2\nXato: UNIQUE constraint failed: gumonlanuvchilar.id\nXato: NOT NULL constraint failed: gumonlanuvchilar.ism","nom":"UNIQUE va NOT NULL"},{"in":"5;Nodira\n5;Nodira\nEND","out":"OK 5\nXato: UNIQUE constraint failed: gumonlanuvchilar.id","nom":"连续重复"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1071,7 +1071,7 @@ INSERT INTO gumonlanuvchilar(ism, tuman, yosh) VALUES ('Aziz Karimov','Asaka',34
 eski = input()
 yangi = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"Asaka\nBaliqchi","out":"O‘zgardi: 2\nEndi Baliqchi: 3","nom":"Asaka → Baliqchi"},{"in":"Paxtaobod\nXonobod","out":"O‘zgardi: 0\nEndi Xonobod: 1","nom":"hech narsa o‘zgarmadi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Asaka\nBaliqchi","out":"O‘zgardi: 2\nEndi Baliqchi: 3","nom":"Asaka → Baliqchi"},{"in":"Paxtaobod\nXonobod","out":"O‘zgardi: 0\nEndi Xonobod: 1","nom":"没有任何变化"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1132,7 +1132,7 @@ INSERT INTO ish_gumon VALUES (1,1),(1,3),(2,2);
 ish_id = int(input())
 # hisobotni yig‘ing
     </script>
-    <script type="application/json" class="testlar">[{"in":"1","out":"ISH #1: Bozordagi o‘g‘rilik (Asaka) [ochiq]\nDalillar: 3\n - video: Kamera yozuvi 21:40\n - barmoq izi: Kassa qutisida\n - guvoh: Sotuvchi ko‘rsatmasi\nGumonlanuvchilar: Aziz Karimov, Jasur Qodirov","nom":"to‘liq ish"},{"in":"2","out":"ISH #2: Yo‘qolgan noutbuk (Andijon) [yopilgan]\nDalillar: 1\n - chek: Do‘kon cheki\nGumonlanuvchilar: Malika Tursunova","nom":"bitta dalil"},{"in":"3","out":"ISH #3: Soxta chek (Xonobod) [ochiq]\nDalillar: 0\nGumonlanuvchilar: yo‘q","nom":"bo‘sh papka"},{"in":"7","out":"Ish topilmadi","nom":"mavjud emas"}]</script>
+    <script type="application/json" class="testlar">[{"in":"1","out":"ISH #1: Bozordagi o‘g‘rilik (Asaka) [ochiq]\nDalillar: 3\n - video: Kamera yozuvi 21:40\n - barmoq izi: Kassa qutisida\n - guvoh: Sotuvchi ko‘rsatmasi\nGumonlanuvchilar: Aziz Karimov, Jasur Qodirov","nom":"完整操作流程"},{"in":"2","out":"ISH #2: Yo‘qolgan noutbuk (Andijon) [yopilgan]\nDalillar: 1\n - chek: Do‘kon cheki\nGumonlanuvchilar: Malika Tursunova","nom":"单个参数"},{"in":"3","out":"ISH #3: Soxta chek (Xonobod) [ochiq]\nDalillar: 0\nGumonlanuvchilar: yo‘q","nom":"空文件夹"},{"in":"7","out":"Ish topilmadi","nom":"不存在"}]</script>
     <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1193,7 +1193,7 @@ else:
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习课题：<b>“用于组织数据库访问的 C++ 程序”</b>（6 学时）。请按你的题目编写使用 SQLite C API 的 C++ 控制台程序：创建表、用一条预处理 INSERT 插入至少 8 条记录、两种不同的参数化查询、一个统计查询以及错误处理。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Kutubxona: kitoblar(id, nom, muallif, yil). Qidiruv: muallif bo‘yicha; yillar oralig‘i bo‘yicha. Statistika: har muallifning kitoblari soni.","Poliklinika: bemorlar(id, fio, tuman, tugilgan_yil). Qidiruv: tuman; yosh oralig‘i. Statistika: tumanlar bo‘yicha bemorlar.","Avtoturargoh: avtomobillar(id, raqam, model, rang). Qidiruv: rang; raqam qismi (LIKE ?). Statistika: modellar bo‘yicha.","Talabalar: talabalar(id, fio, guruh, gpa). Qidiruv: guruh; GPA oralig‘i. Statistika: guruhlar bo‘yicha o‘rtacha GPA.","Ombor: mahsulotlar(id, nom, toifa, qoldiq). Qidiruv: toifa; qoldiq chegarasi. Statistika: toifalar bo‘yicha jami qoldiq.","Kinoteatr: filmlar(id, nom, janr, davomiylik). Qidiruv: janr; davomiylik oralig‘i. Statistika: janrlar bo‘yicha.","体育俱乐部：azolar(id, ism, abonement, yosh)。查询：会员卡类型；年龄范围。统计：按会员卡。","Pochta: posilkalar(id, kimga, shahar, vazn). Qidiruv: shahar; vazn oralig‘i. Statistika: shaharlar bo‘yicha jami vazn.","Mehmonxona: xonalar(id, raqam, turi, narx). Qidiruv: turi; narx oralig‘i. Statistika: turlar bo‘yicha o‘rtacha narx.","公交车队：reyslar(id, yonalish, haydovchi, masofa)。查询：司机；距离范围。统计：按线路。","侦探社：dalillar(id, ish_id, turi, topilgan)。查询：类型；案件编号。统计：按类型统计证据。","Kafe: taomlar(id, nom, toifa, narx). Qidiruv: toifa; narx oralig‘i. Statistika: toifalar bo‘yicha taomlar soni."]
+  ["图书馆：kitoblar(id, nom, muallif, yil)。查询：按作者；按年份范围。统计：每位作者的图书数量。","门诊部：bemorlar(id, fio, tuman, tugilgan_yil)。查询：区；年龄范围。统计：按区划分的患者。","停车场：avtomobillar(id, raqam, model, rang)。查询：颜色；车牌号的一部分（LIKE ?）。统计：按型号。","学生：talabalar(id, fio, guruh, gpa)。查询：班级；GPA 范围。统计：各班级的平均 GPA。","仓库：mahsulotlar(id, nom, toifa, qoldiq)。查询：类别；库存阈值。统计：各类别的库存总量。","电影院：filmlar(id, nom, janr, davomiylik)。查询：类型；时长范围。统计：按类型。","体育俱乐部：azolar(id, ism, abonement, yosh)。查询：会员卡类型；年龄范围。统计：按会员卡。","邮局：posilkalar(id, kimga, shahar, vazn)。查询：城市；重量范围。统计：各城市的总重量。","酒店：xonalar(id, raqam, turi, narx)。查询：房型；价格范围。统计：各房型的平均价格。","公交车队：reyslar(id, yonalish, haydovchi, masofa)。查询：司机；距离范围。统计：按线路。","侦探社：dalillar(id, ish_id, turi, topilgan)。查询：类型；案件编号。统计：按类型统计证据。","咖啡馆：taomlar(id, nom, toifa, narx)。查询：类别；价格范围。统计：各类别的菜品数量。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1422,7 +1422,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

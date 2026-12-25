@@ -665,7 +665,7 @@ code{color:var(--accent)}
    {"t":"相关子查询","d":"内层查询引用外层查询的列，并且<b>对外层的每一行重新执行一次</b>。"},
    {"t":"EXISTS","d":"只要内层查询返回至少一行就为 TRUE。返回哪些列无关紧要。"},
    {"t":"派生表","d":"<code>FROM (SELECT …) AS t</code>——把查询结果当作临时表使用。"},
-   {"t":"CASE ifodasi","d":"在 SQL 中 ， if： <code>CASE WHEN shart THEN qiymat … ELSE qiymat END</code>."},
+   {"t":"CASE 表达式","d":"在 SQL 中 ， if： <code>CASE WHEN shart THEN qiymat … ELSE qiymat END</code>."},
    {"t":"优先级（precedence）","d":"运算顺序：<code>NOT</code> → <code>AND</code> → <code>OR</code>。拿不准时就加括号。"}
   ]
   </script></div>
@@ -675,7 +675,7 @@ code{color:var(--accent)}
   <h2>理论提示</h2>
   <p>本案件的所有任务使用同一个数据库。每个 SQL 输入框中的 <b>📋 表</b> 按钮可以显示它的结构。</p>
   <div class="grid c3">
-    <div class="table-wrap"><div class="cap">mahsulotlar</div><table><thead><tr><th>id</th><th>名称</th><th>toifa</th><th>narx</th><th>qoldiq</th></tr></thead><tbody>
+    <div class="table-wrap"><div class="cap">mahsulotlar</div><table><thead><tr><th>id</th><th>名称</th><th>toifa</th><th>narx</th><th>余数</th></tr></thead><tbody>
       <tr><td>1</td><td>Samsung Galaxy A55</td><td>Elektronika</td><td>4 500 000</td><td>12</td></tr>
       <tr><td>2</td><td>Xiaomi Redmi Note 13</td><td>Elektronika</td><td>2 900 000</td><td>0</td></tr>
       <tr><td>3</td><td>JBL耳机</td><td>Elektronika</td><td>650 000</td><td>25</td></tr>
@@ -684,7 +684,7 @@ code{color:var(--accent)}
       <tr><td>6</td><td>Termos 1 l</td><td>家居用品</td><td>120 000</td><td>40</td></tr>
       <tr><td>7</td><td>茶壶套装</td><td>家居用品</td><td>210 000</td><td>15</td></tr>
       <tr><td>8</td><td>Ryukzak</td><td>Aksessuarlar</td><td>340 000</td><td>0</td></tr>
-      <tr><td>9</td><td>智能手表</td><td>Elektronika</td><td>890 000</td><td>7</td></tr>
+      <tr><td>9</td><td>Smart soat</td><td>Elektronika</td><td>890 000</td><td>7</td></tr>
       <tr><td>10</td><td>Atir Oud</td><td>美妆</td><td>450 000</td><td>18</td></tr>
     </tbody></table></div>
     <div class="table-wrap"><div class="cap">mijozlar</div><table><thead><tr><th>id</th><th>ism</th><th>城市</th></tr></thead><tbody>
@@ -702,9 +702,9 @@ code{color:var(--accent)}
   <p><small>buyurtmalar 表中还有 <code>sana</code> 列（2025 年 3 月）。</small></p>
   <div class="table-wrap"><div class="cap">表 4.1  子查询出现的位置及其形式</div>
   <table><thead><tr><th>位置</th><th>形式</th><th>示例</th></tr></thead><tbody>
-    <tr><td><code>WHERE</code></td><td>skalyar</td><td><code>WHERE narx &gt; (SELECT AVG(narx) FROM mahsulotlar)</code></td></tr>
+    <tr><td><code>WHERE</code></td><td>标量</td><td><code>WHERE narx &gt; (SELECT AVG(narx) FROM mahsulotlar)</code></td></tr>
     <tr><td><code>WHERE</code></td><td>列表</td><td><code>WHERE id IN (SELECT mahsulot_id FROM buyurtmalar)</code></td></tr>
-    <tr><td><code>WHERE</code></td><td>mavjudlik</td><td><code>WHERE EXISTS (SELECT 1 FROM … WHERE …)</code></td></tr>
+    <tr><td><code>WHERE</code></td><td>存在性</td><td><code>WHERE EXISTS (SELECT 1 FROM … WHERE …)</code></td></tr>
     <tr><td><code>SELECT</code></td><td>标量（常为相关子查询）</td><td><code>SELECT ism, (SELECT COUNT(*) FROM buyurtmalar b WHERE b.mijoz_id = m.id)</code></td></tr>
     <tr><td><code>FROM</code></td><td>表</td><td><code>FROM (SELECT …) AS t</code></td></tr>
   </tbody></table></div>
@@ -755,7 +755,7 @@ FROM mahsulotlar;</pre>
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="复杂条件的陷阱"><script type="application/json">
   [{"t":"不带括号的 OR","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE toifa = 'Elektronika' OR toifa = 'Maishiy texnika'\n  AND narx &lt; 1000000;</pre><p>目标：两个类别中价格低于 100 万的商品。</p>","predict":{"q":"会输出几行？","o":["2","4","6","0"],"a":1},"result":"4 个：Samsung、Redmi、JBL、Smart soat","why":"先执行 AND：<code>toifa='Elektronika' OR (toifa='Maishiy texnika' AND narx&lt;1000000)</code>。结果<b>所有</b>电子产品都出来了。","more":"正确写法：<code>WHERE toifa IN ('Elektronika','Maishiy texnika') AND narx &lt; 1000000</code> → 2 行（JBL、Smart soat）。"},
-   {"t":"LIKE 与大小写","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar WHERE nomi LIKE 'artel%';</pre>","predict":{"q":"Natija?","o":["结果为空——“Artel”首字母大写","2 个 Artel 商品","错误","全部商品"],"a":1},"result":"2 行","why":"在 SQLite 中，<code>LIKE</code> 对拉丁字母不区分大小写。MySQL 在默认设置下也不区分，而 PostgreSQL 区分（那里有 <code>ILIKE</code>）。","more":"<code>%</code> 表示任意长度的字符，<code>_</code> 表示恰好一个字符。"},
+   {"t":"LIKE 与大小写","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar WHERE nomi LIKE 'artel%';</pre>","predict":{"q":"结果是什么？","o":["结果为空——“Artel”首字母大写","2 个 Artel 商品","错误","全部商品"],"a":1},"result":"2 行","why":"在 SQLite 中，<code>LIKE</code> 对拉丁字母不区分大小写。MySQL 在默认设置下也不区分，而 PostgreSQL 区分（那里有 <code>ILIKE</code>）。","more":"<code>%</code> 表示任意长度的字符，<code>_</code> 表示恰好一个字符。"},
    {"t":"与 NULL 比较","task":"<p>如果某个商品没有录入价格（<code>NULL</code>），<code>WHERE narx &lt;&gt; 100</code> 能找到它吗？</p>","predict":{"q":"答案是？","o":["Ha","否","报错","仅在 MySQL 中"],"a":1},"result":"否","why":"任何与 NULL 的比较结果都是 UNKNOWN，而 WHERE 只放行结果为 TRUE 的行。","more":"若要把 NULL 行也查出来：<code>WHERE narx &lt;&gt; 100 OR narx IS NULL</code>。"}]
   </script></div>
 
@@ -900,7 +900,7 @@ WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar);
   <script>
   (function(){
     var w=document.getElementById('a04-xr'); if(!w) return;
-    var M=[[1,'Samsung Galaxy A55','Elektronika',4500000],[2,'Xiaomi Redmi Note 13','Elektronika',2900000],[3,'JBL耳机','Elektronika',650000],[4,'Artel muzlatkich','Maishiy texnika',5200000],[5,'Artel changyutgich','Maishiy texnika',1300000],[6,'Termos 1 l','家居用品',120000],[7,'茶壶套装','家居用品',210000],[8,'Ryukzak','Aksessuarlar',340000],[9,'智能手表','Elektronika',890000],[10,'Atir Oud','美妆',450000]];
+    var M=[[1,'Samsung Galaxy A55','Elektronika',4500000],[2,'Xiaomi Redmi Note 13','Elektronika',2900000],[3,'JBL耳机','Elektronika',650000],[4,'Artel muzlatkich','Maishiy texnika',5200000],[5,'Artel changyutgich','Maishiy texnika',1300000],[6,'Termos 1 l','家居用品',120000],[7,'茶壶套装','家居用品',210000],[8,'Ryukzak','Aksessuarlar',340000],[9,'Smart soat','Elektronika',890000],[10,'Atir Oud','美妆',450000]];
     var mode='kor',i=-1,runs=0,res=[],avg=null;
     function q(c){return w.querySelector(c);}
     function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
@@ -929,9 +929,9 @@ WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar);
 
   <h3>测试</h3>
   <div class="w-trials" data-title="子查询的陷阱"><script type="application/json">
-  [{"t":"NOT IN 与 NULL","task":"<p><code>buyurtmalar</code> 表中添加了一条“坏”记录，它的 <code>mahsulot_id</code> 为 <code>NULL</code>。现在 <code>SELECT nomi FROM mahsulotlar WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar)</code> 会返回什么？</p>","predict":{"q":"Natija?","o":["和之前一样，3 个商品","空结果（0 行）","全部 10 个商品","错误"],"a":1},"result":"0 行！","why":"<code>id NOT IN (1, 3, NULL, …)</code> ⇔ <code>id &lt;&gt; 1 AND id &lt;&gt; 3 AND id &lt;&gt; NULL …</code>。<code>id &lt;&gt; NULL</code> 为 UNKNOWN，整个表达式永远不会为 TRUE。","more":"防范方法：使用 <code>NOT EXISTS</code>，或在内层查询中添加 <code>WHERE mahsulot_id IS NOT NULL</code>。"},
+  [{"t":"NOT IN 与 NULL","task":"<p><code>buyurtmalar</code> 表中添加了一条“坏”记录，它的 <code>mahsulot_id</code> 为 <code>NULL</code>。现在 <code>SELECT nomi FROM mahsulotlar WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar)</code> 会返回什么？</p>","predict":{"q":"结果是什么？","o":["和之前一样，3 个商品","空结果（0 行）","全部 10 个商品","错误"],"a":1},"result":"0 行！","why":"<code>id NOT IN (1, 3, NULL, …)</code> ⇔ <code>id &lt;&gt; 1 AND id &lt;&gt; 3 AND id &lt;&gt; NULL …</code>。<code>id &lt;&gt; NULL</code> 为 UNKNOWN，整个表达式永远不会为 TRUE。","more":"防范方法：使用 <code>NOT EXISTS</code>，或在内层查询中添加 <code>WHERE mahsulot_id IS NOT NULL</code>。"},
    {"t":"标量查询返回多行时","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE narx = (SELECT narx FROM mahsulotlar\n              WHERE toifa = 'Elektronika');</pre>","predict":{"q":"在 SQLite 中会发生什么？","o":["报错：子查询返回了多行","只取内层查询的第一行","输出所有电子产品","结果为空"],"a":1},"result":"SQLite 取第一行（Samsung）","why":"在标量子查询中，SQLite 会悄悄丢弃多余的行。而 MySQL、PostgreSQL 和 Oracle 会报错（“subquery returns more than 1 row”）。","more":"如果有多个值，请使用 <code>IN</code>。这是 SQLite 与其他 DBMS 的一个重要区别！"},
-   {"t":"ANY / ALL","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE narx &gt; ALL (SELECT narx FROM mahsulotlar\n                  WHERE toifa = 'Uy-ro‘zg‘or');</pre>","predict":{"q":"在 SQLite 中的结果是？","o":["价格高于 210 000 的商品","语法错误","结果为空","全部商品"],"a":1},"result":"语法错误","why":"<code>ALL</code> 和 <code>ANY</code>（<code>SOME</code>）在标准 SQL、MySQL、PostgreSQL、Oracle 中都有，但 SQLite 不支持。","more":"Ekvivalent: <code>&gt; ALL (…)</code> → <code>&gt; (SELECT MAX(…))</code>; <code>&gt; ANY (…)</code> → <code>&gt; (SELECT MIN(…))</code>."}]
+   {"t":"ANY / ALL","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE narx &gt; ALL (SELECT narx FROM mahsulotlar\n                  WHERE toifa = 'Uy-ro‘zg‘or');</pre>","predict":{"q":"在 SQLite 中的结果是？","o":["价格高于 210 000 的商品","语法错误","结果为空","全部商品"],"a":1},"result":"语法错误","why":"<code>ALL</code> 和 <code>ANY</code>（<code>SOME</code>）在标准 SQL、MySQL、PostgreSQL、Oracle 中都有，但 SQLite 不支持。","more":"等价写法：<code>&gt; ALL (…)</code> → <code>&gt; (SELECT MAX(…))</code>；<code>&gt; ANY (…)</code> → <code>&gt; (SELECT MIN(…))</code>。"}]
   </script></div>
 
   <h3>自主练习（4.2）</h3>
@@ -1143,8 +1143,8 @@ WHERE id IN (SELECT mahsulot_id FROM buyurtmalar)
     <li>SQLite 没有 ALL/ANY（用 MAX/MIN 代替），标量子查询中多余的行会被悄悄丢弃。</li>
   </ol></div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"哪种子查询会对外层的每一行重新执行？","o":["Korrelyatsiyalangan","不依赖外层行的标量子查询","FROM 中的派生表","它们都只执行一次"],"a":0,"e":"它引用了外层行的列（例如 m.toifa）。"},
-   {"q":"<code>EXISTS (SELECT 1 FROM …)</code> 中的“1”表示什么？","o":["无关紧要——只检查是否存在行","只返回一行","第一列","TRUE qiymatini"],"a":0,"e":"EXISTS 不看列；<code>SELECT *</code> 和 <code>SELECT 1</code> 没有区别。"},
+  [{"q":"哪种子查询会对外层的每一行重新执行？","o":["相关子查询","不依赖外层行的标量子查询","FROM 中的派生表","它们都只执行一次"],"a":0,"e":"它引用了外层行的列（例如 m.toifa）。"},
+   {"q":"<code>EXISTS (SELECT 1 FROM …)</code> 中的“1”表示什么？","o":["无关紧要——只检查是否存在行","只返回一行","第一列","TRUE 值"],"a":0,"e":"EXISTS 不看列；<code>SELECT *</code> 和 <code>SELECT 1</code> 没有区别。"},
    {"q":"要查找从未被订购过的商品，哪种方法不受 NULL 影响？","o":["NOT EXISTS","NOT IN","= NULL","!= ALL"],"a":0,"e":"NOT EXISTS 不受 NULL 值影响。"},
    {"q":"<code>narx &gt; ALL (SELECT narx …)</code> 在 SQLite 中的等价写法是？","o":["<code>narx &gt; (SELECT MAX(narx) …)</code>","<code>narx &gt; (SELECT MIN(narx) …)</code>","<code>narx IN (SELECT narx …)</code>","<code>narx &gt; (SELECT AVG(narx) …)</code>"],"a":0,"e":"大于全部 = 大于其中最大值。"},
    {"q":"如果 <code>CASE</code> 表达式中有多个条件成立，取哪个值？","o":["第一个匹配的 WHEN 的值","最后一个匹配的值","全部值，用逗号分隔","ELSE 值"],"a":0,"e":"WHEN 分支从上到下依次检查。"}]
@@ -1396,7 +1396,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

@@ -662,11 +662,11 @@ code{color:var(--accent)}
   [
    {"t":"DML (Data Manipulation Language)","d":"Data manipulation language: <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>. It works on the rows inside a table, not on its structure."},
    {"t":"Query","d":"A question or command given to the database. The result of a SELECT query is a new, temporary table (the result set)."},
-   {"t":"Proyeksiya","d":"Selecting only the required <b>columns</b> from a table: <code>SELECT mijoz, narx</code>."},
+   {"t":"Projection","d":"Selecting only the required <b>columns</b> from a table: <code>SELECT mijoz, narx</code>."},
    {"t":"Selection (filter)","d":"Selecting from a table the <b>rows</b> that match a condition: <code>WHERE holat = 'g‘oyib'</code>."},
-   {"t":"Predikat","d":"A condition that returns “true / false / unknown” for each row: <code>narx &gt; 100000</code>."},
+   {"t":"Predicate","d":"A condition that returns “true / false / unknown” for each row: <code>narx &gt; 100000</code>."},
    {"t":"NULL","d":"A marker for “no value / unknown”. It is neither 0 nor an empty string. It is checked only with <code>IS NULL</code>."},
-   {"t":"Taxallus (alias)","d":"A temporary name for a column or table: <code>narx * soni AS summa</code>."},
+   {"t":"Alias","d":"A temporary name for a column or table: <code>narx * soni AS summa</code>."},
    {"t":"Aggregate function","d":"Produces one value from many rows: <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>."},
    {"t":"GRANT / REVOKE","d":"DCL commands: granting and revoking user rights (in MySQL, Oracle, PostgreSQL)."},
    {"t":"SQL injection","d":"An attack in which text entered by a user is “glued” into a query and changes its meaning. The cure is parameterised queries."}
@@ -1004,7 +1004,7 @@ ORDER BY jami DESC;
       else if(bos===1) h=jadval(H,R,R.map(function(r){return r[4]==='bekor'?'out':'';}));
       else if(bos===2){ var rr=R.filter(function(r){return r[4]!=='bekor';}).sort(function(a,b){return a[2]<b[2]?-1:a[2]>b[2]?1:0;}); h=jadval(H,rr,rr.map(function(r){return gi[r[2]];})); }
       else { var g=guruhlar();
-        if(bos===3) h=jadval(['guruh (shahar)','COUNT(*)','SUM(summa)'],g,g.map(function(x){return x[1]<2?'out':gi[x[0]];}));
+        if(bos===3) h=jadval(['group (shahar)','COUNT(*)','SUM(summa)'],g,g.map(function(x){return x[1]<2?'out':gi[x[0]];}));
         else { g=g.filter(function(x){return x[1]>=2;});
           if(bos>=5) g.sort(function(a,b){return b[2]-a[2];});
           if(bos===6) g=g.slice(0,1);
@@ -1221,7 +1221,7 @@ DELETE FROM buyurtmalar WHERE holat = 'bekor';
   </script></div>
 
   <div class="w-trials" data-title="Predict, then check"><script type="application/json">
-  [{"t":"WHERE siz DELETE","task":"<p>Type in the lab below: <code>DELETE FROM buyurtmalar; SELECT COUNT(*) FROM buyurtmalar;</code></p>","predict":{"q":"Natija qanday?","o":["Error: no WHERE","0 — all rows were deleted","12 — nothing was deleted","The table itself is dropped"],"a":1},"result":"<code>0</code>","why":"Without WHERE, the condition is considered “true” for all rows. The table structure remains, but it is completely empty.","more":"MySQL Workbench has <code>SQL_SAFE_UPDATES</code> mode on by default: it will not run a DELETE/UPDATE without a WHERE on a key column."},
+  [{"t":"DELETE without WHERE","task":"<p>Type in the lab below: <code>DELETE FROM buyurtmalar; SELECT COUNT(*) FROM buyurtmalar;</code></p>","predict":{"q":"What is the result?","o":["Error: no WHERE","0 — all rows were deleted","12 — nothing was deleted","The table itself is dropped"],"a":1},"result":"<code>0</code>","why":"Without WHERE, the condition is considered “true” for all rows. The table structure remains, but it is completely empty.","more":"MySQL Workbench has <code>SQL_SAFE_UPDATES</code> mode on by default: it will not run a DELETE/UPDATE without a WHERE on a key column."},
    {"t":"NULL and “not equal”","task":"<p>Type: <code>SELECT COUNT(*) FROM buyurtmalar WHERE holat &lt;&gt; 'g‘oyib';</code></p>","predict":{"q":"4 of the 12 rows are 'g‘oyib'. The result?","o":["8","7","12","4"],"a":1},"result":"<code>7</code>","why":"The status of order 10 is NULL. <code>NULL &lt;&gt; 'g‘oyib'</code> is “unknown”, not true, so this row drops out too.","more":"To include NULLs as well: <code>WHERE holat &lt;&gt; 'g‘oyib' OR holat IS NULL</code>."},
    {"t":"INSERT … SELECT","task":"<p>Type: <code>CREATE TABLE arxiv AS SELECT * FROM buyurtmalar WHERE 0; INSERT INTO arxiv SELECT * FROM buyurtmalar WHERE holat = 'yetkazildi'; SELECT COUNT(*) FROM arxiv;</code></p>","predict":{"q":"How many rows will the arxiv table have?","o":["0","4","12","Error"],"a":1},"result":"<code>4</code>","why":"<code>WHERE 0</code> is a way to create an empty table with the same structure. Then INSERT … SELECT copied 4 “yetkazildi” rows.","more":"This is the classic way of archiving before deletion."}]
   </script></div>
@@ -1613,7 +1613,7 @@ ORDER BY id;
    {"q":"Which condition finds orders with no courier specified?","o":["<code>kuryer IS NULL</code>","<code>kuryer = NULL</code>","<code>kuryer = ''</code>","<code>kuryer = 0</code>"],"a":0,"e":"NULL is checked only with IS NULL."},
    {"q":"Which condition is <code>narx BETWEEN 100 AND 200</code> equivalent to?","o":["<code>narx &gt;= 100 AND narx &lt;= 200</code>","<code>narx &gt; 100 AND narx &lt; 200</code>","<code>narx &gt;= 100 OR narx &lt;= 200</code>","<code>narx IN (100, 200)</code>"],"a":0,"e":"BETWEEN includes both boundaries."},
    {"q":"Which value matches the pattern <code>LIKE 'A_iz%'</code>?","o":["Aziz Karimov","Aiz","Abdulaziz","AAziz"],"a":0,"e":"_ is exactly one character, % is any number of characters: A + z + iz + “ Karimov”."},
-   {"q":"<code>SELECT COUNT(*) FROM t WHERE 1 = 0;</code> natijasi?","o":["0","NULL","Error","An empty table (no rows)"],"a":0,"e":"An aggregate without GROUP BY always returns one row: if no row matches, COUNT = 0."},
+   {"q":"What is the result of <code>SELECT COUNT(*) FROM t WHERE 1 = 0;</code>?","o":["0","NULL","Error","An empty table (no rows)"],"a":0,"e":"An aggregate without GROUP BY always returns one row: if no row matches, COUNT = 0."},
    {"q":"Which is the recommended form for inserting a new row?","o":["<code>INSERT INTO t (a, b) VALUES (1, 2);</code>","<code>INSERT t SET 1, 2;</code>","<code>ADD INTO t VALUES (1, 2);</code>","<code>UPDATE t VALUES (1, 2);</code>"],"a":0,"e":"With a column list — it keeps working even if the table structure changes."},
    {"q":"What does <code>UPDATE buyurtmalar SET holat = 'yetkazildi';</code> do?","o":["Changes the status of all rows","Changes only the first row","Raises an error — WHERE is mandatory","Does nothing"],"a":0,"e":"Without WHERE, UPDATE affects all rows."},
    {"q":"Which command revokes a user's DELETE right in MySQL?","o":["<code>REVOKE DELETE ON db.t FROM 'u'@'%';</code>","<code>GRANT NOT DELETE …</code>","<code>DROP DELETE FROM 'u';</code>","<code>DENY USER 'u';</code>"],"a":0,"e":"REVOKE is the opposite of GRANT."},
@@ -1870,7 +1870,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

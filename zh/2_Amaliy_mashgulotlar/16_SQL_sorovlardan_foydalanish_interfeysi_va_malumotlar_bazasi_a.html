@@ -660,10 +660,10 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
    {"t":"查询接口","d":"用户或程序发送 SQL 查询并接收结果的手段：命令行（CLI）、图形界面（GUI）或编程接口（API）。"},
-   {"t":"CLI mijoz","d":"文本控制台：<code>mysql</code>、<code>sqlite3</code>、<code>psql</code>、<code>sqlcmd</code>。便于编写脚本和在服务器上工作。"},
-   {"t":"GUI mijoz","d":"图形化程序：MySQL Workbench、DBeaver、SQL Server Management Studio、DB Browser for SQLite、phpMyAdmin。"},
+   {"t":"命令行客户端","d":"文本控制台：<code>mysql</code>、<code>sqlite3</code>、<code>psql</code>、<code>sqlcmd</code>。便于编写脚本和在服务器上工作。"},
+   {"t":"图形界面客户端","d":"图形化程序：MySQL Workbench、DBeaver、SQL Server Management Studio、DB Browser for SQLite、phpMyAdmin。"},
    {"t":"连接字符串（connection string）","d":"“键=值;”形式的连接参数：驱动、服务器、端口、数据库、用户、密码、编码。"},
-   {"t":"Timeout","d":"等待上限：如果连接（connect timeout）或查询（query timeout）超过该时间，就以报错方式中止。"},
+   {"t":"超时（Timeout）","d":"等待上限：如果连接（connect timeout）或查询（query timeout）超过该时间，就以报错方式中止。"},
    {"t":"连接池（connection pool）","d":"预先打开的一组连接：程序不为每次查询新建连接，而是从池中取用后再归还。"},
    {"t":"视图（VIEW）作为接口","d":"一种保存的查询，只向用户显示需要的列和行，而不是整个表。"},
    {"t":"配置文件 / 环境变量","d":"在程序代码之外保存密码和地址的地方：<code>config.ini</code>、<code>.env</code>、<code>DB_PASSWORD</code>。"}
@@ -884,7 +884,7 @@ db.close()
     Q('.a16-nx').addEventListener('click',function(){
       if(i<ISH.length-1){i++;chiz();return;}
       Q('.a16-ctx').textContent='调查结束。';Q('.a16-log').textContent='';Q('.a16-ch').innerHTML='';
-      Q('.a16-fb').textContent='Natija: '+ball+' / '+ISH.length+'. '+(ball>=7?'首席侦探水平！🕵️':ball>=5?'不错的侦查员。请重看答错的卡片。':'请复习图 16.1 中的链条和代码后再试一次。');
+      Q('.a16-fb').textContent='结果： '+ball+' / '+ISH.length+'. '+(ball>=7?'首席侦探水平！🕵️':ball>=5?'不错的侦查员。请重看答错的卡片。':'请复习图 16.1 中的链条和代码后再试一次。');
       Q('.a16-nx').disabled=true;});
     Q('.a16-rs').addEventListener('click',boshla);
     boshla();
@@ -905,8 +905,8 @@ db.close()
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="接口与连接的常见陷阱"><script type="application/json">
   [{"t":"在循环内建立连接","task":"<pre class=\"code\">for (int i = 0; i &lt; 10000; i++) {\n    MYSQL* c = mysql_init(nullptr);\n    mysql_real_connect(c, host, user, pass, db, 3306, nullptr, 0);\n    mysql_query(c, \"INSERT …\");\n    mysql_close(c);\n}</pre>","predict":{"q":"这段代码的主要问题是什么？","o":["没有任何问题","非常慢：每次循环都要连接和身份验证","只保存最后一条 INSERT","编译错误"],"a":1},"result":"能运行，但非常慢","why":"建立连接需要在网络上往返多次并校验密码。重复 10 000 次会耗费大量时间。","more":"在循环前只建立一次连接，用预处理语句和事务执行 INSERT。"},
-   {"t":"localhost 与 127.0.0.1","task":"<pre class=\"code\">-- 用户只是这样创建的：\nCREATE USER 'detektiv'@'localhost' …;\n-- 程序从另一台计算机（192.168.1.20）连接</pre>","predict":{"q":"Natija?","o":["能连接","1130 Host is not allowed","2003 Can't connect","1049 Unknown database"],"a":1},"result":"<b>1130</b>: Host '192.168.1.20' is not allowed to connect to this MySQL server","why":"在 MySQL 中，账户是 <b>用户@host</b> 的组合。为 localhost 创建的账户无法从网络登录。","more":"为所需网络单独建账户：<code>'detektiv'@'192.168.1.%'</code>，并对其执行 GRANT。"},
-   {"t":"控制台中的错误与继续执行","task":"<pre class=\"code\">SELECT * FROM yoq_jadval\nSELECT 1 + 1</pre><p>Namunaviy Python konsoliga shu ikki qatorni bering.</p>","predict":{"q":"第二条查询会执行吗？","o":["不会，程序在第一个错误处停止","会：先是“Xato: no such table: yoq_jadval”，然后是“1 + 1”和“2”","两者都错","只输出表头"],"a":1},"result":"会——错误被捕获，控制台继续运行","why":"<code>try/except</code>（C++ 中是检查 rc）把错误显示给用户，但不让程序崩溃。","more":"列名就是表达式本身：<code>1 + 1</code>。想要好看的列名可用 <code>AS</code>。"},
+   {"t":"localhost 与 127.0.0.1","task":"<pre class=\"code\">-- 用户只是这样创建的：\nCREATE USER 'detektiv'@'localhost' …;\n-- 程序从另一台计算机（192.168.1.20）连接</pre>","predict":{"q":"结果是什么？","o":["能连接","1130 Host is not allowed","2003 Can't connect","1049 Unknown database"],"a":1},"result":"<b>1130</b>: Host '192.168.1.20' is not allowed to connect to this MySQL server","why":"在 MySQL 中，账户是 <b>用户@host</b> 的组合。为 localhost 创建的账户无法从网络登录。","more":"为所需网络单独建账户：<code>'detektiv'@'192.168.1.%'</code>，并对其执行 GRANT。"},
+   {"t":"控制台中的错误与继续执行","task":"<pre class=\"code\">SELECT * FROM yoq_jadval\nSELECT 1 + 1</pre><p>请把这两行输入到示例 Python 控制台中。</p>","predict":{"q":"第二条查询会执行吗？","o":["不会，程序在第一个错误处停止","会：先是“Xato: no such table: yoq_jadval”，然后是“1 + 1”和“2”","两者都错","只输出表头"],"a":1},"result":"会——错误被捕获，控制台继续运行","why":"<code>try/except</code>（C++ 中是检查 rc）把错误显示给用户，但不让程序崩溃。","more":"列名就是表达式本身：<code>1 + 1</code>。想要好看的列名可用 <code>AS</code>。"},
    {"t":"通过视图（VIEW）修改","task":"<pre class=\"code\">CREATE VIEW v AS SELECT ish_id, COUNT(*) AS n FROM dalillar GROUP BY ish_id;\nUPDATE v SET n = 0;</pre>","predict":{"q":"在 SQLite 中会发生什么？","o":["所有 n 变为 0","报错：cannot modify v because it is a view","dalillar 表被清空","什么都没有，没有错误"],"a":1},"result":"<b>错误</b>：cannot modify v because it is a view","why":"分组视图是只读的。SQLite 中的视图根本不能直接修改（需要 INSTEAD OF 触发器）。","more":"因此，视图非常适合作为给用户的“只读查看”接口。"}]
   </script></div>
 </section>
@@ -924,7 +924,7 @@ for juft in satr.split(";"):
         k, _, v = juft.partition("=")
         # kalitni katta harfga o‘tkazib saqlang
   </script>
-  <script type="application/json" class="testlar">[{"in":"Driver={MySQL ODBC 8.0 Unicode Driver};Server=127.0.0.1;Port=3306;Database=agentlik;Uid=detektiv;Pwd=Maxfiy_2026;","out":"DRIVER: MySQL ODBC 8.0 Unicode Driver\nSERVER: 127.0.0.1\nPORT: 3306\nDATABASE: agentlik\nUID: detektiv\nPWD: ***","nom":"to‘liq satr"},{"in":"SERVER=arxiv.local;DATABASE=arxiv_2025;uid=mehmon","out":"DRIVER: YO‘Q\nSERVER: arxiv.local\nPORT: YO‘Q\nDATABASE: arxiv_2025\nUID: mehmon\nPWD: YO‘Q","nom":"parolsiz, driver’siz"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Driver={MySQL ODBC 8.0 Unicode Driver};Server=127.0.0.1;Port=3306;Database=agentlik;Uid=detektiv;Pwd=Maxfiy_2026;","out":"DRIVER: MySQL ODBC 8.0 Unicode Driver\nSERVER: 127.0.0.1\nPORT: 3306\nDATABASE: agentlik\nUID: detektiv\nPWD: ***","nom":"完整字符串"},{"in":"SERVER=arxiv.local;DATABASE=arxiv_2025;uid=mehmon","out":"DRIVER: YO‘Q\nSERVER: arxiv.local\nPORT: YO‘Q\nDATABASE: arxiv_2025\nUID: mehmon\nPWD: YO‘Q","nom":"无密码、无 driver"}]</script>
   <script type="text/plain" class="yechim">
 satr = input()
 qismlar = {}
@@ -946,7 +946,7 @@ print("PWD: ***" if qismlar.get("PWD") else "PWD: YO‘Q")
 import re
 satr = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"Server=127.0.0.1;Uid=detektiv;Pwd=Maxfiy_2026;Database=agentlik;","out":"Server=127.0.0.1;Uid=detektiv;Pwd=***;Database=agentlik;","nom":"Pwd"},{"in":"Data Source=SRV01;User ID=sa;Password=Qwerty!23","out":"Data Source=SRV01;User ID=sa;Password=***","nom":"Password, oxirida ; yo‘q"},{"in":"DSN=AgentlikDSN;UID=mehmon;","out":"DSN=AgentlikDSN;UID=mehmon;","nom":"parol yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Server=127.0.0.1;Uid=detektiv;Pwd=Maxfiy_2026;Database=agentlik;","out":"Server=127.0.0.1;Uid=detektiv;Pwd=***;Database=agentlik;","nom":"Pwd"},{"in":"Data Source=SRV01;User ID=sa;Password=Qwerty!23","out":"Data Source=SRV01;User ID=sa;Password=***","nom":"Password，末尾没有 ;"},{"in":"DSN=AgentlikDSN;UID=mehmon;","out":"DSN=AgentlikDSN;UID=mehmon;","nom":"没有密码"}]</script>
   <script type="text/plain" class="yechim">
 import re
 satr = input()
@@ -960,7 +960,7 @@ port = input()
 baza = input()
 user = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"127.0.0.1\n\nagentlik\ndetektiv","out":"DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=127.0.0.1;PORT=3306;DATABASE=agentlik;UID=detektiv;","nom":"standart port"},{"in":"db.adu.uz\n3307\narxiv\nmehmon","out":"DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=db.adu.uz;PORT=3307;DATABASE=arxiv;UID=mehmon;","nom":"boshqa port"}]</script>
+  <script type="application/json" class="testlar">[{"in":"127.0.0.1\n\nagentlik\ndetektiv","out":"DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=127.0.0.1;PORT=3306;DATABASE=agentlik;UID=detektiv;","nom":"默认端口"},{"in":"db.adu.uz\n3307\narxiv\nmehmon","out":"DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=db.adu.uz;PORT=3307;DATABASE=arxiv;UID=mehmon;","nom":"其他端口"}]</script>
   <script type="text/plain" class="yechim">
 host = input()
 port = input() or "3306"
@@ -974,7 +974,7 @@ print("DRIVER={MySQL ODBC 8.0 Unicode Driver};" + f"SERVER={host};PORT={port};DA
 m = int(input())
 natijalar = input().split(",")
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\nxato,xato,ok","out":"1-urinish: xato\n  kutish: 1 s\n2-urinish: xato\n  kutish: 2 s\n3-urinish: ok\nUlandi (3-urinishda)","nom":"3-urinishda"},{"in":"3\nxato,xato,xato,ok","out":"1-urinish: xato\n  kutish: 1 s\n2-urinish: xato\n  kutish: 2 s\n3-urinish: xato\nUlanib bo‘lmadi","nom":"chegara tugadi"},{"in":"5\nok","out":"1-urinish: ok\nUlandi (1-urinishda)","nom":"birinchi urinish"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\nxato,xato,ok","out":"1-urinish: xato\n  kutish: 1 s\n2-urinish: xato\n  kutish: 2 s\n3-urinish: ok\nUlandi (3-urinishda)","nom":"第 3 次尝试"},{"in":"3\nxato,xato,xato,ok","out":"1-urinish: xato\n  kutish: 1 s\n2-urinish: xato\n  kutish: 2 s\n3-urinish: xato\nUlanib bo‘lmadi","nom":"次数用尽"},{"in":"5\nok","out":"1-urinish: ok\nUlandi (1-urinishda)","nom":"首次尝试"}]</script>
   <script type="text/plain" class="yechim">
 m = int(input())
 natijalar = input().split(",")
@@ -1037,7 +1037,7 @@ while True:
     if sql == "END":
         break
   </script>
-  <script type="application/json" class="testlar">[{"in":"CREATE TABLE d(id INTEGER PRIMARY KEY, turi TEXT)\nINSERT INTO d(turi) VALUES ('video'), ('chek'), (NULL)\nSELECT id, turi FROM d WHERE id > 1\nSELEC 1\nEND","out":"OK, 0 ta qator\nOK, 3 ta qator\nid | turi\n2 | chek\n3 | NULL\nXato: near \"SELEC\": syntax error\nJami: 4 ta buyruq, 1 ta xato","nom":"aralash buyruqlar"},{"in":"SELECT * FROM x\nSELECT 2 * 21 AS javob\nEND","out":"Xato: no such table: x\njavob\n42\nJami: 2 ta buyruq, 1 ta xato","nom":"jadval yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"CREATE TABLE d(id INTEGER PRIMARY KEY, turi TEXT)\nINSERT INTO d(turi) VALUES ('video'), ('chek'), (NULL)\nSELECT id, turi FROM d WHERE id > 1\nSELEC 1\nEND","out":"OK, 0 ta qator\nOK, 3 ta qator\nid | turi\n2 | chek\n3 | NULL\nXato: near \"SELEC\": syntax error\nJami: 4 ta buyruq, 1 ta xato","nom":"混合命令"},{"in":"SELECT * FROM x\nSELECT 2 * 21 AS javob\nEND","out":"Xato: no such table: x\njavob\n42\nJami: 2 ta buyruq, 1 ta xato","nom":"表不存在"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1098,7 +1098,7 @@ while True:
         break
     # nuqta-buyruqlar va SQL
     </script>
-    <script type="application/json" class="testlar">[{"in":"CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT)\nCREATE TABLE dalillar(id INTEGER, ish_id INTEGER)\nINSERT INTO ishlar(nom) VALUES ('Soxta chek'), ('Tungi qo‘ng‘iroq')\n.tables\n.count ishlar\n.schema dalillar\n.count guvohlar\n.help\nEND","out":"OK, 0 ta qator\nOK, 0 ta qator\nOK, 2 ta qator\ndalillar ishlar\nishlar: 2\nCREATE TABLE dalillar(id INTEGER, ish_id INTEGER)\nXato: no such table: guvohlar\nNoma’lum buyruq: .help","nom":"to‘liq stsenariy"},{"in":"CREATE TABLE t(a)\nSELECT a FROM t\n.schema t\n.schema x\nEND","out":"OK, 0 ta qator\na\nCREATE TABLE t(a)\nXato: no such table: x","nom":"bo‘sh SELECT va schema"}]</script>
+    <script type="application/json" class="testlar">[{"in":"CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT)\nCREATE TABLE dalillar(id INTEGER, ish_id INTEGER)\nINSERT INTO ishlar(nom) VALUES ('Soxta chek'), ('Tungi qo‘ng‘iroq')\n.tables\n.count ishlar\n.schema dalillar\n.count guvohlar\n.help\nEND","out":"OK, 0 ta qator\nOK, 0 ta qator\nOK, 2 ta qator\ndalillar ishlar\nishlar: 2\nCREATE TABLE dalillar(id INTEGER, ish_id INTEGER)\nXato: no such table: guvohlar\nNoma’lum buyruq: .help","nom":"完整场景"},{"in":"CREATE TABLE t(a)\nSELECT a FROM t\n.schema t\n.schema x\nEND","out":"OK, 0 ta qator\na\nCREATE TABLE t(a)\nXato: no such table: x","nom":"空 SELECT 与 schema"}]</script>
     <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1401,7 +1401,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

@@ -660,8 +660,8 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
    {"t":"Query interface","d":"The means by which a user or program sends an SQL query and receives the result: command line (CLI), graphical (GUI) or programmatic (API)."},
-   {"t":"CLI mijoz","d":"Text console: <code>mysql</code>, <code>sqlite3</code>, <code>psql</code>, <code>sqlcmd</code>. Convenient for scripts and work on a server."},
-   {"t":"GUI mijoz","d":"A graphical program: MySQL Workbench, DBeaver, SQL Server Management Studio, DB Browser for SQLite, phpMyAdmin."},
+   {"t":"CLI client","d":"Text console: <code>mysql</code>, <code>sqlite3</code>, <code>psql</code>, <code>sqlcmd</code>. Convenient for scripts and work on a server."},
+   {"t":"GUI client","d":"A graphical program: MySQL Workbench, DBeaver, SQL Server Management Studio, DB Browser for SQLite, phpMyAdmin."},
    {"t":"Connection string","d":"Connection parameters in “key=value;” form: driver, server, port, database, user, password, encoding."},
    {"t":"Timeout","d":"A waiting limit: if connecting (connect timeout) or a query (query timeout) exceeds it, the operation is stopped with an error."},
    {"t":"Connection pool","d":"A set of connections opened in advance: instead of opening a new one for every query, the program takes one from the pool and returns it."},
@@ -884,7 +884,7 @@ db.close()
     Q('.a16-nx').addEventListener('click',function(){
       if(i<ISH.length-1){i++;chiz();return;}
       Q('.a16-ctx').textContent='The investigation is complete.';Q('.a16-log').textContent='';Q('.a16-ch').innerHTML='';
-      Q('.a16-fb').textContent='Natija: '+ball+' / '+ISH.length+'. '+(ball>=7?'Chief detective level! 🕵️':ball>=5?'A good investigator. Look again at the cards you got wrong.':'Review the chain and the codes in Figure 16.1 and try again.');
+      Q('.a16-fb').textContent='Result: '+ball+' / '+ISH.length+'. '+(ball>=7?'Chief detective level! 🕵️':ball>=5?'A good investigator. Look again at the cards you got wrong.':'Review the chain and the codes in Figure 16.1 and try again.');
       Q('.a16-nx').disabled=true;});
     Q('.a16-rs').addEventListener('click',boshla);
     boshla();
@@ -905,8 +905,8 @@ db.close()
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Interface and connectivity pitfalls"><script type="application/json">
   [{"t":"Connecting inside a loop","task":"<pre class=\"code\">for (int i = 0; i &lt; 10000; i++) {\n    MYSQL* c = mysql_init(nullptr);\n    mysql_real_connect(c, host, user, pass, db, 3306, nullptr, 0);\n    mysql_query(c, \"INSERT …\");\n    mysql_close(c);\n}</pre>","predict":{"q":"The main problem with this code?","o":["There is no problem","Very slow: connection and authentication on every iteration","Only the last INSERT is saved","Compile error"],"a":1},"result":"It works, but very slowly","why":"Opening a connection means several round trips over the network and a password check. Repeating it 10 000 times eats up time.","more":"Open the connection once before the loop, and run the INSERT with a prepared statement and a transaction."},
-   {"t":"localhost and 127.0.0.1","task":"<pre class=\"code\">-- the user was created only like this:\nCREATE USER 'detektiv'@'localhost' …;\n-- the program connects from another computer (192.168.1.20)</pre>","predict":{"q":"Natija?","o":["It connects","1130 Host is not allowed","2003 Can't connect","1049 Unknown database"],"a":1},"result":"<b>1130</b>: Host '192.168.1.20' is not allowed to connect to this MySQL server","why":"In MySQL an account is a <b>user@host</b> pair. An account created for localhost cannot be used to log in over the network.","more":"A separate account for the required network: <code>'detektiv'@'192.168.1.%'</code> and a GRANT for it."},
-   {"t":"An error in the console, and carrying on","task":"<pre class=\"code\">SELECT * FROM yoq_jadval\nSELECT 1 + 1</pre><p>Namunaviy Python konsoliga shu ikki qatorni bering.</p>","predict":{"q":"Is the second query executed?","o":["No, the program stops at the first error","Yes: “Xato: no such table: yoq_jadval”, then “1 + 1” and “2”","Both are wrong","Only the header is output"],"a":1},"result":"Yes — the error is caught and the console carries on","why":"<code>try/except</code> (checking rc in C++) shows the error to the user but does not crash the program.","more":"The column name becomes the expression itself: <code>1 + 1</code>. For a nicer name use <code>AS</code>."},
+   {"t":"localhost and 127.0.0.1","task":"<pre class=\"code\">-- the user was created only like this:\nCREATE USER 'detektiv'@'localhost' …;\n-- the program connects from another computer (192.168.1.20)</pre>","predict":{"q":"Result?","o":["It connects","1130 Host is not allowed","2003 Can't connect","1049 Unknown database"],"a":1},"result":"<b>1130</b>: Host '192.168.1.20' is not allowed to connect to this MySQL server","why":"In MySQL an account is a <b>user@host</b> pair. An account created for localhost cannot be used to log in over the network.","more":"A separate account for the required network: <code>'detektiv'@'192.168.1.%'</code> and a GRANT for it."},
+   {"t":"An error in the console, and carrying on","task":"<pre class=\"code\">SELECT * FROM yoq_jadval\nSELECT 1 + 1</pre><p>Feed these two lines to the sample Python console.</p>","predict":{"q":"Is the second query executed?","o":["No, the program stops at the first error","Yes: “Xato: no such table: yoq_jadval”, then “1 + 1” and “2”","Both are wrong","Only the header is output"],"a":1},"result":"Yes — the error is caught and the console carries on","why":"<code>try/except</code> (checking rc in C++) shows the error to the user but does not crash the program.","more":"The column name becomes the expression itself: <code>1 + 1</code>. For a nicer name use <code>AS</code>."},
    {"t":"Changing through a VIEW","task":"<pre class=\"code\">CREATE VIEW v AS SELECT ish_id, COUNT(*) AS n FROM dalillar GROUP BY ish_id;\nUPDATE v SET n = 0;</pre>","predict":{"q":"What happens in SQLite?","o":["All the n values become 0","Error: cannot modify v because it is a view","The dalillar table is cleared","Nothing, no error"],"a":1},"result":"<b>Error</b>: cannot modify v because it is a view","why":"A grouped VIEW is read-only. In SQLite a VIEW is never modified directly (an INSTEAD OF trigger is needed).","more":"That is why a VIEW is very convenient as a “view only” interface for the user."}]
   </script></div>
 </section>
@@ -924,7 +924,7 @@ for juft in satr.split(";"):
         k, _, v = juft.partition("=")
         # kalitni katta harfga o‘tkazib saqlang
   </script>
-  <script type="application/json" class="testlar">[{"in":"Driver={MySQL ODBC 8.0 Unicode Driver};Server=127.0.0.1;Port=3306;Database=agentlik;Uid=detektiv;Pwd=Maxfiy_2026;","out":"DRIVER: MySQL ODBC 8.0 Unicode Driver\nSERVER: 127.0.0.1\nPORT: 3306\nDATABASE: agentlik\nUID: detektiv\nPWD: ***","nom":"to‘liq satr"},{"in":"SERVER=arxiv.local;DATABASE=arxiv_2025;uid=mehmon","out":"DRIVER: YO‘Q\nSERVER: arxiv.local\nPORT: YO‘Q\nDATABASE: arxiv_2025\nUID: mehmon\nPWD: YO‘Q","nom":"parolsiz, driver’siz"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Driver={MySQL ODBC 8.0 Unicode Driver};Server=127.0.0.1;Port=3306;Database=agentlik;Uid=detektiv;Pwd=Maxfiy_2026;","out":"DRIVER: MySQL ODBC 8.0 Unicode Driver\nSERVER: 127.0.0.1\nPORT: 3306\nDATABASE: agentlik\nUID: detektiv\nPWD: ***","nom":"full string"},{"in":"SERVER=arxiv.local;DATABASE=arxiv_2025;uid=mehmon","out":"DRIVER: YO‘Q\nSERVER: arxiv.local\nPORT: YO‘Q\nDATABASE: arxiv_2025\nUID: mehmon\nPWD: YO‘Q","nom":"no password, no driver"}]</script>
   <script type="text/plain" class="yechim">
 satr = input()
 qismlar = {}
@@ -946,7 +946,7 @@ print("PWD: ***" if qismlar.get("PWD") else "PWD: YO‘Q")
 import re
 satr = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"Server=127.0.0.1;Uid=detektiv;Pwd=Maxfiy_2026;Database=agentlik;","out":"Server=127.0.0.1;Uid=detektiv;Pwd=***;Database=agentlik;","nom":"Pwd"},{"in":"Data Source=SRV01;User ID=sa;Password=Qwerty!23","out":"Data Source=SRV01;User ID=sa;Password=***","nom":"Password, oxirida ; yo‘q"},{"in":"DSN=AgentlikDSN;UID=mehmon;","out":"DSN=AgentlikDSN;UID=mehmon;","nom":"parol yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Server=127.0.0.1;Uid=detektiv;Pwd=Maxfiy_2026;Database=agentlik;","out":"Server=127.0.0.1;Uid=detektiv;Pwd=***;Database=agentlik;","nom":"Pwd"},{"in":"Data Source=SRV01;User ID=sa;Password=Qwerty!23","out":"Data Source=SRV01;User ID=sa;Password=***","nom":"Password, no ; at the end"},{"in":"DSN=AgentlikDSN;UID=mehmon;","out":"DSN=AgentlikDSN;UID=mehmon;","nom":"no password"}]</script>
   <script type="text/plain" class="yechim">
 import re
 satr = input()
@@ -960,7 +960,7 @@ port = input()
 baza = input()
 user = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"127.0.0.1\n\nagentlik\ndetektiv","out":"DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=127.0.0.1;PORT=3306;DATABASE=agentlik;UID=detektiv;","nom":"standart port"},{"in":"db.adu.uz\n3307\narxiv\nmehmon","out":"DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=db.adu.uz;PORT=3307;DATABASE=arxiv;UID=mehmon;","nom":"boshqa port"}]</script>
+  <script type="application/json" class="testlar">[{"in":"127.0.0.1\n\nagentlik\ndetektiv","out":"DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=127.0.0.1;PORT=3306;DATABASE=agentlik;UID=detektiv;","nom":"default port"},{"in":"db.adu.uz\n3307\narxiv\nmehmon","out":"DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=db.adu.uz;PORT=3307;DATABASE=arxiv;UID=mehmon;","nom":"another port"}]</script>
   <script type="text/plain" class="yechim">
 host = input()
 port = input() or "3306"
@@ -974,7 +974,7 @@ print("DRIVER={MySQL ODBC 8.0 Unicode Driver};" + f"SERVER={host};PORT={port};DA
 m = int(input())
 natijalar = input().split(",")
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\nxato,xato,ok","out":"1-urinish: xato\n  kutish: 1 s\n2-urinish: xato\n  kutish: 2 s\n3-urinish: ok\nUlandi (3-urinishda)","nom":"3-urinishda"},{"in":"3\nxato,xato,xato,ok","out":"1-urinish: xato\n  kutish: 1 s\n2-urinish: xato\n  kutish: 2 s\n3-urinish: xato\nUlanib bo‘lmadi","nom":"chegara tugadi"},{"in":"5\nok","out":"1-urinish: ok\nUlandi (1-urinishda)","nom":"birinchi urinish"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\nxato,xato,ok","out":"1-urinish: xato\n  kutish: 1 s\n2-urinish: xato\n  kutish: 2 s\n3-urinish: ok\nUlandi (3-urinishda)","nom":"on the 3rd attempt"},{"in":"3\nxato,xato,xato,ok","out":"1-urinish: xato\n  kutish: 1 s\n2-urinish: xato\n  kutish: 2 s\n3-urinish: xato\nUlanib bo‘lmadi","nom":"limit exhausted"},{"in":"5\nok","out":"1-urinish: ok\nUlandi (1-urinishda)","nom":"first attempt"}]</script>
   <script type="text/plain" class="yechim">
 m = int(input())
 natijalar = input().split(",")
@@ -1037,7 +1037,7 @@ while True:
     if sql == "END":
         break
   </script>
-  <script type="application/json" class="testlar">[{"in":"CREATE TABLE d(id INTEGER PRIMARY KEY, turi TEXT)\nINSERT INTO d(turi) VALUES ('video'), ('chek'), (NULL)\nSELECT id, turi FROM d WHERE id > 1\nSELEC 1\nEND","out":"OK, 0 ta qator\nOK, 3 ta qator\nid | turi\n2 | chek\n3 | NULL\nXato: near \"SELEC\": syntax error\nJami: 4 ta buyruq, 1 ta xato","nom":"aralash buyruqlar"},{"in":"SELECT * FROM x\nSELECT 2 * 21 AS javob\nEND","out":"Xato: no such table: x\njavob\n42\nJami: 2 ta buyruq, 1 ta xato","nom":"jadval yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"CREATE TABLE d(id INTEGER PRIMARY KEY, turi TEXT)\nINSERT INTO d(turi) VALUES ('video'), ('chek'), (NULL)\nSELECT id, turi FROM d WHERE id > 1\nSELEC 1\nEND","out":"OK, 0 ta qator\nOK, 3 ta qator\nid | turi\n2 | chek\n3 | NULL\nXato: near \"SELEC\": syntax error\nJami: 4 ta buyruq, 1 ta xato","nom":"mixed commands"},{"in":"SELECT * FROM x\nSELECT 2 * 21 AS javob\nEND","out":"Xato: no such table: x\njavob\n42\nJami: 2 ta buyruq, 1 ta xato","nom":"no table"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1098,7 +1098,7 @@ while True:
         break
     # nuqta-buyruqlar va SQL
     </script>
-    <script type="application/json" class="testlar">[{"in":"CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT)\nCREATE TABLE dalillar(id INTEGER, ish_id INTEGER)\nINSERT INTO ishlar(nom) VALUES ('Soxta chek'), ('Tungi qo‘ng‘iroq')\n.tables\n.count ishlar\n.schema dalillar\n.count guvohlar\n.help\nEND","out":"OK, 0 ta qator\nOK, 0 ta qator\nOK, 2 ta qator\ndalillar ishlar\nishlar: 2\nCREATE TABLE dalillar(id INTEGER, ish_id INTEGER)\nXato: no such table: guvohlar\nNoma’lum buyruq: .help","nom":"to‘liq stsenariy"},{"in":"CREATE TABLE t(a)\nSELECT a FROM t\n.schema t\n.schema x\nEND","out":"OK, 0 ta qator\na\nCREATE TABLE t(a)\nXato: no such table: x","nom":"bo‘sh SELECT va schema"}]</script>
+    <script type="application/json" class="testlar">[{"in":"CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT)\nCREATE TABLE dalillar(id INTEGER, ish_id INTEGER)\nINSERT INTO ishlar(nom) VALUES ('Soxta chek'), ('Tungi qo‘ng‘iroq')\n.tables\n.count ishlar\n.schema dalillar\n.count guvohlar\n.help\nEND","out":"OK, 0 ta qator\nOK, 0 ta qator\nOK, 2 ta qator\ndalillar ishlar\nishlar: 2\nCREATE TABLE dalillar(id INTEGER, ish_id INTEGER)\nXato: no such table: guvohlar\nNoma’lum buyruq: .help","nom":"full scenario"},{"in":"CREATE TABLE t(a)\nSELECT a FROM t\n.schema t\n.schema x\nEND","out":"OK, 0 ta qator\na\nCREATE TABLE t(a)\nXato: no such table: x","nom":"empty SELECT and schema"}]</script>
     <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1401,7 +1401,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

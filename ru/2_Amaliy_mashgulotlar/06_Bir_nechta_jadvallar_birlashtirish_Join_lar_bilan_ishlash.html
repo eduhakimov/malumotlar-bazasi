@@ -663,7 +663,7 @@ code{color:var(--accent)}
    {"t":"Условие ON","d":"Определяет, какие строки образуют пары: <code>ON p.mijoz_id = m.id</code>."},
    {"t":"INNER JOIN","d":"Возвращает только строки, нашедшие пару в обеих таблицах. Можно коротко писать <code>JOIN</code>."},
    {"t":"LEFT JOIN","d":"Возвращает <b>все</b> строки левой таблицы; если пары нет, столбцы правой стороны равны NULL."},
-   {"t":"Taxallus (alias)","d":"Короткое имя таблицы: <code>FROM posilkalar AS p</code> или <code>FROM posilkalar p</code>."},
+   {"t":"Псевдоним (alias)","d":"Короткое имя таблицы: <code>FROM posilkalar AS p</code> или <code>FROM posilkalar p</code>."},
    {"t":"Неоднозначный столбец","d":"Если в двух таблицах есть одноимённый столбец (<code>id</code>), его обязательно указывают явно: <code>p.id</code> или <code>m.id</code>."},
    {"t":"Запись-сирота (orphan)","d":"Строка без пары: посылка без курьера или курьер, не получивший ни одной посылки."},
    {"t":"Ключ связи","d":"Соединение обычно идёт по внешнему (FK) и первичному (PK) ключам: <code>posilkalar.kuryer_id → kuryerlar.id</code>."}
@@ -708,7 +708,7 @@ code{color:var(--accent)}
       <div class="table-wrap"><div class="cap">mijozlar</div><table><thead><tr><th>id</th><th>ism</th><th>tuman_id</th></tr></thead><tbody>
         <tr><td>1</td><td>Aziz</td><td>1</td></tr><tr><td>2</td><td>Malika</td><td>2</td></tr><tr><td>3</td><td>Sardor</td><td>1</td></tr><tr><td>4</td><td>Nodira</td><td>3</td></tr><tr><td>5</td><td>Bekzod</td><td>4</td></tr><tr><td>6</td><td>Laylo</td><td>2</td></tr></tbody></table></div>
       <div class="table-wrap"><div class="cap">kuryerlar · tumanlar</div><table><thead><tr><th>id</th><th>kuryer</th><th>транспорт</th><th>id</th><th>tuman</th></tr></thead><tbody>
-        <tr><td>1</td><td>Otabek</td><td>velosiped</td><td>1</td><td>г. Андижан</td></tr><tr><td>2</td><td>Dilshod</td><td>mashina</td><td>2</td><td>Asaka</td></tr><tr><td>3</td><td>Javlon</td><td>skuter</td><td>3</td><td>Xo‘jaobod</td></tr><tr><td>4</td><td>Feruza</td><td>mashina</td><td>4</td><td>Шахрихан</td></tr><tr><td></td><td></td><td></td><td>5</td><td>Oltinko‘l</td></tr></tbody></table></div>
+        <tr><td>1</td><td>Otabek</td><td>velosiped</td><td>1</td><td>Andijon sh.</td></tr><tr><td>2</td><td>Dilshod</td><td>mashina</td><td>2</td><td>Asaka</td></tr><tr><td>3</td><td>Javlon</td><td>skuter</td><td>3</td><td>Xo‘jaobod</td></tr><tr><td>4</td><td>Feruza</td><td>mashina</td><td>4</td><td>Шахрихан</td></tr><tr><td></td><td></td><td></td><td>5</td><td>Oltinko‘l</td></tr></tbody></table></div>
     </div>
   </div>
   <div class="callout info"><span class="ct">JOIN и алгебра</span><p>Из лекции 4: <code>R ⋈<sub>θ</sub> S = σ<sub>θ</sub>(R × S)</code>. В SQL всё точно так же: <code>FROM posilkalar p, mijozlar m WHERE p.mijoz_id = m.id</code> в старом стиле — это «произведение + фильтр». Современный синтаксис <code>JOIN … ON</code> (стандарт SQL-92) даёт тот же результат, но отделяет условие соединения от условий фильтрации и делает код читаемее.</p></div>
@@ -804,7 +804,7 @@ WHERE p.holat = 'yo‘qolgan';
   <div class="w-trials" data-title="Ловушки JOIN: сначала предскажите"><script type="application/json">
   [{"t":"Неоднозначный столбец","task":"<pre class=\"code\">SELECT id, ism, summa\nFROM posilkalar p\nJOIN mijozlar m ON m.id = p.mijoz_id;</pre>","predict":{"q":"Что произойдёт?","o":["9 строк","Ошибка: ambiguous column name: id","id будет NULL","Выведется только id клиентов"],"a":1},"result":"<b>Ошибка</b>: ambiguous column name: id","why":"<code>id</code> есть в обеих таблицах — СУБД не знает, какой взять.","more":"Всегда пишите с псевдонимом: <code>p.id</code>, <code>m.ism</code>."},
    {"t":"INNER JOIN и ключ NULL","task":"<pre class=\"code\">SELECT p.id, k.ism\nFROM posilkalar p\nJOIN kuryerlar k ON k.id = p.kuryer_id;</pre>","predict":{"q":"Сколько из 9 посылок будет выведено?","o":["9","7","4","2"],"a":1},"result":"7 ta","why":"У 504 и 509 <code>kuryer_id</code> равен NULL — NULL ничему не равен, и INNER JOIN их отбрасывает.","more":"Чтобы увидеть и их — LEFT JOIN."},
-   {"t":"ON siz JOIN","task":"<pre class=\"code\">SELECT COUNT(*)\nFROM posilkalar\nJOIN kuryerlar;</pre>","predict":{"q":"Результат в SQLite?","o":["Ошибка","9","36","4"],"a":2},"result":"36","why":"SQLite выполняет JOIN без условия ON как декартово произведение (×): 9 × 4 = 36. Это почти всегда ошибочный результат.","more":"MySQL делает так же; а PostgreSQL на JOIN без ON выдаёт синтаксическую ошибку."},
+   {"t":"JOIN без ON","task":"<pre class=\"code\">SELECT COUNT(*)\nFROM posilkalar\nJOIN kuryerlar;</pre>","predict":{"q":"Результат в SQLite?","o":["Ошибка","9","36","4"],"a":2},"result":"36","why":"SQLite выполняет JOIN без условия ON как декартово произведение (×): 9 × 4 = 36. Это почти всегда ошибочный результат.","more":"MySQL делает так же; а PostgreSQL на JOIN без ON выдаёт синтаксическую ошибку."},
    {"t":"LEFT JOIN + WHERE по правой таблице","task":"<pre class=\"code\">SELECT p.id, k.ism\nFROM posilkalar p\nLEFT JOIN kuryerlar k ON k.id = p.kuryer_id\nWHERE k.transport = 'mashina';</pre>","predict":{"q":"Есть ли в результате 504 и 509 (без курьера)?","o":["Да, с NULL","Нет","Только 504","Ошибка"],"a":1},"result":"Нет — только 3 посылки Дильшода","why":"WHERE срабатывает после LEFT JOIN: transport со значением NULL не проходит условие <code>= 'mashina'</code>. LEFT JOIN фактически превратился в INNER JOIN.","more":"Если цель — «все посылки, а курьера показывать, только если он на машине», перенесите условие в ON: <code>ON k.id = p.kuryer_id AND k.transport = 'mashina'</code>."}]
   </script></div>
 
@@ -1141,7 +1141,7 @@ ORDER BY t.id;
    {"q":"Какой шаблон верен для «клиентов, ни разу не делавших заказ»?","o":["mijozlar LEFT JOIN buyurtmalar … WHERE b.id IS NULL","mijozlar JOIN buyurtmalar … WHERE b.id IS NULL","mijozlar JOIN buyurtmalar … WHERE b.id = NULL","buyurtmalar JOIN mijozlar"],"a":0,"e":"Только LEFT JOIN сохраняет левые строки без пары."},
    {"q":"Сколько условий соединения нужно минимум, чтобы связать 4 таблицы?","o":["3","4","2","1"],"a":0,"e":"N − 1."},
    {"q":"Что даст <code>COUNT(*)</code> при LEFT JOIN + GROUP BY для курьера без посылок?","o":["1","0","NULL","Ошибка"],"a":0,"e":"Строка без пары — тоже одна строка; правильно COUNT(p.id) → 0."},
-   {"q":"<code>FROM a, b WHERE a.id = b.a_id</code> nimaga ekvivalent?","o":["a JOIN b ON a.id = b.a_id","a LEFT JOIN b ON a.id = b.a_id","a CROSS JOIN b","a UNION b"],"a":0,"e":"Запись в старом стиле — то же самое, что INNER JOIN."}]
+   {"q":"Чему эквивалентно <code>FROM a, b WHERE a.id = b.a_id</code>?","o":["a JOIN b ON a.id = b.a_id","a LEFT JOIN b ON a.id = b.a_id","a CROSS JOIN b","a UNION b"],"a":0,"e":"Запись в старом стиле — то же самое, что INNER JOIN."}]
   </script></div>
 </section>
 
@@ -1391,7 +1391,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

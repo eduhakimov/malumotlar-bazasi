@@ -663,7 +663,7 @@ code{color:var(--accent)}
    {"t":"ON condition","d":"Determines which rows are paired: <code>ON p.mijoz_id = m.id</code>."},
    {"t":"INNER JOIN","d":"Returns only the rows that found a match in both tables. It can be written briefly as <code>JOIN</code>."},
    {"t":"LEFT JOIN","d":"Returns <b>all</b> rows of the left table; if there is no match, the right-side columns are NULL."},
-   {"t":"Taxallus (alias)","d":"A short name for a table: <code>FROM posilkalar AS p</code> or <code>FROM posilkalar p</code>."},
+   {"t":"Alias","d":"A short name for a table: <code>FROM posilkalar AS p</code> or <code>FROM posilkalar p</code>."},
    {"t":"Ambiguous column","d":"If two tables have a column with the same name (<code>id</code>), you must state it explicitly as <code>p.id</code> or <code>m.id</code>."},
    {"t":"Orphan record","d":"A row left without a match: a parcel with no courier, or a courier who received no parcel."},
    {"t":"Linking key","d":"The join usually goes through a foreign key (FK) and a primary key (PK): <code>posilkalar.kuryer_id → kuryerlar.id</code>."}
@@ -708,7 +708,7 @@ code{color:var(--accent)}
       <div class="table-wrap"><div class="cap">mijozlar</div><table><thead><tr><th>id</th><th>ism</th><th>tuman_id</th></tr></thead><tbody>
         <tr><td>1</td><td>Aziz</td><td>1</td></tr><tr><td>2</td><td>Malika</td><td>2</td></tr><tr><td>3</td><td>Sardor</td><td>1</td></tr><tr><td>4</td><td>Nodira</td><td>3</td></tr><tr><td>5</td><td>Bekzod</td><td>4</td></tr><tr><td>6</td><td>Laylo</td><td>2</td></tr></tbody></table></div>
       <div class="table-wrap"><div class="cap">kuryerlar · tumanlar</div><table><thead><tr><th>id</th><th>kuryer</th><th>transport</th><th>id</th><th>tuman</th></tr></thead><tbody>
-        <tr><td>1</td><td>Otabek</td><td>velosiped</td><td>1</td><td>Andijan city</td></tr><tr><td>2</td><td>Dilshod</td><td>mashina</td><td>2</td><td>Asaka</td></tr><tr><td>3</td><td>Javlon</td><td>skuter</td><td>3</td><td>Xo‘jaobod</td></tr><tr><td>4</td><td>Feruza</td><td>mashina</td><td>4</td><td>Chief Minister</td></tr><tr><td></td><td></td><td></td><td>5</td><td>Oltinko‘l</td></tr></tbody></table></div>
+        <tr><td>1</td><td>Otabek</td><td>velosiped</td><td>1</td><td>Andijon sh.</td></tr><tr><td>2</td><td>Dilshod</td><td>mashina</td><td>2</td><td>Asaka</td></tr><tr><td>3</td><td>Javlon</td><td>skuter</td><td>3</td><td>Xo‘jaobod</td></tr><tr><td>4</td><td>Feruza</td><td>mashina</td><td>4</td><td>Shahrikhan</td></tr><tr><td></td><td></td><td></td><td>5</td><td>Oltinko‘l</td></tr></tbody></table></div>
     </div>
   </div>
   <div class="callout info"><span class="ct">JOIN and algebra</span><p>From Lecture 4: <code>R ⋈<sub>θ</sub> S = σ<sub>θ</sub>(R × S)</code>. It is the same in SQL: the old-style <code>FROM posilkalar p, mijozlar m WHERE p.mijoz_id = m.id</code> is “product + filter”. The modern <code>JOIN … ON</code> syntax (the SQL-92 standard) gives the same result but separates the join condition from the filter conditions, which makes the code easier to read.</p></div>
@@ -804,7 +804,7 @@ WHERE p.holat = 'yo‘qolgan';
   <div class="w-trials" data-title="JOIN pitfalls: predict first"><script type="application/json">
   [{"t":"Ambiguous column","task":"<pre class=\"code\">SELECT id, ism, summa\nFROM posilkalar p\nJOIN mijozlar m ON m.id = p.mijoz_id;</pre>","predict":{"q":"What happens?","o":["9 rows","Error: ambiguous column name: id","id will be NULL","Only the customers’ id is output"],"a":1},"result":"<b>Error</b>: ambiguous column name: id","why":"<code>id</code> exists in both tables — the DBMS does not know which one to take.","more":"Always write with an alias: <code>p.id</code>, <code>m.ism</code>."},
    {"t":"INNER JOIN and a NULL key","task":"<pre class=\"code\">SELECT p.id, k.ism\nFROM posilkalar p\nJOIN kuryerlar k ON k.id = p.kuryer_id;</pre>","predict":{"q":"How many of the 9 parcels come out?","o":["9","7","4","2"],"a":1},"result":"7 ta","why":"In 504 and 509 <code>kuryer_id</code> is NULL — NULL equals nothing, so INNER JOIN drops them.","more":"To see them too — use LEFT JOIN."},
-   {"t":"ON siz JOIN","task":"<pre class=\"code\">SELECT COUNT(*)\nFROM posilkalar\nJOIN kuryerlar;</pre>","predict":{"q":"The result in SQLite?","o":["Error","9","36","4"],"a":2},"result":"36","why":"SQLite executes a JOIN without an ON condition as a Cartesian product (×): 9 × 4 = 36. This is almost always a wrong result.","more":"MySQL does the same; PostgreSQL, however, raises a syntax error for a JOIN without ON."},
+   {"t":"JOIN without ON","task":"<pre class=\"code\">SELECT COUNT(*)\nFROM posilkalar\nJOIN kuryerlar;</pre>","predict":{"q":"The result in SQLite?","o":["Error","9","36","4"],"a":2},"result":"36","why":"SQLite executes a JOIN without an ON condition as a Cartesian product (×): 9 × 4 = 36. This is almost always a wrong result.","more":"MySQL does the same; PostgreSQL, however, raises a syntax error for a JOIN without ON."},
    {"t":"LEFT JOIN + WHERE on the right table","task":"<pre class=\"code\">SELECT p.id, k.ism\nFROM posilkalar p\nLEFT JOIN kuryerlar k ON k.id = p.kuryer_id\nWHERE k.transport = 'mashina';</pre>","predict":{"q":"Are 504 and 509 (no courier) in the result?","o":["Yes, with NULL","No","Only 504","Error"],"a":1},"result":"No — only Dilshod’s 3 parcels","why":"WHERE works after the LEFT JOIN: a NULL transport does not pass the condition <code>= 'mashina'</code>. In effect the LEFT JOIN turned into an INNER JOIN.","more":"If the goal is “all parcels, show the courier only if they have a car”, move the condition to ON: <code>ON k.id = p.kuryer_id AND k.transport = 'mashina'</code>."}]
   </script></div>
 
@@ -1141,7 +1141,7 @@ ORDER BY t.id;
    {"q":"Which pattern is correct for “customers who have never ordered”?","o":["mijozlar LEFT JOIN buyurtmalar … WHERE b.id IS NULL","mijozlar JOIN buyurtmalar … WHERE b.id IS NULL","mijozlar JOIN buyurtmalar … WHERE b.id = NULL","buyurtmalar JOIN mijozlar"],"a":0,"e":"Only LEFT JOIN keeps the unmatched left rows."},
    {"q":"How many join conditions are needed, at minimum, to connect 4 tables?","o":["3","4","2","1"],"a":0,"e":"N − 1."},
    {"q":"In LEFT JOIN + GROUP BY, what does <code>COUNT(*)</code> give for a courier with no parcel?","o":["1","0","NULL","Error"],"a":0,"e":"An unmatched row is still one row; the correct form is COUNT(p.id) → 0."},
-   {"q":"<code>FROM a, b WHERE a.id = b.a_id</code> nimaga ekvivalent?","o":["a JOIN b ON a.id = b.a_id","a LEFT JOIN b ON a.id = b.a_id","a CROSS JOIN b","a UNION b"],"a":0,"e":"The old-style notation is the same as INNER JOIN."}]
+   {"q":"What is <code>FROM a, b WHERE a.id = b.a_id</code> equivalent to?","o":["a JOIN b ON a.id = b.a_id","a LEFT JOIN b ON a.id = b.a_id","a CROSS JOIN b","a UNION b"],"a":0,"e":"The old-style notation is the same as INNER JOIN."}]
   </script></div>
 </section>
 
@@ -1391,7 +1391,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

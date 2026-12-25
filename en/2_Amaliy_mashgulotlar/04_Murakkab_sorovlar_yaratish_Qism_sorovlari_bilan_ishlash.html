@@ -665,7 +665,7 @@ code{color:var(--accent)}
    {"t":"Correlated subquery","d":"The inner query refers to a column of the outer query and is executed <b>again for every outer row</b>."},
    {"t":"EXISTS","d":"TRUE if the inner query returns at least one row. Which columns are returned does not matter."},
    {"t":"Derived table","d":"<code>FROM (SELECT …) AS t</code> — the query result is used as a temporary table."},
-   {"t":"CASE ifodasi","d":"if in SQL: <code>CASE WHEN shart THEN qiymat … ELSE qiymat END</code>."},
+   {"t":"CASE expression","d":"if in SQL: <code>CASE WHEN shart THEN qiymat … ELSE qiymat END</code>."},
    {"t":"Precedence","d":"Order of operations: <code>NOT</code> → <code>AND</code> → <code>OR</code>. If in doubt, use parentheses."}
   ]
   </script></div>
@@ -675,7 +675,7 @@ code{color:var(--accent)}
   <h2>Theory notes</h2>
   <p>All tasks in this case use the same database. In every SQL field, the <b>📋 Tables</b> button shows its structure.</p>
   <div class="grid c3">
-    <div class="table-wrap"><div class="cap">mahsulotlar</div><table><thead><tr><th>id</th><th>name</th><th>toifa</th><th>narx</th><th>qoldiq</th></tr></thead><tbody>
+    <div class="table-wrap"><div class="cap">mahsulotlar</div><table><thead><tr><th>id</th><th>name</th><th>toifa</th><th>narx</th><th>remainder</th></tr></thead><tbody>
       <tr><td>1</td><td>Samsung Galaxy A55</td><td>Elektronika</td><td>4 500 000</td><td>12</td></tr>
       <tr><td>2</td><td>Xiaomi Redmi Note 13</td><td>Elektronika</td><td>2 900 000</td><td>0</td></tr>
       <tr><td>3</td><td>JBL headphones</td><td>Elektronika</td><td>650 000</td><td>25</td></tr>
@@ -684,7 +684,7 @@ code{color:var(--accent)}
       <tr><td>6</td><td>Termos 1 l</td><td>Household goods</td><td>120 000</td><td>40</td></tr>
       <tr><td>7</td><td>Teapot set</td><td>Household goods</td><td>210 000</td><td>15</td></tr>
       <tr><td>8</td><td>Ryukzak</td><td>Aksessuarlar</td><td>340 000</td><td>0</td></tr>
-      <tr><td>9</td><td>Smart watch</td><td>Elektronika</td><td>890 000</td><td>7</td></tr>
+      <tr><td>9</td><td>Smart soat</td><td>Elektronika</td><td>890 000</td><td>7</td></tr>
       <tr><td>10</td><td>Atir Oud</td><td>Beauty</td><td>450 000</td><td>18</td></tr>
     </tbody></table></div>
     <div class="table-wrap"><div class="cap">mijozlar</div><table><thead><tr><th>id</th><th>ism</th><th>city</th></tr></thead><tbody>
@@ -702,9 +702,9 @@ code{color:var(--accent)}
   <p><small>The buyurtmalar table also has a <code>sana</code> column (March 2025).</small></p>
   <div class="table-wrap"><div class="cap">Table 4.1. Where a subquery can be and in what form</div>
   <table><thead><tr><th>Position</th><th>Form</th><th>Example</th></tr></thead><tbody>
-    <tr><td><code>WHERE</code></td><td>skalyar</td><td><code>WHERE narx &gt; (SELECT AVG(narx) FROM mahsulotlar)</code></td></tr>
+    <tr><td><code>WHERE</code></td><td>scalar</td><td><code>WHERE narx &gt; (SELECT AVG(narx) FROM mahsulotlar)</code></td></tr>
     <tr><td><code>WHERE</code></td><td>a list</td><td><code>WHERE id IN (SELECT mahsulot_id FROM buyurtmalar)</code></td></tr>
-    <tr><td><code>WHERE</code></td><td>mavjudlik</td><td><code>WHERE EXISTS (SELECT 1 FROM … WHERE …)</code></td></tr>
+    <tr><td><code>WHERE</code></td><td>existence</td><td><code>WHERE EXISTS (SELECT 1 FROM … WHERE …)</code></td></tr>
     <tr><td><code>SELECT</code></td><td>scalar (often correlated)</td><td><code>SELECT ism, (SELECT COUNT(*) FROM buyurtmalar b WHERE b.mijoz_id = m.id)</code></td></tr>
     <tr><td><code>FROM</code></td><td>table</td><td><code>FROM (SELECT …) AS t</code></td></tr>
   </tbody></table></div>
@@ -755,7 +755,7 @@ FROM mahsulotlar;</pre>
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Pitfalls of complex conditions"><script type="application/json">
   [{"t":"OR without parentheses","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE toifa = 'Elektronika' OR toifa = 'Maishiy texnika'\n  AND narx &lt; 1000000;</pre><p>Goal: products cheaper than 1 million in the two categories.</p>","predict":{"q":"How many rows are returned?","o":["2","4","6","0"],"a":1},"result":"4: Samsung, Redmi, JBL, Smart soat","why":"AND is executed first: <code>toifa='Elektronika' OR (toifa='Maishiy texnika' AND narx&lt;1000000)</code>. As a result, <b>all</b> the electronics came out.","more":"Correct: <code>WHERE toifa IN ('Elektronika','Maishiy texnika') AND narx &lt; 1000000</code> → 2 rows (JBL, Smart soat)."},
-   {"t":"LIKE and letter case","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar WHERE nomi LIKE 'artel%';</pre>","predict":{"q":"Natija?","o":["Empty — “Artel” is capitalised","2 Artel products","Error","All the products"],"a":1},"result":"2 rows","why":"In SQLite <code>LIKE</code> does not distinguish letter case for Latin letters. In MySQL it does not under the usual settings either, but in PostgreSQL it does (there is <code>ILIKE</code> there).","more":"<code>%</code> — characters of any length, <code>_</code> — exactly one character."},
+   {"t":"LIKE and letter case","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar WHERE nomi LIKE 'artel%';</pre>","predict":{"q":"Result?","o":["Empty — “Artel” is capitalised","2 Artel products","Error","All the products"],"a":1},"result":"2 rows","why":"In SQLite <code>LIKE</code> does not distinguish letter case for Latin letters. In MySQL it does not under the usual settings either, but in PostgreSQL it does (there is <code>ILIKE</code> there).","more":"<code>%</code> — characters of any length, <code>_</code> — exactly one character."},
    {"t":"Comparing with NULL","task":"<p>If a product has no price entered (<code>NULL</code>), will <code>WHERE narx &lt;&gt; 100</code> find it?</p>","predict":{"q":"Answer?","o":["Ha","No","It raises an error","Only in MySQL"],"a":1},"result":"No","why":"Any comparison with NULL gives UNKNOWN, and WHERE lets through only rows that are TRUE.","more":"To get the NULL rows as well: <code>WHERE narx &lt;&gt; 100 OR narx IS NULL</code>."}]
   </script></div>
 
@@ -900,7 +900,7 @@ WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar);
   <script>
   (function(){
     var w=document.getElementById('a04-xr'); if(!w) return;
-    var M=[[1,'Samsung Galaxy A55','Elektronika',4500000],[2,'Xiaomi Redmi Note 13','Elektronika',2900000],[3,'JBL headphones','Elektronika',650000],[4,'Artel muzlatkich','Maishiy texnika',5200000],[5,'Artel changyutgich','Maishiy texnika',1300000],[6,'Termos 1 l','Household goods',120000],[7,'Teapot set','Household goods',210000],[8,'Ryukzak','Aksessuarlar',340000],[9,'Smart watch','Elektronika',890000],[10,'Atir Oud','Beauty',450000]];
+    var M=[[1,'Samsung Galaxy A55','Elektronika',4500000],[2,'Xiaomi Redmi Note 13','Elektronika',2900000],[3,'JBL headphones','Elektronika',650000],[4,'Artel muzlatkich','Maishiy texnika',5200000],[5,'Artel changyutgich','Maishiy texnika',1300000],[6,'Termos 1 l','Household goods',120000],[7,'Teapot set','Household goods',210000],[8,'Ryukzak','Aksessuarlar',340000],[9,'Smart soat','Elektronika',890000],[10,'Atir Oud','Beauty',450000]];
     var mode='kor',i=-1,runs=0,res=[],avg=null;
     function q(c){return w.querySelector(c);}
     function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
@@ -929,9 +929,9 @@ WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar);
 
   <h3>Test cases</h3>
   <div class="w-trials" data-title="Subquery pitfalls"><script type="application/json">
-  [{"t":"NOT IN and NULL","task":"One “broken” row whose <code>mahsulot_id</code> is <code>NULL</code> was added to the <p><code>buyurtmalar</code> table. What will <code>SELECT nomi FROM mahsulotlar WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar)</code> return now?</p>","predict":{"q":"Natija?","o":["3 products, as before","An empty result (0 rows)","All 10 products","Error"],"a":1},"result":"0 rows!","why":"<code>id NOT IN (1, 3, NULL, …)</code> ⇔ <code>id &lt;&gt; 1 AND id &lt;&gt; 3 AND id &lt;&gt; NULL …</code>. <code>id &lt;&gt; NULL</code> is UNKNOWN, so the whole expression can never be TRUE.","more":"Protection: use <code>NOT EXISTS</code> or add <code>WHERE mahsulot_id IS NOT NULL</code> to the inner query."},
+  [{"t":"NOT IN and NULL","task":"One “broken” row whose <code>mahsulot_id</code> is <code>NULL</code> was added to the <p><code>buyurtmalar</code> table. What will <code>SELECT nomi FROM mahsulotlar WHERE id NOT IN (SELECT mahsulot_id FROM buyurtmalar)</code> return now?</p>","predict":{"q":"Result?","o":["3 products, as before","An empty result (0 rows)","All 10 products","Error"],"a":1},"result":"0 rows!","why":"<code>id NOT IN (1, 3, NULL, …)</code> ⇔ <code>id &lt;&gt; 1 AND id &lt;&gt; 3 AND id &lt;&gt; NULL …</code>. <code>id &lt;&gt; NULL</code> is UNKNOWN, so the whole expression can never be TRUE.","more":"Protection: use <code>NOT EXISTS</code> or add <code>WHERE mahsulot_id IS NOT NULL</code> to the inner query."},
    {"t":"When a scalar query returns many rows","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE narx = (SELECT narx FROM mahsulotlar\n              WHERE toifa = 'Elektronika');</pre>","predict":{"q":"What happens in SQLite?","o":["Error: the subquery returned several rows","Only the first row of the inner query is taken","All the electronics are output","Empty result"],"a":1},"result":"SQLite takes the first row (Samsung)","why":"In a scalar subquery SQLite silently discards the extra rows. MySQL, PostgreSQL and Oracle, however, raise an error (“subquery returns more than 1 row”).","more":"If there are many values, use <code>IN</code>. This is an important difference between SQLite and other DBMSs!"},
-   {"t":"ANY / ALL","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE narx &gt; ALL (SELECT narx FROM mahsulotlar\n                  WHERE toifa = 'Uy-ro‘zg‘or');</pre>","predict":{"q":"The result in SQLite?","o":["Products priced above 210 000","Syntax error","Empty result","All the products"],"a":1},"result":"Syntax error","why":"<code>ALL</code> and <code>ANY</code> (<code>SOME</code>) exist in standard SQL, MySQL, PostgreSQL and Oracle, but SQLite does not support them.","more":"Ekvivalent: <code>&gt; ALL (…)</code> → <code>&gt; (SELECT MAX(…))</code>; <code>&gt; ANY (…)</code> → <code>&gt; (SELECT MIN(…))</code>."}]
+   {"t":"ANY / ALL","task":"<pre class=\"code\">SELECT nomi FROM mahsulotlar\nWHERE narx &gt; ALL (SELECT narx FROM mahsulotlar\n                  WHERE toifa = 'Uy-ro‘zg‘or');</pre>","predict":{"q":"The result in SQLite?","o":["Products priced above 210 000","Syntax error","Empty result","All the products"],"a":1},"result":"Syntax error","why":"<code>ALL</code> and <code>ANY</code> (<code>SOME</code>) exist in standard SQL, MySQL, PostgreSQL and Oracle, but SQLite does not support them.","more":"Equivalent: <code>&gt; ALL (…)</code> → <code>&gt; (SELECT MAX(…))</code>; <code>&gt; ANY (…)</code> → <code>&gt; (SELECT MIN(…))</code>."}]
   </script></div>
 
   <h3>Independent tasks (4.2)</h3>
@@ -1143,8 +1143,8 @@ WHERE id IN (SELECT mahsulot_id FROM buyurtmalar)
     <li>SQLite has no ALL/ANY (replace them with MAX/MIN), and extra rows in a scalar subquery are silently discarded.</li>
   </ol></div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"Which subquery is executed again for every outer row?","o":["Korrelyatsiyalangan","A scalar one that does not depend on the outer row","A derived table in FROM","All of them are executed once"],"a":0,"e":"It refers to a column of the outer row (for example, m.toifa)."},
-   {"q":"What does the “1” in <code>EXISTS (SELECT 1 FROM …)</code> mean?","o":["It does not matter — only the existence of a row is checked","It returns only one row","The first column","TRUE qiymatini"],"a":0,"e":"EXISTS does not look at the columns; <code>SELECT *</code> and <code>SELECT 1</code> make no difference."},
+  [{"q":"Which subquery is executed again for every outer row?","o":["Correlated","A scalar one that does not depend on the outer row","A derived table in FROM","All of them are executed once"],"a":0,"e":"It refers to a column of the outer row (for example, m.toifa)."},
+   {"q":"What does the “1” in <code>EXISTS (SELECT 1 FROM …)</code> mean?","o":["It does not matter — only the existence of a row is checked","It returns only one row","The first column","The value TRUE"],"a":0,"e":"EXISTS does not look at the columns; <code>SELECT *</code> and <code>SELECT 1</code> make no difference."},
    {"q":"What is a NULL-safe way to find products that have never been ordered?","o":["NOT EXISTS","NOT IN","= NULL","!= ALL"],"a":0,"e":"NOT EXISTS is not affected by NULL values."},
    {"q":"The equivalent of <code>narx &gt; ALL (SELECT narx …)</code> in SQLite?","o":["<code>narx &gt; (SELECT MAX(narx) …)</code>","<code>narx &gt; (SELECT MIN(narx) …)</code>","<code>narx IN (SELECT narx …)</code>","<code>narx &gt; (SELECT AVG(narx) …)</code>"],"a":0,"e":"Greater than all of them = greater than the largest of them."},
    {"q":"If several conditions in a <code>CASE</code> expression are true, which value is taken?","o":["The value of the first matching WHEN","The last matching one","All of them, comma-separated","ELSE value"],"a":0,"e":"The WHEN branches are checked from top to bottom."}]
@@ -1396,7 +1396,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

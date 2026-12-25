@@ -786,7 +786,7 @@ ORDER BY jami DESC;
   <div class="w-trials" data-title="Trial runs: GROUP BY pitfalls"><script type="application/json">
   [{"t":"An aggregate inside WHERE","task":"<pre class=\"code\">SELECT mijoz, COUNT(*) FROM tolovlar\nWHERE COUNT(*) &gt; 3\nGROUP BY mijoz;</pre>","predict":{"q":"What happens?","o":["Malika and Sardor are output","Error: aggregates are not used in WHERE","Empty result","All the customers"],"a":1},"result":"<b>Error</b>: misuse of aggregate: COUNT()","why":"WHERE is executed <b>before</b> grouping — at that point there are no groups and no COUNT yet.","more":"Correct: <code>GROUP BY mijoz HAVING COUNT(*) &gt; 3</code>."},
    {"t":"A column missing from GROUP BY","task":"<pre class=\"code\">SELECT mijoz, xizmat, SUM(summa)\nFROM tolovlar\nGROUP BY mijoz;</pre>","predict":{"q":"The result in SQLite?","o":["Error","One row per customer, xizmat is a random value from the group","A row for every service","Empty"],"a":1},"result":"SQLite runs it, but the <code>xizmat</code> column shows the value of an arbitrary row in the group","why":"Aziz’s group has 3 different services — which one should be shown? SQLite allows a “bare column”, while PostgreSQL and MySQL (in ONLY_FULL_GROUP_BY mode, the default since 5.7) raise an error.","more":"Rule: every column in SELECT must be either in GROUP BY or inside an aggregate."},
-   {"t":"COUNT(*) and COUNT(column)","task":"<p>The table has 10 rows, and in 3 of them <code>telefon</code> is NULL. <code>SELECT COUNT(*), COUNT(telefon) FROM …</code></p>","predict":{"q":"Natija?","o":["10, 10","10, 7","7, 7","7, 10"],"a":1},"result":"10 and 7","why":"COUNT(*) counts rows, COUNT(column) counts only non-NULL values."}]
+   {"t":"COUNT(*) and COUNT(column)","task":"<p>The table has 10 rows, and in 3 of them <code>telefon</code> is NULL. <code>SELECT COUNT(*), COUNT(telefon) FROM …</code></p>","predict":{"q":"Result?","o":["10, 10","10, 7","7, 7","7, 10"],"a":1},"result":"10 and 7","why":"COUNT(*) counts rows, COUNT(column) counts only non-NULL values."}]
   </script></div>
 
   <h3>Independent tasks (5.1)</h3>
@@ -1054,7 +1054,7 @@ SELECT mijoz FROM tolovlar WHERE xizmat = 'Internet';
 
   <div class="w-trials" data-title="Trial runs: set operations"><script type="application/json">
   [{"t":"UNION or UNION ALL","task":"<pre class=\"code\">SELECT ism FROM bozor_kamerasi\nUNION ALL\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"How many rows?","o":["6","9","2","5"],"a":1},"result":"9 ta (5 + 4)","why":"UNION ALL does not remove duplicates. UNION would return 6 unique names.","more":"If you know there are no duplicates, UNION ALL is faster — no sorting or comparing is needed."},
-   {"t":"The number of columns differs","task":"<pre class=\"code\">SELECT ism, vaqt FROM bozor_kamerasi\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Natija?","o":["7 rows","Error: the column counts are not equal","The vaqt column is filled with NULL","Only the market data"],"a":1},"result":"<b>Error</b>: SELECTs to the left and right of UNION do not have the same number of result columns","why":"Set operations work only for results of the same “shape”.","more":"If needed, write <code>NULL AS vaqt</code> in place of the missing column."},
+   {"t":"The number of columns differs","task":"<pre class=\"code\">SELECT ism, vaqt FROM bozor_kamerasi\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Result?","o":["7 rows","Error: the column counts are not equal","The vaqt column is filled with NULL","Only the market data"],"a":1},"result":"<b>Error</b>: SELECTs to the left and right of UNION do not have the same number of result columns","why":"Set operations work only for results of the same “shape”.","more":"If needed, write <code>NULL AS vaqt</code> in place of the missing column."},
    {"t":"ORDER BY in the middle","task":"<pre class=\"code\">SELECT ism FROM bozor_kamerasi ORDER BY ism\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"What happens?","o":["Works","Syntax error","Only the first part is sorted","The result is empty"],"a":1},"result":"<b>Error</b>: ORDER BY clause should come after UNION not before","why":"ORDER BY applies to the whole combined result and appears only once, at the end."}]
   </script></div>
 </section>
@@ -1131,7 +1131,7 @@ SELECT mijoz FROM tolovlar WHERE xizmat = 'Taksi' GROUP BY mijoz HAVING SUM(summ
   </ol></div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
   [{"q":"In which clause is the condition <code>SUM(summa) &gt; 100000</code> written?","o":["HAVING","WHERE","FROM","ORDER BY"],"a":0,"e":"A condition with an aggregate is for groups."},
-   {"q":"<code>COUNT(telefon)</code> NULL qiymatlarni qanday hisoblaydi?","o":["Sanamaydi","Counts them as zero","It raises an error","Counts them twice"],"a":0,"e":"COUNT(column) counts only non-NULL values."},
+   {"q":"How does <code>COUNT(telefon)</code> count NULL values?","o":["Does not count them","Counts them as zero","It raises an error","Counts them twice"],"a":0,"e":"COUNT(column) counts only non-NULL values."},
    {"q":"The SQLite alternative to Oracle’s <code>MINUS</code>?","o":["EXCEPT","DIFFERENCE","NOT UNION","SUBTRACT"],"a":0,"e":"The standard SQL name is EXCEPT."},
    {"q":"What is the difference between <code>UNION</code> and <code>UNION ALL</code>?","o":["UNION removes duplicates, UNION ALL does not","UNION ALL removes duplicates","It makes no difference","UNION is only for two tables"],"a":0,"e":"UNION ALL is faster because it does not check for duplicates."},
    {"q":"For results with 5 rows and 4 rows, how many rows can <code>INTERSECT</code> return at most?","o":["4","5","9","20"],"a":0,"e":"An intersection cannot be larger than the smaller set."}]
@@ -1383,7 +1383,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

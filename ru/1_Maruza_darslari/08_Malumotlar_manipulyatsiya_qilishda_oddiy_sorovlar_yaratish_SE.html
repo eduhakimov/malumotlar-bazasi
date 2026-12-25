@@ -662,11 +662,11 @@ code{color:var(--accent)}
   [
    {"t":"DML (Data Manipulation Language)","d":"Язык манипулирования данными: <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>. Работает не со структурой таблицы, а со строками в ней."},
    {"t":"Запрос (query)","d":"Вопрос или команда, отправляемые базе. Результат запроса SELECT — новая временная таблица (результирующий набор)."},
-   {"t":"Proyeksiya","d":"Выбор из таблицы только нужных <b>столбцов</b>: <code>SELECT mijoz, narx</code>."},
+   {"t":"Проекция","d":"Выбор из таблицы только нужных <b>столбцов</b>: <code>SELECT mijoz, narx</code>."},
    {"t":"Селекция (фильтр)","d":"Выбор из таблицы <b>строк</b>, подходящих под условие: <code>WHERE holat = 'g‘oyib'</code>."},
-   {"t":"Predikat","d":"Условие, возвращающее для каждой строки «истина / ложь / неизвестно»: <code>narx &gt; 100000</code>."},
+   {"t":"Предикат","d":"Условие, возвращающее для каждой строки «истина / ложь / неизвестно»: <code>narx &gt; 100000</code>."},
    {"t":"NULL","d":"Отметка «значения нет / неизвестно». Это не 0 и не пустая строка. Проверяется только через <code>IS NULL</code>."},
-   {"t":"Taxallus (alias)","d":"Временное имя столбца или таблицы: <code>narx * soni AS summa</code>."},
+   {"t":"Псевдоним (alias)","d":"Временное имя столбца или таблицы: <code>narx * soni AS summa</code>."},
    {"t":"Агрегатная функция","d":"Получает одно значение из многих строк: <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>."},
    {"t":"GRANT / REVOKE","d":"Команды DCL: выдача и отзыв прав пользователя (в MySQL, Oracle, PostgreSQL)."},
    {"t":"SQL-инъекция (injection)","d":"Атака, при которой введённый пользователем текст «вклеивается» в запрос и меняет его смысл. Лекарство — параметризованные запросы."}
@@ -1004,7 +1004,7 @@ ORDER BY jami DESC;
       else if(bos===1) h=jadval(H,R,R.map(function(r){return r[4]==='bekor'?'out':'';}));
       else if(bos===2){ var rr=R.filter(function(r){return r[4]!=='bekor';}).sort(function(a,b){return a[2]<b[2]?-1:a[2]>b[2]?1:0;}); h=jadval(H,rr,rr.map(function(r){return gi[r[2]];})); }
       else { var g=guruhlar();
-        if(bos===3) h=jadval(['guruh (shahar)','COUNT(*)','SUM(summa)'],g,g.map(function(x){return x[1]<2?'out':gi[x[0]];}));
+        if(bos===3) h=jadval(['группа (shahar)','COUNT(*)','SUM(summa)'],g,g.map(function(x){return x[1]<2?'out':gi[x[0]];}));
         else { g=g.filter(function(x){return x[1]>=2;});
           if(bos>=5) g.sort(function(a,b){return b[2]-a[2];});
           if(bos===6) g=g.slice(0,1);
@@ -1221,7 +1221,7 @@ DELETE FROM buyurtmalar WHERE holat = 'bekor';
   </script></div>
 
   <div class="w-trials" data-title="Сделайте прогноз, затем проверьте"><script type="application/json">
-  [{"t":"WHERE siz DELETE","task":"<p>Введите в лаборатории ниже: <code>DELETE FROM buyurtmalar; SELECT COUNT(*) FROM buyurtmalar;</code></p>","predict":{"q":"Natija qanday?","o":["Ошибка: нет WHERE","0 — все строки удалены","12 — ничего не удалено","Удаляется сама таблица"],"a":1},"result":"<code>0</code>","why":"Без WHERE условие считается «истинным» для всех строк. Структура таблицы остаётся, но она совершенно пуста.","more":"В MySQL Workbench по умолчанию включён режим <code>SQL_SAFE_UPDATES</code>: он не выполнит DELETE/UPDATE без WHERE по ключевому столбцу."},
+  [{"t":"DELETE без WHERE","task":"<p>Введите в лаборатории ниже: <code>DELETE FROM buyurtmalar; SELECT COUNT(*) FROM buyurtmalar;</code></p>","predict":{"q":"Каков результат?","o":["Ошибка: нет WHERE","0 — все строки удалены","12 — ничего не удалено","Удаляется сама таблица"],"a":1},"result":"<code>0</code>","why":"Без WHERE условие считается «истинным» для всех строк. Структура таблицы остаётся, но она совершенно пуста.","more":"В MySQL Workbench по умолчанию включён режим <code>SQL_SAFE_UPDATES</code>: он не выполнит DELETE/UPDATE без WHERE по ключевому столбцу."},
    {"t":"NULL и «не равно»","task":"<p>Введите: <code>SELECT COUNT(*) FROM buyurtmalar WHERE holat &lt;&gt; 'g‘oyib';</code></p>","predict":{"q":"Из 12 строк 4 — 'g‘oyib'. Каков результат?","o":["8","7","12","4"],"a":1},"result":"<code>7</code>","why":"Статус заказа 10 — NULL. <code>NULL &lt;&gt; 'g‘oyib'</code> — это «неизвестно», а не истина, поэтому эта строка тоже выпадает.","more":"Чтобы включить и NULL: <code>WHERE holat &lt;&gt; 'g‘oyib' OR holat IS NULL</code>."},
    {"t":"INSERT … SELECT","task":"<p>Введите: <code>CREATE TABLE arxiv AS SELECT * FROM buyurtmalar WHERE 0; INSERT INTO arxiv SELECT * FROM buyurtmalar WHERE holat = 'yetkazildi'; SELECT COUNT(*) FROM arxiv;</code></p>","predict":{"q":"Сколько строк будет в таблице arxiv?","o":["0","4","12","Ошибка"],"a":1},"result":"<code>4</code>","why":"<code>WHERE 0</code> — способ создать пустую таблицу с той же структурой. Затем INSERT … SELECT перенёс 4 строки «yetkazildi».","more":"Это классический способ архивации перед удалением."}]
   </script></div>
@@ -1613,7 +1613,7 @@ ORDER BY id;
    {"q":"Какое условие найдёт заказы, где курьер не указан?","o":["<code>kuryer IS NULL</code>","<code>kuryer = NULL</code>","<code>kuryer = ''</code>","<code>kuryer = 0</code>"],"a":0,"e":"NULL проверяется только через IS NULL."},
    {"q":"Какому условию равносильно <code>narx BETWEEN 100 AND 200</code>?","o":["<code>narx &gt;= 100 AND narx &lt;= 200</code>","<code>narx &gt; 100 AND narx &lt; 200</code>","<code>narx &gt;= 100 OR narx &lt;= 200</code>","<code>narx IN (100, 200)</code>"],"a":0,"e":"BETWEEN включает обе границы."},
    {"q":"Какое значение соответствует шаблону <code>LIKE 'A_iz%'</code>?","o":["Aziz Karimov","Aiz","Abdulaziz","AAziz"],"a":0,"e":"_ — ровно один символ, % — любое количество символов: A + z + iz + « Karimov»."},
-   {"q":"<code>SELECT COUNT(*) FROM t WHERE 1 = 0;</code> natijasi?","o":["0","NULL","Ошибка","Пустая таблица (нет строк)"],"a":0,"e":"Агрегат без GROUP BY всегда возвращает одну строку: если ни одна строка не подошла, COUNT = 0."},
+   {"q":"Каков результат <code>SELECT COUNT(*) FROM t WHERE 1 = 0;</code>?","o":["0","NULL","Ошибка","Пустая таблица (нет строк)"],"a":0,"e":"Агрегат без GROUP BY всегда возвращает одну строку: если ни одна строка не подошла, COUNT = 0."},
    {"q":"Какой вид вставки новой строки рекомендуется?","o":["<code>INSERT INTO t (a, b) VALUES (1, 2);</code>","<code>INSERT t SET 1, 2;</code>","<code>ADD INTO t VALUES (1, 2);</code>","<code>UPDATE t VALUES (1, 2);</code>"],"a":0,"e":"Со списком столбцов — работает, даже если структура таблицы изменится."},
    {"q":"Что делает <code>UPDATE buyurtmalar SET holat = 'yetkazildi';</code>?","o":["Меняет статус всех строк","Меняет только первую строку","Выдаёт ошибку — WHERE обязателен","Ничего не делает"],"a":0,"e":"Без WHERE UPDATE действует на все строки."},
    {"q":"Какой командой в MySQL отозвать у пользователя право DELETE?","o":["<code>REVOKE DELETE ON db.t FROM 'u'@'%';</code>","<code>GRANT NOT DELETE …</code>","<code>DROP DELETE FROM 'u';</code>","<code>DENY USER 'u';</code>"],"a":0,"e":"REVOKE — обратное действие к GRANT."},
@@ -1870,7 +1870,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

@@ -660,13 +660,13 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="8 个术语——侦查员词汇表"><script type="application/json">
   [
    {"t":"XML（eXtensible Markup Language）","d":"用标签描述数据的文本格式。标签由你自己定义：<code>&lt;dalil&gt;</code>、<code>&lt;ish&gt;</code>。广泛用于系统之间的数据交换。"},
-   {"t":"元素与属性","d":"Element: <code>&lt;nom&gt;Pichoq&lt;/nom&gt;</code>. Atribut — boshlovchi teg ichidagi «nom=qiymat»: <code>&lt;dalil id=\"7\"&gt;</code>."},
+   {"t":"元素与属性","d":"元素：<code>&lt;nom&gt;Pichoq&lt;/nom&gt;</code>。属性是起始标签内的“名称=值”：<code>&lt;dalil id=\"7\"&gt;</code>。"},
    {"t":"Well-formed（格式良好）","d":"符合语法规则：只有一个根，每个标签都闭合，嵌套正确，大小写一致，属性值加引号，特殊字符已转义。"},
-   {"t":"Valid (yaroqli)","d":"格式良好且符合模式（DTD 或 XSD）：规定了有哪些元素、按什么顺序、是什么类型。相当于表中 CHECK/NOT NULL 在 XML 里的对应物。"},
+   {"t":"有效（Valid）","d":"格式良好且符合模式（DTD 或 XSD）：规定了有哪些元素、按什么顺序、是什么类型。相当于表中 CHECK/NOT NULL 在 XML 里的对应物。"},
    {"t":"实体（字符引用）","d":"特殊字符的写法：<code>&amp;amp;</code>（&amp;）、<code>&amp;lt;</code>（&lt;）、<code>&amp;gt;</code>（&gt;）、<code>&amp;quot;</code>（\"）、<code>&amp;apos;</code>（'）。"},
    {"t":"XPath","d":"在 XML 中选取节点的语言：<code>/ish/dalil</code>、<code>//dalil[@ish='7']</code>、<code>count(//dalil)</code>。即 XML 的“SELECT … WHERE”。"},
    {"t":"导出（序列化）","d":"把表中的行转换成 XML 文档。Oracle：XMLELEMENT/XMLAGG，SQL Server：FOR XML，Python：ElementTree。"},
-   {"t":"Import (shredding)","d":"把 XML 文档“拆碎”，将其节点放入表的行和列中。Oracle：XMLTABLE，SQL Server：nodes()/value()，Python：parse + INSERT。"}
+   {"t":"导入（shredding）","d":"把 XML 文档“拆碎”，将其节点放入表的行和列中。Oracle：XMLTABLE，SQL Server：nodes()/value()，Python：parse + INSERT。"}
   ]
   </script></div>
 </section>
@@ -876,7 +876,7 @@ print(con.execute("SELECT * FROM arxiv ORDER BY vaqt").fetchall())
   (function(){
     var W=document.getElementById('a21-lab'); if(!W) return;
     function $(s){return W.querySelector(s);}
-    var D=[[1,'指纹',7,'21:40'],[2,'监控录像',7,'22:15'],[3,'Tom & Jerry 有限责任公司的收据',7,'21:05'],[4,'Sumka <qora>',8,'19:00'],[5,'Telefon signali',7,'22:05']];
+    var D=[[1,'指纹',7,'21:40'],[2,'监控录像',7,'22:15'],[3,'Tom & Jerry 有限责任公司的收据',7,'21:05'],[4,'Sumka <qora>',8,'19:00'],[5,'手机信号',7,'22:05']];
     var C=['id','nom','ish','vaqt'], doc=null;
     function h(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
     $('#a21-tb').innerHTML=D.map(function(r){return '<tr>'+r.map(function(v){return '<td>'+h(v)+'</td>';}).join('')+'</tr>';}).join('');
@@ -936,8 +936,8 @@ print(con.execute("SELECT * FROM arxiv ORDER BY vaqt").fetchall())
   <div class="w-trials" data-title="是 well-formed 吗？结果如何？"><script type="application/json">
   [{"t":"未转义的 & 符号","task":"<pre class=\"code\">&lt;dalil&gt;Tom &amp; Jerry MChJ cheki&lt;/dalil&gt;</pre>","predict":{"q":"解析器会怎么说？","o":["一切正常","报错：字符 / 实体无效","只给出警告","“&”会被删掉"],"a":1},"result":"<b>错误</b>——not well-formed","why":"在 XML 中“&”表示实体的开始；“&amp; Jerry”不是合法的实体。","more":"正确写法：<code>Tom &amp;amp; Jerry</code>。ElementTree 等库会自动处理。"},
    {"t":"Python 中的转义","task":"<pre class=\"code\">e = ET.Element(\"nom\")\ne.text = \"5 &lt; 7 &amp; 8 &gt; 2\"\nprint(ET.tostring(e, encoding=\"unicode\"))</pre>","predict":{"q":"输出什么？","o":["&lt;nom&gt;5 &amp;lt; 7 &amp;amp; 8 &amp;gt; 2&lt;/nom&gt;","&lt;nom&gt;5 &lt; 7 &amp; 8 &gt; 2&lt;/nom&gt;","ParseError","&lt;nom/&gt;"],"a":0},"result":"<code>&amp;lt;nom&amp;gt;5 &amp;amp;lt; 7 &amp;amp;amp; 8 &amp;amp;gt; 2&amp;lt;/nom&amp;gt;</code>","why":"库会自动转义文本中的 &amp;、&lt;、&gt;——结果总是 well-formed。","more":"因此应当用库来生成 XML，而不是拼接字符串——就像 SQL 中使用参数一样。"},
-   {"t":"XPath 与属性","task":"<pre class=\"code\">&lt;ish&gt;&lt;dalil ish=\"7\"/&gt;&lt;dalil ish=\"8\"/&gt;&lt;dalil ish=\"7\"/&gt;&lt;/ish&gt;\nXPath: count(//dalil[@ish='7'])</pre>","predict":{"q":"Natija?","o":["2","3","1","0"],"a":0},"result":"<code>2</code>","why":"[@ish='7'] — filtr (SQL’dagi WHERE), count() — COUNT(*).","more":"在 XPath 中，@ 表示属性，// 表示任意深度的后代。"},
-   {"t":"空元素","task":"<pre class=\"code\">ET.tostring(ET.Element(\"ish\", raqam=\"21\"), encoding=\"unicode\")</pre>","predict":{"q":"Natija?","o":["&lt;ish raqam=\"21\" /&gt;","&lt;ish raqam=\"21\"&gt;&lt;/ish&gt;","&lt;ish&gt;21&lt;/ish&gt;","错误"],"a":0},"result":"<code>&amp;lt;ish raqam=\"21\" /&amp;gt;</code>","why":"没有内容的元素写成简写形式（ElementTree 在“/&gt;”前加一个空格）。","more":"从 XML 的角度看，<code>&lt;ish/&gt;</code> 和 <code>&lt;ish&gt;&lt;/ish&gt;</code> 是一样的。"}]
+   {"t":"XPath 与属性","task":"<pre class=\"code\">&lt;ish&gt;&lt;dalil ish=\"7\"/&gt;&lt;dalil ish=\"8\"/&gt;&lt;dalil ish=\"7\"/&gt;&lt;/ish&gt;\nXPath: count(//dalil[@ish='7'])</pre>","predict":{"q":"结果是什么？","o":["2","3","1","0"],"a":0},"result":"<code>2</code>","why":"[@ish='7'] 是过滤条件（相当于 SQL 中的 WHERE），count() 相当于 COUNT(*)。","more":"在 XPath 中，@ 表示属性，// 表示任意深度的后代。"},
+   {"t":"空元素","task":"<pre class=\"code\">ET.tostring(ET.Element(\"ish\", raqam=\"21\"), encoding=\"unicode\")</pre>","predict":{"q":"结果是什么？","o":["&lt;ish raqam=\"21\" /&gt;","&lt;ish raqam=\"21\"&gt;&lt;/ish&gt;","&lt;ish&gt;21&lt;/ish&gt;","错误"],"a":0},"result":"<code>&amp;lt;ish raqam=\"21\" /&amp;gt;</code>","why":"没有内容的元素写成简写形式（ElementTree 在“/&gt;”前加一个空格）。","more":"从 XML 的角度看，<code>&lt;ish/&gt;</code> 和 <code>&lt;ish&gt;&lt;/ish&gt;</code> 是一样的。"}]
   </script></div>
 </section>
 
@@ -1019,7 +1019,7 @@ INSERT INTO dalillar VALUES (1,'Barmoq izi',7,'21:40'), (2,'Kamera yozuvi',7,'22
 """)
 ish = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"7","out":"<ish id=\"7\"><dalil id=\"1\" vaqt=\"21:40\">Barmoq izi</dalil><dalil id=\"2\" vaqt=\"22:15\">Kamera yozuvi</dalil><dalil id=\"3\" vaqt=\"21:05\">Tom &amp; Jerry MChJ cheki</dalil></ish>","nom":"7-ish (& qochiriladi)"},{"in":"8","out":"<ish id=\"8\"><dalil id=\"4\" vaqt=\"19:00\">Sumka</dalil></ish>"},{"in":"99","out":"<ish id=\"99\" />","nom":"dalilsiz ish"}]</script>
+  <script type="application/json" class="testlar">[{"in":"7","out":"<ish id=\"7\"><dalil id=\"1\" vaqt=\"21:40\">Barmoq izi</dalil><dalil id=\"2\" vaqt=\"22:15\">Kamera yozuvi</dalil><dalil id=\"3\" vaqt=\"21:05\">Tom &amp; Jerry MChJ cheki</dalil></ish>","nom":"第 7 号案件（& 需转义）"},{"in":"8","out":"<ish id=\"8\"><dalil id=\"4\" vaqt=\"19:00\">Sumka</dalil></ish>"},{"in":"99","out":"<ish id=\"99\" />","nom":"没有证据的案件"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 import xml.etree.ElementTree as ET
@@ -1044,7 +1044,7 @@ con = sqlite3.connect(":memory:")
 con.execute("CREATE TABLE guvohlar(id INTEGER PRIMARY KEY, fio TEXT, yosh INTEGER)")
 matn = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"<guvohlar><guvoh id=\"1\" yosh=\"34\">Dilnoza Ergasheva</guvoh><guvoh id=\"2\" yosh=\"51\">Rustam Aliyev</guvoh><guvoh id=\"3\" yosh=\"27\">O'tkir Qodirov</guvoh></guvohlar>","out":"Yuklandi: 3 ta\nO‘rtacha yosh: 37.3\nEng katta: Rustam Aliyev (51)"},{"in":"<guvohlar><guvoh id=\"5\" yosh=\"40\">Tom &amp; Jerry vakili</guvoh></guvohlar>","out":"Yuklandi: 1 ta\nO‘rtacha yosh: 40.0\nEng katta: Tom & Jerry vakili (40)","nom":"entity qaytariladi"},{"in":"<guvohlar><guvoh id=\"1\" yosh=\"34\">Tom & Jerry</guvoh></guvohlar>","out":"XML buzilgan","nom":"yalang‘och &"},{"in":"<guvohlar></guvohlar>","out":"Yuklandi: 0 ta","nom":"bo‘sh ro‘yxat"}]</script>
+  <script type="application/json" class="testlar">[{"in":"<guvohlar><guvoh id=\"1\" yosh=\"34\">Dilnoza Ergasheva</guvoh><guvoh id=\"2\" yosh=\"51\">Rustam Aliyev</guvoh><guvoh id=\"3\" yosh=\"27\">O'tkir Qodirov</guvoh></guvohlar>","out":"Yuklandi: 3 ta\nO‘rtacha yosh: 37.3\nEng katta: Rustam Aliyev (51)"},{"in":"<guvohlar><guvoh id=\"5\" yosh=\"40\">Tom &amp; Jerry vakili</guvoh></guvohlar>","out":"Yuklandi: 1 ta\nO‘rtacha yosh: 40.0\nEng katta: Tom & Jerry vakili (40)","nom":"实体被还原"},{"in":"<guvohlar><guvoh id=\"1\" yosh=\"34\">Tom & Jerry</guvoh></guvohlar>","out":"XML buzilgan","nom":"裸露的 &"},{"in":"<guvohlar></guvohlar>","out":"Yuklandi: 0 ta","nom":"空列表"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 import xml.etree.ElementTree as ET
@@ -1072,7 +1072,7 @@ import xml.etree.ElementTree as ET
 ildiz = ET.fromstring(input())
 chegara = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"<dalillar><dalil ish=\"7\" vaqt=\"21:40\">Barmoq izi</dalil><dalil ish=\"8\" vaqt=\"19:00\">Sumka</dalil><dalil ish=\"7\" vaqt=\"22:15\">Kamera</dalil><dalil ish=\"7\" vaqt=\"18:30\">Chek</dalil></dalillar>\n21:00","out":"ish 7: jami 3 ta, kechki 2 ta\nish 8: jami 1 ta, kechki 0 ta"},{"in":"<dalillar><dalil ish=\"10\" vaqt=\"23:00\">A</dalil><dalil ish=\"9\" vaqt=\"20:00\">B</dalil><dalil ish=\"10\" vaqt=\"20:00\">C</dalil></dalillar>\n20:00","out":"ish 9: jami 1 ta, kechki 1 ta\nish 10: jami 2 ta, kechki 2 ta","nom":"10 &gt; 9 (son tartibi), chegara teng"},{"in":"<dalillar></dalillar>\n21:00","out":"","nom":"bo‘sh hujjat"}]</script>
+  <script type="application/json" class="testlar">[{"in":"<dalillar><dalil ish=\"7\" vaqt=\"21:40\">Barmoq izi</dalil><dalil ish=\"8\" vaqt=\"19:00\">Sumka</dalil><dalil ish=\"7\" vaqt=\"22:15\">Kamera</dalil><dalil ish=\"7\" vaqt=\"18:30\">Chek</dalil></dalillar>\n21:00","out":"ish 7: jami 3 ta, kechki 2 ta\nish 8: jami 1 ta, kechki 0 ta"},{"in":"<dalillar><dalil ish=\"10\" vaqt=\"23:00\">A</dalil><dalil ish=\"9\" vaqt=\"20:00\">B</dalil><dalil ish=\"10\" vaqt=\"20:00\">C</dalil></dalillar>\n20:00","out":"ish 9: jami 1 ta, kechki 1 ta\nish 10: jami 2 ta, kechki 2 ta","nom":"10 &gt; 9（数值顺序），临界值相等"},{"in":"<dalillar></dalillar>\n21:00","out":"","nom":"空文档"}]</script>
   <script type="text/plain" class="yechim">
 import xml.etree.ElementTree as ET
 ildiz = ET.fromstring(input())
@@ -1276,7 +1276,7 @@ gacha = input()
 # 1) aybdorni toping (parametrli so‘rov, GROUP BY, ORDER BY, LIMIT 1)
 # 2) ElementTree bilan hisobotni yasang va chiqaring
     </script>
-    <script type="application/json" class="testlar">[{"in":"1\n21:00\n23:00","out":"<ish raqam=\"21\" holat=\"yopildi\"><aybdor dalillar=\"2\">Anvar Toshev</aybdor><dalillar><dalil vaqt=\"21:40\" joy=\"Eski shahar bozori\">Barmoq izi</dalil><dalil vaqt=\"22:05\" joy=\"Eski shahar bozori\">Telefon signali</dalil></dalillar></ish>","nom":"asosiy ish"},{"in":"2\n20:00\n21:00","out":"<ish raqam=\"21\" holat=\"yopildi\"><aybdor dalillar=\"1\">Sardor Aliyev</aybdor><dalillar><dalil vaqt=\"20:10\" joy=\"Bobur bog‘i\">Oyoq izi</dalil></dalillar></ish>","nom":"boshqa joy"},{"in":"3\n20:00\n22:00","out":"<ish raqam=\"21\" holat=\"ochiq\" />","nom":"alibisi bor — ish ochiq qoladi"},{"in":"1\n22:00\n22:20","out":"<ish raqam=\"21\" holat=\"yopildi\"><aybdor dalillar=\"1\">Anvar Toshev</aybdor><dalillar><dalil vaqt=\"22:05\" joy=\"Eski shahar bozori\">Telefon signali</dalil></dalillar></ish>","nom":"teng — id kichigi"},{"in":"1\n19:00\n19:59","out":"<ish raqam=\"21\" holat=\"ochiq\" />","nom":"faqat alibili gumonlanuvchi izi"}]</script>
+    <script type="application/json" class="testlar">[{"in":"1\n21:00\n23:00","out":"<ish raqam=\"21\" holat=\"yopildi\"><aybdor dalillar=\"2\">Anvar Toshev</aybdor><dalillar><dalil vaqt=\"21:40\" joy=\"Eski shahar bozori\">Barmoq izi</dalil><dalil vaqt=\"22:05\" joy=\"Eski shahar bozori\">Telefon signali</dalil></dalillar></ish>","nom":"主案件"},{"in":"2\n20:00\n21:00","out":"<ish raqam=\"21\" holat=\"yopildi\"><aybdor dalillar=\"1\">Sardor Aliyev</aybdor><dalillar><dalil vaqt=\"20:10\" joy=\"Bobur bog‘i\">Oyoq izi</dalil></dalillar></ish>","nom":"其他地点"},{"in":"3\n20:00\n22:00","out":"<ish raqam=\"21\" holat=\"ochiq\" />","nom":"有不在场证明 — 案件仍未结案"},{"in":"1\n22:00\n22:20","out":"<ish raqam=\"21\" holat=\"yopildi\"><aybdor dalillar=\"1\">Anvar Toshev</aybdor><dalillar><dalil vaqt=\"22:05\" joy=\"Eski shahar bozori\">Telefon signali</dalil></dalillar></ish>","nom":"持平 — 取较小的 id"},{"in":"1\n19:00\n19:59","out":"<ish raqam=\"21\" holat=\"ochiq\" />","nom":"只有一名有不在场证明的嫌疑人的痕迹"}]</script>
     <script type="text/plain" class="yechim">
 import sqlite3
 import xml.etree.ElementTree as ET
@@ -1326,8 +1326,8 @@ print(ET.tostring(ish, encoding="unicode"))
   [{"q":"在 XML 文本中，字符“&amp;”怎么写？","o":["<code>&amp;amp;</code>","<code>\\&amp;</code>","<code>&amp;&amp;</code>","不做任何改动"],"a":0,"e":"&amp;amp; 是 & 符号的实体。同样，&amp;lt; 表示“&lt;”。"},
    {"q":"well-formed 和 valid 的 XML 有什么区别？","o":["valid 是在 well-formed 之外还符合模式（DTD/XSD）","它们是同一个概念","well-formed 指符合模式，valid 指符合语法","valid 的 XML 中没有属性"],"a":0,"e":"well-formed 表示语法正确；valid 表示还符合规定的结构。"},
    {"q":"由表生成 XML 时，什么情况下“列 → 属性”的做法比较方便？","o":["值简短、简单且不重复时（id、日期、代码）","值是长文本或带有内部结构时","从不","仅在 SQL Server 中"],"a":0,"e":"属性用于简单的标量值；复杂或重复的数据应放在子元素中。"},
-   {"q":"XPath 表达式 <code>//dalil[@ish='7']/nom</code> 在 SQL 中对应哪一个？","o":["<code>SELECT nom FROM dalil WHERE ish = '7'</code>","<code>SELECT ish FROM dalil WHERE nom = '7'</code>","<code>SELECT * FROM nom</code>","<code>SELECT COUNT(*) FROM dalil</code>"],"a":0,"e":"[@ish='7'] — filtr (WHERE), /nom — tanlanadigan ustun."},
-   {"q":"用 Python 把 XML 导入数据库，最安全的方法是什么？","o":["<code>ET.fromstring</code> + parametrli <code>INSERT … VALUES (?, ?)</code>","用正则切分字符串，再用 f-string 拼 SQL","不经解析直接把 XML 存入 TEXT 列","用 <code>eval()</code> 读取"],"a":0,"e":"由库解析并还原实体；参数可防止 SQL 注入。"}]
+   {"q":"XPath 表达式 <code>//dalil[@ish='7']/nom</code> 在 SQL 中对应哪一个？","o":["<code>SELECT nom FROM dalil WHERE ish = '7'</code>","<code>SELECT ish FROM dalil WHERE nom = '7'</code>","<code>SELECT * FROM nom</code>","<code>SELECT COUNT(*) FROM dalil</code>"],"a":0,"e":"[@ish='7'] 是过滤条件（WHERE），/nom 是所选列。"},
+   {"q":"用 Python 把 XML 导入数据库，最安全的方法是什么？","o":["<code>ET.fromstring</code> + 参数化的 <code>INSERT … VALUES (?, ?)</code>","用正则切分字符串，再用 f-string 拼 SQL","不经解析直接把 XML 存入 TEXT 列","用 <code>eval()</code> 读取"],"a":0,"e":"由库解析并还原实体；参数可防止 SQL 注入。"}]
   </script></div>
 </section>
 
@@ -1571,7 +1571,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

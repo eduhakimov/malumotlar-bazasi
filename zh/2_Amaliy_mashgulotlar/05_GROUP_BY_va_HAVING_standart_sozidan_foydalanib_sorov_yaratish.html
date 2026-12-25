@@ -786,7 +786,7 @@ ORDER BY jami DESC;
   <div class="w-trials" data-title="试一试：GROUP BY 陷阱"><script type="application/json">
   [{"t":"在 WHERE 中使用聚合函数","task":"<pre class=\"code\">SELECT mijoz, COUNT(*) FROM tolovlar\nWHERE COUNT(*) &gt; 3\nGROUP BY mijoz;</pre>","predict":{"q":"会发生什么？","o":["输出 Malika 和 Sardor","报错：WHERE 中不能使用聚合函数","结果为空","所有客户"],"a":1},"result":"<b>错误</b>：misuse of aggregate: COUNT()","why":"WHERE 在分组<b>之前</b>执行——那时既没有分组，也没有 COUNT。","more":"正确写法：<code>GROUP BY mijoz HAVING COUNT(*) &gt; 3</code>。"},
    {"t":"未出现在 GROUP BY 中的列","task":"<pre class=\"code\">SELECT mijoz, xizmat, SUM(summa)\nFROM tolovlar\nGROUP BY mijoz;</pre>","predict":{"q":"在 SQLite 中的结果是？","o":["错误","每个客户一行，xizmat 是组内的随机值","每种服务一行","空"],"a":1},"result":"SQLite 能运行，但 <code>xizmat</code> 列显示的是组内任意一行的值","why":"Aziz 这一组有 3 种不同的服务——应该显示哪一个？SQLite 允许“裸列”，而 PostgreSQL 和 MySQL（ONLY_FULL_GROUP_BY 模式，自 5.7 起默认启用）会报错。","more":"规则：SELECT 中的每一列要么出现在 GROUP BY 中，要么放在聚合函数里。"},
-   {"t":"COUNT(*) 与 COUNT(列)","task":"<p>表中有 10 行，其中 3 行的 <code>telefon</code> 为 NULL。<code>SELECT COUNT(*), COUNT(telefon) FROM …</code></p>","predict":{"q":"Natija?","o":["10, 10","10, 7","7, 7","7, 10"],"a":1},"result":"10 和 7","why":"COUNT(*) 统计行数，COUNT(列) 只统计非 NULL 的值。"}]
+   {"t":"COUNT(*) 与 COUNT(列)","task":"<p>表中有 10 行，其中 3 行的 <code>telefon</code> 为 NULL。<code>SELECT COUNT(*), COUNT(telefon) FROM …</code></p>","predict":{"q":"结果是什么？","o":["10, 10","10, 7","7, 7","7, 10"],"a":1},"result":"10 和 7","why":"COUNT(*) 统计行数，COUNT(列) 只统计非 NULL 的值。"}]
   </script></div>
 
   <h3>自主练习（5.1）</h3>
@@ -1054,7 +1054,7 @@ SELECT mijoz FROM tolovlar WHERE xizmat = 'Internet';
 
   <div class="w-trials" data-title="试一试：集合运算"><script type="application/json">
   [{"t":"UNION 或 UNION ALL","task":"<pre class=\"code\">SELECT ism FROM bozor_kamerasi\nUNION ALL\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"多少行？","o":["6","9","2","5"],"a":1},"result":"9 ta (5 + 4)","why":"UNION ALL 不删除重复项。UNION 则返回 6 个不重复的名字。","more":"如果确定没有重复项，UNION ALL 更快——无需排序或比较。"},
-   {"t":"列数不同","task":"<pre class=\"code\">SELECT ism, vaqt FROM bozor_kamerasi\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Natija?","o":["7 行","报错：列数不相等","vaqt 列用 NULL 填充","仅市场数据"],"a":1},"result":"<b>错误</b>：SELECTs to the left and right of UNION do not have the same number of result columns","why":"集合运算只适用于“形状”相同的结果。","more":"如有需要，可用 <code>NULL AS vaqt</code> 代替缺少的列。"},
+   {"t":"列数不同","task":"<pre class=\"code\">SELECT ism, vaqt FROM bozor_kamerasi\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"结果是什么？","o":["7 行","报错：列数不相等","vaqt 列用 NULL 填充","仅市场数据"],"a":1},"result":"<b>错误</b>：SELECTs to the left and right of UNION do not have the same number of result columns","why":"集合运算只适用于“形状”相同的结果。","more":"如有需要，可用 <code>NULL AS vaqt</code> 代替缺少的列。"},
    {"t":"ORDER BY 位于中间","task":"<pre class=\"code\">SELECT ism FROM bozor_kamerasi ORDER BY ism\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"会发生什么？","o":["可以运行","语法错误","只对第一部分排序","结果为空"],"a":1},"result":"<b>错误</b>：ORDER BY clause should come after UNION not before","why":"ORDER BY 作用于整个合并结果，只能在末尾写一次。"}]
   </script></div>
 </section>
@@ -1131,7 +1131,7 @@ SELECT mijoz FROM tolovlar WHERE xizmat = 'Taksi' GROUP BY mijoz HAVING SUM(summ
   </ol></div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
   [{"q":"条件 <code>SUM(summa) &gt; 100000</code> 应写在哪个子句中？","o":["HAVING","WHERE","FROM","ORDER BY"],"a":0,"e":"含聚合函数的条件用于分组。"},
-   {"q":"<code>COUNT(telefon)</code> NULL qiymatlarni qanday hisoblaydi?","o":["Sanamaydi","按零计算","报错","重复计算两次"],"a":0,"e":"COUNT(列) 只统计非 NULL 的值。"},
+   {"q":"<code>COUNT(telefon)</code> 如何统计 NULL 值？","o":["不计数","按零计算","报错","重复计算两次"],"a":0,"e":"COUNT(列) 只统计非 NULL 的值。"},
    {"q":"Oracle 的 <code>MINUS</code> 在 SQLite 中的替代是什么？","o":["EXCEPT","DIFFERENCE","NOT UNION","SUBTRACT"],"a":0,"e":"标准 SQL 中的名称是 EXCEPT。"},
    {"q":"<code>UNION</code> 和 <code>UNION ALL</code> 有什么区别？","o":["UNION 删除重复项，UNION ALL 不删除","UNION ALL 删除重复项","没有区别","UNION 只用于两张表"],"a":0,"e":"UNION ALL 更快，因为它不检查重复项。"},
    {"q":"对于分别有 5 行和 4 行的结果，<code>INTERSECT</code> 最多返回多少行？","o":["4","5","9","20"],"a":0,"e":"交集不可能大于较小的那个集合。"}]
@@ -1383,7 +1383,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

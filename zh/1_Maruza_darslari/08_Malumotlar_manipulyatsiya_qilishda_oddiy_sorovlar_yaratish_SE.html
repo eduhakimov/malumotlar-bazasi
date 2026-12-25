@@ -662,11 +662,11 @@ code{color:var(--accent)}
   [
    {"t":"DML（Data Manipulation Language）","d":"数据操纵语言：<code>SELECT</code>、<code>INSERT</code>、<code>UPDATE</code>、<code>DELETE</code>。它作用于表中的行，而不是表结构。"},
    {"t":"查询（query）","d":"向数据库提出的问题或命令。SELECT 查询的结果是一张新的临时表（结果集）。"},
-   {"t":"Proyeksiya","d":"只从表中选取需要的<b>列</b>：<code>SELECT mijoz, narx</code>。"},
+   {"t":"投影","d":"只从表中选取需要的<b>列</b>：<code>SELECT mijoz, narx</code>。"},
    {"t":"选择（过滤）","d":"从表中选取符合条件的<b>行</b>：<code>WHERE holat = 'g‘oyib'</code>。"},
-   {"t":"Predikat","d":"对每一行返回“真 / 假 / 未知”的条件：<code>narx &gt; 100000</code>。"},
+   {"t":"谓词","d":"对每一行返回“真 / 假 / 未知”的条件：<code>narx &gt; 100000</code>。"},
    {"t":"NULL","d":"表示“没有值 / 未知”的标记。它既不是 0，也不是空字符串。只能用 <code>IS NULL</code> 来判断。"},
-   {"t":"Taxallus (alias)","d":"给列或表起的临时名称：<code>narx * soni AS summa</code>。"},
+   {"t":"别名（alias）","d":"给列或表起的临时名称：<code>narx * soni AS summa</code>。"},
    {"t":"聚合函数","d":"从多行计算出一个值：<code>COUNT</code>、<code>SUM</code>、<code>AVG</code>、<code>MIN</code>、<code>MAX</code>。"},
    {"t":"GRANT / REVOKE","d":"DCL 命令：授予和收回用户权限（在 MySQL、Oracle、PostgreSQL 中）。"},
    {"t":"SQL 注入（injection）","d":"一种攻击：用户输入的文本被“拼接”进查询，从而改变查询的含义。解决办法是参数化查询。"}
@@ -707,11 +707,11 @@ SELECT * FROM buyurtmalar;
   <div class="table-wrap"><div class="cap">表 8.1 buyurtmalar 表的结构</div>
   <table><thead><tr><th>列</th><th>类型</th><th>含义</th></tr></thead><tbody>
     <tr><td><code>id</code></td><td>INTEGER, PRIMARY KEY</td><td>订单号（不重复）</td></tr>
-    <tr><td><code>mijoz</code>, <code>shahar</code></td><td>TEXT</td><td>谁下的单、送到哪里</td></tr>
-    <tr><td><code>mahsulot</code>, <code>toifa</code></td><td>TEXT</td><td>订购了什么</td></tr>
-    <tr><td><code>narx</code>, <code>soni</code></td><td>INTEGER</td><td>单价（苏姆）和数量</td></tr>
+    <tr><td><code>mijoz</code>、<code>shahar</code></td><td>TEXT</td><td>谁下的单、送到哪里</td></tr>
+    <tr><td><code>mahsulot</code>、<code>toifa</code></td><td>TEXT</td><td>订购了什么</td></tr>
+    <tr><td><code>narx</code>、<code>soni</code></td><td>INTEGER</td><td>单价（苏姆）和数量</td></tr>
     <tr><td><code>holat</code></td><td>TEXT</td><td>yetkazildi（已送达）/ yo‘lda（配送中）/ bekor（已取消）/ g‘oyib（失踪）/ NULL（未知）</td></tr>
-    <tr><td><code>kuryer</code>, <code>sana</code></td><td>TEXT</td><td>配送员和下单日期（YYYY-MM-DD）</td></tr>
+    <tr><td><code>kuryer</code>、<code>sana</code></td><td>TEXT</td><td>配送员和下单日期（YYYY-MM-DD）</td></tr>
   </tbody></table></div>
 
   <h3>投影与选择：挑选列和行</h3>
@@ -1004,7 +1004,7 @@ ORDER BY jami DESC;
       else if(bos===1) h=jadval(H,R,R.map(function(r){return r[4]==='bekor'?'out':'';}));
       else if(bos===2){ var rr=R.filter(function(r){return r[4]!=='bekor';}).sort(function(a,b){return a[2]<b[2]?-1:a[2]>b[2]?1:0;}); h=jadval(H,rr,rr.map(function(r){return gi[r[2]];})); }
       else { var g=guruhlar();
-        if(bos===3) h=jadval(['guruh (shahar)','COUNT(*)','SUM(summa)'],g,g.map(function(x){return x[1]<2?'out':gi[x[0]];}));
+        if(bos===3) h=jadval(['分组（shahar）','COUNT(*)','SUM(summa)'],g,g.map(function(x){return x[1]<2?'out':gi[x[0]];}));
         else { g=g.filter(function(x){return x[1]>=2;});
           if(bos>=5) g.sort(function(a,b){return b[2]-a[2];});
           if(bos===6) g=g.slice(0,1);
@@ -1221,7 +1221,7 @@ DELETE FROM buyurtmalar WHERE holat = 'bekor';
   </script></div>
 
   <div class="w-trials" data-title="先预测，再检查"><script type="application/json">
-  [{"t":"WHERE siz DELETE","task":"<p>在下方实验区输入：<code>DELETE FROM buyurtmalar; SELECT COUNT(*) FROM buyurtmalar;</code></p>","predict":{"q":"Natija qanday?","o":["错误：没有 WHERE","0——所有行都被删除","12——什么都没删除","表本身被删除"],"a":1},"result":"<code>0</code>","why":"没有 WHERE 时，条件对所有行都视为“真”。表结构保留，但表里空空如也。","more":"MySQL Workbench 默认开启 <code>SQL_SAFE_UPDATES</code> 模式：不带键列 WHERE 条件的 DELETE/UPDATE 不会执行。"},
+  [{"t":"不带 WHERE 的 DELETE","task":"<p>在下方实验区输入：<code>DELETE FROM buyurtmalar; SELECT COUNT(*) FROM buyurtmalar;</code></p>","predict":{"q":"结果是什么？","o":["错误：没有 WHERE","0——所有行都被删除","12——什么都没删除","表本身被删除"],"a":1},"result":"<code>0</code>","why":"没有 WHERE 时，条件对所有行都视为“真”。表结构保留，但表里空空如也。","more":"MySQL Workbench 默认开启 <code>SQL_SAFE_UPDATES</code> 模式：不带键列 WHERE 条件的 DELETE/UPDATE 不会执行。"},
    {"t":"NULL 与“不等于”","task":"<p>输入：<code>SELECT COUNT(*) FROM buyurtmalar WHERE holat &lt;&gt; 'g‘oyib';</code></p>","predict":{"q":"12 行中有 4 行是 'g‘oyib'。结果是多少？","o":["8","7","12","4"],"a":1},"result":"<code>7</code>","why":"10 号订单的状态是 NULL。<code>NULL &lt;&gt; 'g‘oyib'</code> 的结果是“未知”而不是真，所以这一行也被排除。","more":"若要同时包含 NULL：<code>WHERE holat &lt;&gt; 'g‘oyib' OR holat IS NULL</code>。"},
    {"t":"INSERT … SELECT","task":"<p>输入：<code>CREATE TABLE arxiv AS SELECT * FROM buyurtmalar WHERE 0; INSERT INTO arxiv SELECT * FROM buyurtmalar WHERE holat = 'yetkazildi'; SELECT COUNT(*) FROM arxiv;</code></p>","predict":{"q":"arxiv 表中会有多少行？","o":["0","4","12","错误"],"a":1},"result":"<code>4</code>","why":"<code>WHERE 0</code> 是创建结构相同的空表的方法。之后 INSERT … SELECT 复制了 4 条“yetkazildi”记录。","more":"这是删除前归档的经典做法。"}]
   </script></div>
@@ -1613,7 +1613,7 @@ ORDER BY id;
    {"q":"哪个条件能找出未指定快递员的订单？","o":["<code>kuryer IS NULL</code>","<code>kuryer = NULL</code>","<code>kuryer = ''</code>","<code>kuryer = 0</code>"],"a":0,"e":"NULL 只能用 IS NULL 判断。"},
    {"q":"<code>narx BETWEEN 100 AND 200</code> 等价于哪个条件？","o":["<code>narx &gt;= 100 AND narx &lt;= 200</code>","<code>narx &gt; 100 AND narx &lt; 200</code>","<code>narx &gt;= 100 OR narx &lt;= 200</code>","<code>narx IN (100, 200)</code>"],"a":0,"e":"BETWEEN 包含两个边界。"},
    {"q":"哪个值匹配模式 <code>LIKE 'A_iz%'</code>？","o":["Aziz Karimov","Aiz","Abdulaziz","AAziz"],"a":0,"e":"_ 表示恰好一个字符，% 表示任意数量的字符：A + z + iz + “ Karimov”。"},
-   {"q":"<code>SELECT COUNT(*) FROM t WHERE 1 = 0;</code> natijasi?","o":["0","NULL","错误","空表（没有行）"],"a":0,"e":"不带 GROUP BY 的聚合总是返回一行：若没有匹配的行，则 COUNT = 0。"},
+   {"q":"<code>SELECT COUNT(*) FROM t WHERE 1 = 0;</code> 的结果是什么？","o":["0","NULL","错误","空表（没有行）"],"a":0,"e":"不带 GROUP BY 的聚合总是返回一行：若没有匹配的行，则 COUNT = 0。"},
    {"q":"推荐用哪种写法插入新行？","o":["<code>INSERT INTO t (a, b) VALUES (1, 2);</code>","<code>INSERT t SET 1, 2;</code>","<code>ADD INTO t VALUES (1, 2);</code>","<code>UPDATE t VALUES (1, 2);</code>"],"a":0,"e":"带上列清单——即使表结构改变仍能正常执行。"},
    {"q":"<code>UPDATE buyurtmalar SET holat = 'yetkazildi';</code> 会做什么？","o":["修改所有行的状态","只修改第一行","会报错 — WHERE 是必需的","什么也不做"],"a":0,"e":"没有 WHERE 时，UPDATE 会影响所有行。"},
    {"q":"在 MySQL 中收回用户 DELETE 权限用哪个命令？","o":["<code>REVOKE DELETE ON db.t FROM 'u'@'%';</code>","<code>GRANT NOT DELETE …</code>","<code>DROP DELETE FROM 'u';</code>","<code>DENY USER 'u';</code>"],"a":0,"e":"REVOKE 是 GRANT 的逆操作。"},
@@ -1870,7 +1870,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

@@ -901,9 +901,9 @@ id | nom | holat
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="ODBC buffer pitfalls"><script type="application/json">
   [{"t":"Bound parameter and buffer","task":"<pre class=\"code\">char t[31] = \"Asaka\";\nSQLBindParameter(st, 1, …, t, sizeof t, &amp;tInd);\nstrcpy_s(t, \"Xonobod\");\nSQLExecute(st);</pre>","predict":{"q":"With which district is the query executed?","o":["Asaka — the value at the time of binding","Xonobod — the buffer content at execution time","Error: it must be bound again","An empty string"],"a":1},"result":"<b>Xonobod</b>","why":"SQLBindParameter remembers the address of the buffer, not the value; the driver reads the value at SQLExecute time (deferred buffer).","more":"So in a loop it is enough to change only the buffer content. But the buffer must stay “alive” until execution — a local variable that goes out of scope is dangerous."},
-   {"t":"A truncated string and the indicator","task":"<pre class=\"code\">char ism[10]; SQLLEN ind;\nSQLBindCol(st, 1, SQL_C_CHAR, ism, sizeof ism, &amp;ind);\nSQLFetch(st);   // qiymat: \"Malika Tursunova\" (16 bayt)</pre>","predict":{"q":"What will ind and ism be?","o":["ind = 9, ism = \"Malika Tu\"","ind = 16, ism = \"Malika Tu\"","ind = 10, ism = \"Malika Tur\"","SQL_ERROR"],"a":1},"result":"<code>ind = 16</code>, <code>ism = \"Malika Tu\"</code> (9 belgi + \\0), rc = SQL_SUCCESS_WITH_INFO (01004)","why":"BufferLength−1 bytes and \\0 are written to the buffer, while the indicator shows the full length.","more":"The buffer needed = ind + 1. Also use the column size from SQLDescribeCol."},
+   {"t":"A truncated string and the indicator","task":"<pre class=\"code\">char ism[10]; SQLLEN ind;\nSQLBindCol(st, 1, SQL_C_CHAR, ism, sizeof ism, &amp;ind);\nSQLFetch(st);   // qiymat: \"Malika Tursunova\" (16 bayt)</pre>","predict":{"q":"What will ind and ism be?","o":["ind = 9, ism = \"Malika Tu\"","ind = 16, ism = \"Malika Tu\"","ind = 10, ism = \"Malika Tur\"","SQL_ERROR"],"a":1},"result":"<code>ind = 16</code>, <code>ism = \"Malika Tu\"</code> (9 characters + \\0), rc = SQL_SUCCESS_WITH_INFO (01004)","why":"BufferLength−1 bytes and \\0 are written to the buffer, while the indicator shows the full length.","more":"The buffer needed = ind + 1. Also use the column size from SQLDescribeCol."},
    {"t":"A column in the catalogue result","task":"<pre class=\"code\">SQLTables(st, NULL, 0, NULL, 0, NULL, 0, (SQLCHAR*)\"TABLE\", SQL_NTS);\nSQLBindCol(st, 1, SQL_C_CHAR, nom, sizeof nom, &amp;ind);\n// fetch siklida nom ni chiqaramiz</pre>","predict":{"q":"What goes into nom?","o":["Table names","The catalogue (TABLE_CAT) — the database name or NULL","Column names","The table type “TABLE”"],"a":1},"result":"TABLE_CAT — the catalogue/database name (or NULL)","why":"The columns of the SQLTables result: 1 TABLE_CAT, 2 TABLE_SCHEM, 3 TABLE_NAME, 4 TABLE_TYPE, 5 REMARKS.","more":"Bind column 3 for the table name."},
-   {"t":"Commit unutildi","task":"<pre class=\"code\">SQLSetConnectAttr(dbc, SQL_ATTR_AUTOCOMMIT, (SQLPOINTER)SQL_AUTOCOMMIT_OFF, SQL_IS_UINTEGER);\nSQLExecDirect(st, (SQLCHAR*)\"DELETE FROM dalillar WHERE id = 5\", SQL_NTS);\nSQLDisconnect(dbc);</pre>","predict":{"q":"What happens?","o":["The record is deleted, the connection closes","SQLDisconnect returns SQL_ERROR (25000) — there is an open transaction","The record is deleted and then restored","The program crashes"],"a":1},"result":"<code>SQL_ERROR</code>, SQLSTATE <b>25000</b> — Invalid transaction state","why":"In manual commit mode, ODBC does not allow disconnecting with an unfinished transaction.","more":"First <code>SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT)</code> or <code>SQL_ROLLBACK</code>."}]
+   {"t":"COMMIT was forgotten","task":"<pre class=\"code\">SQLSetConnectAttr(dbc, SQL_ATTR_AUTOCOMMIT, (SQLPOINTER)SQL_AUTOCOMMIT_OFF, SQL_IS_UINTEGER);\nSQLExecDirect(st, (SQLCHAR*)\"DELETE FROM dalillar WHERE id = 5\", SQL_NTS);\nSQLDisconnect(dbc);</pre>","predict":{"q":"What happens?","o":["The record is deleted, the connection closes","SQLDisconnect returns SQL_ERROR (25000) — there is an open transaction","The record is deleted and then restored","The program crashes"],"a":1},"result":"<code>SQL_ERROR</code>, SQLSTATE <b>25000</b> — Invalid transaction state","why":"In manual commit mode, ODBC does not allow disconnecting with an unfinished transaction.","more":"First <code>SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT)</code> or <code>SQL_ROLLBACK</code>."}]
   </script></div>
 </section>
 
@@ -919,7 +919,7 @@ while True:
     if s == "END":
         break
   </script>
-  <script type="application/json" class="testlar">[{"in":"0\n100\n-1\n1\n7\nEND","out":"0 SQL_SUCCESS +\n100 SQL_NO_DATA -\n-1 SQL_ERROR -\n1 SQL_SUCCESS_WITH_INFO +\n7 NOMA’LUM -","nom":"aralash kodlar"},{"in":"-2\n99\n2\nEND","out":"-2 SQL_INVALID_HANDLE -\n99 SQL_NEED_DATA -\n2 SQL_STILL_EXECUTING -","nom":"kam uchraydiganlar"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0\n100\n-1\n1\n7\nEND","out":"0 SQL_SUCCESS +\n100 SQL_NO_DATA -\n-1 SQL_ERROR -\n1 SQL_SUCCESS_WITH_INFO +\n7 NOMA’LUM -","nom":"mixed codes"},{"in":"-2\n99\n2\nEND","out":"-2 SQL_INVALID_HANDLE -\n99 SQL_NEED_DATA -\n2 SQL_STILL_EXECUTING -","nom":"rarely occurring ones"}]</script>
   <script type="text/plain" class="yechim">
 NOMLAR = {0: "SQL_SUCCESS", 1: "SQL_SUCCESS_WITH_INFO", 2: "SQL_STILL_EXECUTING", 99: "SQL_NEED_DATA",
           100: "SQL_NO_DATA", -1: "SQL_ERROR", -2: "SQL_INVALID_HANDLE"}
@@ -940,7 +940,7 @@ while True:
     if kod == "END":
         break
   </script>
-  <script type="application/json" class="testlar">[{"in":"08001\n01004\n42S02\nIM002\n23000\nZZ999\nEND","out":"08001: ulanish xatosi\n01004: ogohlantirish\n42S02: sintaksis yoki ruxsat\nIM002: drayverlar menejeri\n23000: yaxlitlik cheklovi\nZZ999: boshqa","nom":"asosiy sinflar"},{"in":"28000\n25000\nHY010\n22002\n40001\n07002\nEND","out":"28000: avtorizatsiya\n25000: tranzaksiya holati\nHY010: umumiy xato\n22002: ma’lumot xatosi\n40001: tranzaksiya bekor qilindi\n07002: dinamik SQL xatosi","nom":"qolgan sinflar"}]</script>
+  <script type="application/json" class="testlar">[{"in":"08001\n01004\n42S02\nIM002\n23000\nZZ999\nEND","out":"08001: ulanish xatosi\n01004: ogohlantirish\n42S02: sintaksis yoki ruxsat\nIM002: drayverlar menejeri\n23000: yaxlitlik cheklovi\nZZ999: boshqa","nom":"main classes"},{"in":"28000\n25000\nHY010\n22002\n40001\n07002\nEND","out":"28000: avtorizatsiya\n25000: tranzaksiya holati\nHY010: umumiy xato\n22002: ma’lumot xatosi\n40001: tranzaksiya bekor qilindi\n07002: dinamik SQL xatosi","nom":"remaining classes"}]</script>
   <script type="text/plain" class="yechim">
 TOIFA = {"00": "muvaffaqiyat", "01": "ogohlantirish", "07": "dinamik SQL xatosi", "08": "ulanish xatosi",
          "22": "ma’lumot xatosi", "23": "yaxlitlik cheklovi", "25": "tranzaksiya holati", "28": "avtorizatsiya",
@@ -960,7 +960,7 @@ while True:
     if v == "END":
         break
   </script>
-  <script type="application/json" class="testlar">[{"in":"8\nAziz\nNULL\nMalika Tursunova\nOtabek\nEND","out":"Aziz (ind=4)\nNULL (ind=-1)\nMalika  (ind=16) 01004\nOtabek (ind=6)","nom":"aralash"},{"in":"5\nJasur\nLi\nEND","out":"Jasu (ind=5) 01004\nLi (ind=2)","nom":"chegara: 5 bayt"},{"in":"6\nJasur\nEND","out":"Jasur (ind=5)","nom":"aynan sig‘adi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"8\nAziz\nNULL\nMalika Tursunova\nOtabek\nEND","out":"Aziz (ind=4)\nNULL (ind=-1)\nMalika  (ind=16) 01004\nOtabek (ind=6)","nom":"mixed"},{"in":"5\nJasur\nLi\nEND","out":"Jasu (ind=5) 01004\nLi (ind=2)","nom":"limit: 5 bytes"},{"in":"6\nJasur\nEND","out":"Jasur (ind=5)","nom":"fits exactly"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 while True:
@@ -988,7 +988,7 @@ INSERT INTO dalillar VALUES (1,1,'chek'),(2,1,'video'),(3,2,'audio');
 """)
 naqsh = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"%","out":"dalillar: 3 ustun, 3 qator\ngumonlanuvchilar: 5 ustun, 0 qator\nishlar: 4 ustun, 2 qator","nom":"hammasi"},{"in":"d%","out":"dalillar: 3 ustun, 3 qator","nom":"d bilan boshlanadi"},{"in":"%lar","out":"dalillar: 3 ustun, 3 qator\ngumonlanuvchilar: 5 ustun, 0 qator\nishlar: 4 ustun, 2 qator","nom":"…lar"},{"in":"x%","out":"Jadval topilmadi","nom":"yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"%","out":"dalillar: 3 ustun, 3 qator\ngumonlanuvchilar: 5 ustun, 0 qator\nishlar: 4 ustun, 2 qator","nom":"all"},{"in":"d%","out":"dalillar: 3 ustun, 3 qator","nom":"starts with d"},{"in":"%lar","out":"dalillar: 3 ustun, 3 qator\ngumonlanuvchilar: 5 ustun, 0 qator\nishlar: 4 ustun, 2 qator","nom":"…lar"},{"in":"x%","out":"Jadval topilmadi","nom":"no"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1021,7 +1021,7 @@ INSERT INTO ishlar VALUES (1,'Bozordagi o‘g‘rilik','Asaka','ochiq'),(2,'Yo�
 """)
 SQL = "SELECT COUNT(*) FROM ishlar WHERE tuman = ? AND holat = 'ochiq'"   # SQLPrepare — bir marta
   </script>
-  <script type="application/json" class="testlar">[{"in":"Asaka\nXonobod\nAndijon\nEND","out":"Asaka: 2\nXonobod: 1\nAndijon: 0\nBajarildi: 3 marta, so‘rov matni: 1 ta","nom":"uch tuman"},{"in":"END","out":"Bajarildi: 0 marta, so‘rov matni: 1 ta","nom":"bo‘sh ro‘yxat"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Asaka\nXonobod\nAndijon\nEND","out":"Asaka: 2\nXonobod: 1\nAndijon: 0\nBajarildi: 3 marta, so‘rov matni: 1 ta","nom":"three districts"},{"in":"END","out":"Bajarildi: 0 marta, so‘rov matni: 1 ta","nom":"an empty list"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1053,7 +1053,7 @@ INSERT INTO joylar VALUES ('ombor', 10, 3), ('ekspertiza', 1, 0);
 INSERT INTO dalillar VALUES (1,'ombor'), (2,'ombor'), (3,'ombor');
 """)
   </script>
-  <script type="application/json" class="testlar">[{"in":"1 ekspertiza\n2 ekspertiza\n3 ombor\nEND","out":"COMMIT: dalil 1 → ekspertiza\nROLLBACK: ekspertiza to‘la\nCOMMIT: dalil 3 → ombor\nekspertiza 1/1\nombor 2/10","nom":"sig‘im to‘ldi"},{"in":"2 ekspertiza\n2 ombor\n1 ekspertiza\nEND","out":"COMMIT: dalil 2 → ekspertiza\nCOMMIT: dalil 2 → ombor\nCOMMIT: dalil 1 → ekspertiza\nekspertiza 1/1\nombor 2/10","nom":"bo‘shatib, qayta to‘ldirish"}]</script>
+  <script type="application/json" class="testlar">[{"in":"1 ekspertiza\n2 ekspertiza\n3 ombor\nEND","out":"COMMIT: dalil 1 → ekspertiza\nROLLBACK: ekspertiza to‘la\nCOMMIT: dalil 3 → ombor\nekspertiza 1/1\nombor 2/10","nom":"capacity is full"},{"in":"2 ekspertiza\n2 ombor\n1 ekspertiza\nEND","out":"COMMIT: dalil 2 → ekspertiza\nCOMMIT: dalil 2 → ombor\nCOMMIT: dalil 1 → ekspertiza\nekspertiza 1/1\nombor 2/10","nom":"free and refill"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1154,7 +1154,7 @@ while True:
     q = s.split()
     # deskriptorlar holatini saqlang: turi, otasi, tirikmi, ulanganmi
     </script>
-    <script type="application/json" class="testlar">[{"in":"ALLOC ENV e1\nALLOC DBC d1 e1\nCONNECT d1\nALLOC STMT s1 d1\nFREE STMT s1\nDISCONNECT d1\nFREE DBC d1\nFREE ENV e1\nEND","out":"Oqish yo‘q","nom":"namunali tartib"},{"in":"ALLOC ENV e1\nALLOC DBC d1 e1\nCONNECT d1\nALLOC STMT s1 d1\nFREE DBC d1\nFREE ENV e1\nEND","out":"5-qator: HY010\n6-qator: HY010\nOqish: e1, d1, s1","nom":"teskari tartib buzilgan"},{"in":"ALLOC ENV e1\nALLOC DBC d1 e9\nALLOC DBC d1 e1\nALLOC STMT s1 d1\nCONNECT d1\nALLOC STMT s1 d1\nALLOC STMT s2 d1\nDISCONNECT d1\nFREE DBC d1\nEND","out":"2-qator: SQL_INVALID_HANDLE\n4-qator: 08003\nOqish: e1","nom":"DISCONNECT STMT’larni bo‘shatadi"},{"in":"ALLOC ENV e1\nALLOC DBC d1 e1\nDISCONNECT d1\nFREE STMT s5\nFREE DBC d1\nFREE DBC d1\nEND","out":"3-qator: 08003\n4-qator: SQL_INVALID_HANDLE\n6-qator: SQL_INVALID_HANDLE\nOqish: e1","nom":"ikki marta bo‘shatish"}]</script>
+    <script type="application/json" class="testlar">[{"in":"ALLOC ENV e1\nALLOC DBC d1 e1\nCONNECT d1\nALLOC STMT s1 d1\nFREE STMT s1\nDISCONNECT d1\nFREE DBC d1\nFREE ENV e1\nEND","out":"Oqish yo‘q","nom":"sample order"},{"in":"ALLOC ENV e1\nALLOC DBC d1 e1\nCONNECT d1\nALLOC STMT s1 d1\nFREE DBC d1\nFREE ENV e1\nEND","out":"5-qator: HY010\n6-qator: HY010\nOqish: e1, d1, s1","nom":"reverse order is broken"},{"in":"ALLOC ENV e1\nALLOC DBC d1 e9\nALLOC DBC d1 e1\nALLOC STMT s1 d1\nCONNECT d1\nALLOC STMT s1 d1\nALLOC STMT s2 d1\nDISCONNECT d1\nFREE DBC d1\nEND","out":"2-qator: SQL_INVALID_HANDLE\n4-qator: 08003\nOqish: e1","nom":"DISCONNECT frees the STMT handles"},{"in":"ALLOC ENV e1\nALLOC DBC d1 e1\nDISCONNECT d1\nFREE STMT s5\nFREE DBC d1\nFREE DBC d1\nEND","out":"3-qator: 08003\n4-qator: SQL_INVALID_HANDLE\n6-qator: SQL_INVALID_HANDLE\nOqish: e1","nom":"double free"}]</script>
     <script type="text/plain" class="yechim">
 h = {}                     # nom -> {"tur", "ota", "tirik", "ulangan"}
 tartib = []                # ajratilish tartibi
@@ -1482,7 +1482,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

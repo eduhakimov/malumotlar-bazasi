@@ -661,15 +661,15 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
    {"t":"Нормализация (normalization)","d":"Процесс разбиения таблиц на части по последовательным правилам (нормальным формам), чтобы избавить их от избыточности и аномалий."},
-   {"t":"Anomaliya","d":"Противоречие или потеря данных, возникающие при добавлении, изменении или удалении данных в плохо построенной таблице."},
+   {"t":"Аномалия","d":"Противоречие или потеря данных, возникающие при добавлении, изменении или удалении данных в плохо построенной таблице."},
    {"t":"Функциональная зависимость X → Y","d":"Каждому значению X соответствует <b>только одно</b> значение Y. Пример: <code>talaba_id → ism</code>."},
    {"t":"Частичная зависимость","d":"Неключевой атрибут зависит только от <b>части</b> составного ключа: при ключе (talaba_id, fan_id) — <code>talaba_id → ism</code>."},
    {"t":"Транзитивная зависимость","d":"Атрибут зависит от ключа через другой неключевой атрибут: <code>talaba_id → guruh → kurator</code>."},
-   {"t":"Atomar qiymat","d":"Значение, неделимое по смыслу. «Jasur, Sardor» или «90-123-45-67; 93-…» — не атомарны."},
-   {"t":"Dekompozitsiya","d":"Разбиение таблицы на несколько меньших. Должно быть <b>без потерь</b>: JOIN восстанавливает исходную таблицу в точности."},
-   {"t":"Mohiyat (entity)","d":"Тип реального или абстрактного объекта, о котором хранятся данные: Студент, Следователь, Уголовное дело."},
+   {"t":"Атомарное значение","d":"Значение, неделимое по смыслу. «Jasur, Sardor» или «90-123-45-67; 93-…» — не атомарны."},
+   {"t":"Декомпозиция","d":"Разбиение таблицы на несколько меньших. Должно быть <b>без потерь</b>: JOIN восстанавливает исходную таблицу в точности."},
+   {"t":"Сущность (entity)","d":"Тип реального или абстрактного объекта, о котором хранятся данные: Студент, Следователь, Уголовное дело."},
    {"t":"Связь (relationship)","d":"Связь между сущностями: Следователь <i>ведёт</i> Дело."},
-   {"t":"Kardinallik","d":"Сколько экземпляров одной сущности соответствует экземпляру другой в связи: 1:1, 1:N, M:N."}
+   {"t":"Кардинальность","d":"Сколько экземпляров одной сущности соответствует экземпляру другой в связи: 1:1, 1:N, M:N."}
   ]
   </script></div>
 </section>
@@ -709,7 +709,7 @@ SELECT DISTINCT tergovchi, bolim FROM jurnal;
   </tbody></table></div>
 
   <h3>Улика №2: функциональная зависимость</h3>
-  <div class="callout def"><span class="ct">Определение</span><p><strong>Функциональная зависимость</strong> (functional dependency) <code>X → Y</code>: если в любых двух строках таблицы значения X совпадают, то значения Y тоже обязательно совпадают. «X определяет Y». Примеры: <code>ПИНФЛ → Ф. И. О.</code>, <code>avtomobil_raqami → egasi</code>, <code>guruh → kurator</code>.</p></div>
+  <div class="callout def"><span class="ct">Определение</span><p><strong>Функциональная зависимость</strong> (functional dependency) <code>X → Y</code>: если в любых двух строках таблицы значения X совпадают, то значения Y тоже обязательно совпадают. «X определяет Y». Примеры: <code>ПИНФЛ → Ф. И. О.</code>, <code>номер_автомобиля → владелец</code>, <code>группа → куратор</code>.</p></div>
   <p>ФЗ — это <b>бизнес-правило</b>, а не случайность в таблице. Данные могут лишь <b>опровергнуть</b> ФЗ (если найдутся две противоречащие строки), но доказать её — никогда. Проверьте на «детекторе ФЗ» ниже: выберите левую часть (X) и правую часть (Y) — детектор поищет в таблице противоречащих «свидетелей».</p>
 
   <div class="card" id="m06-fd">
@@ -761,12 +761,12 @@ SELECT DISTINCT tergovchi, bolim FROM jurnal;
   <div class="callout def"><span class="ct">Определение</span><p>Таблица находится в <strong>первой нормальной форме (1NF)</strong>, если: (1) значение в каждой ячейке <b>атомарно</b> (неделимо); (2) нет <b>повторяющихся групп</b> (столбцов вроде подозреваемый1, подозреваемый2, подозреваемый3); (3) есть <b>первичный ключ</b>, однозначно определяющий каждую строку. Эту форму Кодд ввёл в 1970 году вместе с реляционной моделью.</p></div>
   <div class="grid c2">
     <div class="card"><h4 style="margin-top:0;color:var(--bad)">✕ Ненормализованная (UNF)</h4>
-    <div class="table-wrap"><table><thead><tr><th>ish_id</th><th>дата</th><th>tergovchi</th><th>gumondorlar</th></tr></thead><tbody>
+    <div class="table-wrap"><table><thead><tr><th>ish_id</th><th>дата</th><th>следователь</th><th>gumondorlar</th></tr></thead><tbody>
       <tr><td>A-101</td><td>11.02</td><td>Qodirov</td><td>Jasur (90-12…), Sardor (93-44…)</td></tr>
       <tr><td>A-102</td><td>05.03</td><td>Rahimova</td><td>Malika (99-71…)</td></tr>
     </tbody></table></div><p style="margin:0">Несколько человек и телефонов в одной ячейке — нельзя ни искать, ни сортировать.</p></div>
     <div class="card"><h4 style="margin-top:0;color:var(--ok)">✓ 1NF</h4>
-    <div class="table-wrap"><table><thead><tr><th><u>ish_id</u></th><th><u>gumondor_id</u></th><th>дата</th><th>tergovchi</th><th>gumondor</th><th>tel</th></tr></thead><tbody>
+    <div class="table-wrap"><table><thead><tr><th><u>ish_id</u></th><th><u>gumondor_id</u></th><th>дата</th><th>следователь</th><th>gumondor</th><th>tel</th></tr></thead><tbody>
       <tr><td>A-101</td><td>7</td><td>11.02</td><td>Qodirov</td><td>Jasur</td><td>90-12…</td></tr>
       <tr><td>A-101</td><td>9</td><td>11.02</td><td>Qodirov</td><td>Sardor</td><td>93-44…</td></tr>
       <tr><td>A-102</td><td>4</td><td>05.03</td><td>Rahimova</td><td>Malika</td><td>99-71…</td></tr>
@@ -777,7 +777,7 @@ SELECT DISTINCT tergovchi, bolim FROM jurnal;
   <div class="w-quiz" data-title="Проверка 1NF"><script type="application/json">
   [{"q":"Какой столбец нарушает 1НФ?","o":["<code>telefonlar = '90-111-22-33, 93-555-44-11'</code>","<code>telefon = '90-111-22-33'</code>","<code>yosh = 19</code>","<code>shahar = 'Andijon'</code>"],"a":0,"e":"Два телефона в одной ячейке — значение не атомарно. Решение: отдельная таблица телефонов."},
    {"q":"Какая проблема в таблице со столбцами <code>fan1, fan2, fan3</code>?","o":["Повторяющаяся группа — нарушена 1НФ","Никаких проблем нет","Нарушена 3НФ, а 1НФ выполнена","Только нет первичного ключа"],"a":0,"e":"Группа повторяющихся столбцов противоречит 1НФ. Чтобы добавить четвёртый предмет, придётся менять структуру таблицы."},
-   {"q":"<code>tugilgan_sana = '2006-05-14'</code> atomar qiymatmi?","o":["Да — дата обычно используется как одно значение","Нет — её нужно разбить на год, месяц и день","Атомарна только в MySQL","Дата никогда не атомарна"],"a":0,"e":"Атомарность зависит от смысла: если дату всегда используют целиком, она атомарна. Хранить имя и фамилию в одном столбце тоже часто допустимо."}]
+   {"q":"<code>tugilgan_sana = '2006-05-14'</code> — атомарное значение?","o":["Да — дата обычно используется как одно значение","Нет — её нужно разбить на год, месяц и день","Атомарна только в MySQL","Дата никогда не атомарна"],"a":0,"e":"Атомарность зависит от смысла: если дату всегда используют целиком, она атомарна. Хранить имя и фамилию в одном столбце тоже часто допустимо."}]
   </script></div>
 </section>
 
@@ -803,10 +803,10 @@ gumondor_id           → gumondor, tel           <span class="tc">-- kalitning 
       <rect class="k" x="10" y="70" width="80" height="34"/><text x="50" y="92" text-anchor="middle">ish_id</text>
       <rect class="k" x="90" y="70" width="110" height="34"/><text x="145" y="92" text-anchor="middle">gumondor_id</text>
       <rect x="200" y="70" width="70" height="34"/><text x="235" y="92" text-anchor="middle">дата</text>
-      <rect x="270" y="70" width="90" height="34"/><text x="315" y="92" text-anchor="middle">tergovchi</text>
+      <rect x="270" y="70" width="90" height="34"/><text x="315" y="92" text-anchor="middle">следователь</text>
       <rect x="360" y="70" width="90" height="34"/><text x="405" y="92" text-anchor="middle">gumondor</text>
       <rect x="450" y="70" width="60" height="34"/><text x="480" y="92" text-anchor="middle">tel</text>
-      <rect x="510" y="70" width="70" height="34"/><text x="545" y="92" text-anchor="middle">roli</text>
+      <rect x="510" y="70" width="70" height="34"/><text x="545" y="92" text-anchor="middle">роль</text>
       <path class="p" d="M50,70 C50,30 235,30 235,68"/><path class="p" d="M50,70 C50,20 315,20 315,68"/>
       <path class="p" d="M145,104 C145,145 405,145 405,106"/><path class="p" d="M145,104 C145,160 480,160 480,106"/>
       <path class="f" d="M95,70 C120,5 545,5 545,68"/>
@@ -911,7 +911,7 @@ BOLIM     (<u>bolim_id</u>, nomi, telefon)</pre>
   <script>
   (function(){
     var w=document.getElementById('m06-nf'); if(!w) return;
-    var T=['полная зависимость ✓','частичная (2NF ✕)','tranzitiv (3NF ✕)'];
+    var T=['полная зависимость ✓','частичная (2NF ✕)','транзитивная (3NF ✕)'];
     var P=[
       {sx:'BAHOLAR(<u>talaba_id</u>, <u>fan_id</u>, ism, fan_nomi, baho)',fd:'talaba_id → ism\nfan_id → fan_nomi\n(talaba_id, fan_id) → baho',a:[['ism',1],['fan_nomi',1],['baho',0]],res:'TALABA(talaba_id, ism)\nFAN(fan_id, fan_nomi)\nBAHO(talaba_id, fan_id, baho)'},
       {sx:'TALABA(<u>talaba_id</u>, ism, guruh, kurator, kurator_tel)',fd:'talaba_id → ism, guruh\nguruh → kurator\nkurator → kurator_tel',a:[['ism',0],['guruh',0],['kurator',2],['kurator_tel',2]],res:'TALABA(talaba_id, ism, guruh)\nGURUH(guruh, kurator)\nKURATOR(kurator, kurator_tel)\n\nКлюч из одного столбца — частичной зависимости быть не может, таблица уже была во 2НФ.'},
@@ -921,7 +921,7 @@ BOLIM     (<u>bolim_id</u>, nomi, telefon)</pre>
     var k=0,tan=[];
     function q(c){return w.querySelector(c);}
     function show(){
-      var p=P[k];tan=p.a.map(function(){return -1;});q('.m06-no').textContent='Jadval '+(k+1)+' / '+P.length;
+      var p=P[k];tan=p.a.map(function(){return -1;});q('.m06-no').textContent='Таблица '+(k+1)+' / '+P.length;
       q('.m06-sx').innerHTML=p.sx;q('.m06-fd').textContent='Зависимости:\n'+p.fd;q('.m06-out').style.display='none';
       var h='';p.a.forEach(function(x,i){h+='<div class="m06-r" data-i="'+i+'"><b>'+x[0]+'</b><div class="m06-bt">'+T.map(function(t,j){return '<button type="button" class="btn sm" data-j="'+j+'">'+t+'</button>';}).join('')+'</div></div>';});
       q('.m06-rows').innerHTML=h;
@@ -969,8 +969,8 @@ UPDATE guruhlar SET kurator = 'Abdullayev' WHERE guruh = 'KI-21';
   <div class="callout info"><span class="ct">А вы знали? И после 3NF есть жизнь</span><p>Нормальная форма Бойса — Кодда (<b>BCNF</b>, 1974) — более строгий вариант 3NF: каждый детерминант (левая часть ФЗ) должен быть потенциальным ключом. 4NF и 5NF работают с многозначными зависимостями и зависимостями соединения. На практике для большинства баз считается, что <b>3NF достаточно</b>. Иногда же ради скорости отчётов намеренно проводят <b>денормализацию</b> (например, в хранилищах данных) — но это должно быть осознанным решением, а не небрежностью.</p></div>
 
   <div class="w-trials" data-title="Предскажите: какая это нормальная форма?"><script type="application/json">
-  [{"t":"Таблица с ключом из одного столбца","task":"<p><code>TALABA(<u>id</u>, ism, telefon)</code>, зависимости: <code>id → ism, telefon</code>. Все значения атомарны.</p>","predict":{"q":"Какая высшая нормальная форма?","o":["1NF","2NF","3NF","Normallashmagan"],"a":2},"result":"3NF","why":"Ключ из одного столбца → частичной зависимости нет (2НФ); имя и телефон не зависят друг от друга → транзитивности нет (3НФ)."},
-   {"t":"Город и область","task":"<p><code>MIJOZ(<u>id</u>, ism, shahar, viloyat)</code>, <code>id → shahar</code>, <code>shahar → viloyat</code>.</p>","predict":{"q":"Какая форма нарушена?","o":["1NF","2NF","3NF","Hech biri"],"a":2},"result":"Нарушена 3НФ (таблица во 2НФ)","why":"id → shahar → viloyat — tranzitiv zanjir. Yechim: SHAHAR(shahar, viloyat) jadvali.","more":"Город Андижан всегда находится в Андижанской области — этот факт должен храниться один раз."},
+  [{"t":"Таблица с ключом из одного столбца","task":"<p><code>TALABA(<u>id</u>, ism, telefon)</code>, зависимости: <code>id → ism, telefon</code>. Все значения атомарны.</p>","predict":{"q":"Какая высшая нормальная форма?","o":["1NF","2NF","3NF","Ненормализованная"],"a":2},"result":"3NF","why":"Ключ из одного столбца → частичной зависимости нет (2НФ); имя и телефон не зависят друг от друга → транзитивности нет (3НФ)."},
+   {"t":"Город и область","task":"<p><code>MIJOZ(<u>id</u>, ism, shahar, viloyat)</code>, <code>id → shahar</code>, <code>shahar → viloyat</code>.</p>","predict":{"q":"Какая форма нарушена?","o":["1NF","2NF","3NF","Ни один из них"],"a":2},"result":"Нарушена 3НФ (таблица во 2НФ)","why":"id → shahar → viloyat — транзитивная цепочка. Решение: таблица SHAHAR(shahar, viloyat).","more":"Город Андижан всегда находится в Андижанской области — этот факт должен храниться один раз."},
    {"t":"Составной ключ и частичная зависимость","task":"<p><code>DAVOMAT(<u>talaba_id</u>, <u>sana</u>, keldi, talaba_ismi)</code>, <code>talaba_id → talaba_ismi</code>.</p>","predict":{"q":"Какая высшая нормальная форма?","o":["1NF","2NF","3NF","BCNF"],"a":0},"result":"1NF","why":"talaba_ismi зависит только от части ключа (talaba_id) — нарушена 2НФ."}]
   </script></div>
 </section>
@@ -989,7 +989,7 @@ UPDATE guruhlar SET kurator = 'Abdullayev' WHERE guruh = 'KI-21';
     <tr><td>Многозначный атрибут</td><td>двойной овал</td><td>телефоны (несколько)</td></tr>
     <tr><td>Производный атрибут</td><td>пунктирный овал</td><td>возраст (вычисляется по дате рождения)</td></tr>
     <tr><td>Составной атрибут</td><td>овал, из которого выходят другие овалы</td><td>адрес → улица, дом, город</td></tr>
-    <tr><td>Связь</td><td>romb</td><td>«ведёт», «подозревается»</td></tr>
+    <tr><td>Связь</td><td>ромб</td><td>«ведёт», «подозревается»</td></tr>
   </tbody></table></div>
 
   <figure class="fig">
@@ -1006,19 +1006,19 @@ UPDATE guruhlar SET kurator = 'Abdullayev' WHERE guruh = 'KI-21';
       </style>
       <line x1="110" y1="135" x2="190" y2="135"/><line x1="290" y1="135" x2="360" y2="135"/><line x1="460" y1="135" x2="520" y2="135"/><line x1="620" y1="135" x2="650" y2="135"/>
       <line x1="60" y1="118" x2="40" y2="70"/><line x1="70" y1="118" x2="110" y2="70"/><line x1="410" y1="118" x2="380" y2="70"/><line x1="410" y1="118" x2="460" y2="70"/><line x1="570" y1="152" x2="560" y2="210"/><line x1="700" y1="152" x2="695" y2="210"/><line x1="240" y1="160" x2="240" y2="210"/>
-      <rect class="e" x="10" y="118" width="100" height="34"/><text x="60" y="140" text-anchor="middle">TERGOVCHI</text>
+      <rect class="e" x="10" y="118" width="100" height="34"/><text x="60" y="140" text-anchor="middle">СЛЕДОВАТЕЛЬ</text>
       <polygon class="r" points="240,108 290,135 240,162 190,135"/><text x="240" y="139" text-anchor="middle">ведёт</text>
       <rect class="e" x="360" y="118" width="100" height="34"/><text x="410" y="140" text-anchor="middle">ISH</text>
-      <polygon class="r" points="570,108 620,135 570,162 520,135"/><text x="570" y="139" text-anchor="middle">gumon</text>
+      <polygon class="r" points="570,108 620,135 570,162 520,135"/><text x="570" y="139" text-anchor="middle">подозрение</text>
       <rect class="e" x="650" y="118" width="100" height="34"/><text x="700" y="140" text-anchor="middle">GUMONDOR</text>
       <ellipse class="a" cx="40" cy="55" rx="38" ry="16"/><text x="40" y="59" text-anchor="middle" class="k">t_id</text>
       <ellipse class="a" cx="115" cy="55" rx="40" ry="16"/><text x="115" y="59" text-anchor="middle">фамилия</text>
       <ellipse class="a" cx="375" cy="55" rx="40" ry="16"/><text x="375" y="59" text-anchor="middle" class="k">ish_id</text>
       <ellipse class="a" cx="465" cy="55" rx="36" ry="16"/><text x="465" y="59" text-anchor="middle">дата</text>
-      <ellipse class="a" cx="555" cy="225" rx="34" ry="16"/><text x="555" y="229" text-anchor="middle">roli</text>
+      <ellipse class="a" cx="555" cy="225" rx="34" ry="16"/><text x="555" y="229" text-anchor="middle">роль</text>
       <ellipse class="d" cx="695" cy="225" rx="48" ry="16"/><text x="695" y="229" text-anchor="middle">ishlar_soni</text>
       <ellipse class="a" cx="240" cy="225" rx="58" ry="16"/><text x="240" y="229" text-anchor="middle">tayinlangan_sana</text>
-      <text class="c" x="125" y="128">1</text><text class="c" x="340" y="128">N (полное)</text><text class="c" x="475" y="128">М . С</text><text class="c" x="630" y="128">N (полное)</text>
+      <text class="c" x="125" y="128">1</text><text class="c" x="340" y="128">N</text><text class="c" x="475" y="128">M</text><text class="c" x="630" y="128">N</text>
     </svg>
     <figcaption><b>Рис. 6.2.</b> ER-диаграмма следственного отдела (нотация Чена): СЛЕДОВАТЕЛЬ 1 : N ДЕЛО, ДЕЛО M : N ПОДОЗРЕВАЕМЫЙ. У связей тоже могут быть атрибуты (роль, дата_назначения); пунктир — производный атрибут</figcaption>
   </figure>
@@ -1026,8 +1026,8 @@ UPDATE guruhlar SET kurator = 'Abdullayev' WHERE guruh = 'KI-21';
   <h3>Кардинальность и участие</h3>
   <div class="grid c3">
     <div class="feature"><div class="ic">1:1</div><h4>Один к одному</h4><p>Один гражданин — один биометрический паспорт (действующий). В таблицах: внешний ключ + <code>UNIQUE</code>.</p></div>
-    <div class="feature"><div class="ic">1: N</div><h4>Один ко многим</h4><p>Один следователь — много дел; одна группа — много студентов. В таблицах: внешний ключ на стороне «многих».</p></div>
-    <div class="feature"><div class="ic">М: Н</div><h4>Многие ко многим</h4><p>В одном деле много подозреваемых, один подозреваемый — во многих делах. В таблицах: отдельная <b>связующая таблица</b>.</p></div>
+    <div class="feature"><div class="ic">1:N</div><h4>Один ко многим</h4><p>Один следователь — много дел; одна группа — много студентов. В таблицах: внешний ключ на стороне «многих».</p></div>
+    <div class="feature"><div class="ic">M:N</div><h4>Многие ко многим</h4><p>В одном деле много подозреваемых, один подозреваемый — во многих делах. В таблицах: отдельная <b>связующая таблица</b>.</p></div>
   </div>
   <p><b>Участие</b> (participation) — обязан ли каждый экземпляр сущности участвовать в связи: <b>полное</b> (у каждого дела обязательно есть следователь — в нотации Чена двойная линия) или <b>частичное</b> (у нового следователя дел может ещё не быть). В прикладных программах (MySQL Workbench, draw.io, dbdiagram.io) часто используют нотацию <b>«воронья лапка»</b> (crow’s foot): «лапка» на конце линии — «много», чёрточка — «один», кружок — «может быть ноль».</p>
 
@@ -1065,7 +1065,7 @@ CREATE TABLE ish_gumondor (
   </script></div>
 
   <div class="w-match" data-title="Определите кардинальность"><script type="application/json">
-  [["Студент — Студенческий билет (действующий)","1 : 1"],["Guruh — Talaba","1 : N"],["Студент — Предмет (изучает)","M : N"],["Viloyat — Tuman","1 : N"],["Aktyor — Film","M : N"]]
+  [["Студент — Студенческий билет (действующий)","1 : 1"],["Группа — Студент","1 : N"],["Студент — Предмет (изучает)","M : N"],["Область — Район","1 : N"],["Актёр — Фильм","M : N"]]
   </script></div>
   <div class="callout note"><span class="ct">ER и нормализация — друзья</span><p>Таблицы, полученные из правильно нарисованной ER-диаграммы, обычно уже близки к 3NF. А нормализация — инструмент <b>проверки</b> ER-проекта: если в таблице нашлась частичная или транзитивная зависимость, значит, в ER «спряталась» какая-то сущность. Подробное построение ER-диаграмм вы уже отработали на практическом занятии 1; здесь мы закрепили его теоретическую основу.</p></div>
 </section>
@@ -1113,13 +1113,13 @@ CREATE TABLE ish_gumondor (
   [{"q":"В таблице телефон следователя повторяется в 40 строках, а обновили только в одной. Какая это аномалия?","o":["Аномалия обновления","Аномалия вставки","Аномалия удаления","Не аномалия"],"a":0,"e":"Один факт во многих местах — противоречие при обновлении."},
    {"q":"Что означает <code>X → Y</code>?","o":["Значение X однозначно определяет значение Y","Значение Y определяет X","X и Y равны","X — внешний ключ к Y"],"a":0,"e":"Одинаковый X — одинаковый Y."},
    {"q":"Каково требование 1НФ?","o":["Атомарное значение в каждой ячейке","Нет транзитивной зависимости","Нет частичной зависимости","Каждый детерминант — ключ"],"a":0,"e":"Остальное — требования 2НФ, 3НФ и НФБК."},
-   {"q":"В каких таблицах возможна частичная зависимость?","o":["С составным первичным ключом","Только с ключом из одного столбца","Kalitsiz","Только в таблицах в 3НФ"],"a":0,"e":"«Часть» ключа есть только у составного ключа."},
-   {"q":"<code>MIJOZ(<u>id</u>, shahar, viloyat)</code>, <code>shahar → viloyat</code>. Какая форма нарушена?","o":["3NF","1NF","2NF","Hech biri"],"a":0,"e":"Транзитивная зависимость id → shahar → viloyat."},
+   {"q":"В каких таблицах возможна частичная зависимость?","o":["С составным первичным ключом","Только с ключом из одного столбца","Без ключа","Только в таблицах в 3НФ"],"a":0,"e":"«Часть» ключа есть только у составного ключа."},
+   {"q":"<code>MIJOZ(<u>id</u>, shahar, viloyat)</code>, <code>shahar → viloyat</code>. Какая форма нарушена?","o":["3NF","1NF","2NF","Ни один из них"],"a":0,"e":"Транзитивная зависимость id → shahar → viloyat."},
    {"q":"Что означает, что декомпозиция выполнена без потерь?","o":["При JOIN частей исходная таблица восстанавливается в точности","Общий объём частей мал","В частях нет NULL","Частей не больше двух"],"a":0,"e":"Восстановление без лишних ложных строк и без потерь."},
-   {"q":"Какой фигурой изображается связь в нотации Чена?","o":["Romb","Прямоугольник","Овал","Двойной овал"],"a":0,"e":"Прямоугольник — сущность, овал — атрибут."},
+   {"q":"Какой фигурой изображается связь в нотации Чена?","o":["Ромб","Прямоугольник","Овал","Двойной овал"],"a":0,"e":"Прямоугольник — сущность, овал — атрибут."},
    {"q":"Как многозначный атрибут (например, телефоны) переносится в таблицу?","o":["В виде отдельной таблицы","В одном столбце через запятую","Столбцы tel1, tel2, tel3","Вообще не хранится"],"a":0,"e":"Отдельная таблица в соответствии с требованием 1НФ."},
    {"q":"В какую таблицу ставится внешний ключ в связи 1 : N?","o":["В таблицу на стороне N («многие»)","В таблицу на стороне «1»","В обе","В связующую таблицу"],"a":0,"e":"Каждое дело хранит id своего следователя."},
-   {"q":"Что кратко выражает фраза «ключ, весь ключ и только ключ»?","o":["Требования 1НФ, 2НФ и 3НФ","SQL sintaksisini","ER notatsiyasini","Indekslash qoidalarini"],"a":0,"e":"Ключ — 1НФ, весь ключ — 2НФ, только ключ — 3НФ."}]
+   {"q":"Что кратко выражает фраза «ключ, весь ключ и только ключ»?","o":["Требования 1НФ, 2НФ и 3НФ","Синтаксис SQL","ER notatsiyasini","Правила индексации"],"a":0,"e":"Ключ — 1НФ, весь ключ — 2НФ, только ключ — 3НФ."}]
   </script></div>
 </section>
 
@@ -1371,7 +1371,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

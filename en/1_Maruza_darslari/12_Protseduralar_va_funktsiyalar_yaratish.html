@@ -867,7 +867,7 @@ code{color:var(--accent)}
       q('.m12-tb').innerHTML=H.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td class="'+(chg[r[0]]?'ch':'')+'">'+fmt(r[2])+'</td></tr>';}).join('');
       q('.m12-j').innerHTML=J.length?J.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+fmt(r[2])+'</td></tr>';}).join(''):'<tr><td colspan="3" style="color:var(--muted)">(empty)</td></tr>';
     }
-    function vars(v){q('.m12-v').innerHTML='p_kimdan = '+v.a+'<br>p_kimga = '+v.b+'<br>p_summa = '+fmt(v.s)+'<br>v_balans = '+(v.bal===undefined?'NULL':fmt(v.bal))+'<br>p_holat = '+(v.h?"'"+v.h+"'":'NULL')+'<br>tranzaksiya: '+(v.tx||'—');}
+    function vars(v){q('.m12-v').innerHTML='p_kimdan = '+v.a+'<br>p_kimga = '+v.b+'<br>p_summa = '+fmt(v.s)+'<br>v_balans = '+(v.bal===undefined?'NULL':fmt(v.bal))+'<br>p_holat = '+(v.h?"'"+v.h+"'":'NULL')+'<br>transaction: '+(v.tx||'—');}
     function hl(i,c){var sp=w.querySelectorAll('.m12-code span');sp.forEach(function(s){s.className='';});if(i>=0&&sp[i])sp[i].className=c||'on';}
     function reset(){H=BASE.map(function(r){return r.slice();});J=[];chg={};draw();vars({a:'—',b:'—',s:0});hl(-1);q('.m12-msg').textContent='';q('.m12-net').textContent='';run=null;}
     function find(id){for(var i=0;i<H.length;i++)if(H[i][0]===id)return H[i];return null;}
@@ -1106,7 +1106,7 @@ SELECT * FROM hisob;
   <div class="minut"><h4>// REMEMBER IN 1 MINUTE</h4><ol>
     <li>A procedure is a named set of operations stored in the database; called with <code>CALL</code>; IN/OUT/INOUT parameters.</li>
     <li>A function returns one value (<code>RETURNS</code>, <code>RETURN</code>) and is used inside SELECT.</li>
-    <li>MySQL is not supported <code>DELIMITER $$</code>, <code>DECLARE</code> at the head of the body, <code>SIGNAL SQLSTATE '45000'</code>, <code>EXIT HANDLER</code>.</li>
+    <li>MySQL: <code>DELIMITER $$</code>, <code>DECLARE</code> at the start of the body, <code>SIGNAL SQLSTATE '45000'</code>, <code>EXIT HANDLER</code>.</li>
     <li>Advantages: a single rule, few network round trips, <code>GRANT EXECUTE</code> security. Drawback: lock-in to the DBMS.</li>
     <li>SQLite: no procedures → VIEW, INSTEAD OF trigger, <code>create_function</code>.</li>
   </ol></div>
@@ -1116,14 +1116,14 @@ SELECT * FROM hisob;
     <div><span class="e">🚆</span><b>Ticket sales</b>A “seat reservation” procedure: is the seat free → reserve it → wait for payment — in one transaction.</div>
   </div>
   <div class="w-match" data-title="Task ↔ most suitable tool"><script type="application/json">
-  [["Calculating each order's delivery price inside a SELECT","Stored function"],["Processing an order: check the stock, reduce it, record the payment","Saqlanadigan protsedura"],["Automatically writing every price change to a history table","Trigger"],["Using a Python function inside SQL in SQLite","con.create_function()"],["An action like a parameterised “CALL” in SQLite","INSTEAD OF trigger + empty VIEW"]]
+  [["Calculating each order's delivery price inside a SELECT","Stored function"],["Processing an order: check the stock, reduce it, record the payment","Stored procedure"],["Automatically writing every price change to a history table","Trigger"],["Using a Python function inside SQL in SQLite","con.create_function()"],["An action like a parameterised “CALL” in SQLite","INSTEAD OF trigger + empty VIEW"]]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 12"><script type="application/json">
-  [{"q":"How is a stored procedure called (MySQL)?","o":["CALL nom(…);","SELECT nom(…);","EXECUTE TRIGGER nom;","RUN nom;"],"a":0,"e":"CALL — protsedura; SELECT ichida — funksiya."},
+  [{"q":"How is a stored procedure called (MySQL)?","o":["CALL nom(…);","SELECT nom(…);","EXECUTE TRIGGER nom;","RUN nom;"],"a":0,"e":"CALL means a procedure; used inside SELECT means a function."},
    {"q":"Which parameter type returns a result from a procedure to the caller?","o":["OUT","IN","RETURN","DEFAULT"],"a":0,"e":"An OUT (or INOUT) parameter is written into the caller's variable."},
    {"q":"What is the main difference between a function and a procedure?","o":["It returns exactly one value and is used inside SQL expressions","It accepts no parameters","It exists only in Oracle","It is fired automatically by an event"],"a":0,"e":"RETURNS/RETURN is the mark of a function."},
    {"q":"Why is <code>DELIMITER $$</code> written in MySQL?","o":["So that ; in the procedure body does not cut the command off","To speed up the procedure","To separate the parameters","To write a comment"],"a":0,"e":"The client treats $$ as the end of the command."},
@@ -1383,7 +1383,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

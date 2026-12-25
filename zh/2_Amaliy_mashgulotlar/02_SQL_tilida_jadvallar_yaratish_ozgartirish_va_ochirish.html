@@ -789,7 +789,7 @@ SELECT * FROM ishlar;
       w.querySelectorAll('.a02q-g span').forEach(function(s){ s.className=G[s.dataset.g]?'ok':'no'; });
       if(!G.nn) msg='⛔ NOT NULL constraint failed: '+(r===null?'dalillar.raqam':'dalillar.ish_id')+' ——必填字段为空。';
       else if(!G.uq) msg='⛔ UNIQUE constraint failed: dalillar.raqam——编号为“'+r+'”的证据已存在。';
-      else if(!G.ck) msg='⛔ CHECK constraint failed: xavf BETWEEN 1 AND 5 — «'+x+'» ruxsat etilmagan.';
+      else if(!G.ck) msg='⛔ CHECK constraint failed: xavf BETWEEN 1 AND 5 — «'+x+'”不被允许。';
       else if(!G.fk) msg='⛔ FOREIGN KEY constraint failed——编号为 '+i+'的案件不存在。';
       if(msg){ w.querySelector('.a02q-m').innerHTML='<span style="color:var(--bad)">'+msg.replace(/</g,'&lt;')+'</span>'; return; }
       rows.push([nid++,r,t,xn,Number(i)]); draw(rows.length-1);
@@ -811,8 +811,8 @@ SELECT * FROM ishlar;
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="DDL 陷阱"><script type="application/json">
   [{"t":"UNIQUE 与 NULL","task":"<pre class=\"code\">CREATE TABLE t (raqam TEXT UNIQUE);\nINSERT INTO t VALUES (NULL);\nINSERT INTO t VALUES (NULL);</pre>","predict":{"q":"第二条 INSERT 会怎样？","o":["UNIQUE 错误","成功——保存两个 NULL","第二个 NULL 自动变为 0","表被删除"],"a":1},"result":"两行都会添加","why":"NULL 表示“未知”——两个未知值不视为相等，所以 UNIQUE 不把它们当作重复。","more":"若编号必须填写，就同时写 <code>NOT NULL UNIQUE</code>。"},
-   {"t":"DEFAULT 何时生效？","task":"<pre class=\"code\">CREATE TABLE ishlar (id INTEGER PRIMARY KEY, holat TEXT DEFAULT 'ochiq');\nINSERT INTO ishlar (id, holat) VALUES (1, NULL);\nSELECT holat FROM ishlar;</pre>","predict":{"q":"Natija?","o":["ochiq","NULL","错误","空字符串"],"a":1},"result":"<code>NULL</code>","why":"只有当 INSERT 中<b>完全没有写出</b>该列时 DEFAULT 才生效。若显式写了 NULL，就保存 NULL。","more":"要避免这种情况：<code>holat TEXT NOT NULL DEFAULT 'ochiq'</code>。"},
-   {"t":"Avtoraqam","task":"<pre class=\"code\">CREATE TABLE t (id INTEGER PRIMARY KEY, x TEXT);\nINSERT INTO t (x) VALUES ('a'), ('b');\nSELECT id FROM t;</pre>","predict":{"q":"id 列中会是什么？","o":["NULL, NULL","1, 2","0, 1","报错：未给出 id"],"a":1},"result":"<code>1</code>, <code>2</code>","why":"在 SQLite 中，<code>INTEGER PRIMARY KEY</code> 列是内部行号（rowid）的别名——不给值时自动取下一个编号。","more":"在 MySQL 中要为此写 <code>AUTO_INCREMENT</code>。"},
+   {"t":"DEFAULT 何时生效？","task":"<pre class=\"code\">CREATE TABLE ishlar (id INTEGER PRIMARY KEY, holat TEXT DEFAULT 'ochiq');\nINSERT INTO ishlar (id, holat) VALUES (1, NULL);\nSELECT holat FROM ishlar;</pre>","predict":{"q":"结果是什么？","o":["开区间","NULL","错误","空字符串"],"a":1},"result":"<code>NULL</code>","why":"只有当 INSERT 中<b>完全没有写出</b>该列时 DEFAULT 才生效。若显式写了 NULL，就保存 NULL。","more":"要避免这种情况：<code>holat TEXT NOT NULL DEFAULT 'ochiq'</code>。"},
+   {"t":"自动编号","task":"<pre class=\"code\">CREATE TABLE t (id INTEGER PRIMARY KEY, x TEXT);\nINSERT INTO t (x) VALUES ('a'), ('b');\nSELECT id FROM t;</pre>","predict":{"q":"id 列中会是什么？","o":["NULL, NULL","1, 2","0, 1","报错：未给出 id"],"a":1},"result":"<code>1</code>, <code>2</code>","why":"在 SQLite 中，<code>INTEGER PRIMARY KEY</code> 列是内部行号（rowid）的别名——不给值时自动取下一个编号。","more":"在 MySQL 中要为此写 <code>AUTO_INCREMENT</code>。"},
    {"t":"没有父表的 FK","task":"<pre class=\"code\">PRAGMA foreign_keys = ON;\nCREATE TABLE dalillar (id INTEGER PRIMARY KEY, ish_id INTEGER REFERENCES ishlar(id));</pre><p>（<code>ishlar</code> 表尚未创建）</p>","predict":{"q":"CREATE TABLE 能执行吗？","o":["能，表会创建","不能，立即报错"],"a":0},"result":"表会创建","why":"SQLite 不是在建表时、而是在写入数据时检查 FK。但向 <code>dalillar</code> 执行 INSERT 时会报“no such table: ishlar”错误。","more":"而 MySQL 不允许创建引用不存在的表的表（当 foreign_key_checks 开启时）。"}]
   </script></div>
 </section>
@@ -1343,7 +1343,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

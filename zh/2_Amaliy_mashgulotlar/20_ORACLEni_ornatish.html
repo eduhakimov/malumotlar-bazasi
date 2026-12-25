@@ -675,7 +675,7 @@ code{color:var(--accent)}
   <h2>理论提示</h2>
   <p>Oracle 是世界上最知名的商业 DBMS 之一：银行、电信运营商、航空公司和大型政务系统看重它的可靠性、强大的事务机制和可扩展性。而用于学习，它的<b>免费</b>版本就足够了。</p>
   <div class="table-wrap"><div class="cap">表 20.1 Oracle Database 版本</div>
-  <table><thead><tr><th>发布</th><th>适用对象</th><th>价格</th><th>备注</th></tr></thead><tbody>
+  <table><thead><tr><th>发布</th><th>适用对象</th><th>成本</th><th>备注</th></tr></thead><tbody>
     <tr><td><b>Enterprise Edition</b></td><td>大型企业</td><td>付费许可</td><td>功能齐全，附加“选件”需单独授权</td></tr>
     <tr><td><b>Standard Edition 2</b></td><td>中型企业</td><td>付费许可</td><td>受服务器插槽数限制</td></tr>
     <tr><td><b>Free</b>（原 Express Edition，XE）</td><td>学生、开发者、小型应用</td><td>免费</td><td>限制：2 个 CPU 线程、2 GB 内存、12 GB 用户数据</td></tr>
@@ -1019,9 +1019,9 @@ docker rm -f oracle-free     <span class="tc"># butunlay o‘chirish (ma’lumot
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先猜出错误代码"><script type="application/json">
-  [{"t":"计算机重启了","task":"<p>昨天一切正常。今天开机后，Oracle 监听器服务没有自动启动。SQL Developer 要连接 <code>localhost:1521/FREEPDB1</code>。</p>","predict":{"q":"会出现什么错误？","o":["ORA-12541 (no listener)","ORA-12514 (service unknown)","ORA-01017 (parol)","ORA-00942"],"a":0},"result":"<b>ORA-12541</b>: TNS:no listener","why":"接受网络连接的进程本身不存在——“大门紧闭”。","more":"解决办法：<code>lsnrctl start</code>，或在 services.msc 中启动 TNSListener 服务（并设为“Automatic”）。"},
-   {"t":"照旧教材连接","task":"<p>安装的是 Free 版。学生照着旧手册把服务名写成了 <code>XE</code>：<code>localhost:1521/XE</code>。</p>","predict":{"q":"Natija?","o":["能连接","ORA-12514","ORA-12541","ORA-65096"],"a":1},"result":"<b>ORA-12514</b>: listener does not currently know of service requested","why":"监听器在运行，但没有注册名为 XE 的服务；Free 版中是 FREE 和 FREEPDB1。","more":"<code>lsnrctl status</code> 输出中的“Services Summary”部分会显示正确的名称。"},
-   {"t":"在 root 中建用户","task":"<pre class=\"code\">sqlplus / as sysdba\nSQL&gt; CREATE USER detektiv IDENTIFIED BY Izquvar_2026;</pre>","predict":{"q":"Natija?","o":["User created.","ORA-65096","ORA-01031","ORA-01950"],"a":1},"result":"<b>ORA-65096</b>: invalid common user or role name（需要 C##）","why":"<code>/ as sysdba</code> 连接到 CDB$ROOT。在 root 中创建的用户对所有 PDB 通用，名称必须以 C## 开头。","more":"要创建普通的应用用户，请先执行 <code>ALTER SESSION SET CONTAINER = FREEPDB1;</code>。"},
+  [{"t":"计算机重启了","task":"<p>昨天一切正常。今天开机后，Oracle 监听器服务没有自动启动。SQL Developer 要连接 <code>localhost:1521/FREEPDB1</code>。</p>","predict":{"q":"会出现什么错误？","o":["ORA-12541 (no listener)","ORA-12514 (service unknown)","ORA-01017（密码）","ORA-00942"],"a":0},"result":"<b>ORA-12541</b>: TNS:no listener","why":"接受网络连接的进程本身不存在——“大门紧闭”。","more":"解决办法：<code>lsnrctl start</code>，或在 services.msc 中启动 TNSListener 服务（并设为“Automatic”）。"},
+   {"t":"照旧教材连接","task":"<p>安装的是 Free 版。学生照着旧手册把服务名写成了 <code>XE</code>：<code>localhost:1521/XE</code>。</p>","predict":{"q":"结果是什么？","o":["能连接","ORA-12514","ORA-12541","ORA-65096"],"a":1},"result":"<b>ORA-12514</b>: listener does not currently know of service requested","why":"监听器在运行，但没有注册名为 XE 的服务；Free 版中是 FREE 和 FREEPDB1。","more":"<code>lsnrctl status</code> 输出中的“Services Summary”部分会显示正确的名称。"},
+   {"t":"在 root 中建用户","task":"<pre class=\"code\">sqlplus / as sysdba\nSQL&gt; CREATE USER detektiv IDENTIFIED BY Izquvar_2026;</pre>","predict":{"q":"结果是什么？","o":["User created.","ORA-65096","ORA-01031","ORA-01950"],"a":1},"result":"<b>ORA-65096</b>: invalid common user or role name（需要 C##）","why":"<code>/ as sysdba</code> 连接到 CDB$ROOT。在 root 中创建的用户对所有 PDB 通用，名称必须以 C## 开头。","more":"要创建普通的应用用户，请先执行 <code>ALTER SESSION SET CONTAINER = FREEPDB1;</code>。"},
    {"t":"没有配额的用户","task":"<p>只给 detektiv 授予了 <code>CREATE SESSION, CREATE TABLE</code>。他创建了表（成功），并执行了第一条 INSERT。</p>","predict":{"q":"INSERT 的结果？","o":["1 row created.","ORA-01950: no privileges on tablespace 'USERS'","ORA-01031","ORA-00942"],"a":1},"result":"<b>ORA-01950</b>","why":"表是以“延迟段”方式创建的——写入第一行时才分配空间，这时才检查配额。","more":"Davo: <code>ALTER USER detektiv QUOTA 50M ON USERS;</code>"}]
   </script></div>
 </section>
@@ -1039,14 +1039,14 @@ docker rm -f oracle-free     <span class="tc"># butunlay o‘chirish (ma’lumot
   </script></div>
 
   <div class="w-match" data-title="3. 组件 → 作用"><script type="application/json">
-  [["Listener","在 1521 端口接收连接并转到数据库"],["Instance","内存（SGA）和后台进程"],["CDB$ROOT","系统容器、公共（C##）用户"],["FREEPDB1","存放应用表的可插拔数据库"],["SYS","SYSDBA huquqli eng yuqori hisob"],["SQL Developer","图形客户端：查询、表、ER 模型"]]
+  [["Listener","在 1521 端口接收连接并转到数据库"],["Instance","内存（SGA）和后台进程"],["CDB$ROOT","系统容器、公共（C##）用户"],["FREEPDB1","存放应用表的可插拔数据库"],["SYS","拥有 SYSDBA 权限的最高账户"],["SQL Developer","图形客户端：查询、表、ER 模型"]]
   </script></div>
 
   <div class="w-quiz" data-title="4. 连接字符串（EZConnect）"><script type="application/json">
   [{"q":"Docker 容器是用 <code>-p 1522:1521</code> 启动的。SQL Developer 中哪个连接串正确？","o":["<code>localhost:1522/FREEPDB1</code>","<code>localhost:1521/FREEPDB1</code>","<code>localhost:1522/FREE1</code>","<code>oracle-free:1521/XE</code>"],"a":0,"e":"计算机端端口为 1522（容器内为 1521）。服务名为 FREEPDB1。"},
-   {"q":"Parol <code>Pa@ss_2026</code>. Nega <code>sqlplus system/Pa@ss_2026@localhost:1521/FREEPDB1</code> ishlamasligi mumkin?","o":["第一个 @ 会被当作连接串的起点","密码中含有大写字母","禁止指定端口","system 账户无法连接 PDB"],"a":0,"e":"@ 用于分隔主机部分。可以给密码加双引号，但最好不要在密码中使用 @。"},
+   {"q":"密码为 <code>Pa@ss_2026</code>。为什么 <code>sqlplus system/Pa@ss_2026@localhost:1521/FREEPDB1</code> 可能无法执行？","o":["第一个 @ 会被当作连接串的起点","密码中含有大写字母","禁止指定端口","system 账户无法连接 PDB"],"a":0,"e":"@ 用于分隔主机部分。可以给密码加双引号，但最好不要在密码中使用 @。"},
    {"q":"安装了 21c XE 的计算机上，PDB 服务名通常是什么？","o":["XEPDB1","FREEPDB1","ORCL","PDB$SEED"],"a":0,"e":"XE 版：CDB 为 XE，PDB 为 XEPDB1。Free 版：FREE 和 FREEPDB1。知道版本就知道服务名。"},
-   {"q":"<code>sqlplus / as sysdba</code> 会连接到哪里？","o":["连到本地实例的 CDB$ROOT 容器，不经监听器","通过监听器连接到 FREEPDB1","Masofaviy serverga","只能在 Docker 内使用"],"a":0,"e":"这是操作系统认证的本地连接；所在容器是 root。"},
+   {"q":"<code>sqlplus / as sysdba</code> 会连接到哪里？","o":["连到本地实例的 CDB$ROOT 容器，不经监听器","通过监听器连接到 FREEPDB1","连接到远程服务器","只能在 Docker 内使用"],"a":0,"e":"这是操作系统认证的本地连接；所在容器是 root。"},
    {"q":"SQL Developer 中有“Service name”和“SID”两个选项。在 Free 版中连接 PDB 应选哪个？","o":["Service name = FREEPDB1","SID = FREEPDB1","SID = PDB$SEED","Service name = CDB$ROOT"],"a":0,"e":"连接 PDB 要用服务名；SID 是实例标识符（FREE）。"}]
   </script></div>
 
@@ -1131,7 +1131,7 @@ SELECT fio, COALESCE(manzil, 'noma’lum') AS manzil FROM guvohlar ORDER BY fio;
     <tr><td>没卸载旧版 XE 就安装了新的 Free</td><td>1521 端口被占用，服务混在一起</td><td>先用官方的 deinstall 工具卸载旧版本，或改用其他端口</td></tr>
     <tr><td>安装路径中有空格或西里尔字母</td><td>脚本和工具出现意外错误</td><td>使用 <code>C:\app\oracle</code> 这样简短的英文路径</td></tr>
     <tr><td>密码中含 <code>@</code> 或 <code>/</code></td><td>连接字符串被错误拆分，报 ORA-12154/ORA-01017</td><td>使用由字母、数字和 <code>_</code> 组成的强密码</td></tr>
-    <tr><td>用 SID 或旧名称（XE）代替服务名</td><td>ORA-12514</td><td><code>lsnrctl status</code> → 服务摘要</td></tr>
+    <tr><td>用 SID 或旧名称（XE）代替服务名</td><td>ORA-12514</td><td><code>lsnrctl status</code> → Services Summary</td></tr>
     <tr><td>把表建在 SYS 或 SYSTEM 模式中</td><td>“污染”系统数据字典，带来安全风险</td><td>在 PDB 中建立单独的应用用户（detektiv）</td></tr>
     <tr><td>给用户授予了 DBA 角色</td><td>有权删除任何东西——违反“最小权限”原则</td><td>只授予必要权限 + 配额</td></tr>
     <tr><td>忘记 COMMIT</td><td>另一个会话（SQL Developer）看不到新行</td><td>DML 之后执行 <code>COMMIT;</code></td></tr>
@@ -1159,7 +1159,7 @@ for _ in range(k):
     satr = input().strip()
     # satrni tahlil qiling va tartib bo‘yicha tekshiring
     </script>
-    <script type="application/json" class="testlar">[{"in":"1521\nFREE FREEPDB1\ndetektiv:Izquvar_2026:OPEN hr:Hr_2026:LOCKED\n6\ndetektiv/Izquvar_2026@localhost:1521/FREEPDB1\nDetektiv/izquvar_2026@localhost/freepdb1\nhr/Hr_2026@127.0.0.1/FREEPDB1\ndetektiv/Izquvar_2026@localhost:1522/FREEPDB1\ndetektiv/Izquvar_2026@localhost/XE\ndetektiv@localhost/FREEPDB1","out":"Ulandi: DETEKTIV@FREEPDB1\nORA-01017\nORA-28000\nORA-12541\nORA-12514\nFormat xato","nom":"asosiy senariy"},{"in":"\nFREE FREEPDB1\nsys:Tergov_2026:OPEN\n2\nsys/Tergov_2026@localhost/FREE\nsys/Tergov_2026@server01/FREE","out":"ORA-12541\nORA-12545","nom":"listener yo‘q; host tekshiruvi portdan oldin"},{"in":"1521 1522\nFREE FREEPDB1 XEPDB1\na:P1:OPEN b:P2:OPEN\n4\nA/P1@localhost:1522/xepdb1\nb/P2@localhost:1521/FREEPDB2\nc/P3@localhost/FREE\nb/P2@localhost:abc/FREE","out":"Ulandi: A@XEPDB1\nORA-12514\nORA-01017\nFormat xato","nom":"ikki port, xato port formati"},{"in":"1521\nFREEPDB1\nhr:Hr_2026:LOCKED\n2\nhr/xato@localhost/FREEPDB1\nhr/Hr_2026@localhost/FREEPDB1","out":"ORA-01017\nORA-28000","nom":"qulflangan hisobda parol xato bo‘lsa — 01017"}]</script>
+    <script type="application/json" class="testlar">[{"in":"1521\nFREE FREEPDB1\ndetektiv:Izquvar_2026:OPEN hr:Hr_2026:LOCKED\n6\ndetektiv/Izquvar_2026@localhost:1521/FREEPDB1\nDetektiv/izquvar_2026@localhost/freepdb1\nhr/Hr_2026@127.0.0.1/FREEPDB1\ndetektiv/Izquvar_2026@localhost:1522/FREEPDB1\ndetektiv/Izquvar_2026@localhost/XE\ndetektiv@localhost/FREEPDB1","out":"Ulandi: DETEKTIV@FREEPDB1\nORA-01017\nORA-28000\nORA-12541\nORA-12514\nFormat xato","nom":"主要场景"},{"in":"\nFREE FREEPDB1\nsys:Tergov_2026:OPEN\n2\nsys/Tergov_2026@localhost/FREE\nsys/Tergov_2026@server01/FREE","out":"ORA-12541\nORA-12545","nom":"没有 listener；先检查主机，再检查端口"},{"in":"1521 1522\nFREE FREEPDB1 XEPDB1\na:P1:OPEN b:P2:OPEN\n4\nA/P1@localhost:1522/xepdb1\nb/P2@localhost:1521/FREEPDB2\nc/P3@localhost/FREE\nb/P2@localhost:abc/FREE","out":"Ulandi: A@XEPDB1\nORA-12514\nORA-01017\nFormat xato","nom":"两个端口，端口格式错误"},{"in":"1521\nFREEPDB1\nhr:Hr_2026:LOCKED\n2\nhr/xato@localhost/FREEPDB1\nhr/Hr_2026@localhost/FREEPDB1","out":"ORA-01017\nORA-28000","nom":"账户已锁定且密码错误 — 01017"}]</script>
     <script type="text/plain" class="yechim">
 portlar = input().split()
 xizmatlar = {x.upper() for x in input().split()}
@@ -1206,7 +1206,7 @@ for _ in range(k):
   [{"q":"哪一行正确说明了 Oracle Database Free 版的限制？","o":["2 个 CPU 线程、2 GB 内存、12 GB 用户数据","没有限制","1 个用户、100 MB 数据","只能使用 30 天"],"a":0,"e":"Free 版没有期限且免费，但有资源限制。"},
    {"q":"Free 版中用于存放应用表的 PDB 叫什么？","o":["FREEPDB1","CDB$ROOT","PDB$SEED","SYSTEM"],"a":0,"e":"CDB$ROOT 是系统容器，PDB$SEED 是新建 PDB 的模板。"},
    {"q":"<code>lsnrctl status</code> 输出“TNS-12541: TNS:no listener”。第一步该做什么？","o":["<code>lsnrctl start</code>（或启动 TNSListener 服务）","重装 Oracle","更换密码","删除 PDB"],"a":0,"e":"监听器是独立进程；如果它停了，只需把它启动即可。"},
-   {"q":"让新用户能连接并向表中写入数据的最低配置是什么？","o":["CREATE SESSION、CREATE TABLE 和 USERS 上的配额","只需 CREATE TABLE","DBA roli","只需密码"],"a":0,"e":"CREATE SESSION 用于登录，CREATE TABLE 用于建表，配额提供写入数据的空间。"},
+   {"q":"让新用户能连接并向表中写入数据的最低配置是什么？","o":["CREATE SESSION、CREATE TABLE 和 USERS 上的配额","只需 CREATE TABLE","DBA 角色","只需密码"],"a":0,"e":"CREATE SESSION 用于登录，CREATE TABLE 用于建表，配额提供写入数据的空间。"},
    {"q":"在 Docker 中删除并重建容器后要保留数据，需要做什么？","o":["把数据目录挂载到卷（<code>-v …:/opt/oracle/oradata</code>）","用 <code>docker kill</code> 代替 <code>docker stop</code>","修改 1521 端口","不设置 ORACLE_PWD"],"a":0,"e":"容器的文件系统会随容器一起删除，而卷是单独保存的。"}]
   </script></div>
 </section>
@@ -1459,7 +1459,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

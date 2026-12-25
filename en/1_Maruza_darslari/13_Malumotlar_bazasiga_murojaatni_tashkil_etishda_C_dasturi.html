@@ -665,7 +665,7 @@ code{color:var(--accent)}
    {"t":"COM (Component Object Model)","d":"Windows component technology. ADO objects are COM objects, so <code>CoInitialize()</code> is called before using them."},
    {"t":"Connection","d":"An open link to a data source. It is opened with a connection string, and transactions are also managed on this object."},
    {"t":"Recordset","d":"The set of rows of a query result and a cursor over it. There is only one <b>current record</b> at a time."},
-   {"t":"Field (maydon)","d":"The value of one column in the current record: name, type, size and the <code>Value</code> property. Fields is the collection of all fields."},
+   {"t":"Field","d":"The value of one column in the current record: name, type, size and the <code>Value</code> property. Fields is the collection of all fields."},
    {"t":"Cursor","d":"A “pointer” that moves over the result rows. Its type — ForwardOnly, Static, Keyset, Dynamic — determines how it can move and whether it sees changes."},
    {"t":"BOF / EOF","d":"Begin/End Of File: the cursor is before the first record or after the last one. In an empty Recordset both are True."},
    {"t":"Field binding","d":"Automatically linking a column value to a program variable or a form element. In C++ — the <code>IADORecordBinding</code> interface."},
@@ -899,7 +899,7 @@ for row in rs:                                                          # while 
   <script>
   (function(){
     var w=document.getElementById('m13-ado'); if(!w) return;
-    var ASL=[{id:1,ism:'Aziz Karimov',tuman:'Asaka',yosh:34},{id:2,ism:'Malika Tursunova',tuman:'Xonobod',yosh:29},{id:3,ism:'Bobur Rahimov',tuman:'Andijon',yosh:41},{id:4,ism:'Dilnoza Ergasheva',tuman:'Shahrixon',yosh:25},{id:5,ism:'Jasur Qodirov',tuman:'Asaka',yosh:38}];
+    var ASL=[{id:1,ism:'Aziz Karimov',tuman:'Asaka',yosh:34},{id:2,ism:'Malika Tursunova',tuman:'Xonobod',yosh:29},{id:3,ism:'Bobur Rahimov',tuman:'Andijan',yosh:41},{id:4,ism:'Dilnoza Ergasheva',tuman:'Shahrixon',yosh:25},{id:5,ism:'Jasur Qodirov',tuman:'Asaka',yosh:38}];
     var db,pos,ed,del,mode='f',F=['ism','tuman','yosh'];
     function q(s){return w.querySelector(s);}
     function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
@@ -1003,7 +1003,7 @@ INSERT INTO gumonlanuvchilar VALUES (1,'Aziz Karimov','Asaka',34),(2,'Malika Tur
 tuman = input()
 # Recordset’ni oching va maydonlarni o‘qing
   </script>
-  <script type="application/json" class="testlar">[{"in":"Asaka","out":"Aziz Karimov (34)\nJasur Qodirov (38)","nom":"Asaka"},{"in":"Xonobod","out":"Malika Tursunova (29)","nom":"Xonobod"},{"in":"Paxtaobod","out":"Topilmadi","nom":"bo‘sh natija"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Asaka","out":"Aziz Karimov (34)\nJasur Qodirov (38)","nom":"Asaka"},{"in":"Xonobod","out":"Malika Tursunova (29)","nom":"Xonobod"},{"in":"Paxtaobod","out":"Topilmadi","nom":"an empty result"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 con = sqlite3.connect(":memory:")
@@ -1174,7 +1174,7 @@ cur = con.execute("UPDATE gumonlanuvchilar SET yosh = ? WHERE id = ?", (yosh, gi
 con.commit()
 # cur.rowcount ga qarab natijani chiqaring
   </script>
-  <script type="application/json" class="testlar">[{"in":"2\n30","out":"Yangilandi: Malika Tursunova, 30 yosh","nom":"id = 2"},{"in":"5\n39","out":"Yangilandi: Jasur Qodirov, 39 yosh","nom":"id = 5"},{"in":"9\n50","out":"Yozuv topilmadi","nom":"mavjud bo‘lmagan id"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2\n30","out":"Yangilandi: Malika Tursunova, 30 yosh","nom":"id = 2"},{"in":"5\n39","out":"Yangilandi: Jasur Qodirov, 39 yosh","nom":"id = 5"},{"in":"9\n50","out":"Yozuv topilmadi","nom":"non-existent id"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 con = sqlite3.connect(":memory:")
@@ -1199,8 +1199,8 @@ else:
   <div class="w-trials" data-title="Traps for the ADO investigator"><script type="application/json">
   [{"t":"Moving to another record without Update","task":"<pre class=\"code\">pRs-&gt;Fields-&gt;GetItem(\"tuman\")-&gt;PutValue(_variant_t(L\"Bo‘z\"));\npRs-&gt;MoveNext();   // Update() was not called!</pre>","predict":{"q":"Is the change written to the database?","o":["No, the change is lost","Yes, ADO calls Update() itself","Compile error","MoveNext raises an error"],"a":1},"result":"Yes — the change is saved","why":"According to the ADO documentation, <code>Update</code> is called automatically when you leave a record being edited (Move…). This is convenient but dangerous: an accidental change is saved too.","more":"To cancel an unwanted change, call <code>CancelUpdate()</code> before moving."},
    {"t":"A loop without MoveNext","task":"<pre class=\"code\">while (!pRs-&gt;EndOfFile) {\n    std::wcout &lt;&lt; (const wchar_t*)_bstr_t(pRs-&gt;Fields-&gt;GetItem(\"ism\")-&gt;Value);\n}</pre>","predict":{"q":"What does the program do?","o":["Prints all names once","Repeats the first name endlessly","Prints nothing","Compile error"],"a":1},"result":"An infinite loop: one name is printed over and over","why":"The cursor does not move, so <code>EndOfFile</code> never becomes True.","more":"There must be <code>pRs-&gt;MoveNext();</code> at the end of the loop."},
-   {"t":"Converting a NULL value to a string","task":"<pre class=\"code\">// a record whose tuman column is NULL\n_bstr_t t = pRs-&gt;Fields-&gt;GetItem(\"tuman\")-&gt;Value;</pre>","predict":{"q":"What happens?","o":["t will be an empty string","t = \"NULL\"","A _com_error exception is thrown","0 is returned"],"a":2},"result":"<b>_com_error</b> (VT_NULL cannot be converted to BSTR)","why":"Inside the <code>_variant_t</code> is the type <code>VT_NULL</code>; forcing it into a string raises an exception.","more":"Avval tekshiring: <code>if (v.vt == VT_NULL) …</code>"},
-   {"t":"ForwardOnly cursor","task":"<pre class=\"code\">pRs-&gt;Open(sql, conn, adOpenForwardOnly, adLockReadOnly, adCmdText);\npRs-&gt;MoveLast();\npRs-&gt;MovePrevious();</pre>","predict":{"q":"Natija?","o":["The second-to-last record becomes current","Error: the cursor cannot move backwards","BOF becomes True","The Recordset is reopened"],"a":1},"result":"<b>_com_error</b>: the operation is not supported by this cursor type","why":"ForwardOnly — a single forward-only pass. Moving back requires a Static or Keyset cursor.","more":"For editing forms, <code>adOpenKeyset</code> + <code>adLockOptimistic</code> is usual."}]
+   {"t":"Converting a NULL value to a string","task":"<pre class=\"code\">// a record whose tuman column is NULL\n_bstr_t t = pRs-&gt;Fields-&gt;GetItem(\"tuman\")-&gt;Value;</pre>","predict":{"q":"What happens?","o":["t will be an empty string","t = \"NULL\"","A _com_error exception is thrown","0 is returned"],"a":2},"result":"<b>_com_error</b> (VT_NULL cannot be converted to BSTR)","why":"Inside the <code>_variant_t</code> is the type <code>VT_NULL</code>; forcing it into a string raises an exception.","more":"Check first: <code>if (v.vt == VT_NULL) …</code>"},
+   {"t":"ForwardOnly cursor","task":"<pre class=\"code\">pRs-&gt;Open(sql, conn, adOpenForwardOnly, adLockReadOnly, adCmdText);\npRs-&gt;MoveLast();\npRs-&gt;MovePrevious();</pre>","predict":{"q":"Result?","o":["The second-to-last record becomes current","Error: the cursor cannot move backwards","BOF becomes True","The Recordset is reopened"],"a":1},"result":"<b>_com_error</b>: the operation is not supported by this cursor type","why":"ForwardOnly — a single forward-only pass. Moving back requires a Static or Keyset cursor.","more":"For editing forms, <code>adOpenKeyset</code> + <code>adLockOptimistic</code> is usual."}]
   </script></div>
 </section>
 
@@ -1245,7 +1245,7 @@ else:
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 13"><script type="application/json">
   [{"q":"On which technology is ADO built?","o":["COM (Component Object Model)","Java Virtual Machine","HTTP REST","POSIX sockets"],"a":0,"e":"ADO objects are COM objects, so CoInitialize is needed."},
-   {"q":"Which “smart pointer” type is used for a Recordset object in C++?","o":["_RecordsetPtr","RecordSet*","std::recordset","CRecordset&lt;T&gt;"],"a":0,"e":"#import yaratgan smart pointer: _RecordsetPtr."},
+   {"q":"Which “smart pointer” type is used for a Recordset object in C++?","o":["_RecordsetPtr","RecordSet*","std::recordset","CRecordset&lt;T&gt;"],"a":0,"e":"The smart pointer created by #import is _RecordsetPtr."},
    {"q":"Why is <code>rename(\"EOF\", \"EndOfFile\")</code> written in <code>#import</code>?","o":["To avoid a name clash with the C macro EOF","To speed up EOF","For Unicode support","It is not required, just style"],"a":0,"e":"The EOF macro in stdio.h breaks the name of the ADO property."},
    {"q":"With which condition is the loop that reads all records of a Recordset written?","o":["while (!pRs-&gt;EndOfFile)","while (pRs-&gt;BOF)","for (i = 0; i &lt; 10; i++)","while (pRs-&gt;Update())"],"a":0,"e":"Until EOF is reached, with MoveNext at every step."},
    {"q":"How do you check in C++ that a field value is NULL?","o":["v.vt == VT_NULL","v == 0","v.empty()","v == \"NULL\""],"a":0,"e":"The vt (variant type) member of _variant_t."},
@@ -1506,7 +1506,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

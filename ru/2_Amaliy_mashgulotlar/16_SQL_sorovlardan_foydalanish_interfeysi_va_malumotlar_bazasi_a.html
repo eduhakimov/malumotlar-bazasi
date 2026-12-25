@@ -660,10 +660,10 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
    {"t":"Интерфейс запросов","d":"Средство, через которое пользователь или программа отправляет SQL-запрос и получает результат: командная строка (CLI), графический (GUI) или программный (API) интерфейс."},
-   {"t":"CLI mijoz","d":"Текстовая консоль: <code>mysql</code>, <code>sqlite3</code>, <code>psql</code>, <code>sqlcmd</code>. Удобна для скриптов и работы на сервере."},
-   {"t":"GUI mijoz","d":"Графическая программа: MySQL Workbench, DBeaver, SQL Server Management Studio, DB Browser for SQLite, phpMyAdmin."},
+   {"t":"CLI-клиент","d":"Текстовая консоль: <code>mysql</code>, <code>sqlite3</code>, <code>psql</code>, <code>sqlcmd</code>. Удобна для скриптов и работы на сервере."},
+   {"t":"GUI-клиент","d":"Графическая программа: MySQL Workbench, DBeaver, SQL Server Management Studio, DB Browser for SQLite, phpMyAdmin."},
    {"t":"Строка подключения (connection string)","d":"Параметры подключения в виде «ключ=значение;»: драйвер, сервер, порт, база, пользователь, пароль, кодировка."},
-   {"t":"Timeout","d":"Предел ожидания: если подключение (connect timeout) или запрос (query timeout) превышают это время, выполнение прерывается с ошибкой."},
+   {"t":"Тайм-аут (Timeout)","d":"Предел ожидания: если подключение (connect timeout) или запрос (query timeout) превышают это время, выполнение прерывается с ошибкой."},
    {"t":"Пул соединений (connection pool)","d":"Набор заранее открытых соединений: программа не открывает новое на каждый запрос, а берёт из пула и возвращает."},
    {"t":"Представление (VIEW) как интерфейс","d":"Сохранённый запрос, показывающий пользователю вместо всей таблицы только нужные столбцы и строки."},
    {"t":"Файл настроек / переменная окружения","d":"Место хранения пароля и адреса вне кода программы: <code>config.ini</code>, <code>.env</code>, <code>DB_PASSWORD</code>."}
@@ -884,7 +884,7 @@ db.close()
     Q('.a16-nx').addEventListener('click',function(){
       if(i<ISH.length-1){i++;chiz();return;}
       Q('.a16-ctx').textContent='Расследование завершено.';Q('.a16-log').textContent='';Q('.a16-ch').innerHTML='';
-      Q('.a16-fb').textContent='Natija: '+ball+' / '+ISH.length+'. '+(ball>=7?'Уровень главного детектива! 🕵️':ball>=5?'Хороший следователь. Пересмотрите карточки, где ошиблись.':'Повторите цепочку и коды на рисунке 16.1 и попробуйте снова.');
+      Q('.a16-fb').textContent='Результат: '+ball+' / '+ISH.length+'. '+(ball>=7?'Уровень главного детектива! 🕵️':ball>=5?'Хороший следователь. Пересмотрите карточки, где ошиблись.':'Повторите цепочку и коды на рисунке 16.1 и попробуйте снова.');
       Q('.a16-nx').disabled=true;});
     Q('.a16-rs').addEventListener('click',boshla);
     boshla();
@@ -905,8 +905,8 @@ db.close()
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Ловушки интерфейсов и соединения"><script type="application/json">
   [{"t":"Подключение внутри цикла","task":"<pre class=\"code\">for (int i = 0; i &lt; 10000; i++) {\n    MYSQL* c = mysql_init(nullptr);\n    mysql_real_connect(c, host, user, pass, db, 3306, nullptr, 0);\n    mysql_query(c, \"INSERT …\");\n    mysql_close(c);\n}</pre>","predict":{"q":"Главная проблема этого кода?","o":["Никаких проблем нет","Очень медленно: подключение и аутентификация на каждом шаге","Сохранится только последний INSERT","Ошибка компиляции"],"a":1},"result":"Работает, но очень медленно","why":"Открытие соединения — это несколько обменов по сети и проверка пароля. Повторение 10 000 раз съедает время.","more":"Откройте соединение один раз до цикла, а INSERT выполняйте подготовленным запросом в транзакции."},
-   {"t":"localhost и 127.0.0.1","task":"<pre class=\"code\">-- пользователь создан только так:\nCREATE USER 'detektiv'@'localhost' …;\n-- программа подключается с другого компьютера (192.168.1.20)</pre>","predict":{"q":"Natija?","o":["Подключится","1130 Host is not allowed","2003 Can't connect","1049 Unknown database"],"a":1},"result":"<b>1130</b>: Host '192.168.1.20' is not allowed to connect to this MySQL server","why":"В MySQL учётная запись — это пара <b>пользователь@host</b>. Запись, созданная для localhost, не годится для входа по сети.","more":"Отдельная учётная запись для нужной сети: <code>'detektiv'@'192.168.1.%'</code> и GRANT для неё."},
-   {"t":"Ошибка в консоли и продолжение","task":"<pre class=\"code\">SELECT * FROM yoq_jadval\nSELECT 1 + 1</pre><p>Namunaviy Python konsoliga shu ikki qatorni bering.</p>","predict":{"q":"Выполнится ли второй запрос?","o":["Нет, программа остановится на первой ошибке","Да: «Xato: no such table: yoq_jadval», затем «1 + 1» и «2»","Оба неверны","Выведется только заголовок"],"a":1},"result":"Да — ошибка перехватывается, и консоль продолжает работу","why":"<code>try/except</code> (в C++ — проверка rc) показывает ошибку пользователю, но не роняет программу.","more":"Именем столбца становится само выражение: <code>1 + 1</code>. Для красивого имени — <code>AS</code>."},
+   {"t":"localhost и 127.0.0.1","task":"<pre class=\"code\">-- пользователь создан только так:\nCREATE USER 'detektiv'@'localhost' …;\n-- программа подключается с другого компьютера (192.168.1.20)</pre>","predict":{"q":"Результат?","o":["Подключится","1130 Host is not allowed","2003 Can't connect","1049 Unknown database"],"a":1},"result":"<b>1130</b>: Host '192.168.1.20' is not allowed to connect to this MySQL server","why":"В MySQL учётная запись — это пара <b>пользователь@host</b>. Запись, созданная для localhost, не годится для входа по сети.","more":"Отдельная учётная запись для нужной сети: <code>'detektiv'@'192.168.1.%'</code> и GRANT для неё."},
+   {"t":"Ошибка в консоли и продолжение","task":"<pre class=\"code\">SELECT * FROM yoq_jadval\nSELECT 1 + 1</pre><p>Введите эти две строки в консоль из Python-примера.</p>","predict":{"q":"Выполнится ли второй запрос?","o":["Нет, программа остановится на первой ошибке","Да: «Xato: no such table: yoq_jadval», затем «1 + 1» и «2»","Оба неверны","Выведется только заголовок"],"a":1},"result":"Да — ошибка перехватывается, и консоль продолжает работу","why":"<code>try/except</code> (в C++ — проверка rc) показывает ошибку пользователю, но не роняет программу.","more":"Именем столбца становится само выражение: <code>1 + 1</code>. Для красивого имени — <code>AS</code>."},
    {"t":"Изменение через VIEW","task":"<pre class=\"code\">CREATE VIEW v AS SELECT ish_id, COUNT(*) AS n FROM dalillar GROUP BY ish_id;\nUPDATE v SET n = 0;</pre>","predict":{"q":"Что произойдёт в SQLite?","o":["Все n станут 0","Ошибка: cannot modify v because it is a view","Таблица dalillar очистится","Ничего, без ошибок"],"a":1},"result":"<b>Ошибка</b>: cannot modify v because it is a view","why":"Сгруппированный VIEW — только для чтения. В SQLite VIEW вообще не изменяют напрямую (нужен триггер INSTEAD OF).","more":"Поэтому VIEW очень удобен как интерфейс «только просмотр» для пользователя."}]
   </script></div>
 </section>
@@ -924,7 +924,7 @@ for juft in satr.split(";"):
         k, _, v = juft.partition("=")
         # kalitni katta harfga o‘tkazib saqlang
   </script>
-  <script type="application/json" class="testlar">[{"in":"Driver={MySQL ODBC 8.0 Unicode Driver};Server=127.0.0.1;Port=3306;Database=agentlik;Uid=detektiv;Pwd=Maxfiy_2026;","out":"DRIVER: MySQL ODBC 8.0 Unicode Driver\nSERVER: 127.0.0.1\nPORT: 3306\nDATABASE: agentlik\nUID: detektiv\nPWD: ***","nom":"to‘liq satr"},{"in":"SERVER=arxiv.local;DATABASE=arxiv_2025;uid=mehmon","out":"DRIVER: YO‘Q\nSERVER: arxiv.local\nPORT: YO‘Q\nDATABASE: arxiv_2025\nUID: mehmon\nPWD: YO‘Q","nom":"parolsiz, driver’siz"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Driver={MySQL ODBC 8.0 Unicode Driver};Server=127.0.0.1;Port=3306;Database=agentlik;Uid=detektiv;Pwd=Maxfiy_2026;","out":"DRIVER: MySQL ODBC 8.0 Unicode Driver\nSERVER: 127.0.0.1\nPORT: 3306\nDATABASE: agentlik\nUID: detektiv\nPWD: ***","nom":"полная строка"},{"in":"SERVER=arxiv.local;DATABASE=arxiv_2025;uid=mehmon","out":"DRIVER: YO‘Q\nSERVER: arxiv.local\nPORT: YO‘Q\nDATABASE: arxiv_2025\nUID: mehmon\nPWD: YO‘Q","nom":"без пароля и без driver"}]</script>
   <script type="text/plain" class="yechim">
 satr = input()
 qismlar = {}
@@ -946,7 +946,7 @@ print("PWD: ***" if qismlar.get("PWD") else "PWD: YO‘Q")
 import re
 satr = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"Server=127.0.0.1;Uid=detektiv;Pwd=Maxfiy_2026;Database=agentlik;","out":"Server=127.0.0.1;Uid=detektiv;Pwd=***;Database=agentlik;","nom":"Pwd"},{"in":"Data Source=SRV01;User ID=sa;Password=Qwerty!23","out":"Data Source=SRV01;User ID=sa;Password=***","nom":"Password, oxirida ; yo‘q"},{"in":"DSN=AgentlikDSN;UID=mehmon;","out":"DSN=AgentlikDSN;UID=mehmon;","nom":"parol yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Server=127.0.0.1;Uid=detektiv;Pwd=Maxfiy_2026;Database=agentlik;","out":"Server=127.0.0.1;Uid=detektiv;Pwd=***;Database=agentlik;","nom":"Pwd"},{"in":"Data Source=SRV01;User ID=sa;Password=Qwerty!23","out":"Data Source=SRV01;User ID=sa;Password=***","nom":"Password, без ; в конце"},{"in":"DSN=AgentlikDSN;UID=mehmon;","out":"DSN=AgentlikDSN;UID=mehmon;","nom":"пароля нет"}]</script>
   <script type="text/plain" class="yechim">
 import re
 satr = input()
@@ -960,7 +960,7 @@ port = input()
 baza = input()
 user = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"127.0.0.1\n\nagentlik\ndetektiv","out":"DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=127.0.0.1;PORT=3306;DATABASE=agentlik;UID=detektiv;","nom":"standart port"},{"in":"db.adu.uz\n3307\narxiv\nmehmon","out":"DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=db.adu.uz;PORT=3307;DATABASE=arxiv;UID=mehmon;","nom":"boshqa port"}]</script>
+  <script type="application/json" class="testlar">[{"in":"127.0.0.1\n\nagentlik\ndetektiv","out":"DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=127.0.0.1;PORT=3306;DATABASE=agentlik;UID=detektiv;","nom":"стандартный порт"},{"in":"db.adu.uz\n3307\narxiv\nmehmon","out":"DRIVER={MySQL ODBC 8.0 Unicode Driver};SERVER=db.adu.uz;PORT=3307;DATABASE=arxiv;UID=mehmon;","nom":"другой порт"}]</script>
   <script type="text/plain" class="yechim">
 host = input()
 port = input() or "3306"
@@ -974,7 +974,7 @@ print("DRIVER={MySQL ODBC 8.0 Unicode Driver};" + f"SERVER={host};PORT={port};DA
 m = int(input())
 natijalar = input().split(",")
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\nxato,xato,ok","out":"1-urinish: xato\n  kutish: 1 s\n2-urinish: xato\n  kutish: 2 s\n3-urinish: ok\nUlandi (3-urinishda)","nom":"3-urinishda"},{"in":"3\nxato,xato,xato,ok","out":"1-urinish: xato\n  kutish: 1 s\n2-urinish: xato\n  kutish: 2 s\n3-urinish: xato\nUlanib bo‘lmadi","nom":"chegara tugadi"},{"in":"5\nok","out":"1-urinish: ok\nUlandi (1-urinishda)","nom":"birinchi urinish"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\nxato,xato,ok","out":"1-urinish: xato\n  kutish: 1 s\n2-urinish: xato\n  kutish: 2 s\n3-urinish: ok\nUlandi (3-urinishda)","nom":"с 3-й попытки"},{"in":"3\nxato,xato,xato,ok","out":"1-urinish: xato\n  kutish: 1 s\n2-urinish: xato\n  kutish: 2 s\n3-urinish: xato\nUlanib bo‘lmadi","nom":"лимит исчерпан"},{"in":"5\nok","out":"1-urinish: ok\nUlandi (1-urinishda)","nom":"первая попытка"}]</script>
   <script type="text/plain" class="yechim">
 m = int(input())
 natijalar = input().split(",")
@@ -1037,7 +1037,7 @@ while True:
     if sql == "END":
         break
   </script>
-  <script type="application/json" class="testlar">[{"in":"CREATE TABLE d(id INTEGER PRIMARY KEY, turi TEXT)\nINSERT INTO d(turi) VALUES ('video'), ('chek'), (NULL)\nSELECT id, turi FROM d WHERE id > 1\nSELEC 1\nEND","out":"OK, 0 ta qator\nOK, 3 ta qator\nid | turi\n2 | chek\n3 | NULL\nXato: near \"SELEC\": syntax error\nJami: 4 ta buyruq, 1 ta xato","nom":"aralash buyruqlar"},{"in":"SELECT * FROM x\nSELECT 2 * 21 AS javob\nEND","out":"Xato: no such table: x\njavob\n42\nJami: 2 ta buyruq, 1 ta xato","nom":"jadval yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"CREATE TABLE d(id INTEGER PRIMARY KEY, turi TEXT)\nINSERT INTO d(turi) VALUES ('video'), ('chek'), (NULL)\nSELECT id, turi FROM d WHERE id > 1\nSELEC 1\nEND","out":"OK, 0 ta qator\nOK, 3 ta qator\nid | turi\n2 | chek\n3 | NULL\nXato: near \"SELEC\": syntax error\nJami: 4 ta buyruq, 1 ta xato","nom":"смешанные команды"},{"in":"SELECT * FROM x\nSELECT 2 * 21 AS javob\nEND","out":"Xato: no such table: x\njavob\n42\nJami: 2 ta buyruq, 1 ta xato","nom":"таблицы нет"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1098,7 +1098,7 @@ while True:
         break
     # nuqta-buyruqlar va SQL
     </script>
-    <script type="application/json" class="testlar">[{"in":"CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT)\nCREATE TABLE dalillar(id INTEGER, ish_id INTEGER)\nINSERT INTO ishlar(nom) VALUES ('Soxta chek'), ('Tungi qo‘ng‘iroq')\n.tables\n.count ishlar\n.schema dalillar\n.count guvohlar\n.help\nEND","out":"OK, 0 ta qator\nOK, 0 ta qator\nOK, 2 ta qator\ndalillar ishlar\nishlar: 2\nCREATE TABLE dalillar(id INTEGER, ish_id INTEGER)\nXato: no such table: guvohlar\nNoma’lum buyruq: .help","nom":"to‘liq stsenariy"},{"in":"CREATE TABLE t(a)\nSELECT a FROM t\n.schema t\n.schema x\nEND","out":"OK, 0 ta qator\na\nCREATE TABLE t(a)\nXato: no such table: x","nom":"bo‘sh SELECT va schema"}]</script>
+    <script type="application/json" class="testlar">[{"in":"CREATE TABLE ishlar(id INTEGER PRIMARY KEY, nom TEXT)\nCREATE TABLE dalillar(id INTEGER, ish_id INTEGER)\nINSERT INTO ishlar(nom) VALUES ('Soxta chek'), ('Tungi qo‘ng‘iroq')\n.tables\n.count ishlar\n.schema dalillar\n.count guvohlar\n.help\nEND","out":"OK, 0 ta qator\nOK, 0 ta qator\nOK, 2 ta qator\ndalillar ishlar\nishlar: 2\nCREATE TABLE dalillar(id INTEGER, ish_id INTEGER)\nXato: no such table: guvohlar\nNoma’lum buyruq: .help","nom":"полный сценарий"},{"in":"CREATE TABLE t(a)\nSELECT a FROM t\n.schema t\n.schema x\nEND","out":"OK, 0 ta qator\na\nCREATE TABLE t(a)\nXato: no such table: x","nom":"пустые SELECT и schema"}]</script>
     <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1401,7 +1401,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

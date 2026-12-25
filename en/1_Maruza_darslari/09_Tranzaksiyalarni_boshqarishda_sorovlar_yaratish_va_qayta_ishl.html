@@ -659,12 +659,12 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
-   {"t":"Tranzaksiya (transaction)","d":"A sequence of SQL operations executed as one logical unit of work: either all of them are carried out or none."},
+   {"t":"Transaction","d":"A sequence of SQL operations executed as one logical unit of work: either all of them are carried out or none."},
    {"t":"COMMIT","d":"Confirming a transaction: all changes become permanent and visible to others."},
    {"t":"ROLLBACK","d":"Cancelling a transaction: all changes after BEGIN are rolled back."},
    {"t":"SAVEPOINT","d":"A “save point” inside a transaction. With <code>ROLLBACK TO</code> you can undo only the part after this point, not the whole transaction."},
    {"t":"ACID","d":"The 4 properties of a reliable transaction: Atomicity, Consistency, Isolation, Durability."},
-   {"t":"Avtokommit (autocommit)","d":"The default mode: if BEGIN is not written, each SQL statement is its own transaction and is committed immediately."},
+   {"t":"Autocommit","d":"The default mode: if BEGIN is not written, each SQL statement is its own transaction and is committed immediately."},
    {"t":"Isolation level","d":"How far concurrent transactions can “see” each other's changes: READ UNCOMMITTED, READ COMMITTED, REPEATABLE READ, SERIALIZABLE."},
    {"t":"Lock","d":"A mechanism that temporarily “reserves” a row or table from other transactions. For example, <code>SELECT … FOR UPDATE</code>."},
    {"t":"Log (WAL)","d":"A file where changes are recorded before they are written to disk. It is needed to restore the database to a correct state after an outage."},
@@ -744,7 +744,7 @@ SELECT SUM(balans) AS jami FROM hisoblar;                    -- 27 050 000 edi
       <g font-family="Fira Code, monospace" font-size="13" text-anchor="middle">
         <rect x="10" y="80" width="110" height="44" rx="10" fill="none" stroke="#F2C14E" stroke-width="2"/><text x="65" y="107" fill="#F2C14E">BEGIN</text>
         <rect x="170" y="80" width="130" height="44" rx="10" fill="none" stroke="#60A5FA" stroke-width="2"/><text x="235" y="101" fill="#60A5FA">active</text><text x="235" y="117" fill="#8F826C" font-size="11">UPDATE, INSERT…</text>
-        <rect x="350" y="20" width="140" height="44" rx="10" fill="none" stroke="#60A5FA" stroke-dasharray="5 3"/><text x="420" y="41" fill="#C9BBA0">partially</text><text x="420" y="56" fill="#8F826C" font-size="11">tasdiqlangan</text>
+        <rect x="350" y="20" width="140" height="44" rx="10" fill="none" stroke="#60A5FA" stroke-dasharray="5 3"/><text x="420" y="41" fill="#C9BBA0">partially</text><text x="420" y="56" fill="#8F826C" font-size="11">committed</text>
         <rect x="350" y="140" width="140" height="44" rx="10" fill="none" stroke="#FB7185" stroke-dasharray="5 3"/><text x="420" y="167" fill="#FB7185">error</text>
         <rect x="530" y="20" width="120" height="44" rx="10" fill="rgba(52,211,153,.12)" stroke="#34D399" stroke-width="2"/><text x="590" y="47" fill="#34D399">COMMIT ✓</text>
         <rect x="530" y="140" width="120" height="44" rx="10" fill="rgba(251,113,133,.12)" stroke="#FB7185" stroke-width="2"/><text x="590" y="167" fill="#FB7185">ROLLBACK ↺</text>
@@ -764,7 +764,7 @@ SELECT SUM(balans) AS jami FROM hisoblar;                    -- 27 050 000 edi
   <div class="callout info"><span class="ct">Oracle is the exception</span><p>In Oracle autocommit is off by default: the first DML command starts a transaction by itself, and until you write <code>COMMIT</code> the changes are invisible to other sessions. Leaving SQL*Plus without COMMIT is the cause behind the classic question “why wasn’t my data saved?”</p></div>
 
   <div class="w-match" data-title="Find the ACID property"><script type="application/json">
-  [["The power went out after a payment, but the money had still gone through","Durability"],["The money was debited but not credited — so neither should happen","Atomicity"],["The balance cannot be negative because of CHECK (balans &gt;= 0)","Consistency"],["The result is correct even if two cashiers change the same account at once","Isolation — izolyatsiya"]]
+  [["The power went out after a payment, but the money had still gone through","Durability"],["The money was debited but not credited — so neither should happen","Atomicity"],["The balance cannot be negative because of CHECK (balans &gt;= 0)","Consistency"],["The result is correct even if two cashiers change the same account at once","Isolation"]]
   </script></div>
 </section>
 
@@ -1001,7 +1001,7 @@ COMMIT;
     </style>
     <h4 style="margin-top:0">⚖ Two-cashier simulator: isolation levels</h4>
     <div class="m09-top">
-      <label>Scenario: <select class="m09-s" aria-label="ssenariy"><option value="lost">Lost update</option><option value="dirty">Dirty read</option><option value="nonrep">Non-repeatable read</option></select></label>
+      <label>Scenario: <select class="m09-s" aria-label="scenario"><option value="lost">Lost update</option><option value="dirty">Dirty read</option><option value="nonrep">Non-repeatable read</option></select></label>
       <label>Level: <select class="m09-l" aria-label="isolation level"><option value="0">READ UNCOMMITTED</option><option value="1" selected>READ COMMITTED</option><option value="2">REPEATABLE READ</option><option value="3">SERIALIZABLE</option></select></label>
     </div>
     <div class="m09-g">
@@ -1018,13 +1018,13 @@ COMMIT;
     function f(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' '); }
     var S={
       lost:{chegara:2,
-        bad:[[1,'BEGIN; SELECT balans → 1 000 000','1000000',''],[2,'BEGIN; SELECT balans → 1 000 000','1000000',''],[1,'UPDATE balans = 1 000 000 − 200 000 (payment to Uzum)','1000000','T1 da: 800 000 (tasdiqlanmagan)'],[1,'COMMIT','800000',''],[2,'UPDATE balans = 1 000 000 + 500 000 (scholarship) — with the old value read earlier!','800000','T2 da: 1 500 000 (tasdiqlanmagan)'],[2,'COMMIT','1500000','']],
-        good:[[1,'BEGIN; SELECT balans → 1 000 000','1000000',''],[2,'BEGIN; SELECT balans → 1 000 000','1000000',''],[1,'UPDATE balans = 800 000','1000000','T1 da: 800 000 (tasdiqlanmagan)'],[1,'COMMIT','800000',''],[2,'UPDATE … → ⛔ ERROR: the row was changed by another transaction (serialization failure). T2 ROLLBACK.','800000','','err'],[2,'Retry: BEGIN; SELECT → 800 000; UPDATE = 1 300 000; COMMIT','1300000','']],
+        bad:[[1,'BEGIN; SELECT balans → 1 000 000','1000000',''],[2,'BEGIN; SELECT balans → 1 000 000','1000000',''],[1,'UPDATE balans = 1 000 000 − 200 000 (payment to Uzum)','1000000','In T1: 800 000 (uncommitted)'],[1,'COMMIT','800000',''],[2,'UPDATE balans = 1 000 000 + 500 000 (scholarship) — with the old value read earlier!','800000','In T2: 1 500 000 (uncommitted)'],[2,'COMMIT','1500000','']],
+        good:[[1,'BEGIN; SELECT balans → 1 000 000','1000000',''],[2,'BEGIN; SELECT balans → 1 000 000','1000000',''],[1,'UPDATE balans = 800 000','1000000','In T1: 800 000 (uncommitted)'],[1,'COMMIT','800000',''],[2,'UPDATE … → ⛔ ERROR: the row was changed by another transaction (serialization failure). T2 ROLLBACK.','800000','','err'],[2,'Retry: BEGIN; SELECT → 800 000; UPDATE = 1 300 000; COMMIT','1300000','']],
         xbad:'💀 Lost update! The expected result is 1,000,000 − 200,000 + 500,000 = 1,300,000, but the database has 1,500,000. T1\'s payment vanished “without a trace” — the bank lost 200,000 soum.',
         xgood:'✅ At a high level the database rejected T2\'s “stale” write and the program re-ran the transaction: 1,300,000 — correct. (This is how PostgreSQL REPEATABLE READ/SERIALIZABLE works. In MySQL InnoDB\'s REPEATABLE READ a plain SELECT gives no such protection — there you write SELECT … FOR UPDATE or an atomic UPDATE like balans = balans + 500000.)'},
       dirty:{chegara:1,
-        bad:[[1,'BEGIN; UPDATE balans = 1 000 000 − 300 000 (Aziz is making a transfer)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'BEGIN; SELECT balans → 700 000 (tasdiqlanmagan qiymat!)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'A 900,000 purchase: 700,000 &lt; 900,000 → “Insufficient funds” ❌','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[1,'Wrong card number → ROLLBACK','1000000',''],[2,'COMMIT (with the purchase rejected)','1000000','']],
-        good:[[1,'BEGIN; UPDATE balans = 700 000 (tasdiqlanmagan)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'BEGIN; SELECT balans → 1 000 000 (only the committed value)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'The 900,000 purchase is allowed (waits for T1 to finish or checks later)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[1,'Wrong card number → ROLLBACK','1000000',''],[2,'UPDATE balans = 100 000; COMMIT','100000','']],
+        bad:[[1,'BEGIN; UPDATE balans = 1 000 000 − 300 000 (Aziz is making a transfer)','1000000','In T1: 700 000 (uncommitted)'],[2,'BEGIN; SELECT balans → 700 000 (uncommitted value!)','1000000','In T1: 700 000 (uncommitted)'],[2,'A 900,000 purchase: 700,000 &lt; 900,000 → “Insufficient funds” ❌','1000000','In T1: 700 000 (uncommitted)'],[1,'Wrong card number → ROLLBACK','1000000',''],[2,'COMMIT (with the purchase rejected)','1000000','']],
+        good:[[1,'BEGIN; UPDATE balans = 700 000 (tasdiqlanmagan)','1000000','In T1: 700 000 (uncommitted)'],[2,'BEGIN; SELECT balans → 1 000 000 (only the committed value)','1000000','In T1: 700 000 (uncommitted)'],[2,'The 900,000 purchase is allowed (waits for T1 to finish or checks later)','1000000','In T1: 700 000 (uncommitted)'],[1,'Wrong card number → ROLLBACK','1000000',''],[2,'UPDATE balans = 100 000; COMMIT','100000','']],
         xbad:'💀 Dirty read! T2 read a balance that never existed (it was rolled back) and wrongly declined the customer.',
         xgood:'✅ At READ COMMITTED and above, T2 sees only committed data. The customer\'s purchase went through correctly.'},
       nonrep:{chegara:2,
@@ -1349,12 +1349,12 @@ SELECT id, balans FROM hisoblar WHERE id <= 2;
   [{"q":"What is the main idea of a transaction?","o":["All or nothing","Each statement is committed separately","Speeding up queries","Joining tables"],"a":0,"e":"Atomicity: an indivisible unit of work."},
    {"q":"What does the letter “D” in ACID stand for?","o":["Durability","Data","Delete","Distribution"],"a":0,"e":"Committed data is preserved even after outages."},
    {"q":"Which command cancels all the changes of a transaction?","o":["ROLLBACK","COMMIT","REVOKE","DROP"],"a":0,"e":"ROLLBACK — reverts everything after BEGIN."},
-   {"q":"Which changes are kept after <code>BEGIN; A; SAVEPOINT s; B; ROLLBACK TO s; C; COMMIT;</code>?","o":["A and C","Only A","A, B, C","Hech biri"],"a":0,"e":"B was cancelled; A and C were confirmed by COMMIT."},
+   {"q":"Which changes are kept after <code>BEGIN; A; SAVEPOINT s; B; ROLLBACK TO s; C; COMMIT;</code>?","o":["A and C","Only A","A, B, C","None of them"],"a":0,"e":"B was cancelled; A and C were confirmed by COMMIT."},
    {"q":"What is reading another transaction's uncommitted change called?","o":["Dirty read","Phantom read","Non-repeatable read","Lost update"],"a":0,"e":"Dirty read — only at READ UNCOMMITTED."},
    {"q":"Which is the highest isolation level, protecting against all anomalies?","o":["SERIALIZABLE","READ COMMITTED","REPEATABLE READ","READ UNCOMMITTED"],"a":0,"e":"The result is as if the transactions had been executed one after another."},
    {"q":"In autocommit mode, when is the statement <code>UPDATE …;</code> committed?","o":["Immediately, as soon as the statement finishes","When COMMIT is written","When the connection is closed","Never"],"a":0,"e":"Each statement is a separate transaction."},
    {"q":"How do you lock a row read in MySQL in advance in order to change it?","o":["<code>SELECT … FOR UPDATE</code>","<code>SELECT … LOCKED</code>","<code>LOCK ROW …</code>","<code>SELECT … WITH COMMIT</code>"],"a":0,"e":"Other transactions wait before they can change this row."},
-   {"q":"At which stage of query processing does the “no such column” error appear?","o":["Semantic check","Syntax analysis","Optimallash","Execution"],"a":0,"e":"The grammar is correct, but the object does not exist — this is a semantic error."},
+   {"q":"At which stage of query processing does the “no such column” error appear?","o":["Semantic check","Syntax analysis","Optimization","Execution"],"a":0,"e":"The grammar is correct, but the object does not exist — this is a semantic error."},
    {"q":"Which command shows the query plan in SQLite?","o":["<code>EXPLAIN QUERY PLAN SELECT …</code>","<code>SHOW PLAN SELECT …</code>","<code>DESCRIBE SELECT …</code>","<code>PLAN SELECT …</code>"],"a":0,"e":"SCAN — a full pass, SEARCH … USING INDEX — by index."}]
   </script></div>
 </section>
@@ -1608,7 +1608,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

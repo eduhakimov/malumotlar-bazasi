@@ -659,12 +659,12 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"Tranzaksiya (transaction)","d":"作为一个逻辑工作单元执行的一系列 SQL 操作：要么全部完成，要么一个都不做。"},
+   {"t":"事务（transaction）","d":"作为一个逻辑工作单元执行的一系列 SQL 操作：要么全部完成，要么一个都不做。"},
    {"t":"COMMIT","d":"提交事务：所有改动永久生效，并对他人可见。"},
    {"t":"ROLLBACK","d":"撤销事务：BEGIN 之后的所有改动全部回滚。"},
    {"t":"SAVEPOINT","d":"事务内部的“保存点”。用 <code>ROLLBACK TO</code> 可以只撤销该点之后的部分，而不是整个事务。"},
    {"t":"ACID","d":"可靠事务的 4 个特性：Atomicity（原子性）、Consistency（一致性）、Isolation（隔离性）、Durability（持久性）。"},
-   {"t":"Avtokommit (autocommit)","d":"默认模式：如果不写 BEGIN，每条 SQL 语句本身就是一个单独的事务，并立即提交。"},
+   {"t":"自动提交（autocommit）","d":"默认模式：如果不写 BEGIN，每条 SQL 语句本身就是一个单独的事务，并立即提交。"},
    {"t":"隔离级别","d":"并发事务能在多大程度上“看到”彼此的改动：READ UNCOMMITTED、READ COMMITTED、REPEATABLE READ、SERIALIZABLE。"},
    {"t":"锁（lock）","d":"暂时把某行或某表从其他事务手中“占住”的机制。例如 <code>SELECT … FOR UPDATE</code>。"},
    {"t":"日志（log，WAL）","d":"在改动写入磁盘之前先行记录的文件。故障中断后需要靠它把数据库恢复到正确状态。"},
@@ -744,7 +744,7 @@ SELECT SUM(balans) AS jami FROM hisoblar;                    -- 27 050 000 edi
       <g font-family="Fira Code, monospace" font-size="13" text-anchor="middle">
         <rect x="10" y="80" width="110" height="44" rx="10" fill="none" stroke="#F2C14E" stroke-width="2"/><text x="65" y="107" fill="#F2C14E">BEGIN</text>
         <rect x="170" y="80" width="130" height="44" rx="10" fill="none" stroke="#60A5FA" stroke-width="2"/><text x="235" y="101" fill="#60A5FA">活动</text><text x="235" y="117" fill="#8F826C" font-size="11">UPDATE、INSERT……</text>
-        <rect x="350" y="20" width="140" height="44" rx="10" fill="none" stroke="#60A5FA" stroke-dasharray="5 3"/><text x="420" y="41" fill="#C9BBA0">部分</text><text x="420" y="56" fill="#8F826C" font-size="11">tasdiqlangan</text>
+        <rect x="350" y="20" width="140" height="44" rx="10" fill="none" stroke="#60A5FA" stroke-dasharray="5 3"/><text x="420" y="41" fill="#C9BBA0">部分</text><text x="420" y="56" fill="#8F826C" font-size="11">已提交</text>
         <rect x="350" y="140" width="140" height="44" rx="10" fill="none" stroke="#FB7185" stroke-dasharray="5 3"/><text x="420" y="167" fill="#FB7185">错误</text>
         <rect x="530" y="20" width="120" height="44" rx="10" fill="rgba(52,211,153,.12)" stroke="#34D399" stroke-width="2"/><text x="590" y="47" fill="#34D399">COMMIT ✓</text>
         <rect x="530" y="140" width="120" height="44" rx="10" fill="rgba(251,113,133,.12)" stroke="#FB7185" stroke-width="2"/><text x="590" y="167" fill="#FB7185">ROLLBACK ↺</text>
@@ -764,7 +764,7 @@ SELECT SUM(balans) AS jami FROM hisoblar;                    -- 27 050 000 edi
   <div class="callout info"><span class="ct">Oracle 是例外</span><p>Oracle 默认关闭自动提交：第一条 DML 命令会自动开启事务，在你写 <code>COMMIT</code> 之前，其他会话看不到这些更改。不 COMMIT 就退出 SQL*Plus，正是那个经典问题“我的数据怎么没保存？”的原因。</p></div>
 
   <div class="w-match" data-title="找出对应的 ACID 特性"><script type="application/json">
-  [["付款后停电了，但钱还是成功划转了","Durability——持久性"],["钱扣了却没到账——那么两步都不应发生","Atomicity——原子性"],["由于 CHECK (balans &gt;= 0)，余额不会为负","Consistency——一致性"],["即使两名收银员同时修改同一账户，结果也正确","Isolation — izolyatsiya"]]
+  [["付款后停电了，但钱还是成功划转了","Durability——持久性"],["钱扣了却没到账——那么两步都不应发生","Atomicity——原子性"],["由于 CHECK (balans &gt;= 0)，余额不会为负","Consistency——一致性"],["即使两名收银员同时修改同一账户，结果也正确","Isolation——隔离性"]]
   </script></div>
 </section>
 
@@ -1001,7 +1001,7 @@ COMMIT;
     </style>
     <h4 style="margin-top:0">⚖ 双出纳模拟器：隔离级别</h4>
     <div class="m09-top">
-      <label>场景： <select class="m09-s" aria-label="ssenariy"><option value="lost">丢失更新</option><option value="dirty">脏读</option><option value="nonrep">不可重复读</option></select></label>
+      <label>场景： <select class="m09-s" aria-label="场景"><option value="lost">丢失更新</option><option value="dirty">脏读</option><option value="nonrep">不可重复读</option></select></label>
       <label>级别： <select class="m09-l" aria-label="隔离级别"><option value="0">READ UNCOMMITTED</option><option value="1" selected>READ COMMITTED</option><option value="2">REPEATABLE READ</option><option value="3">SERIALIZABLE</option></select></label>
     </div>
     <div class="m09-g">
@@ -1018,13 +1018,13 @@ COMMIT;
     function f(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' '); }
     var S={
       lost:{chegara:2,
-        bad:[[1,'BEGIN; SELECT balans → 1 000 000','1000000',''],[2,'BEGIN; SELECT balans → 1 000 000','1000000',''],[1,'UPDATE balans = 1 000 000 − 200 000（向 Uzum 付款）','1000000','T1 da: 800 000 (tasdiqlanmagan)'],[1,'COMMIT','800000',''],[2,'UPDATE balans = 1 000 000 + 500 000（奖学金）——用的是先前读到的旧值！','800000','T2 da: 1 500 000 (tasdiqlanmagan)'],[2,'COMMIT','1500000','']],
-        good:[[1,'BEGIN; SELECT balans → 1 000 000','1000000',''],[2,'BEGIN; SELECT balans → 1 000 000','1000000',''],[1,'UPDATE balans = 800 000','1000000','T1 da: 800 000 (tasdiqlanmagan)'],[1,'COMMIT','800000',''],[2,'UPDATE … → ⛔ 错误：该行已被另一事务修改（serialization failure）。T2 ROLLBACK。','800000','','err'],[2,'重试：BEGIN; SELECT → 800 000; UPDATE = 1 300 000; COMMIT','1300000','']],
+        bad:[[1,'BEGIN; SELECT balans → 1 000 000','1000000',''],[2,'BEGIN; SELECT balans → 1 000 000','1000000',''],[1,'UPDATE balans = 1 000 000 − 200 000（向 Uzum 付款）','1000000','T1 中：800 000（未提交）'],[1,'COMMIT','800000',''],[2,'UPDATE balans = 1 000 000 + 500 000（奖学金）——用的是先前读到的旧值！','800000','T2 中：1 500 000（未提交）'],[2,'COMMIT','1500000','']],
+        good:[[1,'BEGIN; SELECT balans → 1 000 000','1000000',''],[2,'BEGIN; SELECT balans → 1 000 000','1000000',''],[1,'UPDATE balans = 800 000','1000000','T1 中：800 000（未提交）'],[1,'COMMIT','800000',''],[2,'UPDATE … → ⛔ 错误：该行已被另一事务修改（serialization failure）。T2 ROLLBACK。','800000','','err'],[2,'重试：BEGIN; SELECT → 800 000; UPDATE = 1 300 000; COMMIT','1300000','']],
         xbad:'💀 丢失更新！预期结果是 1,000,000 − 200,000 + 500,000 = 1,300,000，数据库里却是 1,500,000。T1 的付款“无声无息”地消失了——银行损失了 200,000 苏姆。',
         xgood:'✅ 在高隔离级别下，数据库拒绝了 T2 的“过时”写入，程序重新执行了事务：1,300,000——正确。（PostgreSQL 的 REPEATABLE READ/SERIALIZABLE 就是这样工作的。MySQL InnoDB 的 REPEATABLE READ 中，普通 SELECT 不提供这种保护——那里要写 SELECT … FOR UPDATE，或 balans = balans + 500000 这样的原子 UPDATE。）'},
       dirty:{chegara:1,
-        bad:[[1,'BEGIN; UPDATE balans = 1 000 000 − 300 000（Aziz 正在转账）','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'BEGIN; SELECT balans → 700 000 (tasdiqlanmagan qiymat!)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'一笔 900,000 的消费：700,000 &lt; 900,000 →“余额不足” ❌','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[1,'卡号错误 → ROLLBACK','1000000',''],[2,'COMMIT（消费已被拒绝）','1000000','']],
-        good:[[1,'BEGIN; UPDATE balans = 700 000 (tasdiqlanmagan)','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'BEGIN; SELECT balans → 1 000 000（只读已提交的值）','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[2,'900,000 的消费获准（等待 T1 结束或稍后再检查）','1000000','T1 da: 700 000 (tasdiqlanmagan)'],[1,'卡号错误 → ROLLBACK','1000000',''],[2,'UPDATE balans = 100 000; COMMIT','100000','']],
+        bad:[[1,'BEGIN; UPDATE balans = 1 000 000 − 300 000（Aziz 正在转账）','1000000','T1 中：700 000（未提交）'],[2,'BEGIN; SELECT balans → 700 000（未提交的值！）','1000000','T1 中：700 000（未提交）'],[2,'一笔 900,000 的消费：700,000 &lt; 900,000 →“余额不足” ❌','1000000','T1 中：700 000（未提交）'],[1,'卡号错误 → ROLLBACK','1000000',''],[2,'COMMIT（消费已被拒绝）','1000000','']],
+        good:[[1,'BEGIN; UPDATE balans = 700 000 (tasdiqlanmagan)','1000000','T1 中：700 000（未提交）'],[2,'BEGIN; SELECT balans → 1 000 000（只读已提交的值）','1000000','T1 中：700 000（未提交）'],[2,'900,000 的消费获准（等待 T1 结束或稍后再检查）','1000000','T1 中：700 000（未提交）'],[1,'卡号错误 → ROLLBACK','1000000',''],[2,'UPDATE balans = 100 000; COMMIT','100000','']],
         xbad:'💀 脏读！T2 读到了一个从未真正存在过的余额（已被回滚），错误地拒绝了客户。',
         xgood:'✅ 在 READ COMMITTED 及以上级别，T2 只能看到已提交的数据。客户的消费正确完成。'},
       nonrep:{chegara:2,
@@ -1349,12 +1349,12 @@ SELECT id, balans FROM hisoblar WHERE id <= 2;
   [{"q":"事务的核心思想是什么？","o":["要么全做，要么全不做","每条语句单独提交","加快查询速度","连接数据表"],"a":0,"e":"原子性：不可分割的工作单元。"},
    {"q":"ACID 中的字母“D”代表什么？","o":["Durability——持久性","Data——数据","Delete——删除","Distribution——分布"],"a":0,"e":"已提交的数据即使发生中断也会保留。"},
    {"q":"哪个命令可撤销事务中的全部改动？","o":["ROLLBACK","COMMIT","REVOKE","DROP"],"a":0,"e":"ROLLBACK——回退 BEGIN 之后的全部内容。"},
-   {"q":"执行 <code>BEGIN; A; SAVEPOINT s; B; ROLLBACK TO s; C; COMMIT;</code> 后，哪些改动会保留？","o":["A 和 C","只有 A","A, B, C","Hech biri"],"a":0,"e":"B 已撤销，A 和 C 由 COMMIT 提交。"},
+   {"q":"执行 <code>BEGIN; A; SAVEPOINT s; B; ROLLBACK TO s; C; COMMIT;</code> 后，哪些改动会保留？","o":["A 和 C","只有 A","A, B, C","以上都不是"],"a":0,"e":"B 已撤销，A 和 C 由 COMMIT 提交。"},
    {"q":"读取另一个事务未提交的改动叫什么？","o":["脏读","幻读","不可重复读","丢失更新"],"a":0,"e":"脏读（dirty read）——只出现在 READ UNCOMMITTED 级别。"},
    {"q":"能防范所有异常的最高隔离级别是哪个？","o":["SERIALIZABLE","READ COMMITTED","REPEATABLE READ","READ UNCOMMITTED"],"a":0,"e":"结果如同各事务依次串行执行。"},
    {"q":"在自动提交模式下，<code>UPDATE …;</code> 语句何时提交？","o":["立即提交，语句一结束就提交","写入 COMMIT 时","连接关闭时","从不"],"a":0,"e":"每条语句都是一个单独的事务。"},
    {"q":"在 MySQL 中，如何为了修改而预先锁定读到的行？","o":["<code>SELECT … FOR UPDATE</code>","<code>SELECT … LOCKED</code>","<code>LOCK ROW …</code>","<code>SELECT … WITH COMMIT</code>"],"a":0,"e":"其他事务要修改该行就必须等待。"},
-   {"q":"“no such column”错误出现在查询处理的哪个阶段？","o":["语义检查","语法分析","Optimallash","执行"],"a":0,"e":"语法正确但对象不存在——这是语义错误。"},
+   {"q":"“no such column”错误出现在查询处理的哪个阶段？","o":["语义检查","语法分析","优化","执行"],"a":0,"e":"语法正确但对象不存在——这是语义错误。"},
    {"q":"在 SQLite 中查看查询计划用哪个命令？","o":["<code>EXPLAIN QUERY PLAN SELECT …</code>","<code>SHOW PLAN SELECT …</code>","<code>DESCRIBE SELECT …</code>","<code>PLAN SELECT …</code>"],"a":0,"e":"SCAN 表示全表扫描，SEARCH … USING INDEX 表示按索引查找。"}]
   </script></div>
 </section>
@@ -1608,7 +1608,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

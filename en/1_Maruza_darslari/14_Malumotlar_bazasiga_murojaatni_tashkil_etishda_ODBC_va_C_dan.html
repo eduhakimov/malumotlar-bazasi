@@ -661,9 +661,9 @@ code{color:var(--accent)}
   [
    {"t":"ODBC (Open Database Connectivity)","d":"A standard interface (API) of C functions for accessing databases. The program uses one API, while a driver works with the specific DBMS."},
    {"t":"Driver Manager","d":"The intermediary between the application and the drivers: it loads the right driver, passes calls to it and performs some checks itself. In Windows it is odbc32.dll, in Linux unixODBC or iODBC."},
-   {"t":"ODBC drayveri","d":"A library for a specific DBMS (for example, MySQL Connector/ODBC, ODBC Driver for SQL Server). It translates ODBC calls into the DBMS protocol."},
+   {"t":"ODBC driver","d":"A library for a specific DBMS (for example, MySQL Connector/ODBC, ODBC Driver for SQL Server). It translates ODBC calls into the DBMS protocol."},
    {"t":"DSN (Data Source Name)","d":"A named entry that stores connection settings (driver, server, port, database). The program supplies only the name: DSN=AgentlikDSN."},
-   {"t":"Deskriptor (handle)","d":"A “tag” pointing to an ODBC object: SQLHENV (environment), SQLHDBC (connection), SQLHSTMT (statement), SQLHDESC (descriptor)."},
+   {"t":"Handle","d":"A “tag” pointing to an ODBC object: SQLHENV (environment), SQLHDBC (connection), SQLHSTMT (statement), SQLHDESC (descriptor)."},
    {"t":"SQLRETURN","d":"The code returned by every ODBC function: SQL_SUCCESS (0), SQL_SUCCESS_WITH_INFO (1), SQL_NO_DATA (100), SQL_ERROR (−1), SQL_INVALID_HANDLE (−2)…"},
    {"t":"SQLSTATE","d":"A standard 5-character error code: 08001 — could not connect, 28000 — authorization error, 42S02 — table not found, 23000 — integrity violation."},
    {"t":"SQL_NTS","d":"Null-Terminated String: passed instead of the string length — “count the length up to the null character yourself”."},
@@ -755,7 +755,7 @@ code{color:var(--accent)}
       var r=w.querySelector('.m14-res'),x=[];
       if(!v('.m14-srv'))x.push('[HY000] Unknown MySQL server host \'\' (server ko‘rsatilmagan)');
       if(!/^\d+$/.test(v('.m14-port')))x.push('The port must be a number (usually 3306 for MySQL)');
-      else if(v('.m14-port')!=='3306')x.push('[HY000] Can\'t connect to MySQL server on \''+v('.m14-srv')+':'+v('.m14-port')+'\' (10061) — bu portda server tinglamayapti');
+      else if(v('.m14-port')!=='3306')x.push('[HY000] Can\'t connect to MySQL server on \''+v('.m14-srv')+':'+v('.m14-port')+'\' (10061) — no server is listening on this port');
       if(!v('.m14-usr'))x.push('The user name is empty');
       if(v('.m14-usr')&&!v('.m14-pwd'))x.push('[28000] Access denied for user \''+v('.m14-usr')+'\'@\'localhost\' (using password: NO)');
       if(!x.length&&!v('.m14-db'))x.push('There is a connection, but no Database is selected — the DSN is saved without a database name');
@@ -796,7 +796,7 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
   <div class="w-tf" data-title="Quick check: Topic 14.1"><script type="application/json">
   [{"s":"The application talks not to the driver directly but to the Driver Manager.","a":true,"e":"The application calls odbc32.dll (or unixODBC) functions, and the manager loads the right driver and passes the call to it."},
    {"s":"A System DSN is visible only to the user who created it.","a":false,"e":"That is a property of a User DSN. A System DSN is visible to all users and services of the computer."},
-   {"s":"In a DSN-less connection all settings are given in the connection string.","a":true,"e":"Masalan: DRIVER={…};SERVER=…;DATABASE=…;UID=…;PWD=…;"},
+   {"s":"In a DSN-less connection all settings are given in the connection string.","a":true,"e":"For example: DRIVER={…};SERVER=…;DATABASE=…;UID=…;PWD=…;"},
    {"s":"A 32-bit program can see a DSN created in the 64-bit administrator.","a":false,"e":"The bitness must match, otherwise error IM002 appears."}]
   </script></div>
 </section>
@@ -938,7 +938,7 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
         S('SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, 0);','The manager was told “I work by ODBC 3.x rules”. Without this step a DBC cannot be allocated (HY010).',['app','dm'],'SQL_SUCCESS'),
         S('SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc);','The connection handle was allocated inside ENV. There is no link to the server yet.',['app','dm'],'SQL_SUCCESS','+DBC')];
       var dsn=f==='dsn'?'AgentDSN':'AgentlikDSN';
-      if(f==='dsn'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','Menejer «'+dsn+'» — a DSN with this name was searched for and not found. The request never even reached the driver!',['app','dm'],'SQL_ERROR'));
+      if(f==='dsn'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','Manager “'+dsn+'» — a DSN with this name was searched for and not found. The request never even reached the driver!',['app','dm'],'SQL_ERROR'));
         a.push(S('SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, state, &native, msg, …);','The witness was questioned:\nSQLSTATE = IM002\n[Microsoft][ODBC Driver Manager] Data source name not found and no default driver specified',['app','dm'],'SQL_SUCCESS'));
         return a.concat(tozala(false,false));}
       if(f==='parol'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','The manager loaded the driver, the driver reached the server — the server rejected the password.',['app','dm','drv','db'],'SQL_ERROR'));
@@ -1117,7 +1117,7 @@ st = con.cursor()                                     # SQLAllocHandle(STMT)
 # 2) SELECT va fetch sikli (SQLExecDirect + SQLFetch)
 # 3) Qo‘shildi: N ta qator (SQLRowCount)
   </script>
-  <script type="application/json" class="testlar">[{"in":"Sardor Valiyev;Marhamat;31","out":"1 Aziz Karimov - Asaka\n2 Malika Tursunova - Xonobod\n3 Bobur Rahimov - Andijon\n4 Dilnoza Ergasheva - (noma’lum)\n5 Sardor Valiyev - Marhamat\nQo‘shildi: 1 ta qator","nom":"tuman bor"},{"in":"Nodira Aliyeva;;27","out":"1 Aziz Karimov - Asaka\n2 Malika Tursunova - Xonobod\n3 Bobur Rahimov - Andijon\n4 Dilnoza Ergasheva - (noma’lum)\n5 Nodira Aliyeva - (noma’lum)\nQo‘shildi: 1 ta qator","nom":"tuman bo‘sh → NULL"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Sardor Valiyev;Marhamat;31","out":"1 Aziz Karimov - Asaka\n2 Malika Tursunova - Xonobod\n3 Bobur Rahimov - Andijon\n4 Dilnoza Ergasheva - (noma’lum)\n5 Sardor Valiyev - Marhamat\nQo‘shildi: 1 ta qator","nom":"district is present"},{"in":"Nodira Aliyeva;;27","out":"1 Aziz Karimov - Asaka\n2 Malika Tursunova - Xonobod\n3 Bobur Rahimov - Andijon\n4 Dilnoza Ergasheva - (noma’lum)\n5 Nodira Aliyeva - (noma’lum)\nQo‘shildi: 1 ta qator","nom":"district is empty → NULL"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 con = sqlite3.connect(":memory:")
@@ -1155,7 +1155,7 @@ print(f"Qo‘shildi: {n} ta qator")
     <tr><td>“Data source name not found”</td><td>IM002 — wrong DSN name or 32/64-bit mismatch</td><td>Check the name, create the DSN in the correct <code>odbcad32.exe</code></td></tr>
     <tr><td>“Can't connect to MySQL server”</td><td>08001 / HY000 — server is off, port is closed</td><td>Start the service, check the port and firewall</td></tr>
     <tr><td>“Access denied for user”</td><td>28000 — login/password</td><td>Check the user and the <code>GRANT</code> permissions</td></tr>
-    <tr><td>Linker is <code>undefined reference to SQLAllocHandle</code></td><td>The library is not linked</td><td><code>odbc32.lib</code> / <code>-lodbc32</code> / <code>-lodbc</code></td></tr>
+    <tr><td>Linker: <code>undefined reference to SQLAllocHandle</code></td><td>The library is not linked</td><td><code>odbc32.lib</code> / <code>-lodbc32</code> / <code>-lodbc</code></td></tr>
     <tr><td>Uzbek letters show as “???”</td><td>ANSI functions and <code>char</code> buffers</td><td>A Unicode driver, <code>…W</code> functions, <code>SQLWCHAR</code>, <code>SQL_C_WCHAR</code></td></tr>
     <tr><td>The fetch loop stops too early</td><td>01004 — SUCCESS_WITH_INFO not taken into account</td><td>The <code>SQL_SUCCEEDED()</code> macro</td></tr>
     <tr><td>Memory “leaks”, connections run out</td><td>Handles not freed</td><td>A matching FreeHandle for every AllocHandle, including on the error path</td></tr>
@@ -1195,7 +1195,7 @@ print(f"Qo‘shildi: {n} ta qator")
    {"q":"What is the correct order of allocating handles?","o":["ENV → DBC → STMT","STMT → DBC → ENV","DBC → ENV → STMT","The order does not matter"],"a":0,"e":"Each child handle is allocated inside its parent."},
    {"q":"Which code in a fetch loop indicates that the rows have run out?","o":["SQL_NO_DATA (100)","SQL_ERROR (−1)","SQL_SUCCESS (0)","SQL_INVALID_HANDLE (−2)"],"a":0,"e":"This is not an error, just a normal end signal."},
    {"q":"What is the best way to run the same INSERT many times with different values?","o":["SQLPrepare + SQLBindParameter + SQLExecute","Building a new SQLExecDirect string each time","SQLFetch","SQLGetDiagRec"],"a":0,"e":"It is prepared once and the parameters change — fast and safe."},
-   {"q":"How is a NULL value in a bound column detected?","o":["The indicator variable equals SQL_NULL_DATA","The buffer receives the string \"NULL\"","SQLFetch SQL_ERROR qaytaradi","The buffer becomes 0"],"a":0,"e":"Indikator = −1 (SQL_NULL_DATA)."},
+   {"q":"How is a NULL value in a bound column detected?","o":["The indicator variable equals SQL_NULL_DATA","The buffer receives the string \"NULL\"","SQLFetch returns SQL_ERROR","The buffer becomes 0"],"a":0,"e":"Indikator = −1 (SQL_NULL_DATA)."},
    {"q":"What does SQLSTATE 42S02 mean?","o":["Table or view not found","Wrong password","The string was truncated","The connection was lost"],"a":0,"e":"Base table or view not found."},
    {"q":"Which macro checks SQL_SUCCESS and SQL_SUCCESS_WITH_INFO together as “success”?","o":["SQL_SUCCEEDED(rc)","SQL_OK(rc)","FAILED(rc)","SQL_CHECK(rc)"],"a":0,"e":"A macro from sqltypes/sql.h."},
    {"q":"Which switch is added when building an ODBC program with MinGW g++?","o":["-lodbc32","-lsqlite3","-lmysqlclient","-lado"],"a":0,"e":"Linking with the odbc32 library in Windows (-lodbc on Linux)."}]
@@ -1450,7 +1450,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

@@ -901,9 +901,9 @@ id | nom | holat
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="ODBC 缓冲区的陷阱"><script type="application/json">
   [{"t":"已绑定的参数与缓冲区","task":"<pre class=\"code\">char t[31] = \"Asaka\";\nSQLBindParameter(st, 1, …, t, sizeof t, &amp;tInd);\nstrcpy_s(t, \"Xonobod\");\nSQLExecute(st);</pre>","predict":{"q":"查询按哪个区执行？","o":["Asaka——绑定时的值","Xonobod——执行时缓冲区的内容","报错：需要重新绑定","空字符串"],"a":1},"result":"<b>Xonobod</b>","why":"SQLBindParameter 记住的是缓冲区地址而不是值；驱动在 SQLExecute 时才读取值（延迟缓冲区）。","more":"因此在循环中只需修改缓冲区内容。但缓冲区必须在执行前一直“存活”——局部变量离开函数作用域就很危险。"},
-   {"t":"被截断的字符串与指示器","task":"<pre class=\"code\">char ism[10]; SQLLEN ind;\nSQLBindCol(st, 1, SQL_C_CHAR, ism, sizeof ism, &amp;ind);\nSQLFetch(st);   // qiymat: \"Malika Tursunova\" (16 bayt)</pre>","predict":{"q":"ind 和 ism 会是什么？","o":["ind = 9, ism = \"Malika Tu\"","ind = 16, ism = \"Malika Tu\"","ind = 10, ism = \"Malika Tur\"","SQL_ERROR"],"a":1},"result":"<code>ind = 16</code>, <code>ism = \"Malika Tu\"</code> (9 belgi + \\0), rc = SQL_SUCCESS_WITH_INFO (01004)","why":"缓冲区中写入 BufferLength−1 个字节和 \\0，指示器则给出完整长度。","more":"所需缓冲区 = ind + 1。也可利用 SQLDescribeCol 给出的列大小。"},
+   {"t":"被截断的字符串与指示器","task":"<pre class=\"code\">char ism[10]; SQLLEN ind;\nSQLBindCol(st, 1, SQL_C_CHAR, ism, sizeof ism, &amp;ind);\nSQLFetch(st);   // qiymat: \"Malika Tursunova\" (16 bayt)</pre>","predict":{"q":"ind 和 ism 会是什么？","o":["ind = 9, ism = \"Malika Tu\"","ind = 16, ism = \"Malika Tu\"","ind = 10, ism = \"Malika Tur\"","SQL_ERROR"],"a":1},"result":"<code>ind = 16</code>，<code>ism = \"Malika Tu\"</code>（9 个字符 + \\0），rc = SQL_SUCCESS_WITH_INFO (01004)","why":"缓冲区中写入 BufferLength−1 个字节和 \\0，指示器则给出完整长度。","more":"所需缓冲区 = ind + 1。也可利用 SQLDescribeCol 给出的列大小。"},
    {"t":"目录结果中的列","task":"<pre class=\"code\">SQLTables(st, NULL, 0, NULL, 0, NULL, 0, (SQLCHAR*)\"TABLE\", SQL_NTS);\nSQLBindCol(st, 1, SQL_C_CHAR, nom, sizeof nom, &amp;ind);\n// fetch siklida nom ni chiqaramiz</pre>","predict":{"q":"nom 中会得到什么？","o":["表名","目录（TABLE_CAT）——数据库名或 NULL","列名","表类型“TABLE”"],"a":1},"result":"TABLE_CAT——目录/数据库名（或 NULL）","why":"SQLTables 结果的列：1 TABLE_CAT，2 TABLE_SCHEM，3 TABLE_NAME，4 TABLE_TYPE，5 REMARKS。","more":"要取表名请绑定第 3 列。"},
-   {"t":"Commit unutildi","task":"<pre class=\"code\">SQLSetConnectAttr(dbc, SQL_ATTR_AUTOCOMMIT, (SQLPOINTER)SQL_AUTOCOMMIT_OFF, SQL_IS_UINTEGER);\nSQLExecDirect(st, (SQLCHAR*)\"DELETE FROM dalillar WHERE id = 5\", SQL_NTS);\nSQLDisconnect(dbc);</pre>","predict":{"q":"会发生什么？","o":["记录被删除，连接关闭","SQLDisconnect 返回 SQL_ERROR (25000)——存在未结束的事务","记录被删除后又恢复","程序崩溃"],"a":1},"result":"<code>SQL_ERROR</code>，SQLSTATE <b>25000</b>——Invalid transaction state","why":"在手动提交模式下，ODBC 不允许带着未结束的事务断开连接。","more":"请先执行 <code>SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT)</code> 或 <code>SQL_ROLLBACK</code>。"}]
+   {"t":"忘记了 COMMIT","task":"<pre class=\"code\">SQLSetConnectAttr(dbc, SQL_ATTR_AUTOCOMMIT, (SQLPOINTER)SQL_AUTOCOMMIT_OFF, SQL_IS_UINTEGER);\nSQLExecDirect(st, (SQLCHAR*)\"DELETE FROM dalillar WHERE id = 5\", SQL_NTS);\nSQLDisconnect(dbc);</pre>","predict":{"q":"会发生什么？","o":["记录被删除，连接关闭","SQLDisconnect 返回 SQL_ERROR (25000)——存在未结束的事务","记录被删除后又恢复","程序崩溃"],"a":1},"result":"<code>SQL_ERROR</code>，SQLSTATE <b>25000</b>——Invalid transaction state","why":"在手动提交模式下，ODBC 不允许带着未结束的事务断开连接。","more":"请先执行 <code>SQLEndTran(SQL_HANDLE_DBC, dbc, SQL_COMMIT)</code> 或 <code>SQL_ROLLBACK</code>。"}]
   </script></div>
 </section>
 
@@ -919,7 +919,7 @@ while True:
     if s == "END":
         break
   </script>
-  <script type="application/json" class="testlar">[{"in":"0\n100\n-1\n1\n7\nEND","out":"0 SQL_SUCCESS +\n100 SQL_NO_DATA -\n-1 SQL_ERROR -\n1 SQL_SUCCESS_WITH_INFO +\n7 NOMA’LUM -","nom":"aralash kodlar"},{"in":"-2\n99\n2\nEND","out":"-2 SQL_INVALID_HANDLE -\n99 SQL_NEED_DATA -\n2 SQL_STILL_EXECUTING -","nom":"kam uchraydiganlar"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0\n100\n-1\n1\n7\nEND","out":"0 SQL_SUCCESS +\n100 SQL_NO_DATA -\n-1 SQL_ERROR -\n1 SQL_SUCCESS_WITH_INFO +\n7 NOMA’LUM -","nom":"混合代码"},{"in":"-2\n99\n2\nEND","out":"-2 SQL_INVALID_HANDLE -\n99 SQL_NEED_DATA -\n2 SQL_STILL_EXECUTING -","nom":"罕见项"}]</script>
   <script type="text/plain" class="yechim">
 NOMLAR = {0: "SQL_SUCCESS", 1: "SQL_SUCCESS_WITH_INFO", 2: "SQL_STILL_EXECUTING", 99: "SQL_NEED_DATA",
           100: "SQL_NO_DATA", -1: "SQL_ERROR", -2: "SQL_INVALID_HANDLE"}
@@ -940,7 +940,7 @@ while True:
     if kod == "END":
         break
   </script>
-  <script type="application/json" class="testlar">[{"in":"08001\n01004\n42S02\nIM002\n23000\nZZ999\nEND","out":"08001: ulanish xatosi\n01004: ogohlantirish\n42S02: sintaksis yoki ruxsat\nIM002: drayverlar menejeri\n23000: yaxlitlik cheklovi\nZZ999: boshqa","nom":"asosiy sinflar"},{"in":"28000\n25000\nHY010\n22002\n40001\n07002\nEND","out":"28000: avtorizatsiya\n25000: tranzaksiya holati\nHY010: umumiy xato\n22002: ma’lumot xatosi\n40001: tranzaksiya bekor qilindi\n07002: dinamik SQL xatosi","nom":"qolgan sinflar"}]</script>
+  <script type="application/json" class="testlar">[{"in":"08001\n01004\n42S02\nIM002\n23000\nZZ999\nEND","out":"08001: ulanish xatosi\n01004: ogohlantirish\n42S02: sintaksis yoki ruxsat\nIM002: drayverlar menejeri\n23000: yaxlitlik cheklovi\nZZ999: boshqa","nom":"主要类别"},{"in":"28000\n25000\nHY010\n22002\n40001\n07002\nEND","out":"28000: avtorizatsiya\n25000: tranzaksiya holati\nHY010: umumiy xato\n22002: ma’lumot xatosi\n40001: tranzaksiya bekor qilindi\n07002: dinamik SQL xatosi","nom":"其余类别"}]</script>
   <script type="text/plain" class="yechim">
 TOIFA = {"00": "muvaffaqiyat", "01": "ogohlantirish", "07": "dinamik SQL xatosi", "08": "ulanish xatosi",
          "22": "ma’lumot xatosi", "23": "yaxlitlik cheklovi", "25": "tranzaksiya holati", "28": "avtorizatsiya",
@@ -960,7 +960,7 @@ while True:
     if v == "END":
         break
   </script>
-  <script type="application/json" class="testlar">[{"in":"8\nAziz\nNULL\nMalika Tursunova\nOtabek\nEND","out":"Aziz (ind=4)\nNULL (ind=-1)\nMalika  (ind=16) 01004\nOtabek (ind=6)","nom":"aralash"},{"in":"5\nJasur\nLi\nEND","out":"Jasu (ind=5) 01004\nLi (ind=2)","nom":"chegara: 5 bayt"},{"in":"6\nJasur\nEND","out":"Jasur (ind=5)","nom":"aynan sig‘adi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"8\nAziz\nNULL\nMalika Tursunova\nOtabek\nEND","out":"Aziz (ind=4)\nNULL (ind=-1)\nMalika  (ind=16) 01004\nOtabek (ind=6)","nom":"混合"},{"in":"5\nJasur\nLi\nEND","out":"Jasu (ind=5) 01004\nLi (ind=2)","nom":"临界值：5 字节"},{"in":"6\nJasur\nEND","out":"Jasur (ind=5)","nom":"刚好装下"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 while True:
@@ -988,7 +988,7 @@ INSERT INTO dalillar VALUES (1,1,'chek'),(2,1,'video'),(3,2,'audio');
 """)
 naqsh = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"%","out":"dalillar: 3 ustun, 3 qator\ngumonlanuvchilar: 5 ustun, 0 qator\nishlar: 4 ustun, 2 qator","nom":"hammasi"},{"in":"d%","out":"dalillar: 3 ustun, 3 qator","nom":"d bilan boshlanadi"},{"in":"%lar","out":"dalillar: 3 ustun, 3 qator\ngumonlanuvchilar: 5 ustun, 0 qator\nishlar: 4 ustun, 2 qator","nom":"…lar"},{"in":"x%","out":"Jadval topilmadi","nom":"yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"%","out":"dalillar: 3 ustun, 3 qator\ngumonlanuvchilar: 5 ustun, 0 qator\nishlar: 4 ustun, 2 qator","nom":"全部"},{"in":"d%","out":"dalillar: 3 ustun, 3 qator","nom":"以 d 开头"},{"in":"%lar","out":"dalillar: 3 ustun, 3 qator\ngumonlanuvchilar: 5 ustun, 0 qator\nishlar: 4 ustun, 2 qator","nom":"…lar"},{"in":"x%","out":"Jadval topilmadi","nom":"否"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1021,7 +1021,7 @@ INSERT INTO ishlar VALUES (1,'Bozordagi o‘g‘rilik','Asaka','ochiq'),(2,'Yo�
 """)
 SQL = "SELECT COUNT(*) FROM ishlar WHERE tuman = ? AND holat = 'ochiq'"   # SQLPrepare — bir marta
   </script>
-  <script type="application/json" class="testlar">[{"in":"Asaka\nXonobod\nAndijon\nEND","out":"Asaka: 2\nXonobod: 1\nAndijon: 0\nBajarildi: 3 marta, so‘rov matni: 1 ta","nom":"uch tuman"},{"in":"END","out":"Bajarildi: 0 marta, so‘rov matni: 1 ta","nom":"bo‘sh ro‘yxat"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Asaka\nXonobod\nAndijon\nEND","out":"Asaka: 2\nXonobod: 1\nAndijon: 0\nBajarildi: 3 marta, so‘rov matni: 1 ta","nom":"三个区"},{"in":"END","out":"Bajarildi: 0 marta, so‘rov matni: 1 ta","nom":"空列表"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1053,7 +1053,7 @@ INSERT INTO joylar VALUES ('ombor', 10, 3), ('ekspertiza', 1, 0);
 INSERT INTO dalillar VALUES (1,'ombor'), (2,'ombor'), (3,'ombor');
 """)
   </script>
-  <script type="application/json" class="testlar">[{"in":"1 ekspertiza\n2 ekspertiza\n3 ombor\nEND","out":"COMMIT: dalil 1 → ekspertiza\nROLLBACK: ekspertiza to‘la\nCOMMIT: dalil 3 → ombor\nekspertiza 1/1\nombor 2/10","nom":"sig‘im to‘ldi"},{"in":"2 ekspertiza\n2 ombor\n1 ekspertiza\nEND","out":"COMMIT: dalil 2 → ekspertiza\nCOMMIT: dalil 2 → ombor\nCOMMIT: dalil 1 → ekspertiza\nekspertiza 1/1\nombor 2/10","nom":"bo‘shatib, qayta to‘ldirish"}]</script>
+  <script type="application/json" class="testlar">[{"in":"1 ekspertiza\n2 ekspertiza\n3 ombor\nEND","out":"COMMIT: dalil 1 → ekspertiza\nROLLBACK: ekspertiza to‘la\nCOMMIT: dalil 3 → ombor\nekspertiza 1/1\nombor 2/10","nom":"容量已满"},{"in":"2 ekspertiza\n2 ombor\n1 ekspertiza\nEND","out":"COMMIT: dalil 2 → ekspertiza\nCOMMIT: dalil 2 → ombor\nCOMMIT: dalil 1 → ekspertiza\nekspertiza 1/1\nombor 2/10","nom":"清空后重新填充"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 db = sqlite3.connect(":memory:")
@@ -1154,7 +1154,7 @@ while True:
     q = s.split()
     # deskriptorlar holatini saqlang: turi, otasi, tirikmi, ulanganmi
     </script>
-    <script type="application/json" class="testlar">[{"in":"ALLOC ENV e1\nALLOC DBC d1 e1\nCONNECT d1\nALLOC STMT s1 d1\nFREE STMT s1\nDISCONNECT d1\nFREE DBC d1\nFREE ENV e1\nEND","out":"Oqish yo‘q","nom":"namunali tartib"},{"in":"ALLOC ENV e1\nALLOC DBC d1 e1\nCONNECT d1\nALLOC STMT s1 d1\nFREE DBC d1\nFREE ENV e1\nEND","out":"5-qator: HY010\n6-qator: HY010\nOqish: e1, d1, s1","nom":"teskari tartib buzilgan"},{"in":"ALLOC ENV e1\nALLOC DBC d1 e9\nALLOC DBC d1 e1\nALLOC STMT s1 d1\nCONNECT d1\nALLOC STMT s1 d1\nALLOC STMT s2 d1\nDISCONNECT d1\nFREE DBC d1\nEND","out":"2-qator: SQL_INVALID_HANDLE\n4-qator: 08003\nOqish: e1","nom":"DISCONNECT STMT’larni bo‘shatadi"},{"in":"ALLOC ENV e1\nALLOC DBC d1 e1\nDISCONNECT d1\nFREE STMT s5\nFREE DBC d1\nFREE DBC d1\nEND","out":"3-qator: 08003\n4-qator: SQL_INVALID_HANDLE\n6-qator: SQL_INVALID_HANDLE\nOqish: e1","nom":"ikki marta bo‘shatish"}]</script>
+    <script type="application/json" class="testlar">[{"in":"ALLOC ENV e1\nALLOC DBC d1 e1\nCONNECT d1\nALLOC STMT s1 d1\nFREE STMT s1\nDISCONNECT d1\nFREE DBC d1\nFREE ENV e1\nEND","out":"Oqish yo‘q","nom":"示例顺序"},{"in":"ALLOC ENV e1\nALLOC DBC d1 e1\nCONNECT d1\nALLOC STMT s1 d1\nFREE DBC d1\nFREE ENV e1\nEND","out":"5-qator: HY010\n6-qator: HY010\nOqish: e1, d1, s1","nom":"逆序被破坏"},{"in":"ALLOC ENV e1\nALLOC DBC d1 e9\nALLOC DBC d1 e1\nALLOC STMT s1 d1\nCONNECT d1\nALLOC STMT s1 d1\nALLOC STMT s2 d1\nDISCONNECT d1\nFREE DBC d1\nEND","out":"2-qator: SQL_INVALID_HANDLE\n4-qator: 08003\nOqish: e1","nom":"DISCONNECT 释放 STMT 句柄"},{"in":"ALLOC ENV e1\nALLOC DBC d1 e1\nDISCONNECT d1\nFREE STMT s5\nFREE DBC d1\nFREE DBC d1\nEND","out":"3-qator: 08003\n4-qator: SQL_INVALID_HANDLE\n6-qator: SQL_INVALID_HANDLE\nOqish: e1","nom":"重复释放"}]</script>
     <script type="text/plain" class="yechim">
 h = {}                     # nom -> {"tur", "ota", "tirik", "ulangan"}
 tartib = []                # ajratilish tartibi
@@ -1482,7 +1482,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

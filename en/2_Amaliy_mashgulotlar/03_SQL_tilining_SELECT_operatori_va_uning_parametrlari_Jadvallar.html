@@ -660,11 +660,11 @@ code{color:var(--accent)}
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
    {"t":"SELECT","d":"The operator that reads (selects) data from the database. Its result is a new, temporary table."},
-   {"t":"Proyeksiya","d":"Choosing the needed columns: <code>SELECT ism, yosh</code>. The π operation of relational algebra."},
+   {"t":"Projection","d":"Choosing the needed columns: <code>SELECT ism, yosh</code>. The π operation of relational algebra."},
    {"t":"Selection (filtering)","d":"Selecting rows that match a condition: <code>WHERE yosh &gt; 25</code>. The σ operation of relational algebra."},
    {"t":"Alias (AS)","d":"The name given to a column or expression in the result: <code>summa / 1000 AS ming_som</code>."},
    {"t":"DISTINCT","d":"Removes duplicate rows from the result: <code>SELECT DISTINCT shahar</code>."},
-   {"t":"Predikat","d":"A condition that yields true or false (or unknown): <code>summa BETWEEN 100000 AND 500000</code>."},
+   {"t":"Predicate","d":"A condition that yields true or false (or unknown): <code>summa BETWEEN 100000 AND 500000</code>."},
    {"t":"ORDER BY","d":"Sorting the result: <code>ASC</code> — ascending (default), <code>DESC</code> — descending."},
    {"t":"LIMIT / OFFSET","d":"Taking only N rows of the result and skipping the first M. MySQL and SQLite syntax."}
   ]
@@ -689,7 +689,7 @@ code{color:var(--accent)}
     <tr><td><code>IS [NOT] NULL</code></td><td><code>alibi IS NULL</code></td><td>checking for a missing value</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"The condition <code>BETWEEN 20 AND 30</code> includes 20 and 30 as well.","a":true,"e":"BETWEEN — yopiq oraliq: <code>yosh &gt;= 20 AND yosh &lt;= 30</code>."},
+  [{"s":"The condition <code>BETWEEN 20 AND 30</code> includes 20 and 30 as well.","a":true,"e":"BETWEEN is a closed interval: <code>yosh &gt;= 20 AND yosh &lt;= 30</code>."},
    {"s":"<code>WHERE alibi = NULL</code> finds those without an alibi.","a":false,"e":"A comparison with NULL gives an unknown result; <code>IS NULL</code> is needed."},
    {"s":"If <code>ORDER BY</code> is not written, the result is always sorted by id.","a":false,"e":"The order is not guaranteed (a property of a relation). It often comes out that way, but you cannot rely on it."},
    {"s":"SQL keywords can also be written in lower case: <code>select * from t</code>.","a":true,"e":"Keywords are not case-sensitive; upper case is just a habit that makes reading easier."}]
@@ -859,9 +859,9 @@ WHERE tur = 'naqd yechish'
   <p>Check each test by running it in the example window above (the transactions table) or in the “Lab” window below (the suspects table).</p>
   <div class="w-trials" data-title="WHERE pitfalls"><script type="application/json">
   [{"t":"Precedence of AND and OR","task":"<pre class=\"code\">SELECT ism FROM gumonlanuvchilar\nWHERE shahar = 'Asaka' OR shahar = 'Xonobod' AND yosh &gt; 30;</pre>","predict":{"q":"How many rows are returned?","o":["2 (only those older than 30)","4 ta","5 ta","0 ta"],"a":1},"result":"4: Malika (31, Asaka), Otabek (29, Asaka), Sardor (30, Asaka), Ulug‘bek (41, Xonobod)","why":"AND is evaluated first: <code>shahar = 'Asaka' OR (shahar = 'Xonobod' AND yosh &gt; 30)</code>. Residents of Asaka pass regardless of age; from Xonobod only Ulug‘bek (41) does — Dilnoza is 27.","more":"If you meant “Asaka or Xonobod, and older than 30”: <code>(shahar = 'Asaka' OR shahar = 'Xonobod') AND yosh &gt; 30</code> → 2 rows."},
-   {"t":"NOT and NULL","task":"<pre class=\"code\">SELECT COUNT(*) FROM gumonlanuvchilar\nWHERE mashina NOT LIKE '%Cobalt%';</pre><p>(of 12 people, 4 have a Cobalt and 2 have no car — NULL)</p>","predict":{"q":"Natija?","o":["8","6","12","2"],"a":1},"result":"<code>6</code>","why":"For the 2 people whose car is NULL the condition is <b>unknown</b> — they do not get into the result. 12 − 4 (Cobalt) − 2 (NULL) = 6, although there are actually 8 people without a Cobalt.","more":"To include people without a car too: <code>… OR mashina IS NULL</code>."},
-   {"t":"LIKE and letter case","task":"<pre class=\"code\">SELECT ism FROM gumonlanuvchilar\nWHERE mashina LIKE '%cobalt%';</pre>","predict":{"q":"Natija qanday?","o":["Empty — “Cobalt” is capitalised","All Cobalt owners (4 people)","Error","Only one row"],"a":1},"result":"4 rows","why":"In SQLite LIKE is case-insensitive for Latin (ASCII) letters. In MySQL, the usual collations are case-insensitive too. In PostgreSQL LIKE is case-sensitive — there <code>ILIKE</code> is used.","more":"Note: in SQLite LIKE remains case-sensitive for non-ASCII letters such as Cyrillic or “o‘”."},
-   {"t":"Numbers stored as text","task":"<pre class=\"code\">SELECT '9' &gt; '10', 9 &gt; 10;</pre>","predict":{"q":"Natija qanday?","o":["0 and 0","1 and 0","0 and 1","1 and 1"],"a":1},"result":"<code>1</code> and <code>0</code>","why":"Strings are compared character by character: “9” &gt; “1”, so '9' &gt; '10' is true. Numbers are compared by value.","more":"That is why columns such as amount or age must be stored with a numeric type. Date and time compare correctly as text only in the 'YYYY-MM-DD HH:MM' format."}]
+   {"t":"NOT and NULL","task":"<pre class=\"code\">SELECT COUNT(*) FROM gumonlanuvchilar\nWHERE mashina NOT LIKE '%Cobalt%';</pre><p>(of 12 people, 4 have a Cobalt and 2 have no car — NULL)</p>","predict":{"q":"Result?","o":["8","6","12","2"],"a":1},"result":"<code>6</code>","why":"For the 2 people whose car is NULL the condition is <b>unknown</b> — they do not get into the result. 12 − 4 (Cobalt) − 2 (NULL) = 6, although there are actually 8 people without a Cobalt.","more":"To include people without a car too: <code>… OR mashina IS NULL</code>."},
+   {"t":"LIKE and letter case","task":"<pre class=\"code\">SELECT ism FROM gumonlanuvchilar\nWHERE mashina LIKE '%cobalt%';</pre>","predict":{"q":"What is the result?","o":["Empty — “Cobalt” is capitalised","All Cobalt owners (4 people)","Error","Only one row"],"a":1},"result":"4 rows","why":"In SQLite LIKE is case-insensitive for Latin (ASCII) letters. In MySQL, the usual collations are case-insensitive too. In PostgreSQL LIKE is case-sensitive — there <code>ILIKE</code> is used.","more":"Note: in SQLite LIKE remains case-sensitive for non-ASCII letters such as Cyrillic or “o‘”."},
+   {"t":"Numbers stored as text","task":"<pre class=\"code\">SELECT '9' &gt; '10', 9 &gt; 10;</pre>","predict":{"q":"What is the result?","o":["0 and 0","1 and 0","0 and 1","1 and 1"],"a":1},"result":"<code>1</code> and <code>0</code>","why":"Strings are compared character by character: “9” &gt; “1”, so '9' &gt; '10' is true. Numbers are compared by value.","more":"That is why columns such as amount or age must be stored with a numeric type. Date and time compare correctly as text only in the 'YYYY-MM-DD HH:MM' format."}]
   </script></div>
   <div class="w-sql" data-title="Lab: the suspects" data-desc="Run your tests here. The “📋 Tables” button shows the list of columns." data-rows="4">
   <script type="text/plain" class="baza">
@@ -1450,7 +1450,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

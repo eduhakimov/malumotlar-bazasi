@@ -786,7 +786,7 @@ ORDER BY jami DESC;
   <div class="w-trials" data-title="Пробы: ловушки GROUP BY"><script type="application/json">
   [{"t":"Агрегат внутри WHERE","task":"<pre class=\"code\">SELECT mijoz, COUNT(*) FROM tolovlar\nWHERE COUNT(*) &gt; 3\nGROUP BY mijoz;</pre>","predict":{"q":"Что произойдёт?","o":["Выводятся Malika и Sardor","Ошибка: агрегат не используется в WHERE","Пустой результат","Все клиенты"],"a":1},"result":"<b>Ошибка</b>: misuse of aggregate: COUNT()","why":"WHERE выполняется <b>до</b> группировки — в этот момент ещё нет ни групп, ни COUNT.","more":"Правильно: <code>GROUP BY mijoz HAVING COUNT(*) &gt; 3</code>."},
    {"t":"Столбец, которого нет в GROUP BY","task":"<pre class=\"code\">SELECT mijoz, xizmat, SUM(summa)\nFROM tolovlar\nGROUP BY mijoz;</pre>","predict":{"q":"Результат в SQLite?","o":["Ошибка","Одна строка на клиента, xizmat — случайное значение из группы","Строка для каждой услуги","Пусто"],"a":1},"result":"SQLite выполняет запрос, но в столбце <code>xizmat</code> окажется значение произвольной строки группы","why":"В группе Азиза 3 разные услуги — какую показать? SQLite разрешает «голый столбец», а PostgreSQL и MySQL (в режиме ONLY_FULL_GROUP_BY, по умолчанию с 5.7) выдают ошибку.","more":"Правило: каждый столбец в SELECT должен быть либо в GROUP BY, либо внутри агрегата."},
-   {"t":"COUNT(*) и COUNT(столбец)","task":"<p>В таблице 10 строк, в 3 из них <code>telefon</code> равен NULL. <code>SELECT COUNT(*), COUNT(telefon) FROM …</code></p>","predict":{"q":"Natija?","o":["10, 10","10, 7","7, 7","7, 10"],"a":1},"result":"10 и 7","why":"COUNT(*) считает строки, COUNT(столбец) — только значения, отличные от NULL."}]
+   {"t":"COUNT(*) и COUNT(столбец)","task":"<p>В таблице 10 строк, в 3 из них <code>telefon</code> равен NULL. <code>SELECT COUNT(*), COUNT(telefon) FROM …</code></p>","predict":{"q":"Результат?","o":["10, 10","10, 7","7, 7","7, 10"],"a":1},"result":"10 и 7","why":"COUNT(*) считает строки, COUNT(столбец) — только значения, отличные от NULL."}]
   </script></div>
 
   <h3>Самостоятельные задания (5.1)</h3>
@@ -1054,7 +1054,7 @@ SELECT mijoz FROM tolovlar WHERE xizmat = 'Internet';
 
   <div class="w-trials" data-title="Пробы: операции над множествами"><script type="application/json">
   [{"t":"UNION или UNION ALL","task":"<pre class=\"code\">SELECT ism FROM bozor_kamerasi\nUNION ALL\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Сколько строк?","o":["6","9","2","5"],"a":1},"result":"9 ta (5 + 4)","why":"UNION ALL не удаляет повторы. А UNION вернул бы 6 уникальных имён.","more":"Если повторов точно нет, UNION ALL быстрее — не нужно сортировать и сравнивать."},
-   {"t":"Разное число столбцов","task":"<pre class=\"code\">SELECT ism, vaqt FROM bozor_kamerasi\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Natija?","o":["7 строк","Ошибка: число столбцов не равно","Столбец vaqt заполняется NULL","Только данные о рынке"],"a":1},"result":"<b>Ошибка</b>: SELECTs to the left and right of UNION do not have the same number of result columns","why":"Операции над множествами — только для результатов одинаковой «формы».","more":"При необходимости вместо недостающего столбца напишите <code>NULL AS vaqt</code>."},
+   {"t":"Разное число столбцов","task":"<pre class=\"code\">SELECT ism, vaqt FROM bozor_kamerasi\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Результат?","o":["7 строк","Ошибка: число столбцов не равно","Столбец vaqt заполняется NULL","Только данные о рынке"],"a":1},"result":"<b>Ошибка</b>: SELECTs to the left and right of UNION do not have the same number of result columns","why":"Операции над множествами — только для результатов одинаковой «формы».","more":"При необходимости вместо недостающего столбца напишите <code>NULL AS vaqt</code>."},
    {"t":"ORDER BY посередине","task":"<pre class=\"code\">SELECT ism FROM bozor_kamerasi ORDER BY ism\nUNION\nSELECT ism FROM vokzal_kamerasi;</pre>","predict":{"q":"Что произойдёт?","o":["Работает","Синтаксическая ошибка","Сортируется только первая часть","Результат пуст"],"a":1},"result":"<b>Ошибка</b>: ORDER BY clause should come after UNION not before","why":"ORDER BY относится ко всему объединённому результату и пишется один раз, в конце."}]
   </script></div>
 </section>
@@ -1131,7 +1131,7 @@ SELECT mijoz FROM tolovlar WHERE xizmat = 'Taksi' GROUP BY mijoz HAVING SUM(summ
   </ol></div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
   [{"q":"В какой части запроса пишется условие <code>SUM(summa) &gt; 100000</code>?","o":["HAVING","WHERE","FROM","ORDER BY"],"a":0,"e":"Условие с агрегатом — для групп."},
-   {"q":"<code>COUNT(telefon)</code> NULL qiymatlarni qanday hisoblaydi?","o":["Sanamaydi","Считает их нулями","Выдаст ошибку","Считает дважды"],"a":0,"e":"COUNT(столбец) считает только значения, отличные от NULL."},
+   {"q":"Как <code>COUNT(telefon)</code> считает значения NULL?","o":["Не считает","Считает их нулями","Выдаст ошибку","Считает дважды"],"a":0,"e":"COUNT(столбец) считает только значения, отличные от NULL."},
    {"q":"Аналог <code>MINUS</code> из Oracle в SQLite?","o":["EXCEPT","DIFFERENCE","NOT UNION","SUBTRACT"],"a":0,"e":"Название в стандартном SQL — EXCEPT."},
    {"q":"Чем различаются <code>UNION</code> и <code>UNION ALL</code>?","o":["UNION удаляет повторы, UNION ALL — нет","UNION ALL удаляет повторы","Нет разницы","UNION — только для двух таблиц"],"a":0,"e":"UNION ALL быстрее, потому что не проверяет повторы."},
    {"q":"Сколько строк максимум вернёт <code>INTERSECT</code> для результатов из 5 и 4 строк?","o":["4","5","9","20"],"a":0,"e":"Пересечение не может быть больше меньшего множества."}]
@@ -1383,7 +1383,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

@@ -664,9 +664,9 @@ code{color:var(--accent)}
    {"t":"Scalar function","d":"Returns one value for every row: <code>harf_baho(85)</code> → 'A'."},
    {"t":"Aggregate function","d":"One value from a group of rows: <code>COUNT</code>, <code>SUM</code>, <code>AVG</code> (in Practical class 13 we create our own)."},
    {"t":"RETURNS / RETURN","d":"In a MySQL function: <code>RETURNS</code> is the return type in the declaration, <code>RETURN</code> returns a value in the body."},
-   {"t":"CASE ifodasi","d":"SQL’s “if-elif-else”: <code>CASE WHEN ball &gt;= 86 THEN 'A' … ELSE 'F' END</code>."},
+   {"t":"CASE expression","d":"SQL’s “if-elif-else”: <code>CASE WHEN ball &gt;= 86 THEN 'A' … ELSE 'F' END</code>."},
    {"t":"create_function","d":"Python sqlite3: <code>con.create_function(\"nom\", argumentlar_soni, funksiya)</code> connects a Python function to SQL."},
-   {"t":"«Protsedura-trigger»","d":"The SQLite way: an empty VIEW + an INSTEAD OF INSERT trigger. <code>INSERT INTO cmd_x VALUES (…)</code> ≈ <code>CALL x(…)</code>."}
+   {"t":"“Procedure-trigger”","d":"The SQLite way: an empty VIEW + an INSTEAD OF INSERT trigger. <code>INSERT INTO cmd_x VALUES (…)</code> ≈ <code>CALL x(…)</code>."}
   ]
   </script></div>
 </section>
@@ -675,7 +675,7 @@ code{color:var(--accent)}
   <h2>Theory notes</h2>
   <div class="table-wrap"><div class="cap">Table 12.1. The most useful built-in functions of SQLite</div>
   <table><thead><tr><th>Group</th><th>Functions</th><th>Example → result</th></tr></thead><tbody>
-    <tr><td>String</td><td><code>upper</code>, <code>lower</code>, <code>length</code>, <code>substr</code>, <code>trim</code>, <code>replace</code>, <code>instr</code>, <code>||</code></td><td><code>substr('Andijon', 1, 3)</code> → ' and</td></tr>
+    <tr><td>String</td><td><code>upper</code>, <code>lower</code>, <code>length</code>, <code>substr</code>, <code>trim</code>, <code>replace</code>, <code>instr</code>, <code>||</code></td><td><code>substr('Andijon', 1, 3)</code> → 'And'</td></tr>
     <tr><td>Number</td><td><code>round</code>, <code>abs</code>, <code>max</code>/<code>min</code> (multi-argument), <code>CAST(… AS INTEGER)</code></td><td><code>round(4.567, 1)</code> → 4.6</td></tr>
     <tr><td>Date</td><td><code>date</code>, <code>time</code>, <code>datetime</code>, <code>strftime</code>, <code>julianday</code></td><td><code>date('2026-09-01', '+30 days')</code> → '2026-10-01'</td></tr>
     <tr><td>Conditional / NULL</td><td><code>CASE</code>, <code>iif</code>, <code>coalesce</code>, <code>ifnull</code>, <code>nullif</code></td><td><code>coalesce(NULL, 0)</code> → 0</td></tr>
@@ -893,7 +893,7 @@ con = sqlite3.connect(":memory:")
 # funksiyani yozing va ro‘yxatdan o‘tkazing
 
   </script>
-  <script type="application/json" class="testlar">[{"in":"7","out":"Narx: 20000 so‘m"},{"in":"3","out":"Narx: 10000 so‘m","nom":"chegara 3 km"},{"in":"1","out":"Narx: 10000 so‘m"},{"in":"4","out":"Narx: 12500 so‘m"},{"in":"20","out":"Narx: 52500 so‘m"}]</script>
+  <script type="application/json" class="testlar">[{"in":"7","out":"Narx: 20000 so‘m"},{"in":"3","out":"Narx: 10000 so‘m","nom":"3 km limit"},{"in":"1","out":"Narx: 10000 so‘m"},{"in":"4","out":"Narx: 12500 so‘m"},{"in":"20","out":"Narx: 52500 so‘m"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 
@@ -941,8 +941,8 @@ for ism, n in con.execute("SELECT ism, niqob(tel) FROM mijoz ORDER BY ism"):
   </script></div>
 
   <div class="w-trials" data-title="Test tasks: functions"><script type="application/json">
-  [{"t":"NULL argument","task":"<p><code>SELECT upper(NULL), length(NULL), coalesce(NULL, 'yo‘q');</code></p>","predict":{"q":"Natija?","o":["NULL, NULL, yo‘q","'', 0, no","Error","NULL, 0, NULL"],"a":0},"result":"<code>NULL | NULL | yo‘q</code>","why":"Most scalar functions return NULL when given NULL. coalesce returns the first argument that is not NULL."},
-   {"t":"Integer division","task":"<p><code>SELECT 7 / 2, 7 / 2.0, CAST(7.9 AS INTEGER);</code></p>","predict":{"q":"Natija?","o":["3, 3.5, 7","3.5, 3.5, 8","3, 3.5, 8","4, 3.5, 7"],"a":0},"result":"<code>3 | 3.5 | 7</code>","why":"If both operands are integers, the division is integer. CAST discards the fractional part (it does not round).","more":"Be careful when calculating percentages: <code>tolangan / kontrakt * 100</code> gives 0 with integers! Write <code>tolangan * 100.0 / kontrakt</code>."},
+  [{"t":"NULL argument","task":"<p><code>SELECT upper(NULL), length(NULL), coalesce(NULL, 'yo‘q');</code></p>","predict":{"q":"Result?","o":["NULL, NULL, yo‘q","'', 0, no","Error","NULL, 0, NULL"],"a":0},"result":"<code>NULL | NULL | yo‘q</code>","why":"Most scalar functions return NULL when given NULL. coalesce returns the first argument that is not NULL."},
+   {"t":"Integer division","task":"<p><code>SELECT 7 / 2, 7 / 2.0, CAST(7.9 AS INTEGER);</code></p>","predict":{"q":"Result?","o":["3, 3.5, 7","3.5, 3.5, 8","3, 3.5, 8","4, 3.5, 7"],"a":0},"result":"<code>3 | 3.5 | 7</code>","why":"If both operands are integers, the division is integer. CAST discards the fractional part (it does not round).","more":"Be careful when calculating percentages: <code>tolangan / kontrakt * 100</code> gives 0 with integers! Write <code>tolangan * 100.0 / kontrakt</code>."},
    {"t":"Number of arguments","task":"<p>Python: <code>con.create_function(\"narx\", 1, f)</code>, SQL: <code>SELECT narx(5, 2);</code></p>","predict":{"q":"What happens?","o":["Error: wrong number of arguments","f(5) is called","f(5, 2) is called","NULL"],"a":0},"result":"<b>OperationalError</b>: wrong number of arguments to function narx()","why":"The number of arguments is fixed at registration (if −1 is given — any number)."}]
   </script></div>
 </section>
@@ -1168,8 +1168,8 @@ SELECT * FROM stipendiya;
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"<code>SELECT coalesce(NULL, NULL, 5, 7);</code> natijasi?","o":["5","NULL","7","Error"],"a":0,"e":"The first argument that is not NULL."},
-   {"q":"Which part is mandatory in a MySQL function declaration?","o":["RETURNS tur","OUT parameter","LIMIT inside DELIMITER","CALL"],"a":0,"e":"A function must declare its return type."},
+  [{"q":"What is the result of <code>SELECT coalesce(NULL, NULL, 5, 7);</code>?","o":["5","NULL","7","Error"],"a":0,"e":"The first argument that is not NULL."},
+   {"q":"Which part is mandatory in a MySQL function declaration?","o":["RETURNS type","OUT parameter","LIMIT inside DELIMITER","CALL"],"a":0,"e":"A function must declare its return type."},
    {"q":"What does <code>con.create_function(\"f\", 2, g)</code> mean in Python?","o":["The SQL call f(a, b) runs Python’s g(a, b)","The function g is called 2 times","A table f with 2 columns is created","The result of g is multiplied by 2"],"a":0,"e":"SQL name, number of arguments, Python function."},
    {"q":"In SQLite, the closest equivalent of “CALL baho_qoyish(2, 'MB', 91)”?","o":["INSERT INTO cmd_baho VALUES (2, 'MB', 91); — with an INSTEAD OF trigger","SELECT baho_qoyish(2, 'MB', 91);","EXEC baho_qoyish 2, 'MB', 91;","PRAGMA baho_qoyish(2, 'MB', 91);"],"a":0,"e":"An empty VIEW + an INSTEAD OF trigger."},
    {"q":"How do we see the value of an OUT parameter in MySQL?","o":["CALL p(…, @x); SELECT @x;","SELECT p(…);","SHOW OUT p;","RETURN @x;"],"a":0,"e":"The OUT result is written to a session variable."}]
@@ -1200,7 +1200,7 @@ SELECT * FROM stipendiya;
     <li>Implement the same logic in SQLite (create_function + INSTEAD OF trigger) and compare the two approaches in a table.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Function: harf_baho(ball). Procedure: baho_qoyish(talaba, fan, ball, OUT harf).","Funksiya: yetkazish_narxi(km). Protsedura: buyurtma_yarat(mijoz, manzil, km, OUT narx).","Function: komissiya(summa). Procedure: pul_otkazish(kimdan, kimga, summa, OUT holat).","Function: yosh(tug_sana). Procedure: talaba_qabul(fio, tug_sana, guruh, OUT talaba_id) (reject if under 16).","Function: kitob_jarimasi(kechikkan_kun). Procedure: kitob_qaytarish(ijara_id, OUT jarima).","Funksiya: taksi_tarifi(km, soat). Protsedura: safar_yakunla(safar_id, km, OUT narx).","Funksiya: kommunal_tarif(kvt). Protsedura: hisob_chiqar(abonent, oy, kvt, OUT summa).","Funksiya: chegirma(summa, karta_turi). Protsedura: xarid(mijoz, summa, OUT tolanadigan).","Function: mehmonxona_narxi(tunlar, xona_turi). Procedure: bron_qil(mijoz, xona, kirish, chiqish, OUT narx).","Function: soliq(oylik). Procedure: oylik_hisobla(xodim, oy, OUT qolga_tegadi).","Funksiya: reyting_balli(ball, vaqt). Protsedura: natija_kirit(ishtirokchi, masala, ball, vaqt, OUT ball).","Funksiya: parkovka_haqi(daqiqa). Protsedura: chiqish_qayd(avto_raqam, OUT tolov)."]
+  ["Function: harf_baho(ball). Procedure: baho_qoyish(talaba, fan, ball, OUT harf).","Function: yetkazish_narxi(km). Procedure: buyurtma_yarat(mijoz, manzil, km, OUT narx).","Function: komissiya(summa). Procedure: pul_otkazish(kimdan, kimga, summa, OUT holat).","Function: yosh(tug_sana). Procedure: talaba_qabul(fio, tug_sana, guruh, OUT talaba_id) (reject if under 16).","Function: kitob_jarimasi(kechikkan_kun). Procedure: kitob_qaytarish(ijara_id, OUT jarima).","Function: taksi_tarifi(km, soat). Procedure: safar_yakunla(safar_id, km, OUT narx).","Function: kommunal_tarif(kvt). Procedure: hisob_chiqar(abonent, oy, kvt, OUT summa).","Function: chegirma(summa, karta_turi). Procedure: xarid(mijoz, summa, OUT tolanadigan).","Function: mehmonxona_narxi(tunlar, xona_turi). Procedure: bron_qil(mijoz, xona, kirish, chiqish, OUT narx).","Function: soliq(oylik). Procedure: oylik_hisobla(xodim, oy, OUT qolga_tegadi).","Function: reyting_balli(ball, vaqt). Procedure: natija_kirit(ishtirokchi, masala, ball, vaqt, OUT ball).","Function: parkovka_haqi(daqiqa). Procedure: chiqish_qayd(avto_raqam, OUT tolov)."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1420,7 +1420,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};

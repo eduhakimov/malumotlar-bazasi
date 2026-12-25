@@ -661,9 +661,9 @@ code{color:var(--accent)}
   [
    {"t":"ODBC（Open Database Connectivity）","d":"访问数据库的标准 C 函数接口（API）。程序只使用一套 API，与具体 DBMS 打交道的是驱动程序。"},
    {"t":"驱动管理器（Driver Manager）","d":"应用程序与驱动程序之间的中介：加载所需驱动，把调用转给它，自身也做一些检查。Windows 中是 odbc32.dll，Linux 中是 unixODBC 或 iODBC。"},
-   {"t":"ODBC drayveri","d":"针对具体 DBMS 的库（如 MySQL Connector/ODBC、ODBC Driver for SQL Server）。它把 ODBC 调用转换为该 DBMS 的协议。"},
+   {"t":"ODBC 驱动程序","d":"针对具体 DBMS 的库（如 MySQL Connector/ODBC、ODBC Driver for SQL Server）。它把 ODBC 调用转换为该 DBMS 的协议。"},
    {"t":"DSN（Data Source Name，数据源名称）","d":"保存连接设置（驱动、服务器、端口、数据库）的命名条目。程序只需给出名称：DSN=AgentlikDSN。"},
-   {"t":"Deskriptor (handle)","d":"指向 ODBC 对象的“标签”：SQLHENV（环境）、SQLHDBC（连接）、SQLHSTMT（语句）、SQLHDESC（描述符）。"},
+   {"t":"句柄（handle）","d":"指向 ODBC 对象的“标签”：SQLHENV（环境）、SQLHDBC（连接）、SQLHSTMT（语句）、SQLHDESC（描述符）。"},
    {"t":"SQLRETURN","d":"每个 ODBC 函数返回的代码：SQL_SUCCESS (0)、SQL_SUCCESS_WITH_INFO (1)、SQL_NO_DATA (100)、SQL_ERROR (−1)、SQL_INVALID_HANDLE (−2)……"},
    {"t":"SQLSTATE","d":"5 个字符的标准错误码：08001——无法连接，28000——授权错误，42S02——表不存在，23000——违反完整性。"},
    {"t":"SQL_NTS","d":"Null-Terminated String：代替字符串长度传入——“自己数到空字符为止的长度”。"},
@@ -755,7 +755,7 @@ code{color:var(--accent)}
       var r=w.querySelector('.m14-res'),x=[];
       if(!v('.m14-srv'))x.push('[HY000] Unknown MySQL server host \'\' (server ko‘rsatilmagan)');
       if(!/^\d+$/.test(v('.m14-port')))x.push('端口必须是数字（MySQL 通常为 3306）');
-      else if(v('.m14-port')!=='3306')x.push('[HY000] Can\'t connect to MySQL server on \''+v('.m14-srv')+':'+v('.m14-port')+'\' (10061) — bu portda server tinglamayapti');
+      else if(v('.m14-port')!=='3306')x.push('[HY000] Can\'t connect to MySQL server on \''+v('.m14-srv')+':'+v('.m14-port')+'\' (10061)——该端口上没有服务器在监听');
       if(!v('.m14-usr'))x.push('用户名为空');
       if(v('.m14-usr')&&!v('.m14-pwd'))x.push('[28000] Access denied for user \''+v('.m14-usr')+'\'@\'localhost\' (using password: NO)');
       if(!x.length&&!v('.m14-db'))x.push('已能连接，但未选择 Database——保存的 DSN 不含数据库名');
@@ -796,7 +796,7 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
   <div class="w-tf" data-title="快速检测：主题 14.1"><script type="application/json">
   [{"s":"应用程序不直接与驱动程序通信，而是与驱动管理器通信。","a":true,"e":"应用程序调用 odbc32.dll（或 unixODBC）的函数，管理器加载所需驱动并把调用转给它。"},
    {"s":"System DSN 只对创建它的用户可见。","a":false,"e":"这是 User DSN 的特性。System DSN 对计算机上所有用户和服务可见。"},
-   {"s":"无 DSN 连接时，所有设置都写在连接字符串中。","a":true,"e":"Masalan: DRIVER={…};SERVER=…;DATABASE=…;UID=…;PWD=…;"},
+   {"s":"无 DSN 连接时，所有设置都写在连接字符串中。","a":true,"e":"例如：DRIVER={…};SERVER=…;DATABASE=…;UID=…;PWD=…;"},
    {"s":"32 位程序能看到在 64 位管理器中创建的 DSN。","a":false,"e":"位数必须一致，否则会出现 IM002 错误。"}]
   </script></div>
 </section>
@@ -938,7 +938,7 @@ $ isql -v AgentlikDSN detektiv MaxfiyParol    # ulanishni tekshirish
         S('SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, 0);','已告诉管理器“我按 ODBC 3.x 规则工作”。没有这一步就无法分配 DBC（HY010）。',['app','dm'],'SQL_SUCCESS'),
         S('SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc);','连接句柄已在 ENV 内分配。尚未与服务器建立连接。',['app','dm'],'SQL_SUCCESS','+DBC')];
       var dsn=f==='dsn'?'AgentDSN':'AgentlikDSN';
-      if(f==='dsn'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','Menejer «'+dsn+'» ——查找了该名称的 DSN，但没有找到。请求甚至没有到达驱动程序！',['app','dm'],'SQL_ERROR'));
+      if(f==='dsn'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','经理“'+dsn+'» ——查找了该名称的 DSN，但没有找到。请求甚至没有到达驱动程序！',['app','dm'],'SQL_ERROR'));
         a.push(S('SQLGetDiagRec(SQL_HANDLE_DBC, dbc, 1, state, &native, msg, …);','已讯问证人：\nSQLSTATE = IM002\n[Microsoft][ODBC Driver Manager] Data source name not found and no default driver specified',['app','dm'],'SQL_SUCCESS'));
         return a.concat(tozala(false,false));}
       if(f==='parol'){a.push(S('SQLDriverConnect(dbc, NULL, L"DSN='+dsn+';UID=detektiv;PWD=…", SQL_NTS, …);','管理器加载了驱动，驱动连到了服务器——服务器拒绝了密码。',['app','dm','drv','db'],'SQL_ERROR'));
@@ -1117,7 +1117,7 @@ st = con.cursor()                                     # SQLAllocHandle(STMT)
 # 2) SELECT va fetch sikli (SQLExecDirect + SQLFetch)
 # 3) Qo‘shildi: N ta qator (SQLRowCount)
   </script>
-  <script type="application/json" class="testlar">[{"in":"Sardor Valiyev;Marhamat;31","out":"1 Aziz Karimov - Asaka\n2 Malika Tursunova - Xonobod\n3 Bobur Rahimov - Andijon\n4 Dilnoza Ergasheva - (noma’lum)\n5 Sardor Valiyev - Marhamat\nQo‘shildi: 1 ta qator","nom":"tuman bor"},{"in":"Nodira Aliyeva;;27","out":"1 Aziz Karimov - Asaka\n2 Malika Tursunova - Xonobod\n3 Bobur Rahimov - Andijon\n4 Dilnoza Ergasheva - (noma’lum)\n5 Nodira Aliyeva - (noma’lum)\nQo‘shildi: 1 ta qator","nom":"tuman bo‘sh → NULL"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Sardor Valiyev;Marhamat;31","out":"1 Aziz Karimov - Asaka\n2 Malika Tursunova - Xonobod\n3 Bobur Rahimov - Andijon\n4 Dilnoza Ergasheva - (noma’lum)\n5 Sardor Valiyev - Marhamat\nQo‘shildi: 1 ta qator","nom":"区有值"},{"in":"Nodira Aliyeva;;27","out":"1 Aziz Karimov - Asaka\n2 Malika Tursunova - Xonobod\n3 Bobur Rahimov - Andijon\n4 Dilnoza Ergasheva - (noma’lum)\n5 Nodira Aliyeva - (noma’lum)\nQo‘shildi: 1 ta qator","nom":"区为空 → NULL"}]</script>
   <script type="text/plain" class="yechim">
 import sqlite3
 con = sqlite3.connect(":memory:")
@@ -1155,7 +1155,7 @@ print(f"Qo‘shildi: {n} ta qator")
     <tr><td>“Data source name not found”</td><td>IM002——DSN 名称错误，或 32/64 位不匹配</td><td>检查名称，在正确的 <code>odbcad32.exe</code> 中创建 DSN</td></tr>
     <tr><td>“Can't connect to MySQL server”</td><td>08001 / HY000——服务器未启动、端口未开放</td><td>启动服务，检查端口和防火墙</td></tr>
     <tr><td>“Access denied for user”</td><td>28000——用户名/密码</td><td>检查用户及其 <code>GRANT</code> 权限</td></tr>
-    <tr><td>链接： <code>undefined reference to SQLAllocHandle</code></td><td>没有链接库</td><td><code>odbc32.lib</code> / <code>-lodbc32</code> / <code>-lodbc</code></td></tr>
+    <tr><td>链接器：<code>undefined reference to SQLAllocHandle</code></td><td>没有链接库</td><td><code>odbc32.lib</code> / <code>-lodbc32</code> / <code>-lodbc</code></td></tr>
     <tr><td>乌兹别克语字母显示为“???”</td><td>使用了 ANSI 函数和 <code>char</code> 缓冲区</td><td>使用 Unicode 驱动、<code>…W</code> 函数、<code>SQLWCHAR</code>、<code>SQL_C_WCHAR</code></td></tr>
     <tr><td>fetch 循环提前停止</td><td>01004——没有考虑 SUCCESS_WITH_INFO</td><td>使用 <code>SQL_SUCCEEDED()</code> 宏</td></tr>
     <tr><td>内存“泄漏”、连接耗尽</td><td>句柄没有释放</td><td>每个 AllocHandle 都要有对应的 FreeHandle，出错路径上也一样</td></tr>
@@ -1195,7 +1195,7 @@ print(f"Qo‘shildi: {n} ta qator")
    {"q":"分配句柄的正确顺序是什么？","o":["ENV → DBC → STMT","STMT → DBC → ENV","DBC → ENV → STMT","顺序无关紧要"],"a":0,"e":"每个子句柄都在父句柄内分配。"},
    {"q":"Fetch 循环中哪个代码表示行已取完？","o":["SQL_NO_DATA (100)","SQL_ERROR (−1)","SQL_SUCCESS (0)","SQL_INVALID_HANDLE (−2)"],"a":0,"e":"这不是错误，只是正常的结束信号。"},
    {"q":"用不同的值多次执行同一条 INSERT，最合适的方法是什么？","o":["SQLPrepare + SQLBindParameter + SQLExecute","每次都拼一个新的 SQLExecDirect 字符串","SQLFetch","SQLGetDiagRec"],"a":0,"e":"只预编译一次，更换参数即可——快速又安全。"},
-   {"q":"如何判断绑定列中的 NULL 值？","o":["指示器变量等于 SQL_NULL_DATA","缓冲区得到字符串 \"NULL\"","SQLFetch SQL_ERROR qaytaradi","缓冲区变为 0"],"a":0,"e":"Indikator = −1 (SQL_NULL_DATA)."},
+   {"q":"如何判断绑定列中的 NULL 值？","o":["指示器变量等于 SQL_NULL_DATA","缓冲区得到字符串 \"NULL\"","SQLFetch 返回 SQL_ERROR","缓冲区变为 0"],"a":0,"e":"Indikator = −1 (SQL_NULL_DATA)."},
    {"q":"SQLSTATE 42S02 表示什么？","o":["找不到表或视图","密码错误","字符串被截断","连接中断"],"a":0,"e":"Base table or view not found."},
    {"q":"哪个宏把 SQL_SUCCESS 和 SQL_SUCCESS_WITH_INFO 一起判为“成功”？","o":["SQL_SUCCEEDED(rc)","SQL_OK(rc)","FAILED(rc)","SQL_CHECK(rc)"],"a":0,"e":"sqltypes/sql.h 中的宏。"},
    {"q":"用 MinGW g++ 编译 ODBC 程序时要加哪个选项？","o":["-lodbc32","-lsqlite3","-lmysqlclient","-lado"],"a":0,"e":"在 Windows 中链接 odbc32 库（Linux 中用 -lodbc）。"}]
@@ -1450,7 +1450,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
